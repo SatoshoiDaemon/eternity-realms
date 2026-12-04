@@ -480,6 +480,8 @@ const racialFormSchema = z.object({
   requiredLevel: z.number().int().positive().safe().default(1),
   attributeBonuses: z.record(z.string(), z.number().finite()).default({}),
   attributeMultipliers: z.record(z.string(), z.number().finite().nonnegative()).default({}),
+  hpMultiplier: z.number().finite().positive().optional(),
+  tenacityMultiplier: z.number().finite().positive().optional(),
   mitigation: z
     .object({
       physical: z.number().finite().min(0).lt(1).optional(),

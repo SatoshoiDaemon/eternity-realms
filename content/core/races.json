@@ -1596,20 +1596,23 @@
           "name": "Forma pequena",
           "description": "Até quatro centímetros: 20% do HP e da Defesa, Pressa e dois desvios garantidos.",
           "requiredLevel": 1,
-          "attributeMultipliers": {},
+          "hpMultiplier": 0.2,
+          "tenacityMultiplier": 0.2,
           "guaranteedEvasions": 2,
           "effects": [
             {
               "id": "core:haste",
               "category": "buff",
               "potency": 6,
-              "counter": 99
+              "counter": 0,
+              "persistent": true
             },
             {
               "id": "core:fairy-small-form",
               "category": "transformation",
               "potency": 1,
-              "counter": 99
+              "counter": 0,
+              "persistent": true
             }
           ]
         }
@@ -4406,13 +4409,21 @@
           "name": "Forma completa",
           "description": "Dobra todos os atributos físicos.",
           "requiredLevel": 1,
-          "attributeMultipliers": {},
+          "attributeMultipliers": {
+            "vigor": 2,
+            "resistance": 2,
+            "speed": 2,
+            "dexterity": 2,
+            "precision": 2,
+            "strength": 2
+          },
           "effects": [
             {
               "id": "core:dragon-complete-form",
               "category": "transformation",
               "potency": 1,
-              "counter": 99
+              "counter": 0,
+              "persistent": true
             }
           ]
         }

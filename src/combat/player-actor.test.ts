@@ -1408,4 +1408,47 @@ describe('shared character combat contract', () => {
       ).evasion,
     ).toBeUndefined();
   });
+
+  it('applies the Fairy small form and Dragon complete form to combat bars and attributes', () => {
+    const fairy = createCharacterCombatActor(
+      {
+        ...character(),
+        raceId: 'fairy',
+        racialForm: 'small',
+        extensions: { combatHp: 30 },
+      },
+      content.items,
+      defaults,
+      [],
+      content.races.get('fairy'),
+    );
+    expect(fairy.attributes).toMatchObject({ vigor: 6, resistance: 8, speed: 12 });
+    expect(fairy.hp).toEqual({ current: 6, maximum: 6 });
+    expect(fairy.tenacity.maximum).toBe(16);
+    expect(fairy.guarantees?.evasions).toBe(2);
+    expect(fairy.effects).toContainEqual(
+      expect.objectContaining({ id: 'core:haste', counter: 0, persistent: true }),
+    );
+
+    const dragon = createCharacterCombatActor(
+      { ...character(), raceId: 'dragon', racialForm: 'complete' },
+      content.items,
+      defaults,
+      [],
+      content.races.get('dragon'),
+    );
+    expect(dragon.attributes).toMatchObject({
+      vigor: 12,
+      resistance: 16,
+      speed: 24,
+      dexterity: 12,
+      precision: 8,
+      strength: 20,
+    });
+    expect(dragon.hp.maximum).toBe(60);
+    expect(dragon.tenacity.maximum).toBe(160);
+    expect(dragon.effects).toContainEqual(
+      expect.objectContaining({ id: 'core:dragon-complete-form', persistent: true }),
+    );
+  });
 });

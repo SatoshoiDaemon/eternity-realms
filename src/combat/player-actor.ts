@@ -316,14 +316,15 @@ export function createCharacterCombatActor(
   if (speed <= 0) {
     throw new Error('Character needs positive Speed for combat.');
   }
-  const maxHp = physical.vigor * 5;
-  const maxTenacity = physical.resistance * 10;
+  const maxHp = Math.floor(physical.vigor * 5 * (racialForm?.hpMultiplier ?? 1));
+  const maxTenacity = Math.floor(physical.resistance * 10 * (racialForm?.tenacityMultiplier ?? 1));
   if (![maxHp, maxTenacity, speed].every(Number.isSafeInteger) || maxHp <= 0 || maxTenacity < 0) {
     throw new Error('Character attributes produce invalid combat bars or Speed.');
   }
   const savedHp = character.extensions.combatHp;
   const currentHp = typeof savedHp === 'number' ? savedHp : maxHp;
-  if (!Number.isSafeInteger(currentHp) || currentHp < 0 || currentHp > maxHp) {
+  const reducedFormHp = (racialForm?.hpMultiplier ?? 1) < 1;
+  if (!Number.isSafeInteger(currentHp) || currentHp < 0 || (currentHp > maxHp && !reducedFormHp)) {
     throw new Error('Character has invalid saved HP.');
   }
   const regenerationPerAction = Math.floor(maxHp * implantModifiers.regenerationPercentPerTurn);
@@ -374,7 +375,7 @@ export function createCharacterCombatActor(
       ),
       speed,
     },
-    hp: { current: currentHp, maximum: maxHp },
+    hp: { current: Math.min(currentHp, maxHp), maximum: maxHp },
     tenacity: { current: maxTenacity, maximum: maxTenacity },
     energy,
     energyCapacity: {
