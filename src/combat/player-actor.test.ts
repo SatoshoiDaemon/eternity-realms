@@ -1429,6 +1429,12 @@ describe('shared character combat contract', () => {
     expect(fairy.effects).toContainEqual(
       expect.objectContaining({ id: 'core:haste', counter: 0, persistent: true }),
     );
+    const fairyState = createCombatState('fairy-small-form', [fairy, targetDummy()], 51);
+    expect(fairyState.actors.find(({ id }) => id === fairy.id)?.hp).toEqual({
+      current: 6,
+      maximum: 6,
+    });
+    expect(fairyState.actors.find(({ id }) => id === fairy.id)?.tenacity.maximum).toBe(16);
 
     const dragon = createCharacterCombatActor(
       { ...character(), raceId: 'dragon', racialForm: 'complete' },
@@ -1450,5 +1456,13 @@ describe('shared character combat contract', () => {
     expect(dragon.effects).toContainEqual(
       expect.objectContaining({ id: 'core:dragon-complete-form', persistent: true }),
     );
+    const dragonState = advanceCombat(
+      createCombatState('dragon-complete-form', [dragon, targetDummy()], 52),
+      0,
+    );
+    const dragonCombatant = dragonState.actors.find(({ id }) => id === dragon.id);
+    expect(dragonCombatant?.hp.maximum).toBe(60);
+    expect(dragonCombatant?.tenacity.maximum).toBe(160);
+    expect(dragonState.log.find(({ actorId }) => actorId === dragon.id)?.damageInitial).toBe(70);
   });
 });

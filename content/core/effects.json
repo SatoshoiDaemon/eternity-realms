@@ -1940,20 +1940,7 @@
             }
           }
         ],
-        "modifiers": [
-          {
-            "target": "attribute",
-            "attribute": "vigor",
-            "mode": "multiply",
-            "valuePerPotency": -0.8
-          },
-          {
-            "target": "attribute",
-            "attribute": "resistance",
-            "mode": "multiply",
-            "valuePerPotency": -0.8
-          }
-        ]
+        "modifiers": []
       }
     }
   },
@@ -1980,44 +1967,7 @@
             }
           }
         ],
-        "modifiers": [
-          {
-            "target": "attribute",
-            "attribute": "vigor",
-            "mode": "multiply",
-            "valuePerPotency": 1
-          },
-          {
-            "target": "attribute",
-            "attribute": "resistance",
-            "mode": "multiply",
-            "valuePerPotency": 1
-          },
-          {
-            "target": "attribute",
-            "attribute": "speed",
-            "mode": "multiply",
-            "valuePerPotency": 1
-          },
-          {
-            "target": "attribute",
-            "attribute": "dexterity",
-            "mode": "multiply",
-            "valuePerPotency": 1
-          },
-          {
-            "target": "attribute",
-            "attribute": "precision",
-            "mode": "multiply",
-            "valuePerPotency": 1
-          },
-          {
-            "target": "attribute",
-            "attribute": "strength",
-            "mode": "multiply",
-            "valuePerPotency": 1
-          }
-        ]
+        "modifiers": []
       }
     }
   },

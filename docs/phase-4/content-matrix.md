@@ -149,7 +149,7 @@ Acertos físicos acumulam Carga; com quatro, o combate usa Impulso Selvagem e ap
 
 ### Validação web e Android (04/12/2026)
 
-`npm run android:apk` concluiu o build de produção web, a sincronização Capacitor e `assembleDebug` com Gradle 8.14.3. A compilação local gerou `android/app/build/outputs/apk/debug/app-debug.apk` (15 MB; SHA-256 `0b0fc95b349b38690717416cac75b19ea2a660061674adf4eb74d62089eb41ae`). O workflow Android concluiu com sucesso para o commit `2601aed06ed0cf92d574c425979eb6299049d25f` e enviou o artifact `eternity-realms-debug-apk`, retido por 14 dias: [execução 47439166411](https://github.com/SatoshoiDaemon/eternity-realms/actions/runs/47439166411). Compatibilidade integral de migração de saves e auditoria funcional offline continuam pendentes.
+`npm run android:apk` concluiu o build de produção web, a sincronização Capacitor e `assembleDebug` com Gradle 8.14.3. A compilação local gerou `android/app/build/outputs/apk/debug/app-debug.apk` (15 MB; SHA-256 `a49970fedc271351b4ad930d96dc511fcc876f4c637e0458db63c6cb8ac71ed9`). O workflow Android publica o artifact `eternity-realms-debug-apk` em cada atualização do PR; a validação CI do head mais recente está pendente. Compatibilidade integral de migração de saves e auditoria funcional offline continuam pendentes.
 
 ### Fase 4.1 — formas raciais Fada e Dragão (04/12/2026)
 
