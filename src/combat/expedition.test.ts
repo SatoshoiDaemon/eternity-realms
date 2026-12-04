@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { createCharacter } from '../domain/model';
+import { loadOfficialContent } from '../content/registry';
 import {
   chooseEncounter,
   fightToWinner,
@@ -7,6 +9,7 @@ import {
   type ExpeditionDefinition,
 } from './expedition';
 import { createCombatState } from './combat-engine';
+import { createCharacterCombatActor } from './player-actor';
 import type { CombatActor, CombatAction } from './types';
 import type { LootTable } from './loot';
 
@@ -78,6 +81,7 @@ const expedition: ExpeditionDefinition = {
 const lootTables: LootTable[] = [
   { id: 'core:golem-loot', guaranteed: [{ itemId: 'iron-ore', quantity: 2 }] },
 ];
+const officialContent = loadOfficialContent();
 
 describe('expedition combat integration', () => {
   it('simulates spawn cadence through the combat engine and creates per-kill loot and XP', () => {
@@ -103,6 +107,59 @@ describe('expedition combat integration', () => {
     expect(
       result.combats[0]?.log[0]?.tagInteractions.some((entry) => entry.tagId === 'base:construct'),
     ).toBe(true);
+  });
+
+  it('runs the Kitsune charge and will-o-wisp loop inside expedition combat', () => {
+    const kitsune = createCharacterCombatActor(
+      {
+        ...createCharacter({
+          id: 'kitsune',
+          name: 'Kitsune',
+          raceId: 'kitsune',
+          classId: 'wanderer',
+        }),
+        attributes: {
+          physical: {
+            vigor: 6,
+            resistance: 8,
+            speed: 12,
+            dexterity: 6,
+            precision: 4,
+            strength: 10,
+          },
+          energetic: { spirit: 4 },
+        },
+      },
+      officialContent.items,
+      { accuracy: 1, intervalMs: 1_000 },
+      [],
+      officialContent.races.get('kitsune'),
+      officialContent.systems,
+      [...officialContent.energies.values()],
+    );
+    const durableGolem = { ...enemy, hp: { current: 10_000, maximum: 10_000 } };
+    const result = simulateExpedition({
+      sessionId: 'kitsune-wisp-expedition',
+      player: kitsune,
+      expedition,
+      enemies: [durableGolem],
+      lootTables,
+      durationMs: 1,
+      seed: 322,
+      tagRegistry: [...officialContent.enemyTags.values()],
+      statusRegistry: [...officialContent.effects.values()],
+    });
+
+    expect(
+      result.combats[0]?.log.some(
+        (entry) =>
+          entry.actionId === 'race:kitsune-will-o-wisp' &&
+          entry.effectsApplied.includes('charge-consumed:core:charge'),
+      ),
+    ).toBe(true);
+    expect(result.combats[0]?.actors.find(({ side }) => side === 'enemy')?.effects).toEqual(
+      expect.arrayContaining([expect.objectContaining({ id: 'core:burn', potency: 4 })]),
+    );
   });
 
   it('applies the configured death retention to XP and material quantities and restores the player', () => {

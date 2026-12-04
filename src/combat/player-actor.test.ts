@@ -449,6 +449,42 @@ describe('shared character combat contract', () => {
     ).toBe(true);
   });
 
+  it('turns Kitsune attack charges into an automatic burning will-o-wisp', () => {
+    const kitsune = createCharacterCombatActor(
+      { ...character(), raceId: 'kitsune' },
+      content.items,
+      { accuracy: 1, intervalMs: 1_000 },
+      [],
+      content.races.get('kitsune'),
+    );
+    const result = advanceCombat(
+      createCombatState('kitsune-will-o-wisp', [kitsune, targetDummy()], 321, {}, [
+        ...content.enemyTags.values(),
+      ]),
+      8_000,
+    );
+
+    expect(kitsune.actions).toContainEqual(
+      expect.objectContaining({
+        id: 'race:kitsune-will-o-wisp',
+        properties: expect.arrayContaining(['requires-charge-4', 'energy']),
+        effects: expect.arrayContaining([
+          expect.objectContaining({ id: 'core:burn', potency: 4, counter: 3 }),
+        ]),
+      }),
+    );
+    expect(
+      result.log.some(
+        (entry) =>
+          entry.actionId === 'race:kitsune-will-o-wisp' &&
+          entry.effectsApplied.includes('core:burn'),
+      ),
+    ).toBe(true);
+    expect(
+      result.log.some((entry) => entry.effectsApplied.includes('charge-consumed:core:charge')),
+    ).toBe(true);
+  });
+
   it('makes Giant heavy weapons fragment and doubles non-Earth elemental resource costs', () => {
     const giantRace = content.races.get('giant')!;
     const makeElementalAction = (element: 'fire' | 'earth'): CombatAction => ({

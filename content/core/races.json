@@ -4267,8 +4267,77 @@
       "metais causam queimaduras e Feridas Dolorosas."
     ],
     "source": "Notion: Eternity Realms — Sistemas originais do RP (2026-11-08; atualização de Kitsune/2026-11-08)",
-    "adaptationNotes": "Texto canônico resumido; os efeitos marcados como incompletos ou ambíguos permanecem sem valores inventados. A adaptação mecânica aparece em combatTags e activityBonuses. Ficha da raça exposta no perfil e mecânicas quantitativas implementadas em racialMechanics, combatTag e efeitos universais.",
+    "adaptationNotes": "Chakra acumula uma Carga por acerto e, com quatro, prioriza automaticamente Fogo-fátuo, que causa 35 de dano mágico de Fogo e Queimadura 4/3. O valor de dano é uma adaptação configurável inicial porque a ficha não o especifica. Paranoia dobra efeitos mentais; metamorfose, servidão pelo nome verdadeiro, caudas e fraqueza a metais ainda precisam de fluxos mecânicos próprios. A ficha da raça fica exposta no perfil.",
     "combatTags": ["base:fast", "base:arcane"],
+    "combatTag": {
+      "id": "race:kitsune-chakra",
+      "name": "Chakra e Fogo-fátuo",
+      "category": "behavior",
+      "description": "Acertos acumulam Carga de Chakra; quatro Cargas permitem invocar automaticamente um Fogo-fátuo que queima o alvo.",
+      "origin": "Notion: Sistemas originais do RP — Kitsune",
+      "activationConditions": ["acerto de ataque"],
+      "eventsObserved": ["damage.dealt"],
+      "modifiers": [
+        {
+          "id": "kitsune-chakra-on-hit",
+          "event": "damage.dealt",
+          "conditions": [],
+          "interactionId": "race:kitsune:chakra",
+          "potency": 1,
+          "priority": 20,
+          "effect": {
+            "type": "on_hit_effect",
+            "value": {
+              "id": "core:charge",
+              "category": "buff",
+              "potency": 1,
+              "counter": 99,
+              "potencyPerApplication": 1
+            }
+          }
+        }
+      ],
+      "interactions": [
+        {
+          "id": "race:kitsune:chakra",
+          "counterplay": "Evite acertos consecutivos e permita que a Carga expire ou seja consumida."
+        }
+      ],
+      "requirements": [],
+      "properties": ["racial", "charge-generation"]
+    },
+    "combatActions": [
+      {
+        "id": "race:kitsune-will-o-wisp",
+        "name": "Fogo-fátuo",
+        "origin": { "kind": "race", "id": "kitsune" },
+        "kind": "magic",
+        "target": "enemy",
+        "intervalMs": 1000,
+        "accuracy": 1,
+        "properties": ["racial", "energy", "fire", "requires-charge-4"],
+        "damage": {
+          "amount": 35,
+          "channel": "magical",
+          "element": "fire",
+          "properties": ["energy", "elemental"],
+          "origin": { "kind": "race", "id": "kitsune-will-o-wisp" }
+        },
+        "effects": [{ "id": "core:burn", "category": "dot", "potency": 4, "counter": 3 }]
+      }
+    ],
+    "combatPolicy": {
+      "id": "race:kitsune-automatic-priorities",
+      "rules": [
+        {
+          "actionId": "race:kitsune-will-o-wisp",
+          "priority": 100,
+          "conditions": [
+            { "path": "actor.effects", "operator": "includes_id", "value": "core:charge" }
+          ]
+        }
+      ]
+    },
     "racialMechanics": {
       "features": [
         {
