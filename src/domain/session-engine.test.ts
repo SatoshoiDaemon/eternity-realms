@@ -216,6 +216,36 @@ describe('universal timed session engine', () => {
     );
   });
 
+  it('honors racial restrictions on training attributes when an offline activity completes', () => {
+    const human = loadOfficialContent().races.get('human')!;
+    const content = {
+      ...testCatalog,
+      races: new Map(testCatalog.races).set('human', {
+        ...human,
+        racialMechanics: {
+          ...human.racialMechanics!,
+          forbiddenTrainingAttributes: ['physical:strength'],
+        },
+      }),
+      activities: new Map(testCatalog.activities).set('mining', {
+        ...testCatalog.activities.get('mining')!,
+        trainingEffect: { attributeId: 'physical:strength', amount: 10 },
+      }),
+    };
+    const started = enqueueSession(
+      createTestState(),
+      newTestSession('forbidden-race-training', 10),
+      content,
+      0,
+    );
+    const completed = reconcileSessions(started, 10, content);
+
+    expect(completed.character?.attributes.physical.strength).toBe(1);
+    expect(completed.events).not.toContainEqual(
+      expect.objectContaining({ type: 'attribute.increased', attributeId: 'physical:strength' }),
+    );
+  });
+
   it('uses the default training multiplier when an activity references an absent skill definition', () => {
     const activities = new Map(testCatalog.activities).set('mining', {
       ...testCatalog.activities.get('mining')!,

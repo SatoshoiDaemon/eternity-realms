@@ -1,0 +1,263 @@
+import type { CombatState } from '../combat/types';
+import type { EnergyDefinition } from '../content/schema';
+import type { Character } from './types';
+
+export type AuraEgoStyle = NonNullable<Character['energy']['auraEgoStyle']>;
+export type EnergyTechnique = NonNullable<EnergyDefinition['techniques']>[number];
+
+export interface AuraBenefits {
+  realmId?: string;
+  physicalMultiplier: number;
+  physicalDamageReduction: number;
+  auraCollectionMultiplier: number;
+  controlledStrengtheningMultiplier: number;
+  auraDensityMultiplier: number;
+  sixthSense: boolean;
+}
+
+const EGO_STYLES: AuraEgoStyle[] = [
+  'emitter',
+  'defensive',
+  'offensive',
+  'controller',
+  'utility',
+  'pacifist',
+];
+const TECHNIQUE_ORDER: Record<EnergyTechnique['stage'], number> = {
+  basic: 0,
+  intermediate: 1,
+  advanced: 2,
+  awakened: 3,
+  realm: 4,
+  ego: 5,
+};
+
+function finiteInteger(value: unknown, fallback = 0): number {
+  return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0 ? value : fallback;
+}
+
+export function getManaMasteryStage(
+  mastery: number,
+  definition: EnergyDefinition | undefined,
+): 'basic' | 'intermediate' | 'advanced' | 'awakened' {
+  const progression = definition?.progression.find(
+    (entry) => typeof entry.stage === 'string' && entry.stage.includes('domínio elemental'),
+  );
+  const thresholds = progression?.masteryLevels;
+  const level = (key: string, fallback: number) =>
+    typeof thresholds === 'object' &&
+    thresholds !== null &&
+    typeof (thresholds as Record<string, unknown>)[key] === 'number'
+      ? Number((thresholds as Record<string, number>)[key])
+      : fallback;
+  if (mastery >= level('awakened', 300)) return 'awakened';
+  if (mastery >= level('advanced', 200)) return 'advanced';
+  if (mastery >= level('intermediate', 100)) return 'intermediate';
+  return 'basic';
+}
+
+export function getAuraRealm(
+  character: Character,
+  definition: EnergyDefinition | undefined,
+): NonNullable<EnergyDefinition['realms']>[number] | undefined {
+  if (character.energy.affinity !== 'aura' || !definition?.realms?.length) return undefined;
+  const chi = finiteInteger(character.attributes.energetic.chi);
+  return [...definition.realms]
+    .filter((realm) => realm.minimumChi <= chi)
+    .sort((left, right) => left.minimumChi - right.minimumChi)
+    .at(-1);
+}
+
+export function getAuraBenefits(
+  character: Character,
+  definition: EnergyDefinition | undefined,
+): AuraBenefits {
+  if (character.energy.affinity !== 'aura') {
+    return {
+      physicalMultiplier: 1,
+      physicalDamageReduction: 0,
+      auraCollectionMultiplier: 1,
+      controlledStrengtheningMultiplier: 1,
+      auraDensityMultiplier: 1,
+      sixthSense: false,
+    };
+  }
+  const chi = finiteInteger(character.attributes.energetic.chi);
+  const realm = getAuraRealm(character, definition);
+  const benefits = realm?.benefits ?? {};
+  const physicalBonusPer1000 = Number(benefits.physicalBonusPer1000 ?? 1);
+  const physicalMultiplier =
+    1 +
+    (Math.floor(chi / 1_000) * (Number.isFinite(physicalBonusPer1000) ? physicalBonusPer1000 : 1)) /
+      100;
+  const numericBenefit = (key: string, fallback: number) => {
+    const value = benefits[key];
+    return typeof value === 'number' && Number.isFinite(value) ? value : fallback;
+  };
+  return {
+    realmId: realm?.id,
+    physicalMultiplier,
+    physicalDamageReduction: numericBenefit('physicalDamageReduction', 0),
+    auraCollectionMultiplier: numericBenefit('auraCollectionMultiplier', 1),
+    controlledStrengtheningMultiplier: numericBenefit('controlledStrengtheningMultiplier', 1),
+    auraDensityMultiplier: numericBenefit('auraDensityMultiplier', 1),
+    sixthSense: benefits.sixthSense === true,
+  };
+}
+
+export function getAvailableEnergyTechniques(
+  character: Character,
+  definition: EnergyDefinition,
+): EnergyTechnique[] {
+  if (!definition.id.startsWith('energy:')) return [];
+  const path = definition.id.slice('energy:'.length);
+  if (character.energy.affinity !== path) return [];
+  const selected = new Set(character.energy.affinities ?? []);
+  const currentRealm = path === 'aura' ? getAuraRealm(character, definition) : undefined;
+  const realmRank = (realmId: string | undefined) =>
+    definition.realms?.findIndex((candidate) => candidate.id === realmId) ?? -1;
+  const mastery = character.energy.mastery ?? {};
+  const available = (definition.techniques ?? []).filter((technique) => {
+    if (!technique.requiredAffinities.every((affinity) => selected.has(affinity))) return false;
+    if (
+      technique.requiredAffinityCount !== undefined &&
+      selected.size !== technique.requiredAffinityCount
+    ) {
+      return false;
+    }
+    if (
+      technique.requiredMastery &&
+      !Object.entries(technique.requiredMastery).every(
+        ([key, required]) => finiteInteger(mastery[key]) >= required,
+      )
+    ) {
+      return false;
+    }
+    if (
+      technique.requiredRealm &&
+      (realmRank(currentRealm?.id) < 0 ||
+        realmRank(technique.requiredRealm) < 0 ||
+        realmRank(currentRealm?.id) < realmRank(technique.requiredRealm))
+    ) {
+      return false;
+    }
+    if (
+      technique.requiredEgoStyle &&
+      technique.requiredEgoStyle !== character.energy.auraEgoStyle
+    ) {
+      return false;
+    }
+    if (technique.requiresSuperego && character.energy.auraSuperego !== true) return false;
+    return true;
+  });
+  const controlledMultiplier = getAuraBenefits(
+    character,
+    definition,
+  ).controlledStrengtheningMultiplier;
+  return available
+    .map((technique) => {
+      const action = structuredClone(technique.action);
+      if ((action.properties ?? []).includes('aura-controlled-strengthening')) {
+        const storedAura = finiteInteger(
+          character.energy.reserves.aura,
+          finiteInteger(character.attributes.energetic.chi),
+        );
+        const focusedPotency = Math.max(1, Math.floor(storedAura / 1_000));
+        action.effects = action.effects?.map((effect) => ({
+          ...effect,
+          potency: Math.min(99, Math.floor(focusedPotency * controlledMultiplier)),
+        }));
+      }
+      return { ...technique, action };
+    })
+    .sort(
+      (left, right) =>
+        TECHNIQUE_ORDER[right.stage] - TECHNIQUE_ORDER[left.stage] ||
+        left.id.localeCompare(right.id),
+    );
+}
+
+export function selectAuraEgoStyle(character: Character, style: AuraEgoStyle): Character {
+  if (character.energy.affinity !== 'aura') {
+    throw new Error('Ego styles can only be selected by an Aura user.');
+  }
+  if (!EGO_STYLES.includes(style)) throw new Error(`Unknown Aura Ego style: ${style}.`);
+  return {
+    ...character,
+    energy: { ...character.energy, auraEgoStyle: style },
+  };
+}
+
+export function unlockCelestialRestriction(
+  character: Character,
+  definition: EnergyDefinition,
+): Character {
+  if (character.energy.affinity !== 'unaffiliated') {
+    throw new Error('A Restrição Celestial só pode ser alcançada por Sem Afinidade.');
+  }
+  if (character.energy.unaffiliatedStage === 'celestial-restriction') return character;
+  const stage = definition.progression.find((entry) => entry.stage === 'celestial-restriction');
+  const requiredLevel =
+    typeof stage?.requiredLevel === 'number' && Number.isSafeInteger(stage.requiredLevel)
+      ? stage.requiredLevel
+      : 100;
+  if (character.level < requiredLevel) {
+    throw new Error(`A Restrição Celestial requires level ${requiredLevel}.`);
+  }
+  return {
+    ...character,
+    energy: { ...character.energy, unaffiliatedStage: 'celestial-restriction' },
+  };
+}
+
+export function recordAuraCombat(character: Character, combat: CombatState): Character {
+  if (character.energy.affinity !== 'aura') return character;
+  const player = combat.actors.find((actor) => actor.id === `player:${character.id}`);
+  if (!player) return character;
+  const opponents = combat.actors.filter(
+    (actor) => actor.side !== player.side && !actor.summonedBy,
+  );
+  const soloDuel = combat.actors.filter((actor) => !actor.summonedBy).length === 2;
+  const egoActionIds = new Set(
+    player.actions
+      .filter((action) => action.properties?.includes('aura-ego'))
+      .map((action) => action.id),
+  );
+  const usedEgo = combat.log.some(
+    (entry) => entry.actorId === player.id && entry.actionId && egoActionIds.has(entry.actionId),
+  );
+  const victory = combat.winner === player.side;
+  const feats = { ...(character.energy.auraFeats ?? {}) };
+  if (victory && soloDuel && usedEgo) feats.egoDuels = finiteInteger(feats.egoDuels) + 1;
+  if (victory && opponents.some((opponent) => opponent.tags.includes('energy:aura:illuminated'))) {
+    feats.illuminatedVictory = true;
+  }
+  if (
+    victory &&
+    opponents.some(
+      (opponent) =>
+        opponent.tags.includes('energy:mana:stronger') ||
+        (opponent.energyPath === 'mana' && (opponent.energyPower ?? 0) > (player.energyPower ?? 0)),
+    )
+  ) {
+    feats.strongerManaVictory = true;
+  }
+  return { ...character, energy: { ...character.energy, auraFeats: feats } };
+}
+
+export function unlockAuraSuperego(character: Character): Character {
+  if (character.energy.affinity !== 'aura') {
+    throw new Error('Superego can only be awakened by an Aura user.');
+  }
+  const chi = finiteInteger(character.attributes.energetic.chi);
+  if (chi < 50_000) throw new Error('Superego requires 50,000 Chi.');
+  const feats = character.energy.auraFeats;
+  if (
+    !feats?.illuminatedVictory ||
+    finiteInteger(feats.egoDuels) < 21 ||
+    !feats.strongerManaVictory
+  ) {
+    throw new Error('Superego requires all three documented Aura feats.');
+  }
+  return { ...character, energy: { ...character.energy, auraSuperego: true } };
+}

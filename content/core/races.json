@@ -15,7 +15,7 @@
       "Magicamente Ineficazes. O texto original não fixa números para essas limitações."
     ],
     "source": "Notion: Eternity Realms — Sistemas originais do RP (2026-11-08; atualização de Kitsune/2026-11-08)",
-    "adaptationNotes": "Texto canônico resumido; os efeitos marcados como incompletos ou ambíguos permanecem sem valores inventados. A adaptação mecânica aparece em combatTags e activityBonuses.",
+    "adaptationNotes": "Texto canônico resumido; os efeitos marcados como incompletos ou ambíguos permanecem sem valores inventados. A adaptação mecânica aparece em combatTags e activityBonuses. Ficha da raça exposta no perfil e mecânicas quantitativas implementadas em racialMechanics, combatTag e efeitos universais.",
     "combatTags": [],
     "activityBonuses": [
       {
@@ -58,7 +58,51 @@
         "skillId": "trade-skill",
         "yieldMultiplier": 3
       }
-    ]
+    ],
+    "racialMechanics": {
+      "features": [
+        {
+          "id": "advantage-1",
+          "name": "Vantagem",
+          "description": "Talentos exclusivos nos níveis 1, 200, 500 e 700"
+        },
+        {
+          "id": "advantage-2",
+          "name": "Vantagem",
+          "description": "pode escolher um talento inicial adicional. Trabalho Duro: bônus de 200% em profissões mecânicas."
+        },
+        {
+          "id": "disadvantage-1",
+          "name": "Desvantagem",
+          "description": "Elo Fraco"
+        },
+        {
+          "id": "disadvantage-2",
+          "name": "Desvantagem",
+          "description": "Biologia Comum"
+        },
+        {
+          "id": "disadvantage-3",
+          "name": "Desvantagem",
+          "description": "Magicamente Ineficazes. O texto original não fixa números para essas limitações."
+        }
+      ],
+      "attributeBonuses": {},
+      "attributeMultipliers": {},
+      "mitigation": {},
+      "damageReduction": 0,
+      "regenerationPerAction": 0,
+      "statusImmunities": [],
+      "statusImmunityCategories": [],
+      "statusImmunityExemptions": [],
+      "statusPotencyMultipliers": {},
+      "statusDurationMultipliers": {},
+      "statusCategoryPotencyMultipliers": {},
+      "statusCategoryDurationMultipliers": {},
+      "repeatStatusCategories": [],
+      "forbiddenEquipmentProperties": [],
+      "forms": []
+    }
   },
   {
     "id": "demon",
@@ -79,8 +123,220 @@
       "Demônios Nunca Choram: obediência a demônio 50 níveis acima."
     ],
     "source": "Notion: Eternity Realms — Sistemas originais do RP (2026-11-08; atualização de Kitsune/2026-11-08)",
-    "adaptationNotes": "Texto canônico resumido; os efeitos marcados como incompletos ou ambíguos permanecem sem valores inventados. A adaptação mecânica aparece em combatTags e activityBonuses.",
-    "combatTags": ["base:demonic"]
+    "adaptationNotes": "Texto canônico resumido; os efeitos marcados como incompletos ou ambíguos permanecem sem valores inventados. A adaptação mecânica aparece em combatTags e activityBonuses. Ficha da raça exposta no perfil e mecânicas quantitativas implementadas em racialMechanics, combatTag e efeitos universais. Olhar do Akazana ativa automaticamente contra inimigos sem Confusão e Queimadura, como adaptação do combate idle à regra de olhar direto.",
+    "combatTags": ["base:demonic"],
+    "combatTag": {
+      "id": "race:demon-infernal-heart",
+      "name": "Coração Infernal",
+      "description": "Os sete corações resistem a golpes fatais; magia sagrada é proibida e ataques sagrados causam Ruptura.",
+      "category": "behavior",
+      "origin": "Notion: Sistemas originais do RP — Demônio",
+      "activationConditions": [
+        "dano fatal acima de metade do HP",
+        "usar ou receber energia sagrada"
+      ],
+      "eventsObserved": ["damage.received", "action.select"],
+      "modifiers": [
+        {
+          "id": "demon-holy-magic-forbidden",
+          "event": "action.select",
+          "conditions": [
+            { "path": "action.kind", "op": "eq", "value": "magic" },
+            { "path": "action.properties", "op": "includes", "value": "holy" }
+          ],
+          "interactionId": "race:demon:holy-magic-restriction",
+          "potency": 1,
+          "priority": 100,
+          "effect": { "type": "action_forbidden", "value": "magic" }
+        },
+        {
+          "id": "demon-holy-damage-rupture",
+          "event": "damage.received",
+          "conditions": [{ "path": "damage.element", "op": "eq", "value": "holy" }],
+          "interactionId": "race:demon:holy-rupture",
+          "potency": 1,
+          "priority": 50,
+          "effect": {
+            "type": "on_self_effect",
+            "value": { "id": "core:rupture", "category": "debuff", "potency": 1, "counter": 1 }
+          }
+        },
+        {
+          "id": "demon-dread-charge",
+          "event": "damage.dealt",
+          "conditions": [],
+          "interactionId": "race:demon:dread-charge",
+          "potency": 1,
+          "priority": 30,
+          "effect": {
+            "type": "on_hit_effect",
+            "value": {
+              "id": "core:charge",
+              "category": "buff",
+              "potency": 1,
+              "counter": 99,
+              "potencyPerApplication": 1
+            }
+          }
+        }
+      ],
+      "interactions": [
+        {
+          "id": "infernal-heart",
+          "counterplay": "Derrote o Demônio sem depender de uma única execução fatal."
+        },
+        {
+          "id": "holy-magic",
+          "counterplay": "Use dano físico ou elementos que não sejam sagrados."
+        }
+      ],
+      "requirements": [],
+      "properties": ["racial", "demonic", "resource-reaction"]
+    },
+    "racialMechanics": {
+      "features": [
+        {
+          "id": "advantage-1",
+          "name": "Vantagem",
+          "description": "Olhar do Akazana causa Confusão 5/1 e Queimadura 7/1"
+        },
+        {
+          "id": "advantage-2",
+          "name": "Vantagem",
+          "description": "Submundo molda matéria escura"
+        },
+        {
+          "id": "advantage-3",
+          "name": "Vantagem",
+          "description": "Hellblaze custa 4 Carga e causa Queimadura 7/3 e Feridas Dolorosas 6/3"
+        },
+        {
+          "id": "advantage-4",
+          "name": "Vantagem",
+          "description": "sete corações protegem contra dano fatal acima de 50% HP"
+        },
+        {
+          "id": "advantage-5",
+          "name": "Vantagem",
+          "description": "Pavor da Sociedade gera Benção e Carga."
+        },
+        {
+          "id": "disadvantage-1",
+          "name": "Desvantagem",
+          "description": "Anjo que não sabe voar: magia sagrada é proibida (exceto Benção de cura), e dano sagrado causa Ruptura"
+        },
+        {
+          "id": "disadvantage-2",
+          "name": "Desvantagem",
+          "description": "Coração Quebrado após perder sete corações"
+        },
+        {
+          "id": "disadvantage-3",
+          "name": "Desvantagem",
+          "description": "Demônios Nunca Choram: obediência a demônio 50 níveis acima."
+        }
+      ],
+      "attributeBonuses": {},
+      "attributeMultipliers": {},
+      "mitigation": {},
+      "damageReduction": 0,
+      "regenerationPerAction": 0,
+      "revivalCharges": 7,
+      "revivalThresholdRatio": 0.5,
+      "statusImmunities": [],
+      "statusImmunityCategories": [],
+      "statusImmunityExemptions": [],
+      "statusPotencyMultipliers": {},
+      "statusDurationMultipliers": {},
+      "statusCategoryPotencyMultipliers": {},
+      "statusCategoryDurationMultipliers": {},
+      "repeatStatusCategories": [],
+      "forbiddenEquipmentProperties": [],
+      "forms": []
+    },
+    "combatStartEffects": [
+      { "id": "core:blessing", "category": "buff", "potency": 1, "counter": 99 },
+      { "id": "core:charge", "category": "buff", "potency": 1, "counter": 99 }
+    ],
+    "combatActions": [
+      {
+        "id": "race:demon-akazana-gaze",
+        "name": "Olhar do Akazana",
+        "origin": {
+          "kind": "race",
+          "id": "demon"
+        },
+        "kind": "magic",
+        "target": "enemy",
+        "intervalMs": 1000,
+        "accuracy": 1,
+        "maxUsesPerTarget": 1,
+        "properties": ["racial", "energy", "demonic", "direct-gaze"],
+        "effects": [
+          {
+            "id": "core:confusion",
+            "category": "dot",
+            "potency": 5,
+            "counter": 1
+          },
+          {
+            "id": "core:burn",
+            "category": "dot",
+            "potency": 7,
+            "counter": 1
+          }
+        ]
+      },
+      {
+        "id": "race:demon-hellblaze",
+        "name": "Hellblaze",
+        "origin": { "kind": "race", "id": "demon" },
+        "kind": "magic",
+        "target": "enemy",
+        "intervalMs": 1600,
+        "accuracy": 1,
+        "properties": ["racial", "energy", "demonic", "requires-charge-4"],
+        "damage": {
+          "amount": 80,
+          "channel": "magical",
+          "element": "fire",
+          "properties": ["elemental"],
+          "origin": { "kind": "race", "id": "race:demon-hellblaze" }
+        },
+        "effects": [
+          { "id": "core:burn", "category": "dot", "potency": 7, "counter": 3 },
+          { "id": "core:painful-wounds", "category": "debuff", "potency": 6, "counter": 3 }
+        ]
+      }
+    ],
+    "combatPolicy": {
+      "id": "race:demon-automatic-priorities",
+      "rules": [
+        {
+          "actionId": "race:demon-akazana-gaze",
+          "priority": 100,
+          "conditions": [
+            {
+              "path": "target.effects",
+              "operator": "not_includes_id",
+              "value": "core:confusion"
+            },
+            {
+              "path": "target.effects",
+              "operator": "not_includes_id",
+              "value": "core:burn"
+            }
+          ]
+        },
+        {
+          "actionId": "race:demon-hellblaze",
+          "priority": 90,
+          "conditions": [
+            { "path": "actor.effects", "operator": "includes_id", "value": "core:charge" }
+          ]
+        }
+      ]
+    }
   },
   {
     "id": "ghost",
@@ -99,7 +355,7 @@
       "vulnerável ao sagrado e ataques espirituais."
     ],
     "source": "Notion: Eternity Realms — Sistemas originais do RP (2026-11-08; atualização de Kitsune/2026-11-08)",
-    "adaptationNotes": "Etéreo e vulnerabilidade sagrada usam tags base; o Fantasma também não escolhe ataques físicos comuns, salvo ações marcadas espiritual/telecinética. Possessão, telecinese por energia, equipamento e gatilhos contextuais seguem pendentes sem regras/runtime próprios.",
+    "adaptationNotes": "Etéreo e vulnerabilidade sagrada usam tags base; o Fantasma também não escolhe ataques físicos comuns, salvo ações marcadas espiritual/telecinética. Possessão, telecinese por energia, equipamento e gatilhos contextuais seguem pendentes sem regras/runtime próprios. Ficha da raça exposta no perfil e mecânicas quantitativas implementadas em racialMechanics, combatTag e efeitos universais.",
     "combatTags": ["base:ghost", "base:ethereal"],
     "combatTag": {
       "id": "race:ghost-physical-anchor",
@@ -116,7 +372,11 @@
           "id": "race:ghost-physical-anchor:ordinary-attacks",
           "event": "action.select",
           "conditions": [
-            { "path": "action.damage.channel", "op": "eq", "value": "physical" },
+            {
+              "path": "action.damage.channel",
+              "op": "eq",
+              "value": "physical"
+            },
             {
               "path": "action.properties",
               "op": "not_includes_any",
@@ -145,6 +405,55 @@
       ],
       "requirements": [],
       "properties": ["racial", "ethereal", "physical-anchor"]
+    },
+    "racialMechanics": {
+      "features": [
+        {
+          "id": "advantage-1",
+          "name": "Vantagem",
+          "description": "Corpo Etéreo: atravessa sólidos, voa e fica invisível"
+        },
+        {
+          "id": "advantage-2",
+          "name": "Vantagem",
+          "description": "Poltergeist move objetos e pessoas com energia"
+        },
+        {
+          "id": "advantage-3",
+          "name": "Vantagem",
+          "description": "Possessão controla alvo debilitado por até cinco turnos."
+        },
+        {
+          "id": "disadvantage-1",
+          "name": "Desvantagem",
+          "description": "Âncora Espiritual: não interage fisicamente sem Poltergeist"
+        },
+        {
+          "id": "disadvantage-2",
+          "name": "Desvantagem",
+          "description": "Rancor longe do local de vínculo"
+        },
+        {
+          "id": "disadvantage-3",
+          "name": "Desvantagem",
+          "description": "vulnerável ao sagrado e ataques espirituais."
+        }
+      ],
+      "attributeBonuses": {},
+      "attributeMultipliers": {},
+      "mitigation": {},
+      "damageReduction": 0,
+      "regenerationPerAction": 0,
+      "statusImmunities": [],
+      "statusImmunityCategories": [],
+      "statusImmunityExemptions": [],
+      "statusPotencyMultipliers": {},
+      "statusDurationMultipliers": {},
+      "statusCategoryPotencyMultipliers": {},
+      "statusCategoryDurationMultipliers": {},
+      "repeatStatusCategories": [],
+      "forbiddenEquipmentProperties": [],
+      "forms": []
     }
   },
   {
@@ -165,8 +474,265 @@
       "dependência de Energia causa Fragilidade quando Fúria e Carga faltam por mais de dois turnos."
     ],
     "source": "Notion: Eternity Realms — Sistemas originais do RP (2026-11-08; atualização de Kitsune/2026-11-08)",
-    "adaptationNotes": "Texto canônico resumido; os efeitos marcados como incompletos ou ambíguos permanecem sem valores inventados. A adaptação mecânica aparece em combatTags e activityBonuses.",
-    "combatTags": ["base:draconic"]
+    "adaptationNotes": "Fúria Escaldante cresce com acertos; a Garra Elemental é executada automaticamente com Carga e acompanha o elemento escolhido. Devora uma vez a cada três ações do Dragonborn um ataque mágico marcado como energia cujo dano seja menor que seu Poder Energético, anulando o dano, restaurando o mesmo valor no caminho energético atual e aplicando Benção 7/1. O comparador numérico entre campos e a absorção são operações universais disponíveis a conteúdo e mods.",
+    "combatTags": ["base:draconic"],
+    "racialMechanics": {
+      "features": [
+        {
+          "id": "advantage-1",
+          "name": "Vantagem",
+          "description": "Fúria Escaldante cresce em ataques acertados"
+        },
+        {
+          "id": "advantage-2",
+          "name": "Vantagem",
+          "description": "Escamas podem consumir Fúria para proteção, asas e forma híbrida"
+        },
+        {
+          "id": "advantage-3",
+          "name": "Vantagem",
+          "description": "escolhe elemento da quadra primordial"
+        },
+        {
+          "id": "advantage-4",
+          "name": "Vantagem",
+          "description": "pode devorar ataques energéticos mais fracos."
+        },
+        {
+          "id": "disadvantage-1",
+          "name": "Desvantagem",
+          "description": "Herdeiros de um Trono: não recebem benefícios diretos de divindades"
+        },
+        {
+          "id": "disadvantage-2",
+          "name": "Desvantagem",
+          "description": "Tiara zera Fúria"
+        },
+        {
+          "id": "disadvantage-3",
+          "name": "Desvantagem",
+          "description": "dependência de Energia causa Fragilidade quando Fúria e Carga faltam por mais de dois turnos."
+        }
+      ],
+      "attributeBonuses": {},
+      "attributeMultipliers": {},
+      "mitigation": {},
+      "damageReduction": 0,
+      "regenerationPerAction": 0,
+      "statusImmunities": [],
+      "statusImmunityCategories": [],
+      "statusImmunityExemptions": [],
+      "statusPotencyMultipliers": {},
+      "statusDurationMultipliers": {},
+      "statusCategoryPotencyMultipliers": {},
+      "statusCategoryDurationMultipliers": {},
+      "repeatStatusCategories": [],
+      "forbiddenEquipmentProperties": [],
+      "forms": [],
+      "elementChoices": [
+        {
+          "id": "fire",
+          "name": "Fogo",
+          "description": "Elemento primordial de sopro e garras."
+        },
+        {
+          "id": "water",
+          "name": "Água",
+          "description": "Elemento primordial de sopro e garras."
+        },
+        {
+          "id": "earth",
+          "name": "Terra",
+          "description": "Elemento primordial de sopro e garras."
+        },
+        {
+          "id": "air",
+          "name": "Ar",
+          "description": "Elemento primordial de sopro e garras."
+        }
+      ]
+    },
+    "combatTag": {
+      "id": "race:dragonborn-fury",
+      "name": "Fúria Escaldante",
+      "category": "behavior",
+      "description": "Acertos geram Carga; a garra elemental consome uma Carga para atacar com o elemento racial.",
+      "origin": "Notion: Sistemas originais do RP — Dragonborn",
+      "activationConditions": ["acerto realizado"],
+      "eventsObserved": ["damage.dealt", "damage.incoming"],
+      "modifiers": [
+        {
+          "id": "dragonborn-charge-on-hit",
+          "event": "damage.dealt",
+          "conditions": [],
+          "interactionId": "race:dragonborn:charge-on-hit",
+          "potency": 1,
+          "priority": 20,
+          "effect": {
+            "type": "on_hit_effect",
+            "value": {
+              "id": "core:charge",
+              "category": "buff",
+              "potency": 1,
+              "counter": 3,
+              "potencyPerApplication": 1
+            }
+          }
+        },
+        {
+          "id": "dragonborn-fury-on-hit",
+          "event": "damage.dealt",
+          "conditions": [],
+          "interactionId": "race:dragonborn:fury-on-hit",
+          "potency": 1,
+          "priority": 21,
+          "effect": {
+            "type": "on_hit_effect",
+            "value": {
+              "id": "race:dragonborn-fury",
+              "category": "buff",
+              "potency": 1,
+              "counter": 99,
+              "potencyPerApplication": 1
+            }
+          }
+        },
+        {
+          "id": "dragonborn-devour-energy",
+          "event": "damage.incoming",
+          "conditions": [
+            { "path": "damage.channel", "op": "eq", "value": "magical" },
+            { "path": "damage.properties", "op": "includes", "value": "energy" },
+            { "path": "damage.modifiedAmount", "op": "lt_field", "value": "defender.energyPower" }
+          ],
+          "interactionId": "race:dragonborn:devour-energy",
+          "potency": 1,
+          "priority": 110,
+          "cooldownTurns": 3,
+          "effect": {
+            "type": "resource_absorption",
+            "value": {
+              "resource": "energyPath",
+              "amountPerDamage": 1,
+              "status": { "id": "core:blessing", "category": "buff", "potency": 7, "counter": 1 }
+            }
+          }
+        },
+        {
+          "id": "dragonborn-claw-stun",
+          "event": "damage.dealt",
+          "conditions": [
+            {
+              "path": "action.id",
+              "op": "eq",
+              "value": "race:dragonborn-elemental-claw"
+            }
+          ],
+          "interactionId": "race:dragonborn:claw-backlash-stun",
+          "potency": 1,
+          "priority": 100,
+          "effect": {
+            "type": "on_hit_effect",
+            "value": {
+              "id": "core:stun",
+              "category": "control",
+              "potency": 1,
+              "counter": 1
+            }
+          }
+        },
+        {
+          "id": "dragonborn-claw-confusion",
+          "event": "damage.dealt",
+          "conditions": [
+            {
+              "path": "action.id",
+              "op": "eq",
+              "value": "race:dragonborn-elemental-claw"
+            }
+          ],
+          "interactionId": "race:dragonborn:claw-backlash-confusion",
+          "potency": 1,
+          "priority": 100,
+          "effect": {
+            "type": "on_hit_effect",
+            "value": {
+              "id": "race:dragonborn-backlash",
+              "category": "debuff",
+              "potency": 1,
+              "counter": 4
+            }
+          }
+        }
+      ],
+      "interactions": [
+        {
+          "id": "fury-charge",
+          "counterplay": "Impedir ataques acertados ou aguardar o decaimento das Cargas."
+        },
+        {
+          "id": "devour-energy",
+          "counterplay": "Ataques energéticos mais potentes que o Dragonborn não podem ser absorvidos; o reaproveitamento retorna após três ações dele."
+        }
+      ],
+      "requirements": [],
+      "properties": ["racial", "charge-generation"]
+    },
+    "combatActions": [
+      {
+        "id": "race:dragonborn-elemental-claw",
+        "name": "Garra Elemental",
+        "origin": {
+          "kind": "race",
+          "id": "dragonborn"
+        },
+        "kind": "magic",
+        "target": "enemy",
+        "intervalMs": 1200,
+        "accuracy": 1,
+        "properties": ["racial", "energy", "racial-element", "requires-charge-10"],
+        "damage": {
+          "amount": 45,
+          "channel": "magical",
+          "element": "fire",
+          "properties": ["elemental"],
+          "origin": {
+            "kind": "race",
+            "id": "dragonborn-elemental-claw"
+          }
+        },
+        "effects": [
+          {
+            "id": "core:confusion",
+            "category": "debuff",
+            "potency": 99,
+            "counter": 4
+          },
+          {
+            "id": "core:silence",
+            "category": "control",
+            "potency": 1,
+            "counter": 4
+          }
+        ]
+      }
+    ],
+    "combatPolicy": {
+      "id": "race:dragonborn-automatic-priorities",
+      "rules": [
+        {
+          "actionId": "race:dragonborn-elemental-claw",
+          "priority": 100,
+          "conditions": [
+            {
+              "path": "actor.effects",
+              "operator": "includes_id",
+              "value": "core:charge"
+            }
+          ]
+        }
+      ]
+    }
   },
   {
     "id": "dwarf",
@@ -187,7 +753,7 @@
       "Sem Vínculo reduz aptidão mágica."
     ],
     "source": "Notion: Eternity Realms — Sistemas originais do RP (2026-11-08; atualização de Kitsune/2026-11-08)",
-    "adaptationNotes": "Texto canônico resumido; os efeitos marcados como incompletos ou ambíguos permanecem sem valores inventados. A adaptação mecânica aparece em combatTags e activityBonuses.",
+    "adaptationNotes": "Texto canônico resumido; os efeitos marcados como incompletos ou ambíguos permanecem sem valores inventados. A adaptação mecânica aparece em combatTags e activityBonuses. Ficha da raça exposta no perfil e mecânicas quantitativas implementadas em racialMechanics, combatTag e efeitos universais.",
     "combatTags": ["base:metallic", "base:subterranean"],
     "combatTag": {
       "id": "race:dwarf-resilience",
@@ -201,29 +767,120 @@
         {
           "id": "persistent-work-confusion-immunity",
           "event": "status.incoming",
-          "conditions": [{ "path": "status.id", "op": "eq", "value": "core:confusion" }],
+          "conditions": [
+            {
+              "path": "status.id",
+              "op": "eq",
+              "value": "core:confusion"
+            }
+          ],
           "interactionId": "race:dwarf:confusion-immunity",
           "potency": 100,
           "priority": 100,
-          "effect": { "type": "status_immunity", "value": "core:confusion" }
+          "effect": {
+            "type": "status_immunity",
+            "value": "core:confusion"
+          }
         },
         {
           "id": "persistent-work-exhaustion-immunity",
           "event": "status.incoming",
-          "conditions": [{ "path": "status.id", "op": "eq", "value": "core:exhaustion" }],
+          "conditions": [
+            {
+              "path": "status.id",
+              "op": "eq",
+              "value": "core:exhaustion"
+            }
+          ],
           "interactionId": "race:dwarf:exhaustion-immunity",
           "potency": 100,
           "priority": 100,
-          "effect": { "type": "status_immunity", "value": "core:exhaustion" }
+          "effect": {
+            "type": "status_immunity",
+            "value": "core:exhaustion"
+          }
         },
         {
           "id": "slow-body-haste-immunity",
           "event": "status.incoming",
-          "conditions": [{ "path": "status.id", "op": "eq", "value": "core:haste" }],
+          "conditions": [
+            {
+              "path": "status.id",
+              "op": "eq",
+              "value": "core:haste"
+            }
+          ],
           "interactionId": "race:dwarf:haste-immunity",
           "potency": 100,
           "priority": 100,
-          "effect": { "type": "status_immunity", "value": "core:haste" }
+          "effect": {
+            "type": "status_immunity",
+            "value": "core:haste"
+          }
+        },
+        {
+          "id": "motsognir-body-hit",
+          "event": "damage.received",
+          "conditions": [{ "path": "damage.channel", "op": "eq", "value": "physical" }],
+          "interactionId": "race:dwarf:motsognir-protection",
+          "potency": 6,
+          "priority": 50,
+          "maxUsesPerCombat": 3,
+          "effect": {
+            "type": "on_self_effect",
+            "value": { "id": "core:protection", "category": "buff", "potency": 6, "counter": 6 }
+          }
+        },
+        {
+          "id": "dwarf-heavy-first-rupture",
+          "event": "damage.dealt",
+          "conditions": [
+            { "path": "action.damage.properties", "op": "includes", "value": "heavy" }
+          ],
+          "interactionId": "race:dwarf:heavy-weapon-first-rupture",
+          "potency": 20,
+          "priority": 40,
+          "maxUsesPerCombat": 1,
+          "effect": {
+            "type": "on_target_effect",
+            "value": {
+              "status": { "id": "core:rupture", "category": "debuff", "potency": 20, "counter": 1 }
+            }
+          }
+        },
+        {
+          "id": "dwarf-heavy-first-stun",
+          "event": "damage.dealt",
+          "conditions": [
+            { "path": "action.damage.properties", "op": "includes", "value": "heavy" }
+          ],
+          "interactionId": "race:dwarf:heavy-weapon-first-stun",
+          "potency": 1,
+          "priority": 40,
+          "maxUsesPerCombat": 1,
+          "effect": {
+            "type": "on_target_effect",
+            "value": {
+              "status": { "id": "core:stun", "category": "control", "potency": 1, "counter": 1 }
+            }
+          }
+        },
+        {
+          "id": "dwarf-heavy-later-fragile",
+          "event": "damage.dealt",
+          "conditions": [
+            { "path": "action.damage.properties", "op": "includes", "value": "heavy" }
+          ],
+          "interactionId": "race:dwarf:heavy-weapon-later-hits",
+          "potency": 7,
+          "priority": 30,
+          "requiresUsedRule": "dwarf-heavy-first-rupture",
+          "effect": {
+            "type": "on_target_effect",
+            "value": {
+              "status": { "id": "core:fragile", "category": "debuff", "potency": 7, "counter": 3 }
+            }
+          }
         }
       ],
       "interactions": [
@@ -240,7 +897,67 @@
         "skillId": "mining-skill",
         "yieldMultiplier": 3
       }
-    ]
+    ],
+    "racialMechanics": {
+      "features": [
+        {
+          "id": "advantage-1",
+          "name": "Vantagem",
+          "description": "Trabalho Persistente: sem cansaço e sem Confusão"
+        },
+        {
+          "id": "advantage-2",
+          "name": "Vantagem",
+          "description": "profissão de minerador recebe bônus de 200%"
+        },
+        {
+          "id": "advantage-3",
+          "name": "Vantagem",
+          "description": "Mótsognir reage a ataques corporais"
+        },
+        {
+          "id": "advantage-4",
+          "name": "Vantagem",
+          "description": "Arma de Dúrrin imbui equipamento para atingir incorpóreos."
+        },
+        {
+          "id": "disadvantage-1",
+          "name": "Desvantagem",
+          "description": "Corpo Lento: não recebe Pressa"
+        },
+        {
+          "id": "disadvantage-2",
+          "name": "Desvantagem",
+          "description": "movimentos finos aceleram em etapas"
+        },
+        {
+          "id": "disadvantage-3",
+          "name": "Desvantagem",
+          "description": "Desprezo pelo Rebuscado prejudica armas refinadas"
+        },
+        {
+          "id": "disadvantage-4",
+          "name": "Desvantagem",
+          "description": "Sem Vínculo reduz aptidão mágica."
+        }
+      ],
+      "attributeBonuses": {},
+      "attributeMultipliers": {},
+      "mitigation": {},
+      "damageReduction": 0,
+      "regenerationPerAction": 0,
+      "statusImmunities": ["core:confusion", "core:exhaustion", "core:haste"],
+      "statusImmunityCategories": [],
+      "statusImmunityExemptions": [],
+      "statusPotencyMultipliers": {},
+      "statusDurationMultipliers": {},
+      "statusCategoryPotencyMultipliers": {},
+      "statusCategoryDurationMultipliers": {},
+      "repeatStatusCategories": [],
+      "forbiddenEquipmentProperties": [],
+      "weaponProperties": ["spiritual", "anchoring"],
+      "forms": []
+    }
   },
   {
     "id": "oni",
@@ -260,7 +977,7 @@
       "presença perturba animais e pessoas."
     ],
     "source": "Notion: Eternity Realms — Sistemas originais do RP (2026-11-08; atualização de Kitsune/2026-11-08)",
-    "adaptationNotes": "Texto canônico resumido; os efeitos marcados como incompletos ou ambíguos permanecem sem valores inventados. A adaptação mecânica aparece em combatTags e activityBonuses.",
+    "adaptationNotes": "Texto canônico resumido; os efeitos marcados como incompletos ou ambíguos permanecem sem valores inventados. A adaptação mecânica aparece em combatTags e activityBonuses. Ficha da raça exposta no perfil e mecânicas quantitativas implementadas em racialMechanics, combatTag e efeitos universais.",
     "combatTags": ["base:nocturnal"],
     "combatTag": {
       "id": "race:oni",
@@ -288,7 +1005,11 @@
           "id": "fome-eterna-bleeding-target-heal",
           "event": "damage.dealt",
           "conditions": [
-            { "path": "defender.effects", "op": "includes_id", "value": "core:bleeding" }
+            {
+              "path": "defender.effects",
+              "op": "includes_id",
+              "value": "core:bleeding"
+            }
           ],
           "interactionId": "race:oni:fome-eterna-healing",
           "potency": 2,
@@ -301,7 +1022,13 @@
         {
           "id": "fome-eterna-quarter-health-heal",
           "event": "damage.dealt",
-          "conditions": [{ "path": "attacker.hpRatio", "op": "lte", "value": 0.75 }],
+          "conditions": [
+            {
+              "path": "attacker.hpRatio",
+              "op": "lte",
+              "value": 0.75
+            }
+          ],
           "interactionId": "race:oni:fome-eterna-healing",
           "potency": 4,
           "priority": 100,
@@ -313,7 +1040,13 @@
         {
           "id": "fome-eterna-half-health-heal",
           "event": "damage.dealt",
-          "conditions": [{ "path": "attacker.hpRatio", "op": "lte", "value": 0.5 }],
+          "conditions": [
+            {
+              "path": "attacker.hpRatio",
+              "op": "lte",
+              "value": 0.5
+            }
+          ],
           "interactionId": "race:oni:fome-eterna-healing",
           "potency": 5,
           "priority": 100,
@@ -325,7 +1058,13 @@
         {
           "id": "fome-eterna-low-health-heal",
           "event": "damage.dealt",
-          "conditions": [{ "path": "attacker.hpRatio", "op": "lte", "value": 0.1 }],
+          "conditions": [
+            {
+              "path": "attacker.hpRatio",
+              "op": "lte",
+              "value": 0.1
+            }
+          ],
           "interactionId": "race:oni:fome-eterna-healing",
           "potency": 8,
           "priority": 100,
@@ -355,7 +1094,11 @@
           "id": "predator-bleeding-target-haste",
           "event": "damage.dealt",
           "conditions": [
-            { "path": "defender.effects", "op": "includes_id", "value": "core:bleeding" }
+            {
+              "path": "defender.effects",
+              "op": "includes_id",
+              "value": "core:bleeding"
+            }
           ],
           "interactionId": "race:oni:bleeding-target-haste",
           "potency": 4,
@@ -379,6 +1122,60 @@
       ],
       "requirements": [],
       "properties": ["racial", "healing", "self-buff"]
+    },
+    "racialMechanics": {
+      "features": [
+        {
+          "id": "advantage-1",
+          "name": "Vantagem",
+          "description": "Predador fareja seres vivos e vê no escuro"
+        },
+        {
+          "id": "advantage-2",
+          "name": "Vantagem",
+          "description": "ataques acertados concedem Pressa"
+        },
+        {
+          "id": "advantage-3",
+          "name": "Vantagem",
+          "description": "Fome Eterna cura 10 HP por ataque"
+        },
+        {
+          "id": "advantage-4",
+          "name": "Vantagem",
+          "description": "Kekkijutsu é uma técnica inata exclusiva."
+        },
+        {
+          "id": "disadvantage-1",
+          "name": "Desvantagem",
+          "description": "Coerção Infinita exige carne humana"
+        },
+        {
+          "id": "disadvantage-2",
+          "name": "Desvantagem",
+          "description": "Rejeitados pelo Sol impede cura e causa Queimadura"
+        },
+        {
+          "id": "disadvantage-3",
+          "name": "Desvantagem",
+          "description": "presença perturba animais e pessoas."
+        }
+      ],
+      "attributeBonuses": {},
+      "attributeMultipliers": {},
+      "mitigation": {},
+      "damageReduction": 0,
+      "regenerationPerAction": 0,
+      "statusImmunities": [],
+      "statusImmunityCategories": [],
+      "statusImmunityExemptions": [],
+      "statusPotencyMultipliers": {},
+      "statusDurationMultipliers": {},
+      "statusCategoryPotencyMultipliers": {},
+      "statusCategoryDurationMultipliers": {},
+      "repeatStatusCategories": [],
+      "forbiddenEquipmentProperties": [],
+      "forms": []
     }
   },
   {
@@ -398,7 +1195,7 @@
       "repouso evita desgaste acumulado."
     ],
     "source": "Notion: Eternity Realms — Sistemas originais do RP (2026-11-08; atualização de Kitsune/2026-11-08)",
-    "adaptationNotes": "Texto canônico resumido; os efeitos marcados como incompletos ou ambíguos permanecem sem valores inventados. A adaptação mecânica aparece em combatTags e activityBonuses.",
+    "adaptationNotes": "Texto canônico resumido; os efeitos marcados como incompletos ou ambíguos permanecem sem valores inventados. A adaptação mecânica aparece em combatTags e activityBonuses. Ficha da raça exposta no perfil e mecânicas quantitativas implementadas em racialMechanics, combatTag e efeitos universais. Titeleiro acumula Provocação no alvo a cada acerto; golpes que removem ao menos 10% do HP máximo do Boneco aplicam Fragilidade ao atacante.",
     "combatTags": ["base:construct"],
     "combatTag": {
       "id": "race:doll-artificial-body",
@@ -412,20 +1209,81 @@
         {
           "id": "artificial-body-confusion-immunity",
           "event": "status.incoming",
-          "conditions": [{ "path": "status.id", "op": "eq", "value": "core:confusion" }],
+          "conditions": [
+            {
+              "path": "status.id",
+              "op": "eq",
+              "value": "core:confusion"
+            }
+          ],
           "interactionId": "race:doll:confusion-immunity",
           "potency": 100,
           "priority": 100,
-          "effect": { "type": "status_immunity", "value": "core:confusion" }
+          "effect": {
+            "type": "status_immunity",
+            "value": "core:confusion"
+          }
         },
         {
           "id": "artificial-body-charm-immunity",
           "event": "status.incoming",
-          "conditions": [{ "path": "status.id", "op": "eq", "value": "core:charm" }],
+          "conditions": [
+            {
+              "path": "status.id",
+              "op": "eq",
+              "value": "core:charm"
+            }
+          ],
           "interactionId": "race:doll:charm-immunity",
           "potency": 100,
           "priority": 100,
-          "effect": { "type": "status_immunity", "value": "core:charm" }
+          "effect": {
+            "type": "status_immunity",
+            "value": "core:charm"
+          }
+        },
+        {
+          "id": "puppeteer-control-stack",
+          "event": "damage.dealt",
+          "conditions": [],
+          "interactionId": "race:doll:puppeteer-control",
+          "potency": 1,
+          "priority": 20,
+          "effect": {
+            "type": "on_target_effect",
+            "value": {
+              "status": {
+                "id": "core:taunt",
+                "category": "control",
+                "potency": 1,
+                "counter": 2
+              },
+              "potencyPerApplication": 1
+            }
+          }
+        },
+        {
+          "id": "artificial-body-breakage",
+          "event": "damage.received",
+          "conditions": [
+            {
+              "path": "damageRatio",
+              "op": "gte",
+              "value": 0.1
+            }
+          ],
+          "interactionId": "race:doll:breakage",
+          "potency": 1,
+          "priority": 30,
+          "effect": {
+            "type": "on_hit_effect",
+            "value": {
+              "id": "core:fragile",
+              "category": "debuff",
+              "potency": 6,
+              "counter": 2
+            }
+          }
         }
       ],
       "interactions": [
@@ -436,6 +1294,56 @@
       ],
       "requirements": [],
       "properties": ["racial", "status-immunity"]
+    },
+    "racialMechanics": {
+      "features": [
+        {
+          "id": "advantage-1",
+          "name": "Vantagem",
+          "description": "Ser Artificial: imune a Confusão e Charme, membros independentes e reconstruíveis"
+        },
+        {
+          "id": "advantage-2",
+          "name": "Vantagem",
+          "description": "Titeleiro acumula controle no alvo"
+        },
+        {
+          "id": "advantage-3",
+          "name": "Vantagem",
+          "description": "Encanto Mágico ganha Carga ao acertar magia."
+        },
+        {
+          "id": "disadvantage-1",
+          "name": "Desvantagem",
+          "description": "Sem Coração: sem emoções, treino físico ou regeneração"
+        },
+        {
+          "id": "disadvantage-2",
+          "name": "Desvantagem",
+          "description": "precisa de reparo. Dano superior a 10% do HP máximo aplica Fragilidade"
+        },
+        {
+          "id": "disadvantage-3",
+          "name": "Desvantagem",
+          "description": "repouso evita desgaste acumulado."
+        }
+      ],
+      "attributeBonuses": {},
+      "attributeMultipliers": {},
+      "mitigation": {},
+      "damageReduction": 0,
+      "regenerationPerAction": 0,
+      "statusImmunities": ["core:confusion", "core:charm"],
+      "statusImmunityCategories": [],
+      "statusImmunityExemptions": [],
+      "statusPotencyMultipliers": {},
+      "statusDurationMultipliers": {},
+      "statusCategoryPotencyMultipliers": {},
+      "statusCategoryDurationMultipliers": {},
+      "repeatStatusCategories": [],
+      "forbiddenEquipmentProperties": [],
+      "forms": [],
+      "blockRegeneration": true
     }
   },
   {
@@ -455,8 +1363,110 @@
       "centros urbanos e tecnologia causam Confusão e Fragilidade."
     ],
     "source": "Notion: Eternity Realms — Sistemas originais do RP (2026-11-08; atualização de Kitsune/2026-11-08)",
-    "adaptationNotes": "Texto canônico resumido; os efeitos marcados como incompletos ou ambíguos permanecem sem valores inventados. A adaptação mecânica aparece em combatTags e activityBonuses.",
-    "combatTags": ["base:elemental", "base:flying"]
+    "adaptationNotes": "Texto canônico resumido; os efeitos marcados como incompletos ou ambíguos permanecem sem valores inventados. A adaptação mecânica aparece em combatTags e activityBonuses. Ficha da raça exposta no perfil e mecânicas quantitativas implementadas em racialMechanics, combatTag e efeitos universais.",
+    "combatTags": ["base:elemental", "base:flying"],
+    "racialMechanics": {
+      "features": [
+        {
+          "id": "advantage-1",
+          "name": "Vantagem",
+          "description": "Escolhe Fogo, Água, Terra ou Ar"
+        },
+        {
+          "id": "advantage-2",
+          "name": "Vantagem",
+          "description": "o elemento escolhido é efetivo. Forma de até 4 cm concede Pressa e dois desvios garantidos por combate"
+        },
+        {
+          "id": "advantage-3",
+          "name": "Vantagem",
+          "description": "compreende seres vivos."
+        },
+        {
+          "id": "disadvantage-1",
+          "name": "Desvantagem",
+          "description": "Forma pequena reduz HP e Defesa em 80%"
+        },
+        {
+          "id": "disadvantage-2",
+          "name": "Desvantagem",
+          "description": "efeitos mentais próximos podem ser compartilhados"
+        },
+        {
+          "id": "disadvantage-3",
+          "name": "Desvantagem",
+          "description": "centros urbanos e tecnologia causam Confusão e Fragilidade."
+        }
+      ],
+      "attributeBonuses": {},
+      "attributeMultipliers": {},
+      "mitigation": {},
+      "damageReduction": 0,
+      "regenerationPerAction": 0,
+      "statusImmunities": [],
+      "statusImmunityCategories": [],
+      "statusImmunityExemptions": [],
+      "statusPotencyMultipliers": {},
+      "statusDurationMultipliers": {},
+      "statusCategoryPotencyMultipliers": {},
+      "statusCategoryDurationMultipliers": {},
+      "repeatStatusCategories": [],
+      "forbiddenEquipmentProperties": [],
+      "forms": [
+        {
+          "id": "human",
+          "name": "Forma humana",
+          "description": "Forma de disfarce sem modificadores de combate.",
+          "requiredLevel": 1,
+          "effects": [],
+          "attributeMultipliers": {}
+        },
+        {
+          "id": "small",
+          "name": "Forma pequena",
+          "description": "Até quatro centímetros: 20% do HP e da Defesa, Pressa e dois desvios garantidos.",
+          "requiredLevel": 1,
+          "attributeMultipliers": {},
+          "guaranteedEvasions": 2,
+          "effects": [
+            {
+              "id": "core:haste",
+              "category": "buff",
+              "potency": 6,
+              "counter": 99
+            },
+            {
+              "id": "core:fairy-small-form",
+              "category": "transformation",
+              "potency": 1,
+              "counter": 99
+            }
+          ]
+        }
+      ],
+      "elementChoices": [
+        {
+          "id": "fire",
+          "name": "Fogo",
+          "description": "Fogo"
+        },
+        {
+          "id": "water",
+          "name": "Água",
+          "description": "Água"
+        },
+        {
+          "id": "earth",
+          "name": "Terra",
+          "description": "Terra"
+        },
+        {
+          "id": "air",
+          "name": "Ar",
+          "description": "Ar"
+        }
+      ]
+    }
   },
   {
     "id": "giant",
@@ -476,7 +1486,7 @@
       "Alvo Óbvio atrai ataques."
     ],
     "source": "Notion: Eternity Realms — Sistemas originais do RP (2026-11-08; atualização de Kitsune/2026-11-08)",
-    "adaptationNotes": "Texto canônico resumido; os efeitos marcados como incompletos ou ambíguos permanecem sem valores inventados. A adaptação mecânica aparece em combatTags e activityBonuses.",
+    "adaptationNotes": "Texto canônico resumido; os efeitos marcados como incompletos ou ambíguos permanecem sem valores inventados. A adaptação mecânica aparece em combatTags e activityBonuses. Ficha da raça exposta no perfil e mecânicas quantitativas implementadas em racialMechanics, combatTag e efeitos universais.",
     "combatTags": ["base:colossal", "base:elemental"],
     "combatTag": {
       "id": "race:giant-heavy-body",
@@ -485,16 +1495,75 @@
       "description": "Gigantes não recebem Pressa, conforme a fraqueza racial documentada.",
       "origin": "Notion: Sistemas originais do RP — Gigantes, Corpo Pesado (2026-11-08)",
       "activationConditions": ["efeito de status recebido"],
-      "eventsObserved": ["status.incoming"],
+      "eventsObserved": ["status.incoming", "damage.dealt", "targeting.check"],
       "modifiers": [
         {
           "id": "heavy-body-haste-immunity",
           "event": "status.incoming",
-          "conditions": [{ "path": "status.id", "op": "eq", "value": "core:haste" }],
+          "conditions": [
+            {
+              "path": "status.id",
+              "op": "eq",
+              "value": "core:haste"
+            }
+          ],
           "interactionId": "race:giant:haste-immunity",
           "potency": 100,
           "priority": 100,
-          "effect": { "type": "status_immunity", "value": "core:haste" }
+          "effect": {
+            "type": "status_immunity",
+            "value": "core:haste"
+          }
+        },
+        {
+          "id": "giant-jotun-taunt",
+          "event": "combat.start",
+          "conditions": [],
+          "interactionId": "race:giant:jotun-taunt",
+          "potency": 15,
+          "priority": 50,
+          "effect": {
+            "type": "on_combat_start_effect",
+            "value": {
+              "target": "enemies",
+              "status": {
+                "id": "core:taunt",
+                "category": "control",
+                "potency": 15,
+                "counter": 4
+              }
+            }
+          }
+        },
+        {
+          "id": "giant-force-priority",
+          "event": "targeting.check",
+          "conditions": [],
+          "interactionId": "race:giant:obvious-target",
+          "potency": 1,
+          "priority": 100,
+          "effect": { "type": "targeting_modifier", "value": "forced_target" }
+        },
+        {
+          "id": "giant-heavy-fragmentation",
+          "event": "damage.dealt",
+          "conditions": [
+            { "path": "action.damage.properties", "op": "includes", "value": "heavy" }
+          ],
+          "interactionId": "race:giant:heavy-fragmentation",
+          "potency": 7,
+          "priority": 50,
+          "effect": {
+            "type": "on_target_effect",
+            "value": {
+              "status": {
+                "id": "core:fragmentation",
+                "category": "debuff",
+                "potency": 7,
+                "counter": 2
+              }
+            }
+          }
         }
       ],
       "interactions": [
@@ -505,7 +1574,79 @@
       ],
       "requirements": [],
       "properties": ["racial", "status-immunity"]
-    }
+    },
+    "racialMechanics": {
+      "features": [
+        {
+          "id": "advantage-1",
+          "name": "Vantagem",
+          "description": "Jotun Body concede Ataque e Proteção naturais, crescimento aumenta poder"
+        },
+        {
+          "id": "advantage-2",
+          "name": "Vantagem",
+          "description": "ataques com armas de força fragmentam"
+        },
+        {
+          "id": "advantage-3",
+          "name": "Vantagem",
+          "description": "Megadorza domina Terra"
+        },
+        {
+          "id": "advantage-4",
+          "name": "Vantagem",
+          "description": "passos atordoam criaturas menores."
+        },
+        {
+          "id": "disadvantage-1",
+          "name": "Desvantagem",
+          "description": "Corpo Pesado impede Pressa e reduz aceleração/precisão"
+        },
+        {
+          "id": "disadvantage-2",
+          "name": "Desvantagem",
+          "description": "elementos fora de Terra custam o dobro"
+        },
+        {
+          "id": "disadvantage-3",
+          "name": "Desvantagem",
+          "description": "Alvo Óbvio atrai ataques."
+        }
+      ],
+      "attributeBonuses": {},
+      "attributeMultipliers": {},
+      "mitigation": {},
+      "damageReduction": 0,
+      "regenerationPerAction": 2,
+      "statusImmunities": [],
+      "statusImmunityCategories": [],
+      "statusImmunityExemptions": [],
+      "statusPotencyMultipliers": {},
+      "statusDurationMultipliers": {},
+      "statusCategoryPotencyMultipliers": {},
+      "statusCategoryDurationMultipliers": {},
+      "repeatStatusCategories": [],
+      "forbiddenEquipmentProperties": [],
+      "weaponProperties": ["heavy"],
+      "elementalCostMultipliers": { "*": 2, "earth": 1 },
+      "forms": []
+    },
+    "combatStartEffects": [
+      {
+        "id": "core:attack-increase",
+        "category": "buff",
+        "potency": 1,
+        "counter": 0,
+        "persistent": true
+      },
+      {
+        "id": "core:protection",
+        "category": "buff",
+        "potency": 1,
+        "counter": 0,
+        "persistent": true
+      }
+    ]
   },
   {
     "id": "triton",
@@ -526,8 +1667,205 @@
       "sentidos são imprecisos em terra."
     ],
     "source": "Notion: Eternity Realms — Sistemas originais do RP (2026-11-08; atualização de Kitsune/2026-11-08)",
-    "adaptationNotes": "Texto canônico resumido; os efeitos marcados como incompletos ou ambíguos permanecem sem valores inventados. A adaptação mecânica aparece em combatTags e activityBonuses.",
-    "combatTags": ["base:aquatic"]
+    "adaptationNotes": "Texto canônico resumido; os efeitos marcados como incompletos ou ambíguos permanecem sem valores inventados. A adaptação mecânica aparece em combatTags e activityBonuses. Ficha da raça exposta no perfil e mecânicas quantitativas implementadas em racialMechanics, combatTag e efeitos universais. A condição de combate submerso concede Pressa automática a todo o grupo.",
+    "combatTags": ["base:aquatic"],
+    "racialMechanics": {
+      "features": [
+        {
+          "id": "advantage-1",
+          "name": "Vantagem",
+          "description": "Respira sob água"
+        },
+        {
+          "id": "advantage-2",
+          "name": "Vantagem",
+          "description": "natação concede Pressa"
+        },
+        {
+          "id": "advantage-3",
+          "name": "Vantagem",
+          "description": "Karatê dos Homens-Peixe exige Água, aplica Lentidão e Confusão"
+        },
+        {
+          "id": "advantage-4",
+          "name": "Vantagem",
+          "description": "Barganha amplia idiomas e concede Pressa a aliados."
+        },
+        {
+          "id": "disadvantage-1",
+          "name": "Desvantagem",
+          "description": "Ambientes áridos causam Lentidão e Confusão"
+        },
+        {
+          "id": "disadvantage-2",
+          "name": "Desvantagem",
+          "description": "água doce acumula Confusão"
+        },
+        {
+          "id": "disadvantage-3",
+          "name": "Desvantagem",
+          "description": "Terra e vertentes são efetivas"
+        },
+        {
+          "id": "disadvantage-4",
+          "name": "Desvantagem",
+          "description": "sentidos são imprecisos em terra."
+        }
+      ],
+      "attributeBonuses": {},
+      "attributeMultipliers": {},
+      "mitigation": {},
+      "damageReduction": 0,
+      "regenerationPerAction": 0,
+      "statusImmunities": [],
+      "statusImmunityCategories": [],
+      "statusImmunityExemptions": [],
+      "statusPotencyMultipliers": {},
+      "statusDurationMultipliers": {},
+      "statusCategoryPotencyMultipliers": {},
+      "statusCategoryDurationMultipliers": {},
+      "repeatStatusCategories": [],
+      "forbiddenEquipmentProperties": [],
+      "forms": []
+    },
+    "combatTag": {
+      "id": "race:triton-aquatic-bargain",
+      "name": "Barganha Aquática",
+      "category": "behavior",
+      "description": "Em combate submerso, o Tritão concede Pressa a si e aos aliados.",
+      "origin": "Notion: Sistemas originais do RP — Tritões",
+      "activationConditions": ["ambiente submerso"],
+      "eventsObserved": ["combat.start", "environment.tick", "damage.incoming", "action.select"],
+      "modifiers": [
+        {
+          "id": "triton-underwater-haste",
+          "event": "combat.start",
+          "conditions": [
+            {
+              "path": "environment.condition",
+              "op": "eq",
+              "value": "underwater"
+            }
+          ],
+          "interactionId": "race:triton:underwater-haste",
+          "potency": 1,
+          "priority": 20,
+          "effect": {
+            "type": "on_combat_start_effect",
+            "value": {
+              "target": "allies",
+              "status": {
+                "id": "core:haste",
+                "category": "buff",
+                "potency": 2,
+                "counter": 2
+              }
+            }
+          }
+        },
+        {
+          "id": "triton-karate-requires-water",
+          "event": "action.select",
+          "conditions": [
+            { "path": "action.id", "op": "eq", "value": "race:triton-fish-karate" },
+            { "path": "actor.affinityElements", "op": "not_includes", "value": "water" }
+          ],
+          "interactionId": "race:triton:water-karate-requirement",
+          "potency": 1,
+          "priority": 100,
+          "effect": { "type": "action_forbidden", "value": "attack" }
+        },
+        {
+          "id": "triton-desert-slowness",
+          "event": "environment.tick",
+          "conditions": [{ "path": "environment.condition", "op": "eq", "value": "desert" }],
+          "interactionId": "race:triton:desert-slowness",
+          "potency": 1,
+          "priority": 30,
+          "effect": {
+            "type": "environment_status",
+            "value": { "id": "core:slowness", "category": "debuff", "potency": 1, "counter": 1 }
+          }
+        },
+        {
+          "id": "triton-desert-confusion",
+          "event": "environment.tick",
+          "conditions": [{ "path": "environment.condition", "op": "eq", "value": "desert" }],
+          "interactionId": "race:triton:desert-confusion",
+          "potency": 1,
+          "priority": 30,
+          "effect": {
+            "type": "environment_status",
+            "value": { "id": "core:confusion", "category": "control", "potency": 1, "counter": 1 }
+          }
+        },
+        {
+          "id": "triton-freshwater-confusion",
+          "event": "environment.tick",
+          "conditions": [{ "path": "environment.condition", "op": "eq", "value": "freshwater" }],
+          "interactionId": "race:triton:freshwater-confusion",
+          "potency": 1,
+          "priority": 30,
+          "effect": {
+            "type": "environment_status",
+            "value": { "id": "core:confusion", "category": "control", "potency": 1, "counter": 1 }
+          }
+        },
+        {
+          "id": "triton-earth-vulnerability",
+          "event": "damage.incoming",
+          "conditions": [{ "path": "damage.element", "op": "eq", "value": "earth" }],
+          "interactionId": "race:triton:earth-vulnerability",
+          "potency": 1,
+          "priority": 30,
+          "effect": { "type": "damage_multiplier", "value": 1.5 }
+        }
+      ],
+      "interactions": [
+        {
+          "id": "aquatic-haste",
+          "counterplay": "Fora da água, a adaptação de Pressa não é ativada."
+        }
+      ],
+      "requirements": [],
+      "properties": ["racial", "aquatic-support"]
+    },
+    "combatActions": [
+      {
+        "id": "race:triton-fish-karate",
+        "name": "Karatê dos Homens-Peixe",
+        "origin": { "kind": "race", "id": "triton" },
+        "kind": "attack",
+        "target": "enemy",
+        "intervalMs": 1300,
+        "accuracy": 1,
+        "properties": ["racial", "water-martial-art"],
+        "damage": {
+          "amount": 55,
+          "channel": "physical",
+          "subtype": "crushing",
+          "element": "water",
+          "properties": ["water-martial-art"],
+          "origin": { "kind": "race", "id": "race:triton-fish-karate" }
+        },
+        "effects": [
+          { "id": "core:slowness", "category": "debuff", "potency": 1, "counter": 2 },
+          { "id": "core:confusion", "category": "control", "potency": 1, "counter": 2 }
+        ]
+      }
+    ],
+    "combatPolicy": {
+      "id": "race:triton-automatic-priorities",
+      "rules": [
+        {
+          "actionId": "race:triton-fish-karate",
+          "priority": 50,
+          "conditions": [
+            { "path": "actor.affinityElements", "operator": "includes", "value": "water" }
+          ]
+        }
+      ]
+    }
   },
   {
     "id": "angel",
@@ -547,7 +1885,7 @@
       "desobedecer superior causa Atordoamento e Fragilidade."
     ],
     "source": "Notion: Eternity Realms — Sistemas originais do RP (2026-11-08; atualização de Kitsune/2026-11-08)",
-    "adaptationNotes": "Texto canônico resumido; os efeitos marcados como incompletos ou ambíguos permanecem sem valores inventados. A adaptação mecânica aparece em combatTags e activityBonuses.",
+    "adaptationNotes": "Texto canônico resumido; os efeitos marcados como incompletos ou ambíguos permanecem sem valores inventados. A adaptação mecânica aparece em combatTags e activityBonuses. Ficha da raça exposta no perfil e mecânicas quantitativas implementadas em racialMechanics, combatTag e efeitos universais.",
     "combatTags": ["base:celestial", "base:light_attuned"],
     "combatTag": {
       "id": "race:angel-halo-genesi",
@@ -571,29 +1909,56 @@
         {
           "id": "race:angel-halo-genesi:burn-duration",
           "event": "status.applied",
-          "conditions": [{ "path": "status.id", "op": "eq", "value": "core:burn" }],
+          "conditions": [
+            {
+              "path": "status.id",
+              "op": "eq",
+              "value": "core:burn"
+            }
+          ],
           "interactionId": "race:angel:burn-duration",
           "potency": 1,
           "priority": 0,
-          "effect": { "type": "status_duration_multiplier", "value": 2 }
+          "effect": {
+            "type": "status_duration_multiplier",
+            "value": 2
+          }
         },
         {
           "id": "race:angel-halo-genesi:painful-wounds-potency",
           "event": "status.incoming",
-          "conditions": [{ "path": "status.id", "op": "eq", "value": "core:painful-wounds" }],
+          "conditions": [
+            {
+              "path": "status.id",
+              "op": "eq",
+              "value": "core:painful-wounds"
+            }
+          ],
           "interactionId": "race:angel:genesi:painful-wounds-potency",
           "potency": 1,
           "priority": 0,
-          "effect": { "type": "status_potency_multiplier", "value": 0.5 }
+          "effect": {
+            "type": "status_potency_multiplier",
+            "value": 0.5
+          }
         },
         {
           "id": "race:angel-halo-genesi:painful-wounds-duration",
           "event": "status.incoming",
-          "conditions": [{ "path": "status.id", "op": "eq", "value": "core:painful-wounds" }],
+          "conditions": [
+            {
+              "path": "status.id",
+              "op": "eq",
+              "value": "core:painful-wounds"
+            }
+          ],
           "interactionId": "race:angel:genesi:painful-wounds-duration",
           "potency": 1,
           "priority": 0,
-          "effect": { "type": "status_duration_multiplier", "value": 0.5 }
+          "effect": {
+            "type": "status_duration_multiplier",
+            "value": 0.5
+          }
         },
         {
           "id": "race:angel-halo-genesi:regeneration",
@@ -602,54 +1967,121 @@
           "interactionId": "race:angel:genesi:regeneration",
           "potency": 3,
           "priority": 0,
-          "effect": { "type": "regeneration", "value": 3 }
+          "effect": {
+            "type": "regeneration",
+            "value": 3
+          }
         },
         {
           "id": "race:angel-halo-genesi:healing-blessing",
           "event": "support.completed",
-          "conditions": [{ "path": "action.hasHealing", "op": "eq", "value": true }],
+          "conditions": [
+            {
+              "path": "action.hasHealing",
+              "op": "eq",
+              "value": true
+            }
+          ],
           "interactionId": "race:angel:genesi:blessing",
           "potency": 4,
           "priority": 0,
           "effect": {
             "type": "on_support_effect",
-            "value": { "id": "core:blessing", "category": "buff", "potency": 4, "counter": 1 }
+            "value": {
+              "id": "core:blessing",
+              "category": "buff",
+              "potency": 4,
+              "counter": 1
+            }
           }
         },
         {
           "id": "race:angel-halo-genesi:buff-blessing",
           "event": "support.completed",
-          "conditions": [{ "path": "action.hasAppliedBuff", "op": "eq", "value": true }],
+          "conditions": [
+            {
+              "path": "action.hasAppliedBuff",
+              "op": "eq",
+              "value": true
+            }
+          ],
           "interactionId": "race:angel:genesi:blessing",
           "potency": 4,
           "priority": 0,
           "effect": {
             "type": "on_support_effect",
-            "value": { "id": "core:blessing", "category": "buff", "potency": 4, "counter": 1 }
+            "value": {
+              "id": "core:blessing",
+              "category": "buff",
+              "potency": 4,
+              "counter": 1
+            }
           }
         },
         {
           "id": "race:angel-halo-genesi:healing-protection",
           "event": "support.completed",
-          "conditions": [{ "path": "action.hasHealing", "op": "eq", "value": true }],
+          "conditions": [
+            {
+              "path": "action.hasHealing",
+              "op": "eq",
+              "value": true
+            }
+          ],
           "interactionId": "race:angel:genesi:protection",
           "potency": 4,
           "priority": 0,
           "effect": {
             "type": "on_support_effect",
-            "value": { "id": "core:protection", "category": "buff", "potency": 4, "counter": 1 }
+            "value": {
+              "id": "core:protection",
+              "category": "buff",
+              "potency": 4,
+              "counter": 1
+            }
           }
         },
         {
           "id": "race:angel-halo-genesi:buff-protection",
           "event": "support.completed",
-          "conditions": [{ "path": "action.hasAppliedBuff", "op": "eq", "value": true }],
+          "conditions": [
+            {
+              "path": "action.hasAppliedBuff",
+              "op": "eq",
+              "value": true
+            }
+          ],
           "interactionId": "race:angel:genesi:protection",
           "potency": 4,
           "priority": 0,
           "effect": {
             "type": "on_support_effect",
-            "value": { "id": "core:protection", "category": "buff", "potency": 4, "counter": 1 }
+            "value": {
+              "id": "core:protection",
+              "category": "buff",
+              "potency": 4,
+              "counter": 1
+            }
+          }
+        },
+        {
+          "id": "angel-halo-provocation",
+          "event": "combat.start",
+          "conditions": [],
+          "interactionId": "race:angel:halo-provocation",
+          "potency": 15,
+          "priority": 50,
+          "effect": {
+            "type": "on_combat_start_effect",
+            "value": {
+              "target": "enemies",
+              "status": {
+                "id": "core:taunt",
+                "category": "control",
+                "potency": 15,
+                "counter": 99
+              }
+            }
           }
         }
       ],
@@ -681,6 +2113,65 @@
       ],
       "requirements": [],
       "properties": ["racial", "healing", "fire-affinity", "light-affinity"]
+    },
+    "racialMechanics": {
+      "features": [
+        {
+          "id": "advantage-1",
+          "name": "Vantagem",
+          "description": "Halo liga Fogo, Luz e armas"
+        },
+        {
+          "id": "advantage-2",
+          "name": "Vantagem",
+          "description": "Genesi concede regeneração e protege alvos curados"
+        },
+        {
+          "id": "advantage-3",
+          "name": "Vantagem",
+          "description": "Expurgo pune mortos-vivos e seres malignos"
+        },
+        {
+          "id": "advantage-4",
+          "name": "Vantagem",
+          "description": "Executor Divino executa alvos qualificados."
+        },
+        {
+          "id": "disadvantage-1",
+          "name": "Desvantagem",
+          "description": "Feito aos Céus impede magia negra e necromancia"
+        },
+        {
+          "id": "disadvantage-2",
+          "name": "Desvantagem",
+          "description": "Halo prejudica furtividade e atrai ataques"
+        },
+        {
+          "id": "disadvantage-3",
+          "name": "Desvantagem",
+          "description": "desobedecer superior causa Atordoamento e Fragilidade."
+        }
+      ],
+      "attributeBonuses": {},
+      "attributeMultipliers": {},
+      "mitigation": {},
+      "damageReduction": 0,
+      "regenerationPerAction": 0,
+      "statusImmunities": [],
+      "statusImmunityCategories": [],
+      "statusImmunityExemptions": [],
+      "statusPotencyMultipliers": {
+        "core:painful-wounds": 0.5
+      },
+      "statusDurationMultipliers": {
+        "core:burn": 2,
+        "core:painful-wounds": 0.5
+      },
+      "statusCategoryPotencyMultipliers": {},
+      "statusCategoryDurationMultipliers": {},
+      "repeatStatusCategories": [],
+      "forbiddenEquipmentProperties": [],
+      "forms": []
     }
   },
   {
@@ -699,8 +2190,58 @@
       "preservar a seleção da ficha, sem impor uma espécie padrão."
     ],
     "source": "Notion: Eternity Realms — Sistemas originais do RP (2026-11-08; atualização de Kitsune/2026-11-08)",
-    "adaptationNotes": "Texto canônico resumido; os efeitos marcados como incompletos ou ambíguos permanecem sem valores inventados. A adaptação mecânica aparece em combatTags e activityBonuses.",
-    "combatTags": ["base:beast", "base:pack_hunter"]
+    "adaptationNotes": "Texto canônico resumido; os efeitos marcados como incompletos ou ambíguos permanecem sem valores inventados. A adaptação mecânica aparece em combatTags e activityBonuses. Ficha da raça exposta no perfil e mecânicas quantitativas implementadas em racialMechanics, combatTag e efeitos universais.",
+    "combatTags": ["base:beast", "base:pack_hunter"],
+    "racialMechanics": {
+      "features": [
+        {
+          "id": "advantage-1",
+          "name": "Vantagem",
+          "description": "Lado Animal permite escolher espécie e criar uma habilidade coerente"
+        },
+        {
+          "id": "advantage-2",
+          "name": "Vantagem",
+          "description": "sentidos e traços dependem do animal escolhido"
+        },
+        {
+          "id": "advantage-3",
+          "name": "Vantagem",
+          "description": "sinergia de matilha ou autonomia conforme espécie."
+        },
+        {
+          "id": "disadvantage-1",
+          "name": "Desvantagem",
+          "description": "A desvantagem depende da espécie escolhida e da relação com matilha"
+        },
+        {
+          "id": "disadvantage-2",
+          "name": "Desvantagem",
+          "description": "preservar a seleção da ficha, sem impor uma espécie padrão."
+        }
+      ],
+      "attributeBonuses": {},
+      "attributeMultipliers": {},
+      "mitigation": {},
+      "damageReduction": 0,
+      "regenerationPerAction": 0,
+      "statusImmunities": [],
+      "statusImmunityCategories": [],
+      "statusImmunityExemptions": [],
+      "statusPotencyMultipliers": {},
+      "statusDurationMultipliers": {
+        "core:confusion": 2,
+        "core:charm": 2,
+        "core:terror": 2,
+        "core:madness": 2,
+        "core:illusion-cc": 2
+      },
+      "statusCategoryPotencyMultipliers": {},
+      "statusCategoryDurationMultipliers": {},
+      "repeatStatusCategories": [],
+      "forbiddenEquipmentProperties": [],
+      "forms": []
+    }
   },
   {
     "id": "warforged",
@@ -717,8 +2258,88 @@
       "depende de manutenção e reparo."
     ],
     "source": "Notion: Eternity Realms — Sistemas originais do RP (2026-11-08; atualização de Kitsune/2026-11-08)",
-    "adaptationNotes": "Texto canônico resumido; os efeitos marcados como incompletos ou ambíguos permanecem sem valores inventados. A adaptação mecânica aparece em combatTags e activityBonuses.",
-    "combatTags": ["base:construct", "base:metallic"]
+    "adaptationNotes": "O Warforged rejeita Veneno, Sangramento, Atordoamento e estados da categoria doença, não regenera organicamente e não pode treinar atributos físicos em sessões comuns. A cada 200 níveis até 1000, o jogador escolhe um atributo físico que recebe +25% cumulativos; a cada 100 níveis até 500 recebe +1 Proteção permanente. Os marcos e bônus iniciais são adaptações configuráveis. Provocar, Confusão e Terror recebidos têm Potência e Duração ×2; Queimadura tem Potência ×1,5 e Duração ×2 para representar dano 50% maior por tick. Desligamento por sobrecarga, manutenção e propriedades de material ainda precisam de integração própria.",
+    "combatTags": ["base:construct", "base:metallic"],
+    "racialMechanics": {
+      "features": [
+        {
+          "id": "advantage-1",
+          "name": "Vantagem",
+          "description": "Corpo mecânico resiste a efeitos biológicos e não precisa de funções orgânicas"
+        },
+        {
+          "id": "advantage-2",
+          "name": "Vantagem",
+          "description": "crescimento de atributos físicos ocorre em marcos próprios de nível."
+        },
+        {
+          "id": "disadvantage-1",
+          "name": "Desvantagem",
+          "description": "Não realiza treinamento normal nem regenera como organismo"
+        },
+        {
+          "id": "disadvantage-2",
+          "name": "Desvantagem",
+          "description": "depende de manutenção e reparo."
+        }
+      ],
+      "attributeBonuses": {},
+      "attributeMultipliers": {},
+      "mitigation": {},
+      "damageReduction": 0,
+      "regenerationPerAction": 0,
+      "blockRegeneration": true,
+      "statusImmunities": ["core:poison", "core:bleeding", "core:stun"],
+      "statusImmunityCategories": ["disease"],
+      "statusImmunityExemptions": [],
+      "statusPotencyMultipliers": {
+        "core:taunt": 2,
+        "core:confusion": 2,
+        "core:terror": 2,
+        "core:burn": 1.5
+      },
+      "statusDurationMultipliers": {
+        "core:taunt": 2,
+        "core:confusion": 2,
+        "core:terror": 2,
+        "core:burn": 2
+      },
+      "statusCategoryPotencyMultipliers": {},
+      "statusCategoryDurationMultipliers": {},
+      "repeatStatusCategories": [],
+      "forbiddenEquipmentProperties": [],
+      "forms": [],
+      "forbiddenTrainingAttributes": [
+        "physical:vigor",
+        "physical:resistance",
+        "physical:speed",
+        "physical:dexterity",
+        "physical:precision",
+        "physical:strength"
+      ],
+      "attributeMilestones": [
+        {
+          "id": "warforged:physical-evolution",
+          "everyLevels": 200,
+          "maxLevel": 1000,
+          "multiplierPerChoice": 0.25,
+          "attributes": ["vigor", "resistance", "speed", "dexterity", "precision", "strength"]
+        }
+      ],
+      "permanentEffectMilestones": [
+        {
+          "id": "warforged:integrated-protection",
+          "everyLevels": 100,
+          "maxLevel": 500,
+          "effect": {
+            "id": "core:protection",
+            "category": "buff",
+            "potency": 1,
+            "counter": 0
+          }
+        }
+      ]
+    }
   },
   {
     "id": "slime",
@@ -736,7 +2357,7 @@
       "manter propriedades da composição escolhida."
     ],
     "source": "Notion: Eternity Realms — Sistemas originais do RP (2026-11-08; atualização de Kitsune/2026-11-08)",
-    "adaptationNotes": "Texto canônico resumido; os efeitos marcados como incompletos ou ambíguos permanecem sem valores inventados. A adaptação mecânica aparece em combatTags e activityBonuses.",
+    "adaptationNotes": "Texto canônico resumido; os efeitos marcados como incompletos ou ambíguos permanecem sem valores inventados. A adaptação mecânica aparece em combatTags e activityBonuses. Ficha da raça exposta no perfil e mecânicas quantitativas implementadas em racialMechanics, combatTag e efeitos universais.",
     "combatTags": ["base:gelatinous", "base:regenerative", "base:corrosive"],
     "combatTag": {
       "id": "race:slime-acidic-body",
@@ -755,76 +2376,147 @@
         {
           "id": "race:slime-acidic-body:poison-immunity",
           "event": "status.incoming",
-          "conditions": [{ "path": "status.id", "op": "eq", "value": "core:poison" }],
+          "conditions": [
+            {
+              "path": "status.id",
+              "op": "eq",
+              "value": "core:poison"
+            }
+          ],
           "interactionId": "race:slime:poison-immunity",
           "potency": 1,
           "priority": 0,
-          "effect": { "type": "status_immunity", "value": "core:poison" }
+          "effect": {
+            "type": "status_immunity",
+            "value": "core:poison"
+          }
         },
         {
           "id": "race:slime-acidic-body:bleeding-immunity",
           "event": "status.incoming",
-          "conditions": [{ "path": "status.id", "op": "eq", "value": "core:bleeding" }],
+          "conditions": [
+            {
+              "path": "status.id",
+              "op": "eq",
+              "value": "core:bleeding"
+            }
+          ],
           "interactionId": "race:slime:bleeding-immunity",
           "potency": 1,
           "priority": 0,
-          "effect": { "type": "status_immunity", "value": "core:bleeding" }
+          "effect": {
+            "type": "status_immunity",
+            "value": "core:bleeding"
+          }
         },
         {
           "id": "race:slime-acidic-body:burn-potency",
           "event": "status.incoming",
-          "conditions": [{ "path": "status.id", "op": "eq", "value": "core:burn" }],
+          "conditions": [
+            {
+              "path": "status.id",
+              "op": "eq",
+              "value": "core:burn"
+            }
+          ],
           "interactionId": "race:slime:burn-potency",
           "potency": 2,
           "priority": 0,
-          "effect": { "type": "status_potency_multiplier", "value": 2 }
+          "effect": {
+            "type": "status_potency_multiplier",
+            "value": 2
+          }
         },
         {
           "id": "race:slime-acidic-body:burn-persistence",
           "event": "status.incoming",
-          "conditions": [{ "path": "status.id", "op": "eq", "value": "core:burn" }],
+          "conditions": [
+            {
+              "path": "status.id",
+              "op": "eq",
+              "value": "core:burn"
+            }
+          ],
           "interactionId": "race:slime:burn-persistence",
           "potency": 1,
           "priority": 0,
-          "effect": { "type": "status_persistence", "value": "core:burn" }
+          "effect": {
+            "type": "status_persistence",
+            "value": "core:burn"
+          }
         },
         {
           "id": "race:slime-acidic-body:freeze-persistence",
           "event": "status.incoming",
-          "conditions": [{ "path": "status.id", "op": "eq", "value": "core:freeze" }],
+          "conditions": [
+            {
+              "path": "status.id",
+              "op": "eq",
+              "value": "core:freeze"
+            }
+          ],
           "interactionId": "race:slime:freeze-persistence",
           "potency": 1,
           "priority": 0,
-          "effect": { "type": "status_persistence", "value": "core:freeze" }
+          "effect": {
+            "type": "status_persistence",
+            "value": "core:freeze"
+          }
         },
         {
           "id": "race:slime-acidic-body:acid-poison-contact",
           "event": "damage.received",
           "conditions": [
-            { "path": "damage.channel", "op": "eq", "value": "physical" },
-            { "path": "action.kind", "op": "eq", "value": "attack" }
+            {
+              "path": "damage.channel",
+              "op": "eq",
+              "value": "physical"
+            },
+            {
+              "path": "action.kind",
+              "op": "eq",
+              "value": "attack"
+            }
           ],
           "interactionId": "race:slime:acid-poison-contact",
           "potency": 1,
           "priority": 0,
           "effect": {
             "type": "on_hit_effect",
-            "value": { "id": "core:poison", "category": "dot", "potency": 15, "counter": 1 }
+            "value": {
+              "id": "core:poison",
+              "category": "dot",
+              "potency": 15,
+              "counter": 1
+            }
           }
         },
         {
           "id": "race:slime-acidic-body:acid-fragile-contact",
           "event": "damage.received",
           "conditions": [
-            { "path": "damage.channel", "op": "eq", "value": "physical" },
-            { "path": "action.kind", "op": "eq", "value": "attack" }
+            {
+              "path": "damage.channel",
+              "op": "eq",
+              "value": "physical"
+            },
+            {
+              "path": "action.kind",
+              "op": "eq",
+              "value": "attack"
+            }
           ],
           "interactionId": "race:slime:acid-fragile-contact",
           "potency": 1,
           "priority": 0,
           "effect": {
             "type": "on_hit_effect",
-            "value": { "id": "core:fragile", "category": "debuff", "potency": 7, "counter": 3 }
+            "value": {
+              "id": "core:fragile",
+              "category": "debuff",
+              "potency": 7,
+              "counter": 3
+            }
           }
         },
         {
@@ -840,7 +2532,10 @@
           "interactionId": "race:slime:regeneration",
           "potency": 3,
           "priority": 0,
-          "effect": { "type": "regeneration", "value": 3 }
+          "effect": {
+            "type": "regeneration",
+            "value": 3
+          }
         }
       ],
       "interactions": [
@@ -879,6 +2574,50 @@
       ],
       "requirements": [],
       "properties": ["racial", "gelatinous", "acid", "regenerative"]
+    },
+    "racialMechanics": {
+      "features": [
+        {
+          "id": "advantage-1",
+          "name": "Vantagem",
+          "description": "Corpo amorfo atravessa aberturas, adapta anatomia e regenera"
+        },
+        {
+          "id": "advantage-2",
+          "name": "Vantagem",
+          "description": "ácido pode corroer e ferir"
+        },
+        {
+          "id": "advantage-3",
+          "name": "Vantagem",
+          "description": "composição define interações."
+        },
+        {
+          "id": "disadvantage-1",
+          "name": "Desvantagem",
+          "description": "Estrutura amorfa possui vulnerabilidades específicas a elementos e condições"
+        },
+        {
+          "id": "disadvantage-2",
+          "name": "Desvantagem",
+          "description": "manter propriedades da composição escolhida."
+        }
+      ],
+      "attributeBonuses": {},
+      "attributeMultipliers": {},
+      "mitigation": {},
+      "damageReduction": 0,
+      "regenerationPerAction": 0,
+      "statusImmunities": [],
+      "statusImmunityCategories": [],
+      "statusImmunityExemptions": [],
+      "statusPotencyMultipliers": {},
+      "statusDurationMultipliers": {},
+      "statusCategoryPotencyMultipliers": {},
+      "statusCategoryDurationMultipliers": {},
+      "repeatStatusCategories": [],
+      "forbiddenEquipmentProperties": [],
+      "forms": []
     }
   },
   {
@@ -897,8 +2636,64 @@
       "armaduras pesadas ou materiais metálicos prejudicam o desempenho."
     ],
     "source": "Notion: Eternity Realms — Sistemas originais do RP (2026-11-08; atualização de Kitsune/2026-11-08)",
-    "adaptationNotes": "Texto canônico resumido; os efeitos marcados como incompletos ou ambíguos permanecem sem valores inventados. A adaptação mecânica aparece em combatTags e activityBonuses.",
-    "combatTags": ["base:light_attuned", "base:plant"]
+    "adaptationNotes": "Texto canônico resumido; os efeitos marcados como incompletos ou ambíguos permanecem sem valores inventados. A adaptação mecânica aparece em combatTags e activityBonuses. Ficha da raça exposta no perfil e mecânicas quantitativas implementadas em racialMechanics, combatTag e efeitos universais.",
+    "combatTags": ["base:light_attuned", "base:plant"],
+    "racialMechanics": {
+      "features": [
+        {
+          "id": "advantage-1",
+          "name": "Vantagem",
+          "description": "Afinidade com Luz e Natureza"
+        },
+        {
+          "id": "advantage-2",
+          "name": "Vantagem",
+          "description": "ataques refinados favorecem precisão e acertos críticos"
+        },
+        {
+          "id": "advantage-3",
+          "name": "Vantagem",
+          "description": "sentidos e percepção naturais."
+        },
+        {
+          "id": "disadvantage-1",
+          "name": "Desvantagem",
+          "description": "Metal e força física são fraquezas"
+        },
+        {
+          "id": "disadvantage-2",
+          "name": "Desvantagem",
+          "description": "armaduras pesadas ou materiais metálicos prejudicam o desempenho."
+        }
+      ],
+      "attributeBonuses": {},
+      "attributeMultipliers": {},
+      "mitigation": {},
+      "damageReduction": 0,
+      "regenerationPerAction": 0,
+      "statusImmunities": [],
+      "statusImmunityCategories": [],
+      "statusImmunityExemptions": [],
+      "statusPotencyMultipliers": {},
+      "statusDurationMultipliers": {},
+      "statusCategoryPotencyMultipliers": {},
+      "statusCategoryDurationMultipliers": {},
+      "repeatStatusCategories": [],
+      "forbiddenEquipmentProperties": ["metallic-armor"],
+      "forms": [],
+      "elementChoices": [
+        {
+          "id": "light",
+          "name": "Luz",
+          "description": "Luz"
+        },
+        {
+          "id": "nature",
+          "name": "Natureza",
+          "description": "Natureza"
+        }
+      ]
+    }
   },
   {
     "id": "vampire",
@@ -916,7 +2711,7 @@
       "necessidade de sangue condiciona a sobrevivência."
     ],
     "source": "Notion: Eternity Realms — Sistemas originais do RP (2026-11-08; atualização de Kitsune/2026-11-08)",
-    "adaptationNotes": "Texto canônico resumido; os efeitos marcados como incompletos ou ambíguos permanecem sem valores inventados. A adaptação mecânica aparece em combatTags e activityBonuses. A regeneração documentada foi implementada: dois níveis como 2 HP por turno do ator, conforme a adaptação de níveis de regeneração já usada pelo motor, e 1% do HP máximo por turno enquanto houver oponente vivo com Sangramento adjacente. 'Próximo' é interpretado como distância Manhattan até 1 na simulação automática.",
+    "adaptationNotes": "Texto canônico resumido; os efeitos marcados como incompletos ou ambíguos permanecem sem valores inventados. A adaptação mecânica aparece em combatTags e activityBonuses. A regeneração documentada foi implementada: dois níveis como 2 HP por turno do ator, conforme a adaptação de níveis de regeneração já usada pelo motor, e 1% do HP máximo por turno enquanto houver oponente vivo com Sangramento adjacente. 'Próximo' é interpretado como distância Manhattan até 1 na simulação automática. Ficha da raça exposta no perfil e mecânicas quantitativas implementadas em racialMechanics, combatTag e efeitos universais.",
     "combatTags": ["base:vampiric", "base:nocturnal", "base:cursed"],
     "combatTag": {
       "id": "race:vampire-blood-regeneration",
@@ -938,21 +2733,39 @@
           "interactionId": "race:vampire:base-regeneration",
           "potency": 2,
           "priority": 100,
-          "effect": { "type": "regeneration", "value": 2 }
+          "effect": {
+            "type": "regeneration",
+            "value": 2
+          }
         },
         {
           "id": "vampire-bleeding-opponent-regeneration",
           "event": "environment.tick",
-          "conditions": [{ "path": "actor.nearbyBleedingOpponent", "op": "eq", "value": true }],
+          "conditions": [
+            {
+              "path": "actor.nearbyBleedingOpponent",
+              "op": "eq",
+              "value": true
+            }
+          ],
           "interactionId": "race:vampire:blood-regeneration",
           "potency": 1,
           "priority": 100,
-          "effect": { "type": "max_hp_regeneration", "value": 0.01 }
+          "effect": {
+            "type": "max_hp_regeneration",
+            "value": 0.01
+          }
         },
         {
           "id": "vampire-sunlight-burn",
           "event": "environment.tick",
-          "conditions": [{ "path": "environment.timeOfDay", "op": "eq", "value": "day" }],
+          "conditions": [
+            {
+              "path": "environment.timeOfDay",
+              "op": "eq",
+              "value": "day"
+            }
+          ],
           "interactionId": "race:vampire:sunlight",
           "potency": 99,
           "priority": 100,
@@ -963,7 +2776,10 @@
               "category": "dot",
               "potency": 99,
               "counter": 99,
-              "tickDamage": { "amount": 1, "channel": "magical" },
+              "tickDamage": {
+                "amount": 1,
+                "channel": "magical"
+              },
               "tickIntervalMs": 1000
             }
           }
@@ -985,6 +2801,123 @@
       ],
       "requirements": [],
       "properties": ["racial", "blood-magic", "regenerative"]
+    },
+    "racialMechanics": {
+      "features": [
+        {
+          "id": "advantage-1",
+          "name": "Vantagem",
+          "description": "Sangue sustenta recuperação e evolução"
+        },
+        {
+          "id": "advantage-2",
+          "name": "Vantagem",
+          "description": "forma transformada amplia capacidades"
+        },
+        {
+          "id": "advantage-3",
+          "name": "Vantagem",
+          "description": "pode rastrear vítimas e explorar ferimentos."
+        },
+        {
+          "id": "disadvantage-1",
+          "name": "Desvantagem",
+          "description": "Sol, alho e energia sagrada são fraquezas"
+        },
+        {
+          "id": "disadvantage-2",
+          "name": "Desvantagem",
+          "description": "necessidade de sangue condiciona a sobrevivência."
+        }
+      ],
+      "attributeBonuses": {},
+      "attributeMultipliers": {},
+      "mitigation": {},
+      "damageReduction": 0,
+      "regenerationPerAction": 0,
+      "statusImmunities": [],
+      "statusImmunityCategories": [],
+      "statusImmunityExemptions": [],
+      "statusPotencyMultipliers": {},
+      "statusDurationMultipliers": {},
+      "statusCategoryPotencyMultipliers": {},
+      "statusCategoryDurationMultipliers": {},
+      "repeatStatusCategories": [],
+      "forbiddenEquipmentProperties": [],
+      "forms": [
+        {
+          "id": "bat",
+          "name": "Morcego",
+          "description": "Forma veloz: 10% de Vigor e Resistência e Velocidade dobrada.",
+          "requiredLevel": 1,
+          "attributeMultipliers": {},
+          "effects": [
+            {
+              "id": "core:vampire-bat-form",
+              "category": "transformation",
+              "potency": 1,
+              "counter": 99
+            }
+          ]
+        },
+        {
+          "id": "wolf",
+          "name": "Lobo gigante",
+          "description": "Forma de caça: +20% em todos os atributos físicos.",
+          "requiredLevel": 1,
+          "attributeMultipliers": {},
+          "effects": [
+            {
+              "id": "core:vampire-wolf-form",
+              "category": "transformation",
+              "potency": 1,
+              "counter": 99
+            },
+            {
+              "id": "core:haste",
+              "category": "buff",
+              "potency": 3,
+              "counter": 1
+            },
+            {
+              "id": "core:blessing",
+              "category": "buff",
+              "potency": 3,
+              "counter": 1
+            }
+          ]
+        },
+        {
+          "id": "mist",
+          "name": "Névoa",
+          "description": "Reduz 90% do dano recebido e impede ataques enquanto transformado.",
+          "requiredLevel": 1,
+          "effects": [
+            {
+              "id": "core:vampire-mist-form",
+              "category": "transformation",
+              "potency": 1,
+              "counter": 99
+            }
+          ],
+          "attributeMultipliers": {}
+        },
+        {
+          "id": "demonic",
+          "name": "Demoníaca",
+          "description": "+70% em Força, Velocidade, Vigor e Resistência por sete turnos.",
+          "requiredLevel": 100,
+          "attributeMultipliers": {},
+          "effects": [
+            {
+              "id": "core:vampire-demonic-form",
+              "category": "transformation",
+              "potency": 1,
+              "counter": 7
+            }
+          ]
+        }
+      ]
     }
   },
   {
@@ -1003,8 +2936,67 @@
       "Rigidez dobra efeitos de Frágil, Ruptura e Fragmentação."
     ],
     "source": "Notion: Eternity Realms — Sistemas originais do RP (2026-11-08; atualização de Kitsune/2026-11-08)",
-    "adaptationNotes": "Texto canônico resumido; os efeitos marcados como incompletos ou ambíguos permanecem sem valores inventados. A adaptação mecânica aparece em combatTags e activityBonuses.",
-    "combatTags": ["base:construct", "base:ethereal"]
+    "adaptationNotes": "Texto canônico resumido; os efeitos marcados como incompletos ou ambíguos permanecem sem valores inventados. A adaptação mecânica aparece em combatTags e activityBonuses. Ficha da raça exposta no perfil e mecânicas quantitativas implementadas em racialMechanics, combatTag e efeitos universais.",
+    "combatTags": ["base:construct", "base:ethereal"],
+    "racialMechanics": {
+      "features": [
+        {
+          "id": "advantage-1",
+          "name": "Vantagem",
+          "description": "Incorpóreo: imune a estados salvo reduções de dano e efeitos mentais, percebe armadilhas e hostilidade"
+        },
+        {
+          "id": "advantage-2",
+          "name": "Vantagem",
+          "description": "Ferida Etérea ignora reduções raciais e atinge incorpóreos"
+        },
+        {
+          "id": "advantage-3",
+          "name": "Vantagem",
+          "description": "Aprendizado Profundo converte erros em Carga e bônus."
+        },
+        {
+          "id": "disadvantage-1",
+          "name": "Desvantagem",
+          "description": "Sem Corpo: depende do portador, não age ou ataca autonomamente"
+        },
+        {
+          "id": "disadvantage-2",
+          "name": "Desvantagem",
+          "description": "Rigidez dobra efeitos de Frágil, Ruptura e Fragmentação."
+        }
+      ],
+      "attributeBonuses": {},
+      "attributeMultipliers": {},
+      "mitigation": {},
+      "damageReduction": 0,
+      "regenerationPerAction": 0,
+      "statusImmunities": [],
+      "statusImmunityCategories": [
+        "dot",
+        "control",
+        "debuff",
+        "buff",
+        "energy-buff",
+        "transformation"
+      ],
+      "statusImmunityExemptions": [
+        "core:defense-reduction",
+        "core:attack-reduction",
+        "core:confusion",
+        "core:charm",
+        "core:terror",
+        "core:madness",
+        "core:illusion-cc"
+      ],
+      "statusPotencyMultipliers": {},
+      "statusDurationMultipliers": {},
+      "statusCategoryPotencyMultipliers": {},
+      "statusCategoryDurationMultipliers": {},
+      "repeatStatusCategories": [],
+      "forbiddenEquipmentProperties": [],
+      "forms": []
+    }
   },
   {
     "id": "yordle",
@@ -1023,8 +3015,57 @@
       "Espaço Pessoal impede pactos e buffs de terceiros."
     ],
     "source": "Notion: Eternity Realms — Sistemas originais do RP (2026-11-08; atualização de Kitsune/2026-11-08)",
-    "adaptationNotes": "Texto canônico resumido; os efeitos marcados como incompletos ou ambíguos permanecem sem valores inventados. A adaptação mecânica aparece em combatTags e activityBonuses.",
-    "combatTags": ["base:fast", "base:flying"]
+    "adaptationNotes": "Texto canônico resumido; os efeitos marcados como incompletos ou ambíguos permanecem sem valores inventados. A adaptação mecânica aparece em combatTags e activityBonuses. Ficha da raça exposta no perfil e mecânicas quantitativas implementadas em racialMechanics, combatTag e efeitos universais.",
+    "combatTags": ["base:fast", "base:flying"],
+    "racialMechanics": {
+      "features": [
+        {
+          "id": "advantage-1",
+          "name": "Vantagem",
+          "description": "Colhedor de Sonhos pode alterar uma regra de realidade no combate sem ferir diretamente"
+        },
+        {
+          "id": "advantage-2",
+          "name": "Vantagem",
+          "description": "Polimorfo altera forma e tamanho"
+        },
+        {
+          "id": "advantage-3",
+          "name": "Vantagem",
+          "description": "magia permite teleporte, voo e portais."
+        },
+        {
+          "id": "disadvantage-1",
+          "name": "Desvantagem",
+          "description": "Inocência Obrigatória restringe violência"
+        },
+        {
+          "id": "disadvantage-2",
+          "name": "Desvantagem",
+          "description": "Magia de Captura dobra debilitações e zera Carga"
+        },
+        {
+          "id": "disadvantage-3",
+          "name": "Desvantagem",
+          "description": "Espaço Pessoal impede pactos e buffs de terceiros."
+        }
+      ],
+      "attributeBonuses": {},
+      "attributeMultipliers": {},
+      "mitigation": {},
+      "damageReduction": 0,
+      "regenerationPerAction": 0,
+      "statusImmunities": [],
+      "statusImmunityCategories": [],
+      "statusImmunityExemptions": [],
+      "statusPotencyMultipliers": {},
+      "statusDurationMultipliers": {},
+      "statusCategoryPotencyMultipliers": {},
+      "statusCategoryDurationMultipliers": {},
+      "repeatStatusCategories": [],
+      "forbiddenEquipmentProperties": [],
+      "forms": []
+    }
   },
   {
     "id": "elemental",
@@ -1044,8 +3085,132 @@
       "impulso de proteger a natureza."
     ],
     "source": "Notion: Eternity Realms — Sistemas originais do RP (2026-11-08; atualização de Kitsune/2026-11-08)",
-    "adaptationNotes": "Texto canônico resumido; os efeitos marcados como incompletos ou ambíguos permanecem sem valores inventados. A adaptação mecânica aparece em combatTags e activityBonuses.",
-    "combatTags": ["base:elemental"]
+    "adaptationNotes": "Texto canônico resumido; os efeitos marcados como incompletos ou ambíguos permanecem sem valores inventados. A adaptação mecânica aparece em combatTags e activityBonuses. Ficha da raça exposta no perfil e mecânicas quantitativas implementadas em racialMechanics, combatTag e efeitos universais. O elemento selecionado é inserido na afinidade de combate e governa a vulnerabilidade ao elemento oposto.",
+    "combatTags": ["base:elemental"],
+    "racialMechanics": {
+      "features": [
+        {
+          "id": "advantage-1",
+          "name": "Vantagem",
+          "description": "Coração Elementar gera Carga com ataques energizados"
+        },
+        {
+          "id": "advantage-2",
+          "name": "Vantagem",
+          "description": "escolhe um elemento de origem"
+        },
+        {
+          "id": "advantage-3",
+          "name": "Vantagem",
+          "description": "efeitos e Mix Elemental dependem da afinidade"
+        },
+        {
+          "id": "advantage-4",
+          "name": "Vantagem",
+          "description": "Corpo Elementar não precisa respirar ou dormir."
+        },
+        {
+          "id": "disadvantage-1",
+          "name": "Desvantagem",
+          "description": "Trava Elemental limita a um elemento e dobra debuffs do elemento oposto"
+        },
+        {
+          "id": "disadvantage-2",
+          "name": "Desvantagem",
+          "description": "ambientes urbanos e fechados dobram custos"
+        },
+        {
+          "id": "disadvantage-3",
+          "name": "Desvantagem",
+          "description": "impulso de proteger a natureza."
+        }
+      ],
+      "attributeBonuses": {},
+      "attributeMultipliers": {},
+      "mitigation": {},
+      "damageReduction": 0,
+      "regenerationPerAction": 0,
+      "statusImmunities": [],
+      "statusImmunityCategories": [],
+      "statusImmunityExemptions": [],
+      "statusPotencyMultipliers": {},
+      "statusDurationMultipliers": {},
+      "statusCategoryPotencyMultipliers": {},
+      "statusCategoryDurationMultipliers": {},
+      "repeatStatusCategories": [],
+      "forbiddenEquipmentProperties": [],
+      "forms": [],
+      "elementChoices": [
+        {
+          "id": "fire",
+          "name": "Fogo",
+          "description": "Fogo"
+        },
+        {
+          "id": "earth",
+          "name": "Terra",
+          "description": "Terra"
+        },
+        {
+          "id": "shadow",
+          "name": "Sombra",
+          "description": "Sombra"
+        },
+        {
+          "id": "poison",
+          "name": "Veneno",
+          "description": "Veneno"
+        },
+        {
+          "id": "light",
+          "name": "Luz",
+          "description": "Luz"
+        },
+        {
+          "id": "air",
+          "name": "Ar/Vento",
+          "description": "Ar/Vento"
+        },
+        {
+          "id": "water",
+          "name": "Água",
+          "description": "Água"
+        }
+      ]
+    },
+    "combatTag": {
+      "id": "race:elemental-single-origin",
+      "name": "Trava Elemental",
+      "category": "affinity",
+      "description": "A afinidade escolhida reduz dano do mesmo elemento e dobra dano do elemento oposto.",
+      "origin": "Notion: Sistemas originais do RP — Elementais",
+      "activationConditions": ["recebe dano elemental"],
+      "eventsObserved": ["damage.incoming"],
+      "modifiers": [
+        {
+          "id": "elemental-opposed-vulnerability",
+          "event": "damage.incoming",
+          "conditions": [],
+          "interactionId": "race:elemental:elemental-relation",
+          "potency": 1,
+          "priority": 20,
+          "effect": {
+            "type": "elemental_relation",
+            "affinityPath": "defender.affinityElement",
+            "sameElement": 1,
+            "oppositeElement": 2
+          }
+        }
+      ],
+      "interactions": [
+        {
+          "id": "element-lock",
+          "counterplay": "Escolha uma origem elemental e proteja-se do elemento oposto."
+        }
+      ],
+      "requirements": [],
+      "properties": ["racial", "elemental-affinity"]
+    }
   },
   {
     "id": "mutant",
@@ -1064,8 +3229,170 @@
       "Fogo causa dano dobrado."
     ],
     "source": "Notion: Eternity Realms — Sistemas originais do RP (2026-11-08; atualização de Kitsune/2026-11-08)",
-    "adaptationNotes": "Texto canônico resumido; os efeitos marcados como incompletos ou ambíguos permanecem sem valores inventados. A adaptação mecânica aparece em combatTags e activityBonuses.",
-    "combatTags": ["base:adaptive", "base:regenerative", "base:volatile"]
+    "adaptationNotes": "Texto canônico resumido; os efeitos marcados como incompletos ou ambíguos permanecem sem valores inventados. A adaptação mecânica aparece em combatTags e activityBonuses. Ficha da raça exposta no perfil e mecânicas quantitativas implementadas em racialMechanics, combatTag e efeitos universais. Veneno e Sangramento persistem e causam dano dobrado por regras universais; Fogo causa dano dobrado; custos de recursos são dobrados exceto em ações Gene X.",
+    "combatTags": ["base:adaptive", "base:regenerative", "base:volatile"],
+    "racialMechanics": {
+      "features": [
+        {
+          "id": "advantage-1",
+          "name": "Vantagem",
+          "description": "Sangue Alquímico gera Carga e regeneração"
+        },
+        {
+          "id": "advantage-2",
+          "name": "Vantagem",
+          "description": "Metabolismo Adaptativo reduz aplicações repetidas de debuffs"
+        },
+        {
+          "id": "advantage-3",
+          "name": "Vantagem",
+          "description": "Gene X é uma habilidade exclusiva do personagem."
+        },
+        {
+          "id": "disadvantage-1",
+          "name": "Desvantagem",
+          "description": "Sangue Maldito duplica dano de Sangramento e Veneno e impede decaimento natural"
+        },
+        {
+          "id": "disadvantage-2",
+          "name": "Desvantagem",
+          "description": "Volátil dobra custos"
+        },
+        {
+          "id": "disadvantage-3",
+          "name": "Desvantagem",
+          "description": "Fogo causa dano dobrado."
+        }
+      ],
+      "attributeBonuses": {},
+      "attributeMultipliers": {},
+      "mitigation": {},
+      "damageReduction": 0,
+      "regenerationPerAction": 2,
+      "statusImmunities": [],
+      "statusImmunityCategories": [],
+      "statusImmunityExemptions": [],
+      "statusPotencyMultipliers": {},
+      "statusDurationMultipliers": {},
+      "statusCategoryPotencyMultipliers": {},
+      "statusCategoryDurationMultipliers": {},
+      "repeatStatusCategories": ["debuff"],
+      "forbiddenEquipmentProperties": [],
+      "forms": [],
+      "repeatStatusPotencyMultiplier": 0.5,
+      "repeatStatusDurationMultiplier": 0.5,
+      "statusPersistenceIds": ["core:poison", "core:bleeding"],
+      "resourceCostMultiplier": 2
+    },
+    "combatTag": {
+      "id": "race:mutant-volatile-metabolism",
+      "name": "Sangue Maldito e Volátil",
+      "category": "behavior",
+      "description": "Veneno e Sangramento causam dano dobrado e persistem; dano de Fogo também dobra. Custos são dobrados fora de Gene X.",
+      "origin": "Notion: Sistemas originais do RP — Mutantes",
+      "activationConditions": [
+        "dano recebido de Veneno, Sangramento ou Fogo",
+        "consumo de recurso"
+      ],
+      "eventsObserved": ["damage.incoming", "resource.consume"],
+      "modifiers": [
+        {
+          "id": "mutant-double-poison",
+          "event": "damage.incoming",
+          "conditions": [
+            {
+              "path": "action.id",
+              "op": "eq",
+              "value": "status:core:poison"
+            }
+          ],
+          "interactionId": "race:mutant:poison-double",
+          "potency": 1,
+          "priority": 30,
+          "effect": {
+            "type": "damage_multiplier",
+            "value": 2
+          }
+        },
+        {
+          "id": "mutant-double-bleeding",
+          "event": "damage.incoming",
+          "conditions": [
+            {
+              "path": "action.id",
+              "op": "eq",
+              "value": "status:core:bleeding"
+            }
+          ],
+          "interactionId": "race:mutant:bleeding-double",
+          "potency": 1,
+          "priority": 30,
+          "effect": {
+            "type": "damage_multiplier",
+            "value": 2
+          }
+        },
+        {
+          "id": "mutant-double-fire",
+          "event": "damage.incoming",
+          "conditions": [
+            {
+              "path": "damage.element",
+              "op": "eq",
+              "value": "fire"
+            }
+          ],
+          "interactionId": "race:mutant:fire-double",
+          "potency": 1,
+          "priority": 30,
+          "effect": {
+            "type": "damage_multiplier",
+            "value": 2
+          }
+        }
+      ],
+      "interactions": [
+        {
+          "id": "volatility",
+          "counterplay": "Evite Fogo, Veneno e Sangramento; Gene X ignora o custo dobrado."
+        }
+      ],
+      "requirements": [],
+      "properties": ["racial", "damage-vulnerability", "persistent-status"]
+    },
+    "combatActions": [
+      {
+        "id": "race:mutant-gene-x",
+        "name": "Gene X",
+        "origin": {
+          "kind": "race",
+          "id": "mutant"
+        },
+        "kind": "attack",
+        "target": "enemy",
+        "intervalMs": 1000,
+        "accuracy": 1,
+        "properties": ["racial", "gene-x"],
+        "damage": {
+          "amount": 55,
+          "channel": "physical",
+          "properties": [],
+          "origin": {
+            "kind": "race",
+            "id": "mutant-gene-x"
+          }
+        }
+      }
+    ],
+    "combatPolicy": {
+      "id": "race:mutant-automatic-priorities",
+      "rules": [
+        {
+          "actionId": "race:mutant-gene-x",
+          "priority": 50
+        }
+      ]
+    }
   },
   {
     "id": "beast",
@@ -1084,8 +3411,63 @@
       "presença causa temor."
     ],
     "source": "Notion: Eternity Realms — Sistemas originais do RP (2026-11-08; atualização de Kitsune/2026-11-08)",
-    "adaptationNotes": "Texto canônico resumido; os efeitos marcados como incompletos ou ambíguos permanecem sem valores inventados. A adaptação mecânica aparece em combatTags e activityBonuses.",
-    "combatTags": ["base:beast", "base:adaptive"]
+    "adaptationNotes": "Texto canônico resumido; os efeitos marcados como incompletos ou ambíguos permanecem sem valores inventados. A adaptação mecânica aparece em combatTags e activityBonuses. Ficha da raça exposta no perfil e mecânicas quantitativas implementadas em racialMechanics, combatTag e efeitos universais.",
+    "combatTags": ["base:beast", "base:adaptive"],
+    "racialMechanics": {
+      "features": [
+        {
+          "id": "advantage-1",
+          "name": "Vantagem",
+          "description": "Evolução por Confronto adapta defesa à fonte de dano recebida"
+        },
+        {
+          "id": "advantage-2",
+          "name": "Vantagem",
+          "description": "Luz Morrendo marca uma presa e favorece perseguição"
+        },
+        {
+          "id": "advantage-3",
+          "name": "Vantagem",
+          "description": "ataques corporais causam Sangramento."
+        },
+        {
+          "id": "disadvantage-1",
+          "name": "Desvantagem",
+          "description": "Casca Vazia reduz duração de buffs externos e aumenta efeitos mentais negativos"
+        },
+        {
+          "id": "disadvantage-2",
+          "name": "Desvantagem",
+          "description": "não pode matar a presa nos quatro primeiros turnos"
+        },
+        {
+          "id": "disadvantage-3",
+          "name": "Desvantagem",
+          "description": "presença causa temor."
+        }
+      ],
+      "attributeBonuses": {},
+      "attributeMultipliers": {},
+      "mitigation": {},
+      "damageReduction": 0,
+      "regenerationPerAction": 0,
+      "statusImmunities": [],
+      "statusImmunityCategories": [],
+      "statusImmunityExemptions": [],
+      "statusPotencyMultipliers": {},
+      "statusDurationMultipliers": {
+        "core:confusion": 2,
+        "core:charm": 2,
+        "core:terror": 2,
+        "core:madness": 2,
+        "core:illusion-cc": 2
+      },
+      "statusCategoryPotencyMultipliers": {},
+      "statusCategoryDurationMultipliers": {},
+      "repeatStatusCategories": [],
+      "forbiddenEquipmentProperties": [],
+      "forms": []
+    }
   },
   {
     "id": "kitsune",
@@ -1104,8 +3486,62 @@
       "metais causam queimaduras e Feridas Dolorosas."
     ],
     "source": "Notion: Eternity Realms — Sistemas originais do RP (2026-11-08; atualização de Kitsune/2026-11-08)",
-    "adaptationNotes": "Texto canônico resumido; os efeitos marcados como incompletos ou ambíguos permanecem sem valores inventados. A adaptação mecânica aparece em combatTags e activityBonuses.",
-    "combatTags": ["base:fast", "base:arcane"]
+    "adaptationNotes": "Texto canônico resumido; os efeitos marcados como incompletos ou ambíguos permanecem sem valores inventados. A adaptação mecânica aparece em combatTags e activityBonuses. Ficha da raça exposta no perfil e mecânicas quantitativas implementadas em racialMechanics, combatTag e efeitos universais.",
+    "combatTags": ["base:fast", "base:arcane"],
+    "racialMechanics": {
+      "features": [
+        {
+          "id": "advantage-1",
+          "name": "Vantagem",
+          "description": "Chakra gera Carga em acertos e alimenta fogo-fátuo"
+        },
+        {
+          "id": "advantage-2",
+          "name": "Vantagem",
+          "description": "Kage usa ilusões, encantamentos e teleporte"
+        },
+        {
+          "id": "advantage-3",
+          "name": "Vantagem",
+          "description": "Kurama ganha uma cauda a cada 100 níveis."
+        },
+        {
+          "id": "disadvantage-1",
+          "name": "Desvantagem",
+          "description": "Traiçoeira: nome verdadeiro cria servidão vitalícia se pronunciado"
+        },
+        {
+          "id": "disadvantage-2",
+          "name": "Desvantagem",
+          "description": "Paranoia dobra duração de efeitos mentais"
+        },
+        {
+          "id": "disadvantage-3",
+          "name": "Desvantagem",
+          "description": "metais causam queimaduras e Feridas Dolorosas."
+        }
+      ],
+      "attributeBonuses": {},
+      "attributeMultipliers": {},
+      "mitigation": {},
+      "damageReduction": 0,
+      "regenerationPerAction": 0,
+      "statusImmunities": [],
+      "statusImmunityCategories": [],
+      "statusImmunityExemptions": [],
+      "statusPotencyMultipliers": {},
+      "statusDurationMultipliers": {
+        "core:confusion": 2,
+        "core:charm": 2,
+        "core:terror": 2,
+        "core:illusion-cc": 2
+      },
+      "statusCategoryPotencyMultipliers": {},
+      "statusCategoryDurationMultipliers": {},
+      "repeatStatusCategories": [],
+      "forbiddenEquipmentProperties": [],
+      "forms": []
+    }
   },
   {
     "id": "dragon",
@@ -1125,8 +3561,122 @@
       "Coroa que Sangra reage a dano extremo."
     ],
     "source": "Notion: Eternity Realms — Sistemas originais do RP (2026-11-08; atualização de Kitsune/2026-11-08)",
-    "adaptationNotes": "Texto canônico resumido; os efeitos marcados como incompletos ou ambíguos permanecem sem valores inventados. A adaptação mecânica aparece em combatTags e activityBonuses.",
-    "combatTags": ["base:draconic", "base:armored"]
+    "adaptationNotes": "Texto canônico resumido; os efeitos marcados como incompletos ou ambíguos permanecem sem valores inventados. A adaptação mecânica aparece em combatTags e activityBonuses. Ficha da raça exposta no perfil e mecânicas quantitativas implementadas em racialMechanics, combatTag e efeitos universais.",
+    "combatTags": ["base:draconic", "base:armored"],
+    "racialMechanics": {
+      "features": [
+        {
+          "id": "advantage-1",
+          "name": "Vantagem",
+          "description": "Coração da Besta reduz debuffs"
+        },
+        {
+          "id": "advantage-2",
+          "name": "Vantagem",
+          "description": "Sopro Elemental usa elemento escolhido"
+        },
+        {
+          "id": "advantage-3",
+          "name": "Vantagem",
+          "description": "Escamas do Imperador protegem e forma completa dobra atributos"
+        },
+        {
+          "id": "advantage-4",
+          "name": "Vantagem",
+          "description": "Biblioteca Draconiana aprende feitiços."
+        },
+        {
+          "id": "disadvantage-1",
+          "name": "Desvantagem",
+          "description": "Tirano perde forma completa após mais de dois turnos sem acertar"
+        },
+        {
+          "id": "disadvantage-2",
+          "name": "Desvantagem",
+          "description": "Motim no Céu impede pactos e benefícios divinos"
+        },
+        {
+          "id": "disadvantage-3",
+          "name": "Desvantagem",
+          "description": "Coroa que Sangra reage a dano extremo."
+        }
+      ],
+      "attributeBonuses": {},
+      "attributeMultipliers": {},
+      "mitigation": {},
+      "damageReduction": 0,
+      "regenerationPerAction": 0,
+      "statusImmunities": [],
+      "statusImmunityCategories": [],
+      "statusImmunityExemptions": [],
+      "statusPotencyMultipliers": {},
+      "statusDurationMultipliers": {
+        "core:confusion": 0.5,
+        "core:charm": 0.5,
+        "core:terror": 0.5,
+        "core:madness": 0.5,
+        "core:illusion-cc": 0.5,
+        "core:exhaustion": 0.5
+      },
+      "statusCategoryPotencyMultipliers": {},
+      "statusCategoryDurationMultipliers": {},
+      "repeatStatusCategories": [],
+      "forbiddenEquipmentProperties": [],
+      "forms": [
+        {
+          "id": "complete",
+          "name": "Forma completa",
+          "description": "Dobra todos os atributos físicos.",
+          "requiredLevel": 1,
+          "attributeMultipliers": {},
+          "effects": [
+            {
+              "id": "core:dragon-complete-form",
+              "category": "transformation",
+              "potency": 1,
+              "counter": 99
+            }
+          ]
+        }
+      ],
+      "elementChoices": [
+        {
+          "id": "fire",
+          "name": "Fogo",
+          "description": "Fogo"
+        },
+        {
+          "id": "earth",
+          "name": "Terra",
+          "description": "Terra"
+        },
+        {
+          "id": "shadow",
+          "name": "Sombra",
+          "description": "Sombra"
+        },
+        {
+          "id": "poison",
+          "name": "Veneno",
+          "description": "Veneno"
+        },
+        {
+          "id": "light",
+          "name": "Luz",
+          "description": "Luz"
+        },
+        {
+          "id": "air",
+          "name": "Ar/Vento",
+          "description": "Ar/Vento"
+        },
+        {
+          "id": "water",
+          "name": "Água",
+          "description": "Água"
+        }
+      ]
+    }
   },
   {
     "id": "kong",
@@ -1146,8 +3696,116 @@
       "Ira do Rei de Jade pune energia sagrada ou profana."
     ],
     "source": "Notion: Eternity Realms — Sistemas originais do RP (2026-11-08; atualização de Kitsune/2026-11-08)",
-    "adaptationNotes": "Texto canônico resumido; os efeitos marcados como incompletos ou ambíguos permanecem sem valores inventados. A adaptação mecânica aparece em combatTags e activityBonuses.",
-    "combatTags": ["base:fast", "base:regenerative"]
+    "adaptationNotes": "Texto canônico resumido; os efeitos marcados como incompletos ou ambíguos permanecem sem valores inventados. A adaptação mecânica aparece em combatTags e activityBonuses. Ficha da raça exposta no perfil e mecânicas quantitativas implementadas em racialMechanics, combatTag e efeitos universais. A cadência documentada de quatro turnos foi adaptada para ativação automática a cada acerto recebido no ciclo do combate idle.",
+    "combatTags": ["base:fast", "base:regenerative"],
+    "racialMechanics": {
+      "features": [
+        {
+          "id": "advantage-1",
+          "name": "Vantagem",
+          "description": "Elixir Dourado impede envelhecimento e doença, dá Pressa ao acertar e Proteção ao receber ataque"
+        },
+        {
+          "id": "advantage-2",
+          "name": "Vantagem",
+          "description": "Clones de Fio criam cópias"
+        },
+        {
+          "id": "advantage-3",
+          "name": "Vantagem",
+          "description": "Iluminação nos Olhos antecipa ações"
+        },
+        {
+          "id": "advantage-4",
+          "name": "Vantagem",
+          "description": "Passo das Nuvens convoca Nimbus."
+        },
+        {
+          "id": "disadvantage-1",
+          "name": "Desvantagem",
+          "description": "O Tédio do Mais Forte age por último e bloqueia o Elixir contra oponentes mais fracos"
+        },
+        {
+          "id": "disadvantage-2",
+          "name": "Desvantagem",
+          "description": "Tiara Dourada pune turnos sem ataque"
+        },
+        {
+          "id": "disadvantage-3",
+          "name": "Desvantagem",
+          "description": "Ira do Rei de Jade pune energia sagrada ou profana."
+        }
+      ],
+      "attributeBonuses": {},
+      "attributeMultipliers": {},
+      "mitigation": {},
+      "damageReduction": 0,
+      "regenerationPerAction": 0,
+      "statusImmunities": [],
+      "statusImmunityCategories": [],
+      "statusImmunityExemptions": [],
+      "statusPotencyMultipliers": {},
+      "statusDurationMultipliers": {},
+      "statusCategoryPotencyMultipliers": {},
+      "statusCategoryDurationMultipliers": {},
+      "repeatStatusCategories": [],
+      "forbiddenEquipmentProperties": [],
+      "forms": []
+    },
+    "combatTag": {
+      "id": "race:kong-golden-elixir",
+      "name": "Elixir Dourado",
+      "category": "behavior",
+      "description": "Acertos concedem Pressa; dano recebido concede Proteção.",
+      "origin": "Notion: Sistemas originais do RP — Kong",
+      "activationConditions": ["acerta ataque ou recebe dano"],
+      "eventsObserved": ["damage.dealt", "damage.received"],
+      "modifiers": [
+        {
+          "id": "kong-haste-on-hit",
+          "event": "damage.dealt",
+          "conditions": [],
+          "interactionId": "race:kong:haste",
+          "potency": 1,
+          "priority": 20,
+          "effect": {
+            "type": "on_hit_effect",
+            "value": {
+              "id": "core:haste",
+              "category": "buff",
+              "potency": 1,
+              "counter": 1
+            }
+          }
+        },
+        {
+          "id": "kong-protection-on-hit",
+          "event": "damage.received",
+          "conditions": [],
+          "interactionId": "race:kong:protection",
+          "potency": 1,
+          "priority": 20,
+          "cooldownTurns": 4,
+          "effect": {
+            "type": "on_self_effect",
+            "value": {
+              "id": "core:protection",
+              "category": "buff",
+              "potency": 4,
+              "counter": 1
+            }
+          }
+        }
+      ],
+      "interactions": [
+        {
+          "id": "golden-elixir",
+          "counterplay": "Evite acertos e não permita que Kong mantenha combate prolongado."
+        }
+      ],
+      "requirements": [],
+      "properties": ["racial", "combat-reaction"]
+    }
   },
   {
     "id": "shadow",
@@ -1164,8 +3822,47 @@
       "Monstro sem Liberdade: ordem direta do Necromante é incontestável e deve priorizar defendê-lo."
     ],
     "source": "Notion: Eternity Realms — Sistemas originais do RP (2026-11-08; atualização de Kitsune/2026-11-08)",
-    "adaptationNotes": "Texto canônico resumido; os efeitos marcados como incompletos ou ambíguos permanecem sem valores inventados. A adaptação mecânica aparece em combatTags e activityBonuses.",
-    "combatTags": ["base:undead", "base:ethereal"]
+    "adaptationNotes": "Texto canônico resumido; os efeitos marcados como incompletos ou ambíguos permanecem sem valores inventados. A adaptação mecânica aparece em combatTags e activityBonuses. Ficha da raça exposta no perfil e mecânicas quantitativas implementadas em racialMechanics, combatTag e efeitos universais.",
+    "combatTags": ["base:undead", "base:ethereal"],
+    "racialMechanics": {
+      "features": [
+        {
+          "id": "advantage-1",
+          "name": "Vantagem",
+          "description": "Imortalidade transfere dano fatal à Mana do Necromante"
+        },
+        {
+          "id": "advantage-2",
+          "name": "Vantagem",
+          "description": "mantém raça, classe, habilidades, energias e personalidade anteriores"
+        },
+        {
+          "id": "advantage-3",
+          "name": "Vantagem",
+          "description": "raça Sombra é adicional ao limite normal."
+        },
+        {
+          "id": "disadvantage-1",
+          "name": "Desvantagem",
+          "description": "Monstro sem Liberdade: ordem direta do Necromante é incontestável e deve priorizar defendê-lo."
+        }
+      ],
+      "attributeBonuses": {},
+      "attributeMultipliers": {},
+      "mitigation": {},
+      "damageReduction": 0,
+      "regenerationPerAction": 0,
+      "statusImmunities": [],
+      "statusImmunityCategories": [],
+      "statusImmunityExemptions": [],
+      "statusPotencyMultipliers": {},
+      "statusDurationMultipliers": {},
+      "statusCategoryPotencyMultipliers": {},
+      "statusCategoryDurationMultipliers": {},
+      "repeatStatusCategories": [],
+      "forbiddenEquipmentProperties": [],
+      "forms": []
+    }
   },
   {
     "id": "nephalem",
@@ -1181,7 +3878,7 @@
       "Tragédia de Dante: inimigos priorizam o Nephalem, debuffs duram o dobro e tragédias recorrentes atingem personagem e próximos."
     ],
     "source": "Notion: Eternity Realms — Sistemas originais do RP (2026-11-08; atualização de Kitsune/2026-11-08)",
-    "adaptationNotes": "Texto canônico resumido; os efeitos marcados como incompletos ou ambíguos permanecem sem valores inventados. A adaptação mecânica aparece em combatTags e activityBonuses.",
+    "adaptationNotes": "Texto canônico resumido; os efeitos marcados como incompletos ou ambíguos permanecem sem valores inventados. A adaptação mecânica aparece em combatTags e activityBonuses. Ficha da raça exposta no perfil e mecânicas quantitativas implementadas em racialMechanics, combatTag e efeitos universais.",
     "combatTags": ["base:celestial", "base:demonic"],
     "combatTag": {
       "id": "race:nephalem-tragedy",
@@ -1198,11 +3895,20 @@
         {
           "id": "race:nephalem-tragedy:double-debuff-duration",
           "event": "status.incoming",
-          "conditions": [{ "path": "status.category", "op": "eq", "value": "debuff" }],
+          "conditions": [
+            {
+              "path": "status.category",
+              "op": "eq",
+              "value": "debuff"
+            }
+          ],
           "interactionId": "race:nephalem:double-debuff-duration",
           "potency": 1,
           "priority": 0,
-          "effect": { "type": "status_duration_multiplier", "value": 2 }
+          "effect": {
+            "type": "status_duration_multiplier",
+            "value": 2
+          }
         },
         {
           "id": "race:nephalem-tragedy:enemy-priority",
@@ -1211,7 +3917,10 @@
           "interactionId": "race:nephalem:enemy-priority",
           "potency": 1,
           "priority": 0,
-          "effect": { "type": "targeting_modifier", "value": "forced_target" }
+          "effect": {
+            "type": "targeting_modifier",
+            "value": "forced_target"
+          }
         }
       ],
       "interactions": [
@@ -1226,6 +3935,40 @@
       ],
       "requirements": [],
       "properties": ["racial", "debuff-duration"]
+    },
+    "racialMechanics": {
+      "features": [
+        {
+          "id": "advantage-1",
+          "name": "Vantagem",
+          "description": "Síndrome da Oni-potência distorce espaço, tempo e gravidade próximos"
+        },
+        {
+          "id": "advantage-2",
+          "name": "Vantagem",
+          "description": "Anjo Caído troca asas e algo valioso por desejos sobrenaturais."
+        },
+        {
+          "id": "disadvantage-1",
+          "name": "Desvantagem",
+          "description": "Tragédia de Dante: inimigos priorizam o Nephalem, debuffs duram o dobro e tragédias recorrentes atingem personagem e próximos."
+        }
+      ],
+      "attributeBonuses": {},
+      "attributeMultipliers": {},
+      "mitigation": {},
+      "damageReduction": 0,
+      "regenerationPerAction": 0,
+      "statusImmunities": [],
+      "statusImmunityCategories": [],
+      "statusImmunityExemptions": [],
+      "statusPotencyMultipliers": {},
+      "statusDurationMultipliers": {},
+      "statusCategoryPotencyMultipliers": {},
+      "statusCategoryDurationMultipliers": {},
+      "repeatStatusCategories": [],
+      "forbiddenEquipmentProperties": [],
+      "forms": []
     }
   },
   {
@@ -1245,8 +3988,57 @@
       "Soberba bloqueia poderes divinos após derrota por oponente que não se enquadre nas exceções canônicas."
     ],
     "source": "Notion: Eternity Realms — Sistemas originais do RP (2026-11-08; atualização de Kitsune/2026-11-08)",
-    "adaptationNotes": "Texto canônico resumido; os efeitos marcados como incompletos ou ambíguos permanecem sem valores inventados. A adaptação mecânica aparece em combatTags e activityBonuses.",
-    "combatTags": ["base:celestial"]
+    "adaptationNotes": "Texto canônico resumido; os efeitos marcados como incompletos ou ambíguos permanecem sem valores inventados. A adaptação mecânica aparece em combatTags e activityBonuses. Ficha da raça exposta no perfil e mecânicas quantitativas implementadas em racialMechanics, combatTag e efeitos universais.",
+    "combatTags": ["base:celestial"],
+    "racialMechanics": {
+      "features": [
+        {
+          "id": "advantage-1",
+          "name": "Vantagem",
+          "description": "Divinitude escala com fiéis"
+        },
+        {
+          "id": "advantage-2",
+          "name": "Vantagem",
+          "description": "Húbris mantém Benção e Proteção"
+        },
+        {
+          "id": "advantage-3",
+          "name": "Vantagem",
+          "description": "milagres curam, fortalecem, protegem ou afligem"
+        },
+        {
+          "id": "advantage-4",
+          "name": "Vantagem",
+          "description": "Vigor Heroico desbloqueia forma divina ou Domínio Divino."
+        },
+        {
+          "id": "disadvantage-1",
+          "name": "Desvantagem",
+          "description": "Coroa Apertada pune cura externa"
+        },
+        {
+          "id": "disadvantage-2",
+          "name": "Desvantagem",
+          "description": "Soberba bloqueia poderes divinos após derrota por oponente que não se enquadre nas exceções canônicas."
+        }
+      ],
+      "attributeBonuses": {},
+      "attributeMultipliers": {},
+      "mitigation": {},
+      "damageReduction": 0,
+      "regenerationPerAction": 0,
+      "statusImmunities": [],
+      "statusImmunityCategories": [],
+      "statusImmunityExemptions": [],
+      "statusPotencyMultipliers": {},
+      "statusDurationMultipliers": {},
+      "statusCategoryPotencyMultipliers": {},
+      "statusCategoryDurationMultipliers": {},
+      "repeatStatusCategories": [],
+      "forbiddenEquipmentProperties": [],
+      "forms": []
+    }
   },
   {
     "id": "aspect",
@@ -1266,8 +4058,62 @@
       "inimigos naturais podem impedir retorno."
     ],
     "source": "Notion: Eternity Realms — Sistemas originais do RP (2026-11-08; atualização de Kitsune/2026-11-08)",
-    "adaptationNotes": "Texto canônico resumido; os efeitos marcados como incompletos ou ambíguos permanecem sem valores inventados. A adaptação mecânica aparece em combatTags e activityBonuses.",
-    "combatTags": ["base:celestial"]
+    "adaptationNotes": "Texto canônico resumido; os efeitos marcados como incompletos ou ambíguos permanecem sem valores inventados. A adaptação mecânica aparece em combatTags e activityBonuses. Ficha da raça exposta no perfil e mecânicas quantitativas implementadas em racialMechanics, combatTag e efeitos universais.",
+    "combatTags": ["base:celestial"],
+    "racialMechanics": {
+      "features": [
+        {
+          "id": "advantage-1",
+          "name": "Vantagem",
+          "description": "Constelação acumula Fulgor em vitórias e concede efeitos persistentes"
+        },
+        {
+          "id": "advantage-2",
+          "name": "Vantagem",
+          "description": "habilidade autoral única desbloqueia com dois Fulgor e evolui a cada dez"
+        },
+        {
+          "id": "advantage-3",
+          "name": "Vantagem",
+          "description": "morte retorna ao Caelum."
+        },
+        {
+          "id": "disadvantage-1",
+          "name": "Desvantagem",
+          "description": "Peso de um Sol exige ação diária coerente com o conceito"
+        },
+        {
+          "id": "disadvantage-2",
+          "name": "Desvantagem",
+          "description": "Mácula bloqueia atributos"
+        },
+        {
+          "id": "disadvantage-3",
+          "name": "Desvantagem",
+          "description": "Soberano Traiçoeiro pode controlar o hospedeiro"
+        },
+        {
+          "id": "disadvantage-4",
+          "name": "Desvantagem",
+          "description": "inimigos naturais podem impedir retorno."
+        }
+      ],
+      "attributeBonuses": {},
+      "attributeMultipliers": {},
+      "mitigation": {},
+      "damageReduction": 0,
+      "regenerationPerAction": 0,
+      "statusImmunities": [],
+      "statusImmunityCategories": [],
+      "statusImmunityExemptions": [],
+      "statusPotencyMultipliers": {},
+      "statusDurationMultipliers": {},
+      "statusCategoryPotencyMultipliers": {},
+      "statusCategoryDurationMultipliers": {},
+      "repeatStatusCategories": [],
+      "forbiddenEquipmentProperties": [],
+      "forms": []
+    }
   },
   {
     "id": "darkin",
@@ -1286,7 +4132,96 @@
       "arma Darkin deve ser principal."
     ],
     "source": "Notion: Eternity Realms — Sistemas originais do RP (2026-11-08; atualização de Kitsune/2026-11-08)",
-    "adaptationNotes": "Texto canônico resumido; os efeitos marcados como incompletos ou ambíguos permanecem sem valores inventados. A adaptação mecânica aparece em combatTags e activityBonuses.",
-    "combatTags": ["base:undead", "base:vampiric"]
+    "adaptationNotes": "Texto canônico resumido; os efeitos marcados como incompletos ou ambíguos permanecem sem valores inventados. A adaptação mecânica aparece em combatTags e activityBonuses. Ficha da raça exposta no perfil e mecânicas quantitativas implementadas em racialMechanics, combatTag e efeitos universais.",
+    "combatTags": ["base:undead", "base:vampiric"],
+    "combatStartEffects": [
+      {
+        "id": "core:confusion",
+        "category": "dot",
+        "potency": 25,
+        "counter": 0,
+        "persistent": true
+      }
+    ],
+    "racialMechanics": {
+      "features": [
+        {
+          "id": "advantage-1",
+          "name": "Vantagem",
+          "description": "Ser Malformado troca de corpo se arma persistir"
+        },
+        {
+          "id": "advantage-2",
+          "name": "Vantagem",
+          "description": "Anti-Vida usa Destruição mesmo sem Mana"
+        },
+        {
+          "id": "advantage-3",
+          "name": "Vantagem",
+          "description": "Hemomancia molda sangue e carne com regeneração"
+        },
+        {
+          "id": "advantage-4",
+          "name": "Vantagem",
+          "description": "O Destruidor de Mundos transforma por sete turnos."
+        },
+        {
+          "id": "disadvantage-1",
+          "name": "Desvantagem",
+          "description": "Antítese da Vida mantém Confusão permanente e restringe energia ao elemento Destruição"
+        },
+        {
+          "id": "disadvantage-2",
+          "name": "Desvantagem",
+          "description": "arma Darkin deve ser principal."
+        }
+      ],
+      "attributeBonuses": {},
+      "attributeMultipliers": {},
+      "mitigation": {},
+      "damageReduction": 0,
+      "regenerationPerAction": 3,
+      "statusImmunities": ["core:poison", "core:bleeding"],
+      "statusImmunityCategories": [],
+      "statusImmunityExemptions": [],
+      "statusPotencyMultipliers": {},
+      "statusDurationMultipliers": {
+        "core:confusion": 99
+      },
+      "statusCategoryPotencyMultipliers": {},
+      "statusCategoryDurationMultipliers": {},
+      "repeatStatusCategories": [],
+      "forbiddenEquipmentProperties": [],
+      "forms": [
+        {
+          "id": "world-destroyer",
+          "name": "Destruidor de Mundos",
+          "description": "+50% nos atributos físicos por sete turnos.",
+          "requiredLevel": 1,
+          "attributeMultipliers": {},
+          "effects": [
+            {
+              "id": "core:darkin-world-destroyer-form",
+              "category": "transformation",
+              "potency": 1,
+              "counter": 7
+            },
+            {
+              "id": "core:blessing",
+              "category": "buff",
+              "potency": 10,
+              "counter": 7
+            }
+          ]
+        }
+      ],
+      "elementChoices": [
+        {
+          "id": "destruction",
+          "name": "Destruição",
+          "description": "Destruição"
+        }
+      ]
+    }
   }
 ]

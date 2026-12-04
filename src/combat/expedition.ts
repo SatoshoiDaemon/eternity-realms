@@ -1,7 +1,7 @@
 import { advanceCombat, createCombatState } from './combat-engine';
 import { rollLoot, type LootContext, type LootDrop, type LootTable } from './loot';
 import type { EnemyTagDefinition } from './tag-registry';
-import type { CombatActor, CombatEnvironment, CombatState } from './types';
+import type { CombatActor, CombatEnvironment, CombatState, CombatStatusDefinition } from './types';
 
 export interface EnemyDefinition extends Omit<
   CombatActor,
@@ -42,6 +42,7 @@ export interface ExpeditionSimulationInput {
   durationMs: number;
   seed: number;
   tagRegistry?: EnemyTagDefinition[];
+  statusRegistry?: CombatStatusDefinition[];
 }
 
 export interface ExpeditionSimulationResult {
@@ -224,6 +225,7 @@ export function simulateExpedition(input: ExpeditionSimulationInput): Expedition
         Math.floor(random() * 0x1_0000_0000),
         input.expedition.environment,
         input.tagRegistry,
+        input.statusRegistry,
       ),
     );
     combats.push(combat);

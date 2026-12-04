@@ -1,0 +1,326 @@
+import { describe, expect, it } from 'vitest';
+import { loadOfficialContent } from '../content/registry';
+import type { CombatState } from '../combat/types';
+import { createCharacter } from './model';
+import { selectManaAffinities } from './mana-affinities';
+import {
+  getAuraBenefits,
+  getAuraRealm,
+  getAvailableEnergyTechniques,
+  getManaMasteryStage,
+  recordAuraCombat,
+  selectAuraEgoStyle,
+  unlockAuraSuperego,
+  unlockCelestialRestriction,
+} from './energy-progression';
+
+const content = loadOfficialContent();
+const mana = content.energies.get('energy:mana')!;
+const aura = content.energies.get('energy:aura')!;
+const unaffiliated = content.energies.get('energy:unaffiliated')!;
+const character = (affinity: string) => ({
+  ...createCharacter({ id: 'energy-hero', name: 'Hero', raceId: 'human', classId: 'wanderer' }),
+  energy: { affinity, reserves: {} },
+});
+
+describe('playable energy progression', () => {
+  it('validates energy paths, Ego styles, thresholds, and idempotent awakenings', () => {
+    expect(getManaMasteryStage(100, mana)).toBe('intermediate');
+    expect(getManaMasteryStage(200, mana)).toBe('advanced');
+    expect(getAvailableEnergyTechniques(character('aura'), mana)).toEqual([]);
+    expect(getAvailableEnergyTechniques(character('mana'), { ...mana, id: 'mod:mana' })).toEqual(
+      [],
+    );
+    expect(() => selectAuraEgoStyle(character('mana'), 'defensive')).toThrow('Aura user');
+    expect(() => selectAuraEgoStyle(character('aura'), 'unknown' as never)).toThrow(
+      'Unknown Aura Ego style',
+    );
+
+    const alreadyAwakened = {
+      ...character('unaffiliated'),
+      energy: {
+        ...character('unaffiliated').energy,
+        unaffiliatedStage: 'celestial-restriction' as const,
+      },
+    };
+    expect(unlockCelestialRestriction(alreadyAwakened, unaffiliated)).toBe(alreadyAwakened);
+    expect(() => unlockAuraSuperego(character('mana'))).toThrow('Aura user');
+    expect(() =>
+      unlockAuraSuperego({
+        ...character('aura'),
+        attributes: { ...character('aura').attributes, energetic: { chi: 50_000 } },
+      }),
+    ).toThrow('three documented Aura feats');
+
+    expect(recordAuraCombat(character('mana'), {} as CombatState)).toBeDefined();
+    expect(
+      recordAuraCombat(character('aura'), { actors: [], log: [] } as unknown as CombatState),
+    ).toEqual(character('aura'));
+
+    expect(getManaMasteryStage(300, { ...mana, progression: [] })).toBe('awakened');
+    const controlledTechnique = aura.techniques!.find((entry) =>
+      entry.action.properties?.includes('aura-controlled-strengthening'),
+    )!;
+    expect(
+      getAvailableEnergyTechniques(
+        {
+          ...character('aura'),
+          attributes: { ...character('aura').attributes, energetic: { chi: 50_000 } },
+        },
+        { ...aura, realms: undefined, techniques: [controlledTechnique] },
+      ),
+    ).toEqual([]);
+
+    const basicFire = mana.techniques!.find((entry) => entry.id === 'mana:fire-basic')!;
+    const freeFire = {
+      ...basicFire,
+      id: 'mod:free-fire',
+      action: {
+        ...basicFire.action,
+        id: 'mod:free-fire-action',
+        cost: undefined,
+        properties: undefined,
+      },
+    };
+    expect(
+      getAvailableEnergyTechniques(
+        { ...character('mana'), energy: { ...character('mana').energy, affinities: ['fire'] } },
+        { ...mana, techniques: [freeFire] },
+      ),
+    ).toContainEqual(expect.objectContaining({ id: 'mod:free-fire' }));
+
+    const sageRealm = aura.realms!.find((entry) => entry.id === 'aura:sage')!;
+    const malformedAura = {
+      ...aura,
+      realms: [
+        {
+          ...sageRealm,
+          minimumChi: 0,
+          benefits: { ...sageRealm.benefits, physicalBonusPer1000: Number.NaN },
+        },
+      ],
+    };
+    expect(
+      getAuraBenefits(
+        {
+          ...character('aura'),
+          attributes: { ...character('aura').attributes, energetic: { chi: 1_000 } },
+        },
+        malformedAura,
+      ).physicalMultiplier,
+    ).toBe(1.01);
+  });
+
+  it('unlocks basic, combined, and awakened Mana techniques from practiced affinity mastery', () => {
+    const selected = selectManaAffinities(
+      character('mana'),
+      ['fire', 'air'],
+      mana.affinities ?? [],
+    );
+    const basics = getAvailableEnergyTechniques(selected, mana);
+    expect(basics.map((entry) => entry.id)).toEqual(['mana:air-basic', 'mana:fire-basic']);
+    expect(basics[0]?.action.cost).toEqual({ resource: 'mana', amount: 100 });
+    expect(getManaMasteryStage(99, mana)).toBe('basic');
+
+    const intermediate = {
+      ...selected,
+      energy: {
+        ...selected.energy,
+        mastery: { 'mana:fire': 100, 'mana:air': 100 },
+      },
+    };
+    const combinations = getAvailableEnergyTechniques(intermediate, mana);
+    expect(combinations.map((entry) => entry.id)).toContain('mana:fire-air-combustion');
+    expect(
+      combinations.find((entry) => entry.id === 'mana:fire-air-combustion')?.action.cost,
+    ).toEqual({ resource: 'mana', amount: 500 });
+
+    const awakened = {
+      ...character('mana'),
+      energy: {
+        affinity: 'mana',
+        affinities: ['fire'],
+        mastery: { 'mana:fire': 300 },
+        reserves: {},
+      },
+    };
+    const plasma = getAvailableEnergyTechniques(awakened, mana).find(
+      (entry) => entry.id === 'mana:fire-awakened',
+    );
+    expect(plasma?.action.cost).toEqual({ resource: 'mana', amount: 1_500 });
+    expect(plasma?.stage).toBe('awakened');
+    expect(getManaMasteryStage(300, mana)).toBe('awakened');
+  });
+
+  it('keeps both documented interpretations of conflicting Mana combinations as separate unlocks', () => {
+    const selected = selectManaAffinities(
+      character('mana'),
+      ['earth', 'water', 'light', 'fire'],
+      mana.affinities ?? [],
+    );
+    const practiced = {
+      ...selected,
+      energy: {
+        ...selected.energy,
+        mastery: {
+          'mana:earth': 100,
+          'mana:water': 100,
+          'mana:light': 100,
+          'mana:fire': 100,
+        },
+      },
+    };
+    const unlocked = getAvailableEnergyTechniques(practiced, mana).map(({ id }) => id);
+
+    expect(unlocked).toContain('mana:earth-water-plants');
+    expect(unlocked).toContain('mana:water-earth-ice');
+    expect(unlocked).toContain('mana:light-fire-ray-raio-de-luz');
+    expect(unlocked).toContain('mana:light-fire-ray-relampago');
+  });
+
+  it('calculates Aura realms and passive physical strengthening from cultivated Chi', () => {
+    const atDevoto = {
+      ...character('aura'),
+      attributes: {
+        ...character('aura').attributes,
+        energetic: { chi: 15_999 },
+      },
+    };
+    expect(getAuraRealm(atDevoto, aura)?.id).toBe('aura:devoto');
+    expect(getAuraBenefits(atDevoto, aura)).toMatchObject({
+      realmId: 'aura:devoto',
+      physicalMultiplier: 1.15,
+      physicalDamageReduction: 0,
+      auraCollectionMultiplier: 2,
+    });
+    expect(
+      getAuraBenefits(
+        {
+          ...atDevoto,
+          attributes: { ...atDevoto.attributes, energetic: { chi: 30_000 } },
+        },
+        aura,
+      ),
+    ).toMatchObject({
+      realmId: 'aura:sage',
+      physicalDamageReduction: 0.2,
+      auraDensityMultiplier: 10,
+    });
+  });
+
+  it('selects one Ego style, grants its matching automatic technique, and doubles controlled Aura at Iluminado', () => {
+    const hero = selectAuraEgoStyle(character('aura'), 'pacifist');
+    expect(hero.energy.auraEgoStyle).toBe('pacifist');
+    expect(getAvailableEnergyTechniques(hero, aura).map((entry) => entry.id)).toContain(
+      'aura:ego-pacifist',
+    );
+    const enlightened = {
+      ...hero,
+      attributes: { ...hero.attributes, energetic: { chi: 50_000 } },
+    };
+    expect(
+      getAvailableEnergyTechniques(enlightened, aura).find(
+        (entry) => entry.id === 'aura:controlled-strengthening',
+      )?.action.effects?.[0]?.potency,
+    ).toBe(99);
+  });
+
+  it('unlocks Celestial Restriction through a reachable level requirement', () => {
+    expect(() => unlockCelestialRestriction(character('unaffiliated'), unaffiliated)).toThrow(
+      'level 100',
+    );
+    const evolved = unlockCelestialRestriction(
+      { ...character('unaffiliated'), level: 100 },
+      unaffiliated,
+    );
+    expect(evolved.energy.unaffiliatedStage).toBe('celestial-restriction');
+    expect(() => unlockCelestialRestriction(character('mana'), unaffiliated)).toThrow(
+      'Sem Afinidade',
+    );
+  });
+
+  it('records Aura feats from actual solo combat logs and requires all three for Superego', () => {
+    const hero = selectAuraEgoStyle(
+      {
+        ...character('aura'),
+        energy: { ...character('aura').energy, auraFeats: { egoDuels: 20 } },
+      },
+      'offensive',
+    );
+    const player = {
+      id: 'player:energy-hero',
+      side: 'party',
+      tags: [],
+      actions: [{ id: 'aura:ego-offensive', properties: ['aura-ego'] }],
+      energyPath: 'aura',
+      energyPower: 10,
+    };
+    const opponent = {
+      id: 'trial:illuminated-mana-user',
+      side: 'enemy',
+      tags: ['energy:aura:illuminated', 'energy:mana:stronger'],
+      actions: [],
+      energyPath: 'mana',
+      energyPower: 20,
+    };
+    const combat = {
+      actors: [player, opponent],
+      winner: 'party',
+      log: [{ actorId: player.id, actionId: 'aura:ego-offensive' }],
+    } as unknown as CombatState;
+    const recorded = recordAuraCombat(hero, combat);
+    expect(recorded.energy.auraFeats).toEqual({
+      illuminatedVictory: true,
+      egoDuels: 21,
+      strongerManaVictory: true,
+    });
+    expect(() => unlockAuraSuperego(recorded)).toThrow('50,000 Chi');
+    const matured = {
+      ...recorded,
+      attributes: { ...recorded.attributes, energetic: { chi: 50_000 } },
+    };
+    expect(unlockAuraSuperego(matured).energy.auraSuperego).toBe(true);
+  });
+
+  it('records Mana power without special tags and ignores summoned opponents for combat feats', () => {
+    const hero = {
+      ...character('aura'),
+      energy: { ...character('aura').energy, auraFeats: { egoDuels: 2 } },
+    };
+    const player = {
+      id: 'player:energy-hero',
+      side: 'party',
+      tags: [],
+      actions: [],
+      energyPath: 'aura',
+      energyPower: 10,
+    };
+    const strongerManaUser = {
+      id: 'trial:mana-user',
+      side: 'enemy',
+      tags: [],
+      actions: [],
+      energyPath: 'mana',
+      energyPower: 11,
+    };
+    const summonedIlluminated = {
+      id: 'summon:illuminated',
+      side: 'enemy',
+      tags: ['energy:aura:illuminated'],
+      summonedBy: strongerManaUser.id,
+      actions: [],
+    };
+    const victorious = {
+      actors: [player, strongerManaUser, summonedIlluminated],
+      winner: 'party',
+      log: [],
+    } as unknown as CombatState;
+    expect(recordAuraCombat(hero, victorious).energy.auraFeats).toEqual({
+      egoDuels: 2,
+      strongerManaVictory: true,
+    });
+    expect(recordAuraCombat(hero, { ...victorious, winner: 'enemy' }).energy.auraFeats).toEqual({
+      egoDuels: 2,
+    });
+  });
+});

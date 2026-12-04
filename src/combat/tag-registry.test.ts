@@ -340,6 +340,80 @@ describe('data driven enemy tags', () => {
       );
     }
   });
+
+  it('validates resource absorption payloads and optional benefits', () => {
+    const template = registry[0]!;
+    const tagWithAbsorption = (value: unknown) => ({
+      ...template,
+      id: 'race:test-resource-absorption',
+      modifiers: [
+        {
+          ...template.modifiers[0]!,
+          id: 'race:test-resource-absorption:rule',
+          event: 'damage.incoming',
+          interactionId: 'race:test-resource-absorption',
+          conditions: [],
+          effect: { type: 'resource_absorption', value },
+        },
+      ],
+    });
+
+    expect(
+      loadTagRegistry([
+        tagWithAbsorption({
+          resource: 'mana',
+          amountPerDamage: 1,
+          status: { id: 'core:blessing', category: 'buff' },
+        }),
+      ]),
+    ).toHaveLength(1);
+    expect(loadTagRegistry([tagWithAbsorption({ resource: 'aura' })])).toHaveLength(1);
+    for (const invalidValue of [
+      undefined,
+      'mana',
+      {},
+      { resource: '' },
+      { resource: 'mana', amountPerDamage: 0 },
+    ]) {
+      expect(() => loadTagRegistry([tagWithAbsorption(invalidValue)])).toThrow(
+        'Invalid enemy tag rule',
+      );
+    }
+  });
+
+  it('rejects invalid self, target, support, and combat-start status payloads', () => {
+    const template = registry[0]!;
+    const invalidEffects = [
+      { type: 'on_support_effect', value: null },
+      { type: 'on_self_effect', value: { id: '', category: 'buff' } },
+      { type: 'on_target_effect', value: { status: { id: 'core:gift', category: '' } } },
+      {
+        type: 'on_combat_start_effect',
+        value: { target: 'party', status: { id: 'core:gift', category: 'buff' } },
+      },
+    ];
+
+    for (const [index, effect] of invalidEffects.entries()) {
+      expect(() =>
+        loadTagRegistry([
+          {
+            ...template,
+            id: `mod:invalid-status-payload-${index}`,
+            modifiers: [
+              {
+                ...template.modifiers[0]!,
+                id: `invalid-status-payload-${index}`,
+                event: 'status.applied',
+                interactionId: `invalid-status-payload-${index}`,
+                conditions: [],
+                effect,
+              },
+            ],
+          },
+        ]),
+      ).toThrow('Invalid enemy tag rule');
+    }
+  });
 });
 
 describe('every base tag rule is executable', () => {
@@ -447,6 +521,17 @@ describe('extensible tag condition and precedence contracts', () => {
     expect(matches({ path: 'n', op: 'lt', value: 2 }, { n: 1 })).toBe(true);
     expect(matches({ path: 'n', op: 'lt', value: 2 }, { n: 2 })).toBe(false);
     expect(matches({ path: 'n', op: 'lt', value: 2 }, { n: null })).toBe(false);
+    expect(matches({ path: 'n', op: 'lt_field', value: 'limit' }, { n: 1, limit: 2 })).toBe(true);
+    expect(matches({ path: 'n', op: 'lt_field', value: 'limit' }, { n: 2, limit: 2 })).toBe(false);
+    expect(matches({ path: 'n', op: 'lte_field', value: 'limit' }, { n: 2, limit: 2 })).toBe(true);
+    expect(matches({ path: 'n', op: 'lte_field', value: 'limit' }, { n: 3, limit: 2 })).toBe(false);
+    expect(matches({ path: 'n', op: 'gt_field', value: 'limit' }, { n: 3, limit: 2 })).toBe(true);
+    expect(matches({ path: 'n', op: 'gt_field', value: 'limit' }, { n: 2, limit: 2 })).toBe(false);
+    expect(matches({ path: 'n', op: 'gte_field', value: 'limit' }, { n: 2, limit: 2 })).toBe(true);
+    expect(matches({ path: 'n', op: 'gte_field', value: 'limit' }, { n: 1, limit: 2 })).toBe(false);
+    expect(matches({ path: 'n', op: 'gte_field', value: 'limit' }, { n: 2, limit: '2' })).toBe(
+      false,
+    );
     expect(matches({ path: 'a.b', op: 'eq', value: undefined }, { a: null })).toBe(true);
   });
 

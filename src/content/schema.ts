@@ -56,6 +56,7 @@ const appliedEffectSchema = z
 const combatActionSchema = z.object({
   id,
   name: z.string().trim().min(1),
+  origin: originSchema.optional(),
   kind: z.enum([
     'attack',
     'magic',
@@ -72,6 +73,7 @@ const combatActionSchema = z.object({
   target: z.enum(['enemy', 'ally', 'self', 'lowest_enemy_hp', 'lowest_ally_hp']),
   intervalMs: z.number().int().positive().safe(),
   accuracy: z.number().finite().min(0).max(1),
+  maxUsesPerTarget: z.number().int().positive().safe().optional(),
   damage: damageSchema.optional(),
   healing: z.number().int().nonnegative().safe().optional(),
   cost: z.object({ resource: id, amount: z.number().int().nonnegative().safe() }).optional(),
@@ -100,8 +102,28 @@ const policySchema = z.object({
         .array(
           z.object({
             path: z.string(),
-            operator: z.enum(['eq', 'neq', 'lt', 'lte', 'gt', 'gte']),
-            value: z.union([z.number(), z.string(), z.boolean()]),
+            operator: z.enum([
+              'eq',
+              'neq',
+              'eq_field',
+              'includes',
+              'includes_id',
+              'not_includes_id',
+              'not_includes',
+              'includes_any',
+              'not_includes_any',
+              'truthy',
+              'not_truthy',
+              'lt',
+              'lte',
+              'gt',
+              'gte',
+              'lt_field',
+              'lte_field',
+              'gt_field',
+              'gte_field',
+            ]),
+            value: z.union([z.number(), z.string(), z.boolean(), z.array(z.string())]),
           }),
         )
         .optional(),
@@ -127,6 +149,10 @@ export const EnemyTagRecordSchema = z
         interactionId: id,
         potency: z.number().finite().nonnegative(),
         priority: z.number().finite(),
+        maxUsesPerCombat: z.number().int().positive().safe().optional(),
+        minUsesPerCombat: z.number().int().nonnegative().safe().optional(),
+        requiresUsedRule: id.optional(),
+        cooldownTurns: z.number().int().positive().safe().optional(),
         effect: z.object({ type: z.string() }).passthrough(),
       }),
     ),
@@ -340,6 +366,22 @@ export const ShopSchema = z
     }
   });
 
+const energyTechniqueSchema = z
+  .object({
+    id,
+    stage: z.enum(['basic', 'intermediate', 'advanced', 'awakened', 'realm', 'ego']),
+    requiredAffinities: z.array(id).default([]),
+    requiredAffinityCount: z.number().int().nonnegative().safe().optional(),
+    requiredMastery: z.record(id, z.number().int().nonnegative().safe()).optional(),
+    requiredRealm: id.optional(),
+    requiredEgoStyle: z
+      .enum(['emitter', 'defensive', 'offensive', 'controller', 'utility', 'pacifist'])
+      .optional(),
+    requiresSuperego: z.boolean().optional(),
+    action: combatActionSchema,
+  })
+  .passthrough();
+
 export const EnergySchema = z
   .object({
     ...baseRecord,
@@ -380,6 +422,17 @@ export const EnergySchema = z
         }),
       )
       .optional(),
+    techniques: z.array(energyTechniqueSchema).optional(),
+    realms: z
+      .array(
+        z.object({
+          id,
+          name: z.string().trim().min(1),
+          minimumChi: z.number().int().nonnegative().safe(),
+          benefits: z.record(z.string(), z.unknown()).default({}),
+        }),
+      )
+      .optional(),
   })
   .passthrough();
 
@@ -393,6 +446,80 @@ export const SystemSchema = z
   .passthrough();
 
 const racialCombatTagSchema = EnemyTagRecordSchema.omit({ kind: true });
+const racialFormSchema = z.object({
+  id,
+  name: z.string().trim().min(1),
+  description: z.string(),
+  requiredLevel: z.number().int().positive().safe().default(1),
+  attributeBonuses: z.record(z.string(), z.number().finite()).default({}),
+  attributeMultipliers: z.record(z.string(), z.number().finite().nonnegative()).default({}),
+  mitigation: z
+    .object({
+      physical: z.number().finite().min(0).lt(1).optional(),
+      magical: z.number().finite().min(0).lt(1).optional(),
+    })
+    .optional(),
+  damageReduction: z.number().finite().min(0).lt(1).optional(),
+  regenerationPerAction: z.number().int().nonnegative().safe().optional(),
+  guaranteedEvasions: z.number().int().nonnegative().safe().optional(),
+  effects: z.array(appliedEffectSchema).default([]),
+});
+const racialAttributeMilestoneSchema = z.object({
+  id,
+  everyLevels: z.number().int().positive().safe(),
+  maxLevel: z.number().int().positive().safe().optional(),
+  multiplierPerChoice: z.number().finite().positive(),
+  attributes: z.array(id).min(1),
+});
+const racialMechanicsSchema = z.object({
+  features: z
+    .array(z.object({ id, name: z.string().trim().min(1), description: z.string() }))
+    .default([]),
+  attributeBonuses: z.record(z.string(), z.number().finite()).default({}),
+  attributeMultipliers: z.record(z.string(), z.number().finite().nonnegative()).default({}),
+  mitigation: z
+    .object({
+      physical: z.number().finite().min(0).lt(1).optional(),
+      magical: z.number().finite().min(0).lt(1).optional(),
+    })
+    .default({}),
+  damageReduction: z.number().finite().min(0).lt(1).default(0),
+  regenerationPerAction: z.number().int().nonnegative().safe().default(0),
+  revivalCharges: z.number().int().nonnegative().safe().default(0),
+  revivalThresholdRatio: z.number().finite().min(0).max(1).default(0),
+  statusImmunities: z.array(id).default([]),
+  statusPersistenceIds: z.array(id).default([]),
+  statusImmunityCategories: z.array(id).default([]),
+  statusImmunityExemptions: z.array(id).default([]),
+  statusPotencyMultipliers: z.record(id, z.number().finite().positive()).default({}),
+  statusDurationMultipliers: z.record(id, z.number().finite().positive()).default({}),
+  statusCategoryPotencyMultipliers: z.record(id, z.number().finite().positive()).default({}),
+  statusCategoryDurationMultipliers: z.record(id, z.number().finite().positive()).default({}),
+  repeatStatusCategories: z.array(id).default([]),
+  repeatStatusPotencyMultiplier: z.number().finite().positive().optional(),
+  repeatStatusDurationMultiplier: z.number().finite().positive().optional(),
+  resourceCostMultiplier: z.number().finite().positive().default(1),
+  elementalCostMultipliers: z.record(z.string(), z.number().finite().positive()).default({}),
+  blockRegeneration: z.boolean().default(false),
+  forbiddenTrainingAttributes: z.array(id).default([]),
+  forbiddenEquipmentProperties: z.array(z.string().trim().min(1)).default([]),
+  weaponProperties: z.array(z.string().trim().min(1)).default([]),
+  attributeMilestones: z.array(racialAttributeMilestoneSchema).default([]),
+  permanentEffectMilestones: z
+    .array(
+      z.object({
+        id,
+        everyLevels: z.number().int().positive().safe(),
+        maxLevel: z.number().int().positive().safe().optional(),
+        effect: appliedEffectSchema,
+      }),
+    )
+    .default([]),
+  forms: z.array(racialFormSchema).default([]),
+  elementChoices: z
+    .array(z.object({ id, name: z.string().trim().min(1), description: z.string() }))
+    .default([]),
+});
 export const RaceSchema = z
   .object({
     ...baseRecord,
@@ -403,10 +530,12 @@ export const RaceSchema = z
     combatTags: z.array(id).optional(),
     combatTag: racialCombatTagSchema.optional(),
     combatActions: z.array(combatActionSchema).optional(),
+    combatPolicy: policySchema.optional(),
     combatStartEffects: z.array(appliedEffectSchema).optional(),
     activityBonuses: z
       .array(z.object({ skillId: id, yieldMultiplier: z.number().finite().positive() }))
       .optional(),
+    racialMechanics: racialMechanicsSchema.optional(),
   })
   .passthrough();
 export const ClassSchema = z.object({ ...baseRecord, kind: z.literal('class') }).passthrough();
@@ -515,9 +644,191 @@ export const SkillSchema = z
       .optional(),
   })
   .passthrough();
+const combatActionKindSchema = z.enum([
+  'attack',
+  'magic',
+  'ranged',
+  'area',
+  'heal',
+  'guard',
+  'move',
+  'summon',
+  'support',
+  'intercept',
+  'combo',
+]);
+const statusDamageOperationSchema = z
+  .object({
+    trigger: z.enum(['turn_end', 'action_start']),
+    operation: z.literal('damage'),
+    formula: z.enum([
+      'potency',
+      'potency_per_elapsed_turn',
+      'max_hp_percent_per_potency',
+      'max_hp_percent_per_potency_per_elapsed_turn',
+      'max_hp_percent_per_nearby_status',
+    ]),
+    actionKinds: z.array(combatActionKindSchema).optional(),
+    percentage: z.number().finite().nonnegative().optional(),
+    amountPerPotency: z.number().finite().nonnegative().optional(),
+    channel: z.enum(['physical', 'magical', 'true']),
+    nearbyStatusId: id.optional(),
+    maxNearby: z.number().int().positive().safe().optional(),
+    requiresResourceCost: z.boolean().optional(),
+  })
+  .passthrough();
+const statusDrainOperationSchema = z
+  .object({
+    trigger: z.literal('turn_end'),
+    operation: z.literal('resource_drain'),
+    resource: z.literal('all'),
+    fractionPerPotency: z.number().finite().nonnegative(),
+  })
+  .passthrough();
+const statusHealOperationSchema = z
+  .object({
+    trigger: z.literal('turn_end'),
+    operation: z.literal('heal'),
+    maxHpPercentPerPotency: z.number().finite().nonnegative(),
+  })
+  .passthrough();
+const statusResourceRestoreOperationSchema = z
+  .object({
+    trigger: z.enum(['turn_end', 'action_start']),
+    operation: z.literal('resource_restore'),
+    resource: id,
+    amountPerPotency: z.number().finite().nonnegative(),
+  })
+  .passthrough();
+const statusResourceTransferOperationSchema = z
+  .object({
+    trigger: z.enum(['turn_end', 'action_start']),
+    operation: z.literal('resource_transfer'),
+    from: z.enum(['self', 'source']),
+    to: z.enum(['self', 'source']),
+    fromResource: id,
+    toResource: id,
+    amountPerPotency: z.number().finite().nonnegative(),
+  })
+  .passthrough();
+const statusApplyOperationSchema = z
+  .object({
+    trigger: z.enum(['turn_end', 'action_start']),
+    operation: z.literal('status_apply'),
+    target: z.enum(['self', 'source']),
+    status: z
+      .object({
+        id,
+        category: z.string().trim().min(1),
+        potency: z.number().finite().nonnegative().optional(),
+        counter: z.number().finite().nonnegative().optional(),
+      })
+      .passthrough(),
+    potencyPerPotency: z.number().finite().nonnegative().optional(),
+  })
+  .passthrough();
+const statusDecayOperationSchema = z
+  .object({
+    trigger: z.enum(['turn_end', 'action_start']),
+    operation: z.literal('decay'),
+    potency: z
+      .object({
+        mode: z.enum(['subtract', 'multiply', 'divide']),
+        amount: z.number().finite().positive(),
+        rounding: z.enum(['floor', 'ceil']).optional(),
+      })
+      .optional(),
+    counter: z
+      .object({
+        mode: z.enum(['subtract', 'half']),
+        amount: z.number().finite().positive().optional(),
+      })
+      .optional(),
+  })
+  .passthrough();
+const statusMechanicsSchema = z
+  .object({
+    durationUnit: z.enum(['seconds', 'turns']).optional(),
+    maxPotency: z.number().finite().positive().optional(),
+    maxDuration: z.number().finite().positive().optional(),
+    modifiers: z
+      .array(
+        z
+          .object({
+            target: z.enum([
+              'attribute',
+              'evasion',
+              'outgoing_damage',
+              'incoming_damage',
+              'healing_done',
+              'healing_received',
+              'action_interval',
+              'resource_cost',
+              'tenacity_damage',
+              'critical_chance',
+              'critical_damage',
+              'resistance_penetration',
+              'offensive_attribute',
+              'shield_strength',
+              'positive_status_potency',
+              'negative_status_potency',
+            ]),
+            attribute: z.string().optional(),
+            channel: z.enum(['physical', 'magical', 'true']).optional(),
+            mode: z.enum(['add', 'multiply']),
+            valuePerPotency: z.number().finite(),
+            everyPotency: z.number().finite().positive().optional(),
+            onlyAgainstSource: z.boolean().optional(),
+          })
+          .passthrough(),
+      )
+      .optional(),
+    actionRules: z
+      .object({
+        blockedKinds: z.array(combatActionKindSchema).optional(),
+        exemptProperties: z.array(z.string()).optional(),
+        blockEnergyActions: z.boolean().optional(),
+        blockMovement: z.boolean().optional(),
+        noActions: z.boolean().optional(),
+        forceTargetSource: z.boolean().optional(),
+        forbidTargetSource: z.boolean().optional(),
+        failActions: z.boolean().optional(),
+        failActionKinds: z.array(combatActionKindSchema).optional(),
+        consumePotencyOnFailure: z.number().finite().positive().optional(),
+        consumeOnAttack: z.boolean().optional(),
+        grantsForProperties: z.array(z.string()).optional(),
+        consumePotencyForProperties: z
+          .record(z.string(), z.number().finite().positive())
+          .optional(),
+        keepUntilConsumed: z.boolean().optional(),
+      })
+      .optional(),
+    shieldPerPotency: z.number().finite().nonnegative().optional(),
+    operations: z.array(
+      z.union([
+        statusDamageOperationSchema,
+        statusDrainOperationSchema,
+        statusHealOperationSchema,
+        statusResourceRestoreOperationSchema,
+        statusResourceTransferOperationSchema,
+        statusApplyOperationSchema,
+        statusDecayOperationSchema,
+      ]),
+    ),
+  })
+  .passthrough();
 export const EffectSchema = z
   .object({ ...baseRecord, kind: z.literal('effect'), payload: z.record(z.string(), z.unknown()) })
-  .passthrough();
+  .passthrough()
+  .superRefine((effect, context) => {
+    if (effect.payload.system !== 'status-effect' || effect.payload.mechanics === undefined) return;
+    const parsed = statusMechanicsSchema.safeParse(effect.payload.mechanics);
+    if (!parsed.success) {
+      for (const issue of parsed.error.issues) {
+        context.addIssue({ ...issue, path: ['payload', 'mechanics', ...issue.path] });
+      }
+    }
+  });
 export const MissionSchema = z
   .object({
     ...baseRecord,

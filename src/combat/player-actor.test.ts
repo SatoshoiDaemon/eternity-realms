@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { createCharacter } from '../domain/model';
+import { selectRacialAttribute } from '../domain/racial-progression';
 import { loadOfficialContent } from '../content/registry';
 import type { ItemDefinition, RaceDefinition, SystemDefinition } from '../content/schema';
 import { createCharacterCombatActor } from './player-actor';
-import type { CombatAction } from './types';
+import { advanceCombat, createCombatState } from './combat-engine';
+import type { CombatAction, CombatActor } from './types';
 
 const content = loadOfficialContent();
 const character = () => ({
@@ -15,6 +17,26 @@ const character = () => ({
   energy: { affinity: 'mana', reserves: { mana: 30 } },
 });
 const defaults = { accuracy: 0.9, intervalMs: 1_000 };
+const targetDummy = (id = 'z-dummy', damage?: CombatAction): CombatActor => ({
+  id,
+  name: 'Training dummy',
+  speciesId: 'dummy',
+  tags: [],
+  side: 'enemy',
+  attributes: { vigor: 2_000, resistance: 0, speed: 10, dexterity: 1, precision: 1, strength: 1 },
+  hp: { current: 10_000, maximum: 10_000 },
+  tenacity: { current: 0, maximum: 0 },
+  energy: {},
+  equipment: [],
+  actions: damage ? [damage] : [],
+  effects: [],
+  policy: { id: 'dummy:policy', rules: [] },
+  actionPriority: damage ? [damage.id] : [],
+  mitigation: { physical: 0, magical: 0 },
+  position: { x: 1, y: 0 },
+  nextEventAt: 0,
+  state: 'ready',
+});
 
 describe('shared character combat contract', () => {
   it('maps canonical physical attributes, Tenacity, energy, and a default unarmed action', () => {
@@ -39,6 +61,129 @@ describe('shared character combat contract', () => {
     expect(actor.effects).toEqual([]);
   });
 
+  it('applies Warforged disease immunities, non-organic regeneration rules, and status modifiers in combat', () => {
+    const warforgedRace = content.races.get('warforged')!;
+    const warforged = {
+      ...createCharacterCombatActor(
+        { ...character(), raceId: 'warforged' },
+        content.items,
+        defaults,
+        [],
+        warforgedRace,
+      ),
+      nextEventAt: 10_000,
+    };
+    const incoming: CombatAction = {
+      id: 'test:warforged-statuses',
+      name: 'Biological and mental effects',
+      kind: 'magic',
+      target: 'enemy',
+      intervalMs: 1_000,
+      accuracy: 1,
+      damage: {
+        amount: 1,
+        channel: 'magical',
+        properties: [],
+        origin: { kind: 'ability', id: 'test:warforged-statuses' },
+      },
+      effects: [
+        { id: 'core:poison', category: 'dot', potency: 1, counter: 4 },
+        { id: 'core:bleeding', category: 'dot', potency: 1, counter: 4 },
+        { id: 'core:stun', category: 'control', potency: 1, counter: 2 },
+        { id: 'test:disease', category: 'disease', potency: 1, counter: 2 },
+        { id: 'core:burn', category: 'dot', potency: 2, counter: 4 },
+        { id: 'core:taunt', category: 'control', potency: 2, counter: 2 },
+      ],
+    };
+    const result = advanceCombat(
+      createCombatState(
+        'warforged-status-resistances',
+        [targetDummy('a-attacker', incoming), warforged],
+        3,
+      ),
+      0,
+    );
+    const received = result.actors.find(({ id }) => id === warforged.id)!;
+
+    expect(received.blockRegeneration).toBe(true);
+    expect(received.effects.map(({ id }) => id)).toEqual(['core:burn', 'core:taunt']);
+    expect(received.effects.find(({ id }) => id === 'core:burn')).toMatchObject({
+      potency: 3,
+      counter: 8,
+    });
+    expect(received.effects.find(({ id }) => id === 'core:taunt')).toMatchObject({
+      potency: 4,
+      counter: 4,
+    });
+  });
+
+  it('applies each selected Warforged level milestone to combat attributes', () => {
+    const race = content.races.get('warforged')!;
+    const leveled = { ...character(), raceId: 'warforged', level: 200 };
+    const selected = selectRacialAttribute(
+      leveled,
+      race,
+      'warforged:physical-evolution',
+      0,
+      'vigor',
+    );
+    const actor = createCharacterCombatActor(selected, content.items, defaults, [], race);
+
+    expect(actor.attributes.vigor).toBe(7);
+    expect(actor.hp.maximum).toBe(35);
+    expect(selected.racialAttributeChoices?.['warforged:physical-evolution']).toEqual(['vigor']);
+  });
+
+  it('grants permanent Protection every 100 Warforged levels and applies it in combat', () => {
+    const race = content.races.get('warforged')!;
+    const warforged = createCharacterCombatActor(
+      { ...character(), raceId: 'warforged', level: 500 },
+      content.items,
+      defaults,
+      [],
+      race,
+    );
+    const incoming: CombatAction = {
+      id: 'test:integrated-protection',
+      name: 'Test strike',
+      kind: 'attack',
+      target: 'enemy',
+      intervalMs: 1_000,
+      accuracy: 1,
+      damage: {
+        amount: 40,
+        channel: 'physical',
+        properties: [],
+        origin: { kind: 'ability', id: 'test:integrated-protection' },
+      },
+    };
+    const result = advanceCombat(
+      createCombatState(
+        'warforged-integrated-protection',
+        [
+          { ...targetDummy('a-attacker', incoming), nextEventAt: 0 },
+          { ...warforged, nextEventAt: 10_000 },
+        ],
+        5,
+      ),
+      0,
+    );
+
+    expect(warforged.effects).toContainEqual(
+      expect.objectContaining({
+        id: 'core:protection',
+        potency: 5,
+        counter: 0,
+        persistent: true,
+      }),
+    );
+    expect(
+      result.log.find(
+        ({ actorId, actionId }) => actorId === 'a-attacker' && actionId === incoming.id,
+      )?.damageFinal,
+    ).toBe(20);
+  });
+
   it('passes every selected Mana element into the combat affinity contract', () => {
     const prepared = {
       ...character(),
@@ -56,6 +201,502 @@ describe('shared character combat contract', () => {
 
     expect(actor.affinityElement).toBe('fire');
     expect(actor.affinityElements).toEqual(['fire', 'water']);
+  });
+
+  it('applies selected Dragonborn elements and preserves declared effect provenance', () => {
+    const dragonborn = content.races.get('dragonborn')!;
+    const selected = createCharacterCombatActor(
+      { ...character(), raceId: 'dragonborn', racialElement: 'water' },
+      content.items,
+      defaults,
+      [],
+      dragonborn,
+    );
+    const fallback = createCharacterCombatActor(
+      { ...character(), raceId: 'dragonborn' },
+      content.items,
+      defaults,
+      [],
+      dragonborn,
+    );
+    expect(
+      selected.actions.find(({ id }) => id === 'race:dragonborn-elemental-claw')?.damage?.element,
+    ).toBe('water');
+    expect(
+      fallback.actions.find(({ id }) => id === 'race:dragonborn-elemental-claw')?.damage?.element,
+    ).toBe('fire');
+
+    const sourcefulRace: RaceDefinition = {
+      ...content.races.get('human')!,
+      combatStartEffects: [
+        {
+          id: 'core:blessing',
+          category: 'buff',
+          potency: 1,
+          counter: 1,
+          source: { kind: 'item', id: 'item:origin' },
+        },
+      ],
+    };
+    const sourcefulActor = createCharacterCombatActor(
+      character(),
+      content.items,
+      defaults,
+      [],
+      sourcefulRace,
+    );
+    expect(sourcefulActor.effects[0]?.source).toEqual({ kind: 'item', id: 'item:origin' });
+  });
+
+  it('adds Mana mastery to combat power and applies the Emitter discount to energy actions', () => {
+    const prepared = {
+      ...character(),
+      energy: {
+        affinity: 'mana',
+        affinities: ['fire'],
+        mastery: { 'mana:fire': 3 },
+        reserves: { mana: 30 },
+      },
+      attributes: {
+        ...character().attributes,
+        energetic: { mana: 5, spirit: 4 },
+      },
+      prodigy: { archetype: 'emitter' as const, unlockedAtLevel: 20 },
+    };
+    const actor = createCharacterCombatActor(
+      prepared,
+      content.items,
+      defaults,
+      [],
+      content.races.get('human'),
+      content.systems,
+      [...content.energies.values()],
+    );
+
+    expect(actor.energyPower).toBe(12);
+    expect(actor.actions.find(({ id }) => id === 'mana:fire-basic')?.cost).toEqual({
+      resource: 'mana',
+      amount: 50,
+    });
+  });
+
+  it('applies racial immunity, equipment restrictions, and elemental selection to actors', () => {
+    const dwarf = createCharacterCombatActor(
+      { ...character(), raceId: 'dwarf' },
+      content.items,
+      defaults,
+      [],
+      content.races.get('dwarf'),
+    );
+    expect(dwarf.statusImmunities).toEqual(
+      expect.arrayContaining(['core:confusion', 'core:exhaustion', 'core:haste']),
+    );
+
+    const elf = createCharacterCombatActor(
+      {
+        ...character(),
+        raceId: 'elf',
+        equipment: { ...character().equipment, chest: 'gear:iron-armor' },
+      },
+      content.items,
+      defaults,
+      [],
+      content.races.get('elf'),
+    );
+    expect(elf.equipment.map(({ id }) => id)).not.toContain('gear:iron-armor');
+
+    const elemental = createCharacterCombatActor(
+      { ...character(), raceId: 'elemental', racialElement: 'fire' },
+      content.items,
+      defaults,
+      [],
+      content.races.get('elemental'),
+    );
+    expect(elemental.affinityElements).toContain('fire');
+  });
+
+  it('runs the Demon hearts and Hellblaze through the ordinary combat actor path', () => {
+    const demonRace = content.races.get('demon')!;
+    const demon = createCharacterCombatActor(
+      { ...character(), raceId: 'demon' },
+      content.items,
+      defaults,
+      [],
+      demonRace,
+      content.systems,
+      [...content.energies.values()],
+    );
+    const state = createCombatState('demon-hearts-and-hellblaze', [demon, targetDummy()], 314, {}, [
+      ...content.enemyTags.values(),
+    ]);
+
+    expect(demon).toMatchObject({
+      revivalCharges: 7,
+      revivalThresholdRatio: 0.5,
+      actions: expect.arrayContaining([
+        expect.objectContaining({
+          id: 'race:demon-hellblaze',
+          properties: expect.arrayContaining(['requires-charge-4']),
+        }),
+      ]),
+    });
+    expect(state.actors.find(({ id }) => id === demon.id)?.effects).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: 'core:charge', potency: 1 }),
+        expect.objectContaining({ id: 'core:blessing' }),
+      ]),
+    );
+
+    const resolved = advanceCombat(state, 8_000);
+    expect(resolved.log.some((entry) => entry.actionId === 'race:demon-hellblaze')).toBe(true);
+    expect(
+      resolved.log.some((entry) => entry.effectsApplied.includes('charge-consumed:core:charge')),
+    ).toBe(true);
+  });
+
+  it('imbues a Dwarf weapon with the spiritual anchor properties against Ghosts', () => {
+    const prepared = {
+      ...character(),
+      raceId: 'dwarf',
+      equipment: { ...character().equipment, primary: 'gear:iron-maul' },
+    };
+    const dwarf = createCharacterCombatActor(
+      prepared,
+      content.items,
+      defaults,
+      [],
+      content.races.get('dwarf'),
+    );
+    const ghost = targetDummy('z-ghost');
+    ghost.tags = ['base:ethereal'];
+    ghost.speciesId = 'ghost';
+    const result = advanceCombat(
+      createCombatState('durrin-spiritual-weapon', [dwarf, ghost], 315, {}, [
+        ...content.enemyTags.values(),
+      ]),
+      0,
+    );
+
+    expect(dwarf.actions[0]?.properties).toEqual(
+      expect.arrayContaining(['spiritual', 'anchoring']),
+    );
+    expect(result.actors.find(({ id }) => id === 'z-ghost')?.hp.current).toBeLessThan(
+      ghost.hp.maximum,
+    );
+  });
+
+  it('makes Giant heavy weapons fragment and doubles non-Earth elemental resource costs', () => {
+    const giantRace = content.races.get('giant')!;
+    const makeElementalAction = (element: 'fire' | 'earth'): CombatAction => ({
+      id: `test:giant-${element}-technique`,
+      name: `${element} technique`,
+      kind: 'magic',
+      target: 'enemy',
+      intervalMs: 1_000,
+      accuracy: 1,
+      cost: { resource: 'mana', amount: 5 },
+      properties: ['energy', 'elemental'],
+      damage: {
+        amount: 10,
+        channel: 'magical',
+        element,
+        properties: ['elemental'],
+        origin: { kind: 'ability', id: `test:giant-${element}-technique` },
+      },
+    });
+    const fire = makeElementalAction('fire');
+    const giant = createCharacterCombatActor(
+      {
+        ...character(),
+        raceId: 'giant',
+        equipment: { ...character().equipment, primary: 'gear:iron-maul' },
+      },
+      content.items,
+      defaults,
+      [fire],
+      giantRace,
+    );
+    giant.actionPriority = [fire.id, 'gear:iron-maul'];
+    const fireResult = advanceCombat(
+      createCombatState('giant-fire-cost', [giant, targetDummy()], 316, {}, [
+        ...content.enemyTags.values(),
+      ]),
+      0,
+    );
+    expect(giant.elementalCostMultipliers).toEqual({ '*': 2, earth: 1 });
+    expect(fireResult.log.find(({ actionId }) => actionId === fire.id)?.resourceChanges).toEqual([
+      expect.objectContaining({ resource: 'mana', before: 30, after: 20 }),
+    ]);
+
+    const earth = makeElementalAction('earth');
+    const earthActor = createCharacterCombatActor(
+      { ...character(), raceId: 'giant' },
+      content.items,
+      defaults,
+      [earth],
+      giantRace,
+    );
+    earthActor.actionPriority = [earth.id];
+    const earthResult = advanceCombat(
+      createCombatState('giant-earth-cost', [earthActor, targetDummy()], 317, {}, [
+        ...content.enemyTags.values(),
+      ]),
+      0,
+    );
+    expect(earthResult.log.find(({ actionId }) => actionId === earth.id)?.resourceChanges).toEqual([
+      expect.objectContaining({ resource: 'mana', before: 30, after: 25 }),
+    ]);
+    const hammerGiant = createCharacterCombatActor(
+      {
+        ...character(),
+        raceId: 'giant',
+        equipment: { ...character().equipment, primary: 'gear:iron-maul' },
+      },
+      content.items,
+      defaults,
+      [],
+      giantRace,
+    );
+    const weaponResult = advanceCombat(
+      createCombatState('giant-heavy-weapon', [hammerGiant, targetDummy()], 318, {}, [
+        ...content.enemyTags.values(),
+      ]),
+      0,
+    );
+    expect(
+      weaponResult.log.find(
+        ({ actorId, actionId }) => actorId === hammerGiant.id && actionId === 'gear:iron-maul',
+      )?.effectsApplied,
+    ).toContain('z-dummy:core:fragmentation');
+  });
+
+  it('gates Triton Fish-Man Karate on Water and applies dry-environment penalties', () => {
+    const tritonRace = content.races.get('triton')!;
+    const waterTriton = createCharacterCombatActor(
+      {
+        ...character(),
+        raceId: 'triton',
+        energy: { affinity: 'mana', affinities: ['water'], reserves: { mana: 30 } },
+      },
+      content.items,
+      defaults,
+      [],
+      tritonRace,
+      content.systems,
+      [...content.energies.values()],
+    );
+    const waterCombat = advanceCombat(
+      createCombatState('triton-water-karate', [waterTriton, targetDummy()], 319, {}, [
+        ...content.enemyTags.values(),
+      ]),
+      0,
+    );
+    expect(waterCombat.log.some(({ actionId }) => actionId === 'race:triton-fish-karate')).toBe(
+      true,
+    );
+
+    const dryTriton = createCharacterCombatActor(
+      { ...character(), raceId: 'triton' },
+      content.items,
+      defaults,
+      [],
+      tritonRace,
+      content.systems,
+      [...content.energies.values()],
+    );
+    const dryCombat = advanceCombat(
+      createCombatState('triton-desert', [dryTriton, targetDummy()], 320, { condition: 'desert' }, [
+        ...content.enemyTags.values(),
+      ]),
+      0,
+    );
+    expect(dryCombat.actors.find(({ id }) => id === dryTriton.id)?.effects).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: 'core:slowness' }),
+        expect.objectContaining({ id: 'core:confusion' }),
+      ]),
+    );
+    expect(dryCombat.log.some(({ actionId }) => actionId === 'race:triton-fish-karate')).toBe(
+      false,
+    );
+  });
+
+  it('applies and expires a selected racial transformation through combat status mechanics', () => {
+    const vampire = {
+      ...character(),
+      raceId: 'vampire',
+      level: 100,
+      racialForm: 'demonic',
+      attributes: {
+        physical: {
+          vigor: 30,
+          resistance: 30,
+          speed: 10,
+          dexterity: 10,
+          precision: 10,
+          strength: 10,
+        },
+        energetic: { spirit: 4 },
+      },
+    };
+    const combatant = createCharacterCombatActor(
+      vampire,
+      content.items,
+      defaults,
+      [],
+      content.races.get('vampire'),
+      content.systems,
+      [...content.energies.values()],
+    );
+    const opponent = {
+      ...combatant,
+      id: 'enemy:training-dummy',
+      name: 'Training dummy',
+      speciesId: 'enemy:dummy',
+      side: 'enemy' as const,
+      tags: [],
+      actions: [],
+      actionPriority: [],
+      effects: [],
+      energy: {},
+      hp: { current: 10_000, maximum: 10_000 },
+      tenacity: { current: 0, maximum: 0 },
+      attributes: {
+        vigor: 2_000,
+        resistance: 0,
+        speed: 10,
+        dexterity: 1,
+        precision: 1,
+        strength: 1,
+      },
+      position: { x: 1, y: 0 },
+      state: 'ready' as const,
+      nextEventAt: 0,
+      energyCapacity: undefined,
+      mastery: undefined,
+    };
+    const state = createCombatState('vampire-demonic-form', [combatant, opponent], 21, {}, [
+      ...content.enemyTags.values(),
+    ]);
+    expect(state.actors.find(({ id }) => id === combatant.id)?.hp.maximum).toBe(255);
+    expect(state.actors.find(({ id }) => id === combatant.id)?.effects).toEqual(
+      expect.arrayContaining([expect.objectContaining({ id: 'core:vampire-demonic-form' })]),
+    );
+
+    const expired = advanceCombat(state, 6_000);
+    expect(expired.actors.find(({ id }) => id === combatant.id)?.hp.maximum).toBe(150);
+    expect(expired.actors.find(({ id }) => id === combatant.id)?.effects).not.toEqual(
+      expect.arrayContaining([expect.objectContaining({ id: 'core:vampire-demonic-form' })]),
+    );
+  });
+
+  it('automates Demon gaze and Dragonborn charge spending under declared policies', () => {
+    const demon = createCharacterCombatActor(
+      { ...character(), raceId: 'demon' },
+      content.items,
+      { accuracy: 1, intervalMs: 1_000 },
+      [],
+      content.races.get('demon'),
+    );
+    const demonDummy = { ...targetDummy(), nextEventAt: 1 };
+    const demonState = advanceCombat(
+      createCombatState('demon-gaze-policy', [demon, demonDummy], 42, {}, [
+        ...content.enemyTags.values(),
+      ]),
+      0,
+    );
+    expect(demonState.log.find((entry) => entry.actorId === demon.id)?.actionId).toBe(
+      'race:demon-akazana-gaze',
+    );
+    expect(demonState.actors.find((entry) => entry.id === 'z-dummy')?.effects).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: 'core:confusion', potency: 5 }),
+        expect.objectContaining({ id: 'core:burn', potency: 7 }),
+      ]),
+    );
+
+    const dragonborn = createCharacterCombatActor(
+      { ...character(), raceId: 'dragonborn', racialElement: 'water' },
+      content.items,
+      { accuracy: 1, intervalMs: 1_000 },
+      [],
+      content.races.get('dragonborn'),
+      undefined,
+      [...content.energies.values()],
+    );
+    expect(
+      dragonborn.actions.find((entry) => entry.id === 'race:dragonborn-elemental-claw')?.damage
+        ?.element,
+    ).toBe('water');
+    const dragonbornDummy = { ...targetDummy(), nextEventAt: 1 };
+    const firstHit = advanceCombat(
+      createCombatState('dragonborn-charge-policy', [dragonborn, dragonbornDummy], 42, {}, [
+        ...content.enemyTags.values(),
+      ]),
+      0,
+    );
+    expect(firstHit.actors.find((entry) => entry.id === dragonborn.id)?.effects).toEqual(
+      expect.arrayContaining([expect.objectContaining({ id: 'core:charge' })]),
+    );
+    const spent = advanceCombat(firstHit, 10_000);
+    expect(
+      spent.log.find((entry) => entry.actionId === 'race:dragonborn-elemental-claw'),
+    ).toBeDefined();
+  });
+
+  it('stacks Doll puppet control and applies Fragility after a heavy hit', () => {
+    const doll = createCharacterCombatActor(
+      { ...character(), raceId: 'doll' },
+      content.items,
+      { accuracy: 1, intervalMs: 1_000 },
+      [],
+      content.races.get('doll'),
+    );
+    const ordinaryTarget = { ...targetDummy(), nextEventAt: 1 };
+    const first = advanceCombat(
+      createCombatState('doll-puppeteer', [doll, ordinaryTarget], 42, {}, [
+        ...content.enemyTags.values(),
+      ]),
+      0,
+    );
+    expect(first.actors.find((entry) => entry.id === 'z-dummy')?.effects).toEqual(
+      expect.arrayContaining([expect.objectContaining({ id: 'core:taunt', potency: 1 })]),
+    );
+    const stacked = advanceCombat(first, 1_000);
+    expect(stacked.actors.find((entry) => entry.id === 'z-dummy')?.effects).toEqual(
+      expect.arrayContaining([expect.objectContaining({ id: 'core:taunt', potency: 2 })]),
+    );
+
+    const heavyHit: CombatAction = {
+      id: 'dummy:heavy-hit',
+      name: 'Heavy hit',
+      kind: 'attack',
+      target: 'enemy',
+      intervalMs: 1_000,
+      accuracy: 1,
+      damage: {
+        amount: 100,
+        channel: 'physical',
+        properties: [],
+        origin: { kind: 'ability', id: 'dummy:heavy-hit' },
+      },
+    };
+    const damaged = advanceCombat(
+      createCombatState(
+        'doll-breakage',
+        [
+          doll,
+          { ...targetDummy('a-heavy-dummy', heavyHit), hp: { current: 1_000, maximum: 1_000 } },
+        ],
+        42,
+        {},
+        [...content.enemyTags.values()],
+      ),
+      0,
+    );
+    expect(damaged.actors.find((entry) => entry.id === 'a-heavy-dummy')?.effects).toEqual(
+      expect.arrayContaining([expect.objectContaining({ id: 'core:fragile' })]),
+    );
   });
 
   it('adds Mana Spirit damage to magical weapons and node actions', () => {
@@ -309,7 +950,7 @@ describe('shared character combat contract', () => {
     expect(actor.equipment).toEqual(
       expect.arrayContaining([
         { id: 'gear:adamantite-breaker', properties: ['armor-penetrating', 'adamantite'] },
-        { id: 'gear:vibranium-plate', properties: ['impact-absorbing'] },
+        { id: 'gear:vibranium-plate', properties: ['impact-absorbing', 'metallic-armor'] },
       ]),
     );
   });
@@ -668,7 +1309,13 @@ describe('shared character combat contract', () => {
     ]);
     expect(actorWithRace.tags).toContain('race:test-tag');
     expect(actorWithRace.effects).toEqual([
-      { id: 'race:test-effect', category: 'buff', potency: 1, counter: 1 },
+      {
+        id: 'race:test-effect',
+        category: 'buff',
+        potency: 1,
+        counter: 1,
+        source: { kind: 'race', id: 'human' },
+      },
     ]);
 
     const system = content.systems.get('system:alchemy')!;

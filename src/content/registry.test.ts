@@ -1,9 +1,89 @@
 import { describe, expect, it } from 'vitest';
-import { RaceSchema, ShopSchema } from './schema';
+import { EffectSchema, RaceSchema, ShopSchema } from './schema';
 import { loadContentPacks, loadOfficialContent } from './registry';
 import { testPack } from '../test/fixtures';
 
 describe('declarative content registry', () => {
+  it('validates executable status operations and rejects unknown mechanics', () => {
+    const valid = {
+      id: 'mod:burn',
+      name: 'Burn',
+      description: 'Turn damage.',
+      kind: 'effect',
+      payload: {
+        system: 'status-effect',
+        mechanics: {
+          durationUnit: 'turns',
+          operations: [
+            {
+              trigger: 'turn_end',
+              operation: 'damage',
+              formula: 'potency',
+              amountPerPotency: 2,
+              channel: 'magical',
+            },
+          ],
+        },
+      },
+    };
+
+    expect(EffectSchema.safeParse(valid).success).toBe(true);
+    expect(
+      EffectSchema.safeParse({
+        ...valid,
+        payload: {
+          ...valid.payload,
+          mechanics: {
+            operations: [
+              {
+                trigger: 'action_start',
+                operation: 'resource_transfer',
+                from: 'source',
+                to: 'self',
+                fromResource: 'mana',
+                toResource: 'aura',
+                amountPerPotency: 3,
+              },
+            ],
+          },
+        },
+      }).success,
+    ).toBe(true);
+    expect(
+      EffectSchema.safeParse({
+        ...valid,
+        payload: {
+          ...valid.payload,
+          mechanics: {
+            operations: [
+              {
+                trigger: 'turn_end',
+                operation: 'resource_transfer',
+                from: 'source',
+                to: 'source',
+                fromResource: 'mana',
+                toResource: 'aura',
+                amountPerPotency: -1,
+              },
+            ],
+          },
+        },
+      }).success,
+    ).toBe(false);
+    expect(
+      EffectSchema.safeParse({
+        ...valid,
+        payload: {
+          ...valid.payload,
+          mechanics: {
+            durationUnit: 'turns',
+            operations: [{ trigger: 'turn_end', operation: 'explode' }],
+          },
+        },
+      }).success,
+    ).toBe(false);
+  });
+
   it('loads official content through the same validation pipeline as external packs', () => {
     const official = loadOfficialContent();
 

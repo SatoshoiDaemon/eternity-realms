@@ -23,8 +23,29 @@ export interface Character {
     affinity: string;
     affinities?: string[];
     unaffiliatedStage?: 'incomplete' | 'celestial-restriction';
+    /** Per-energy progression counters used by declarative techniques. */
+    mastery?: Record<string, number>;
+    /** The Aura manifestation is unique to the character, but uses one of six source styles. */
+    auraEgoStyle?: 'emitter' | 'defensive' | 'offensive' | 'controller' | 'utility' | 'pacifist';
+    auraSuperego?: boolean;
+    auraFeats?: {
+      illuminatedVictory?: boolean;
+      egoDuels?: number;
+      strongerManaVictory?: boolean;
+    };
     reserves: Record<string, number>;
   };
+  /** Optional until the player claims one of the three documented Prodigy archetypes. */
+  prodigy?: {
+    archetype: 'intellectual' | 'emitter' | 'physical';
+    unlockedAtLevel: number;
+  };
+  /** Currently selected form from the character's racial transformation registry. */
+  racialForm?: string;
+  /** Element selected from the race's own elemental repertoire, if one is defined. */
+  racialElement?: string;
+  /** Player choices for data-driven racial attribute milestones, keyed by milestone registry ID. */
+  racialAttributeChoices?: Record<string, string[]>;
   equipment: {
     head: string | null;
     chest: string | null;

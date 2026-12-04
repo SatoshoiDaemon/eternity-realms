@@ -10,7 +10,9 @@ import type { ContentCatalog } from '../content/registry';
 import type { Character, DomainEvent, ExpeditionCombatRecord, GameState, Session } from './types';
 import { createCharacterCombatActor } from '../combat/player-actor';
 import { simulateExpedition } from '../combat/expedition';
-import type { CombatAction } from '../combat/types';
+import { getAuraBenefits, recordAuraCombat } from './energy-progression';
+import { getProdigyBenefits } from './prodigies';
+import type { CombatAction, CombatStatusDefinition } from '../combat/types';
 import { compileConstruction } from '../nodes/graph';
 import { constructionPriority, unlockNodes } from '../nodes/library';
 import { getActivityAccessError, getUnlockedRegionIds } from './activity-access';
@@ -180,6 +182,9 @@ function activityTrainingEffect(
 ) {
   const trainingEffect = activity.trainingEffect;
   if (!trainingEffect) return trainingEffect;
+  const forbiddenTraining = content.races.get(character.raceId)?.racialMechanics
+    ?.forbiddenTrainingAttributes;
+  if (forbiddenTraining?.includes(trainingEffect.attributeId)) return undefined;
   const skill = activity.skillId ? content.skills.get(activity.skillId) : undefined;
   const skillLevel = activity.skillId ? (character.skills[activity.skillId]?.level ?? 1) : 1;
   const skillMultiplier = (skill?.milestones ?? [])
@@ -197,12 +202,26 @@ function activityTrainingEffect(
     character,
     content.energies.get('energy:unaffiliated'),
   );
+  const prodigy = getProdigyBenefits(character, content.systems);
+  const aura = getAuraBenefits(character, content.energies.get('energy:aura'));
   const trainingMultiplier = trainingEffect.attributeId.startsWith('physical:')
     ? unaffiliated.trainingGainMultiplier
     : 1;
+  const auraTrainingMultiplier =
+    trainingEffect.attributeId === 'energy:chi' ? aura.auraCollectionMultiplier : 1;
   return {
     ...trainingEffect,
-    amount: Math.max(1, Math.floor(trainingEffect.amount * skillMultiplier * trainingMultiplier)),
+    amount: Math.max(
+      1,
+      Math.floor(
+        trainingEffect.amount *
+          skillMultiplier *
+          trainingMultiplier *
+          auraTrainingMultiplier *
+          prodigy.trainingSpeedMultiplier *
+          prodigy.trainingGainMultiplier,
+      ),
+    ),
   };
 }
 
@@ -447,18 +466,26 @@ export function reconcileSessions(
           durationMs: session.durationMs,
           seed: seedFromSessionId(session.id),
           tagRegistry: [...content.enemyTags.values()],
+          statusRegistry: [...content.effects.values()] as unknown as CombatStatusDefinition[],
         })
       : undefined;
     const withLoot = simulation
       ? grantLootDrops(withItems.character, simulation.drops, new Set(next.processedEventIds))
       : { character: withItems.character, events: [] as DomainEvent[] };
-    const afterImplants = simulation?.nextPlayer.soulAnchorUsed
-      ? recordBrokenImplant(withLoot.character, 'implant-20')
+    const withCombatProgress = simulation
+      ? simulation.combats.reduce(recordAuraCombat, withLoot.character)
       : withLoot.character;
+    const afterImplants = simulation?.nextPlayer.soulAnchorUsed
+      ? recordBrokenImplant(withCombatProgress, 'implant-20')
+      : withCombatProgress;
     const withCombatVitals = simulation
       ? {
           ...afterImplants,
-          energy: { ...withLoot.character.energy, reserves: { ...simulation.nextPlayer.energy } },
+          energy: {
+            ...afterImplants.energy,
+            reserves: { ...simulation.nextPlayer.energy },
+            mastery: { ...(simulation.nextPlayer.mastery ?? afterImplants.energy.mastery ?? {}) },
+          },
           extensions: {
             ...afterImplants.extensions,
             combatHp: simulation.nextPlayer.hp.current,
@@ -477,7 +504,11 @@ export function reconcileSessions(
       ? awardSkillExperience(
           trainingUpdate.character,
           activity.skillId,
-          activity.skillExperience ?? 0,
+          Math.floor(
+            (activity.skillExperience ?? 0) *
+              getProdigyBenefits(trainingUpdate.character, content.systems)
+                .skillExperienceMultiplier,
+          ),
           content.skills.get(activity.skillId)?.experiencePerLevel ?? 100,
           session.id,
         )

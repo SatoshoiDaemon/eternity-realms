@@ -1167,7 +1167,7 @@
     "id": "meditate-aura",
     "kind": "activity",
     "name": "Meditação e cultivo de Aura",
-    "description": "Cultivo de Aura e Chi; cada sessão concluída aumenta Chi e experiência de cultivo.",
+    "description": "Meditar 30 minutos concede 5 Chi (10 por hora) e experiência de cultivo.",
     "category": "development",
     "rewardId": "reward:meditate-aura",
     "skillId": "aura-training",
@@ -1179,7 +1179,7 @@
     "source": "Adaptação de treino do RP para sessões offline; cadência de sessão é adaptação, não regra canônica.",
     "trainingEffect": {
       "attributeId": "energy:chi",
-      "amount": 1
+      "amount": 5
     }
   },
   {

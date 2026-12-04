@@ -39,7 +39,7 @@
     "name": "Ferro",
     "description": "Material estrutural que fornece uma base robusta para armas e armaduras.",
     "stackable": true,
-    "properties": ["iron"],
+    "properties": ["iron", "heavy"],
     "materialProfile": {
       "properties": ["iron"],
       "weaponProperties": ["iron"],
@@ -237,7 +237,7 @@
         "amount": 25,
         "channel": "physical",
         "subtype": "crushing",
-        "properties": ["iron"],
+        "properties": ["iron", "heavy"],
         "origin": {
           "kind": "weapon",
           "id": "gear:iron-maul"
@@ -338,7 +338,7 @@
     "description": "Peitoral que absorve impactos físicos.",
     "stackable": false,
     "slot": "chest",
-    "properties": ["impact-absorbing"],
+    "properties": ["impact-absorbing", "metallic-armor"],
     "combat": {
       "mitigation": {
         "physical": 0.2,
@@ -353,7 +353,7 @@
     "description": "Peitoral reforçado que reduz dano físico.",
     "stackable": false,
     "slot": "chest",
-    "properties": ["reinforced"],
+    "properties": ["reinforced", "metallic-armor"],
     "combat": {
       "mitigation": {
         "physical": 0.1,
@@ -836,7 +836,7 @@
     "stackable": false,
     "source": "Adaptação jogável v1.0",
     "slot": "accessory",
-    "properties": ["silver"]
+    "properties": ["silver", "metallic-armor"]
   },
   {
     "id": "rune-token",
@@ -874,7 +874,7 @@
     "description": "Armadura de minério de ferro com as propriedades defensivas de material-iron.",
     "stackable": false,
     "slot": "chest",
-    "properties": ["iron", "reinforced"],
+    "properties": ["iron", "reinforced", "metallic-armor"],
     "combat": {
       "mitigation": {
         "physical": 0.27,
@@ -910,7 +910,7 @@
     "description": "Armadura de minério de prata com as propriedades defensivas de material-silver.",
     "stackable": false,
     "slot": "chest",
-    "properties": ["silver", "silver-inlaid"],
+    "properties": ["silver", "silver-inlaid", "metallic-armor"],
     "combat": {
       "mitigation": {
         "physical": 0.31,
@@ -946,7 +946,7 @@
     "description": "Armadura de minério de ouro com as propriedades defensivas de material-gold.",
     "stackable": false,
     "slot": "chest",
-    "properties": ["gold", "conductive"],
+    "properties": ["gold", "conductive", "metallic-armor"],
     "combat": {
       "mitigation": {
         "physical": 0.35,
@@ -982,7 +982,7 @@
     "description": "Armadura de veio de oricalco com as propriedades defensivas de material-orichalcum.",
     "stackable": false,
     "slot": "chest",
-    "properties": ["orichalcum", "arcane-conduit"],
+    "properties": ["orichalcum", "arcane-conduit", "metallic-armor"],
     "combat": {
       "mitigation": {
         "physical": 0.39,
@@ -1018,7 +1018,7 @@
     "description": "Armadura de nódulo de adamantita com as propriedades defensivas de material-adamantite.",
     "stackable": false,
     "slot": "chest",
-    "properties": ["adamantite", "reinforced"],
+    "properties": ["adamantite", "reinforced", "metallic-armor"],
     "combat": {
       "mitigation": {
         "physical": 0.43,
@@ -1054,7 +1054,7 @@
     "description": "Armadura de veio de mithril com as propriedades defensivas de material-mithril.",
     "stackable": false,
     "slot": "chest",
-    "properties": ["mithril", "lightweight"],
+    "properties": ["mithril", "lightweight", "metallic-armor"],
     "combat": {
       "mitigation": {
         "physical": 0.47,
@@ -1090,7 +1090,7 @@
     "description": "Armadura de fragmento de unobtanio com as propriedades defensivas de material-unobtanio.",
     "stackable": false,
     "slot": "chest",
-    "properties": ["unobtanio", "anchoring"],
+    "properties": ["unobtanio", "anchoring", "metallic-armor"],
     "combat": {
       "mitigation": {
         "physical": 0.51,
@@ -1126,7 +1126,7 @@
     "description": "Armadura de veio de vibranio com as propriedades defensivas de material-vibranium.",
     "stackable": false,
     "slot": "chest",
-    "properties": ["vibranium", "impact-absorbing"],
+    "properties": ["vibranium", "impact-absorbing", "metallic-armor"],
     "combat": {
       "mitigation": {
         "physical": 0.55,
@@ -1162,7 +1162,7 @@
     "description": "Armadura de cristal de dilthio com as propriedades defensivas de material-dilthio.",
     "stackable": false,
     "slot": "chest",
-    "properties": ["dilthio", "energy-conductive"],
+    "properties": ["dilthio", "energy-conductive", "metallic-armor"],
     "combat": {
       "mitigation": {
         "physical": 0.5900000000000001,
@@ -1234,7 +1234,7 @@
     "description": "Armadura de nódulo de sacrito com as propriedades defensivas de material-sacrite.",
     "stackable": false,
     "slot": "chest",
-    "properties": ["sacrite", "holy", "anchoring"],
+    "properties": ["sacrite", "holy", "anchoring", "metallic-armor"],
     "combat": {
       "mitigation": {
         "physical": 0.67,

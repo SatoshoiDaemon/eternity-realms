@@ -2,6 +2,7 @@ import type { ContentCatalog } from '../content/registry';
 import type { ActivityDefinition, RegionDefinition } from '../content/schema';
 import type { Character } from './types';
 import { getEnergyAttributeAccessError } from './energy-rules';
+import { getProdigyBenefits } from './prodigies';
 
 export function getUnlockedRegionIds(
   character: Character,
@@ -26,21 +27,32 @@ export function getUnlockedRegionIds(
 export function getActivityAccessError(
   character: Character,
   activity: ActivityDefinition,
-  content: Pick<ContentCatalog, 'regions'>,
+  content: Pick<ContentCatalog, 'regions' | 'systems'>,
 ): string | undefined {
   const trainingAttributeError = activity.trainingEffect
     ? getEnergyAttributeAccessError(character, activity.trainingEffect.attributeId, 'train')
     : undefined;
   if (trainingAttributeError) return trainingAttributeError;
-  if (activity.requiredLevel && character.level < activity.requiredLevel) {
-    return `Activity requires character level ${activity.requiredLevel}.`;
+  const requirementMultiplier = getProdigyBenefits(
+    character,
+    content.systems,
+  ).requirementMultiplier;
+  const requiredLevel = activity.requiredLevel
+    ? Math.max(1, Math.floor(activity.requiredLevel * requirementMultiplier))
+    : undefined;
+  if (requiredLevel && character.level < requiredLevel) {
+    return `Activity requires character level ${requiredLevel}.`;
   }
   if (activity.requiredSkillLevel) {
     const skillId = activity.skillId;
     if (!skillId) return 'Activity has a skill requirement but no associated skill.';
     const level = character.skills[skillId]?.level ?? 1;
-    if (level < activity.requiredSkillLevel) {
-      return `Activity requires ${skillId} level ${activity.requiredSkillLevel}.`;
+    const requiredSkillLevel = Math.max(
+      1,
+      Math.floor(activity.requiredSkillLevel * requirementMultiplier),
+    );
+    if (level < requiredSkillLevel) {
+      return `Activity requires ${skillId} level ${requiredSkillLevel}.`;
     }
   }
   if (activity.regionId) {

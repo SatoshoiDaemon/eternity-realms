@@ -12,6 +12,12 @@ import { getManaSpiritDamageBonus } from '../domain/mana-progression';
 import { getCombatSkillAction } from '../domain/combat-skill-effects';
 import { isEnergyResourceAvailable } from '../domain/energy-rules';
 import { getUnaffiliatedEffects } from '../domain/unaffiliated';
+import { getAuraBenefits, getAvailableEnergyTechniques } from '../domain/energy-progression';
+import { getProdigyBenefits } from '../domain/prodigies';
+import {
+  getRacialAttributeMultipliers,
+  getRacialPermanentEffects,
+} from '../domain/racial-progression';
 import type { CombatAction, CombatActor, CombatDamage } from './types';
 
 export interface PlayerCombatDefaults {
@@ -48,10 +54,20 @@ function statDamageBonus(character: Character, damage: CombatDamage): number {
   return Math.floor((stat * 7) / 2);
 }
 
+function statDamageAttribute(damage: CombatDamage): string | undefined {
+  if (damage.channel !== 'physical') return undefined;
+  return damage.subtype === 'crushing'
+    ? 'strength'
+    : damage.properties.includes('ranged')
+      ? 'precision'
+      : 'dexterity';
+}
+
 function weaponAction(
   weapon: { id: string; definition: ItemDefinition } | undefined,
   character: Character,
   defaults: PlayerCombatDefaults,
+  grantedProperties: string[] = [],
 ): CombatAction {
   if (!weapon?.definition.combat?.damage) {
     const amount = Math.floor((character.attributes.physical.strength * 7) / 2);
@@ -68,6 +84,11 @@ function weaponAction(
         subtype: 'crushing',
         properties: [],
         origin: { kind: 'ability', id: 'base:unarmed-strike' },
+        attributeScaling: {
+          attribute: 'strength',
+          perPoint: 3.5,
+          baseValue: character.attributes.physical.strength,
+        },
       },
     };
   }
@@ -77,6 +98,7 @@ function weaponAction(
       ...(configuredDamage.properties ?? []),
       ...(weapon.definition.properties ?? []),
       ...(weapon.definition.materialProfile?.weaponProperties ?? []),
+      ...grantedProperties,
     ]),
   ];
   return {
@@ -99,6 +121,21 @@ function weaponAction(
         configuredDamage.amount + statDamageBonus(character, { ...configuredDamage, properties }),
       properties,
       origin: { ...configuredDamage.origin },
+      ...(statDamageAttribute({ ...configuredDamage, properties })
+        ? {
+            attributeScaling: {
+              attribute: statDamageAttribute({ ...configuredDamage, properties })!,
+              perPoint: 3.5,
+              baseValue:
+                character.attributes.physical[
+                  statDamageAttribute({
+                    ...configuredDamage,
+                    properties,
+                  })! as keyof typeof character.attributes.physical
+                ]!,
+            },
+          }
+        : {}),
       modifiers: configuredDamage.modifiers?.map((modifier) => ({
         ...modifier,
         origin: { ...modifier.origin },
@@ -139,6 +176,14 @@ export function createCharacterCombatActor(
     throw new Error('Combat defaults have invalid accuracy or interval.');
   }
   const basePhysical = character.attributes.physical;
+  const auraDefinition = energyDefinitions.find((definition) => definition.id === 'energy:aura');
+  const auraBenefits = getAuraBenefits(character, auraDefinition);
+  const prodigyBenefits = getProdigyBenefits(character, systems ?? new Map());
+  const racialMechanics = race?.racialMechanics;
+  const racialAttributeMultipliers = race ? getRacialAttributeMultipliers(character, race) : {};
+  const racialForm = racialMechanics?.forms.find(
+    (form) => form.id === character.racialForm && character.level >= form.requiredLevel,
+  );
   const unaffiliated = getUnaffiliatedEffects(
     character,
     energyDefinitions.find((definition) => definition.id === 'energy:unaffiliated'),
@@ -156,8 +201,17 @@ export function createCharacterCombatActor(
   for (const key of Object.keys(physical)) {
     const baseValue = physical[key] ?? 0;
     physical[key] = Math.floor(
-      (baseValue + unaffiliated.physicalAttributeBonus + (implantModifiers.flat[key] ?? 0)) *
-        (implantModifiers.multipliers[key] ?? 1),
+      (baseValue +
+        unaffiliated.physicalAttributeBonus +
+        (implantModifiers.flat[key] ?? 0) +
+        (racialMechanics?.attributeBonuses[key] ?? 0) +
+        (racialForm?.attributeBonuses[key] ?? 0)) *
+        (implantModifiers.multipliers[key] ?? 1) *
+        (['strength', 'resistance', 'speed'].includes(key) ? auraBenefits.physicalMultiplier : 1) *
+        prodigyBenefits.physicalAttributeMultiplier *
+        (racialMechanics?.attributeMultipliers[key] ?? 1) *
+        (racialAttributeMultipliers[key] ?? 1) *
+        (racialForm?.attributeMultipliers[key] ?? 1),
     );
   }
   if (
@@ -175,26 +229,63 @@ export function createCharacterCombatActor(
   if (physical.speed <= 0) {
     throw new Error('Character needs positive Speed for combat.');
   }
-  const equipped = equippedItems(character, items);
+  const forbiddenEquipmentProperties = new Set(racialMechanics?.forbiddenEquipmentProperties ?? []);
+  const equipped = equippedItems(character, items).filter(({ definition }) => {
+    const properties = [
+      ...(definition.properties ?? []),
+      ...(definition.materialProfile?.weaponProperties ?? []),
+      ...(definition.materialProfile?.armorProperties ?? []),
+    ];
+    return !properties.some((property) => forbiddenEquipmentProperties.has(property));
+  });
   const primary =
     equipped.find(({ id }) => character.equipment.primary === id) ??
     equipped.find(({ id }) => character.equipment.secondary === id);
   const manaDefinition = energyDefinitions.find((definition) => definition.id === 'energy:mana');
+  const energyActions = energyDefinitions.flatMap((definition) =>
+    getAvailableEnergyTechniques(character, definition).map((technique) => technique.action),
+  );
   const actions = [
+    ...energyActions,
     weaponAction(
       primary,
       { ...character, attributes: { ...character.attributes, physical } },
       defaults,
+      racialMechanics?.weaponProperties ?? [],
     ),
     ...additionalActions,
-    ...(race?.combatActions ?? []),
+    ...(race?.combatActions ?? []).map((action) =>
+      action.properties?.includes('racial-element') && action.damage
+        ? {
+            ...action,
+            damage: {
+              ...action.damage,
+              element: character.racialElement ?? action.damage.element,
+            },
+          }
+        : action,
+    ),
   ].map((action) => {
     const damageBonus = getManaSpiritDamageBonus(character, action.damage?.channel, manaDefinition);
     const withEnergyBonus =
       damageBonus > 0 && action.damage
         ? { ...action, damage: { ...action.damage, amount: action.damage.amount + damageBonus } }
         : { ...action };
-    return getCombatSkillAction(character, withEnergyBonus, skillDefinitions);
+    const withSkills = getCombatSkillAction(character, withEnergyBonus, skillDefinitions);
+    if (
+      character.prodigy?.archetype === 'emitter' &&
+      withSkills.cost &&
+      withSkills.properties?.includes('energy')
+    ) {
+      return {
+        ...withSkills,
+        cost: {
+          ...withSkills.cost,
+          amount: Math.floor(withSkills.cost.amount * prodigyBenefits.energyCostMultiplier),
+        },
+      };
+    }
+    return withSkills;
   });
   const remainingMitigation = { physical: 1, magical: 1 };
   for (const { definition } of equipped) {
@@ -239,10 +330,13 @@ export function createCharacterCombatActor(
   if (!Number.isSafeInteger(regenerationPerAction) || regenerationPerAction < 0) {
     throw new Error('Character implants produce invalid regeneration.');
   }
-  const affinityElements = selectedCombatAffinities(
-    character,
-    energyDefinitions.flatMap((definition) => definition.affinities ?? []),
-  );
+  const affinityElements = [
+    ...(character.racialElement ? [character.racialElement] : []),
+    ...selectedCombatAffinities(
+      character,
+      energyDefinitions.flatMap((definition) => definition.affinities ?? []),
+    ),
+  ].filter((element, index, elements) => elements.indexOf(element) === index);
   const energy = { ...character.energy.reserves };
   if (character.energy.affinity === 'unaffiliated') {
     energy.mana = 0;
@@ -283,22 +377,96 @@ export function createCharacterCombatActor(
     hp: { current: currentHp, maximum: maxHp },
     tenacity: { current: maxTenacity, maximum: maxTenacity },
     energy,
+    energyCapacity: {
+      ...(character.energy.affinity === 'mana'
+        ? { mana: (character.attributes.energetic.mana ?? 0) * 10 }
+        : {}),
+      ...(character.energy.affinity === 'aura'
+        ? { aura: character.attributes.energetic.chi ?? 0 }
+        : {}),
+    },
+    mastery: { ...(character.energy.mastery ?? {}) },
+    energyPath: character.energy.affinity,
+    perceptionSpeedMultiplier: prodigyBenefits.perceptionSpeedMultiplier,
+    energyPower:
+      character.energy.affinity === 'aura'
+        ? (character.attributes.energetic.chi ?? 0)
+        : character.energy.affinity === 'mana'
+          ? (character.attributes.energetic.mana ?? 0) +
+            (character.attributes.energetic.spirit ?? 0) +
+            Object.values(character.energy.mastery ?? {}).reduce((total, value) => total + value, 0)
+          : 0,
+    perceptionEvasionChance: prodigyBenefits.perceptionEvasionChance,
     equipment: equippedRecords,
     actions,
-    effects: (race?.combatStartEffects ?? []).map((effect) => ({ ...effect })),
-    policy: { id: 'base:player-priorities', rules: [] },
+    effects: [
+      ...(race?.combatStartEffects ?? []),
+      ...(race ? getRacialPermanentEffects(character, race) : []),
+      ...(racialForm?.effects ?? []),
+    ].map((effect) => ({
+      ...effect,
+      source: effect.source ?? { kind: 'race', id: race?.id ?? character.raceId },
+    })),
+    policy: {
+      id: race?.combatPolicy?.id ?? 'base:player-priorities',
+      rules: (race?.combatPolicy?.rules ?? []).map((rule) => ({
+        ...rule,
+        conditions: rule.conditions?.map((condition) => ({ ...condition })),
+      })),
+    },
     actionPriority: actions.map((action) => action.id),
     mitigation: {
-      physical: 1 - remainingMitigation.physical,
-      magical: 1 - remainingMitigation.magical,
+      physical:
+        1 -
+        remainingMitigation.physical *
+          (1 - (racialMechanics?.mitigation.physical ?? 0)) *
+          (1 - (racialForm?.mitigation?.physical ?? 0)) *
+          (1 - auraBenefits.physicalDamageReduction),
+      magical:
+        1 -
+        remainingMitigation.magical *
+          (1 - (racialMechanics?.mitigation.magical ?? 0)) *
+          (1 - (racialForm?.mitigation?.magical ?? 0)),
     },
-    damageReduction: unaffiliated.damageReduction,
+    damageReduction: Number(
+      (
+        1 -
+        (1 - unaffiliated.damageReduction) *
+          (1 - (racialMechanics?.damageReduction ?? 0)) *
+          (1 - (racialForm?.damageReduction ?? 0))
+      ).toFixed(12),
+    ),
+    directEnergyEffectMultiplier: unaffiliated.directEnergyEffectMultiplier,
     evasion: readEvasion(character),
-    guarantees: { hits: 0, semiHits: 0, evasions: 0 },
+    guarantees: { hits: 0, semiHits: 0, evasions: racialForm?.guaranteedEvasions ?? 0 },
+    statusImmunities: [...(racialMechanics?.statusImmunities ?? [])],
+    statusPersistenceIds: [...(racialMechanics?.statusPersistenceIds ?? [])],
+    statusImmunityCategories: [...(racialMechanics?.statusImmunityCategories ?? [])],
+    statusImmunityExemptions: [...(racialMechanics?.statusImmunityExemptions ?? [])],
+    statusPotencyMultipliers: { ...(racialMechanics?.statusPotencyMultipliers ?? {}) },
+    statusDurationMultipliers: { ...(racialMechanics?.statusDurationMultipliers ?? {}) },
+    statusCategoryPotencyMultipliers: {
+      ...(racialMechanics?.statusCategoryPotencyMultipliers ?? {}),
+    },
+    statusCategoryDurationMultipliers: {
+      ...(racialMechanics?.statusCategoryDurationMultipliers ?? {}),
+    },
+    repeatStatusCategories: [...(racialMechanics?.repeatStatusCategories ?? [])],
+    repeatStatusPotencyMultiplier: racialMechanics?.repeatStatusPotencyMultiplier,
+    repeatStatusDurationMultiplier: racialMechanics?.repeatStatusDurationMultiplier,
+    statusApplicationCounts: {},
+    resourceCostMultiplier: racialMechanics?.resourceCostMultiplier ?? 1,
+    elementalCostMultipliers: { ...(racialMechanics?.elementalCostMultipliers ?? {}) },
+    blockRegeneration: racialMechanics?.blockRegeneration ?? false,
     position: { x: 0, y: 0 },
     ...(affinityElements.length ? { affinityElement: affinityElements[0], affinityElements } : {}),
-    regenerationPerAction,
+    regenerationPerAction:
+      regenerationPerAction +
+      (racialMechanics?.regenerationPerAction ?? 0) +
+      (racialForm?.regenerationPerAction ?? 0),
     soulAnchorAvailable: implantModifiers.soulAnchorAvailable,
+    revivalCharges: racialMechanics?.revivalCharges ?? 0,
+    revivalThresholdRatio: racialMechanics?.revivalThresholdRatio ?? 0,
     state: 'ready',
     nextEventAt: 0,
   };

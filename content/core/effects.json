@@ -12,52 +12,121 @@
     "id": "core:burn",
     "kind": "effect",
     "name": "Queimadura",
-    "description": "Cada ponto de Potência causa 1 de dano ao HP por turno. Dano mágico.",
+    "description": "Cada ponto de Potência causa 1% do HP máximo de dano por turno. Dano mágico.",
     "payload": {
       "system": "status-effect",
       "family": "dot",
-      "canonicalRule": "Cada ponto de Potência causa 1 de dano ao HP por turno. Dano mágico.",
+      "canonicalRule": "Cada Potência causa 1% do HP máximo de dano mágico por turno; ao final, reduz 1 Potência e 1 Duração.",
       "decay": "Ao final do turno: −1 Duração e −1 Potência.",
-      "engineSupport": "tick-damage; requires canonical tick counters",
-      "source": "Notion: Eternity Realms — Sistemas originais do RP, Catálogo de efeitos de status (2026-11-08).",
-      "adaptationNotes": "Regra canônica preservada. A automação completa deste comportamento no combate idle ainda depende da implementação de status correspondente."
+      "engineSupport": "implemented: executable status operations, modifiers, action rules, duration limits, stacking priority, and offline combat integration",
+      "source": "Notion: Eternity Realms — Sistemas originais do RP, atualização canônica de status (2026-11-28).",
+      "adaptationNotes": "O combate executa as operações em payload.mechanics; Potência e Duração omitidas ou zero valem 1, frações são arredondadas para baixo e somente limites declarados são aplicados. A prioridade de fontes é itens > habilidades > classes > raças.",
+      "mechanics": {
+        "durationUnit": "turns",
+        "operations": [
+          {
+            "trigger": "turn_end",
+            "operation": "damage",
+            "formula": "max_hp_percent_per_potency",
+            "percentage": 1,
+            "channel": "magical"
+          },
+          {
+            "trigger": "turn_end",
+            "operation": "decay",
+            "potency": {
+              "mode": "subtract",
+              "amount": 1
+            },
+            "counter": {
+              "mode": "subtract",
+              "amount": 1
+            }
+          }
+        ]
+      }
     },
-    "source": "Notion: Eternity Realms — Sistemas originais do RP, Catálogo de efeitos de status (2026-11-08)",
-    "adaptationNotes": "Canônico; não equiparar a funcionamento integral no motor até cobrir engineSupport."
+    "source": "Notion: Eternity Realms — Sistemas originais do RP, atualização canônica de status (2026-11-28).",
+    "adaptationNotes": "A mecânica executável vive em payload.mechanics e é processada pelo motor universal durante o combate automático e as sessões offline."
   },
   {
     "id": "core:poison",
     "kind": "effect",
     "name": "Veneno",
-    "description": "Cada ponto de Potência causa 1 dano multiplicado pela quantidade de turnos já passados sob Veneno. Dano mágico.",
+    "description": "Cada ponto de Potência causa 1% do HP máximo multiplicado pela quantidade de turnos já passados sob Veneno. Dano mágico.",
     "payload": {
       "system": "status-effect",
       "family": "dot",
-      "canonicalRule": "Cada ponto de Potência causa 1 dano multiplicado pela quantidade de turnos já passados sob Veneno. Dano mágico.",
+      "canonicalRule": "Cada Potência causa 1% do HP máximo de dano mágico por turno decorrido sob Veneno; perde metade da Duração ao final.",
       "decay": "Ao final: perde metade da Duração. Arredondamento e decaimento de Potência não informados.",
-      "engineSupport": "partial: cumulative turn scaling and half-duration decay",
-      "source": "Notion: Eternity Realms — Sistemas originais do RP, Catálogo de efeitos de status (2026-11-08).",
-      "adaptationNotes": "Regra canônica preservada. A automação completa deste comportamento no combate idle ainda depende da implementação de status correspondente."
+      "engineSupport": "implemented: executable status operations, modifiers, action rules, duration limits, stacking priority, and offline combat integration",
+      "source": "Notion: Eternity Realms — Sistemas originais do RP, atualização canônica de status (2026-11-28).",
+      "adaptationNotes": "O combate executa as operações em payload.mechanics; Potência e Duração omitidas ou zero valem 1, frações são arredondadas para baixo e somente limites declarados são aplicados. A prioridade de fontes é itens > habilidades > classes > raças.",
+      "mechanics": {
+        "durationUnit": "turns",
+        "operations": [
+          {
+            "trigger": "turn_end",
+            "operation": "damage",
+            "formula": "max_hp_percent_per_potency_per_elapsed_turn",
+            "percentage": 1,
+            "channel": "magical"
+          },
+          {
+            "trigger": "turn_end",
+            "operation": "decay",
+            "counter": {
+              "mode": "half"
+            }
+          }
+        ]
+      }
     },
-    "source": "Notion: Eternity Realms — Sistemas originais do RP, Catálogo de efeitos de status (2026-11-08)",
-    "adaptationNotes": "Canônico; não equiparar a funcionamento integral no motor até cobrir engineSupport."
+    "source": "Notion: Eternity Realms — Sistemas originais do RP, atualização canônica de status (2026-11-28).",
+    "adaptationNotes": "A mecânica executável vive em payload.mechanics e é processada pelo motor universal durante o combate automático e as sessões offline."
   },
   {
     "id": "core:bleeding",
     "kind": "effect",
     "name": "Sangramento",
-    "description": "Cada ponto de Potência causa 1 dano à vida quando o alvo se movimenta, inclusive ao atacar ou desviar. Dano físico.",
+    "description": "Cada ponto de Potência causa 1% do HP máximo quando o alvo se movimenta, inclusive ao atacar ou desviar. Dano físico.",
     "payload": {
       "system": "status-effect",
       "family": "dot",
-      "canonicalRule": "Cada ponto de Potência causa 1 dano à vida quando o alvo se movimenta, inclusive ao atacar ou desviar. Dano físico.",
+      "canonicalRule": "Cada Potência causa 1% do HP máximo de dano físico quando o alvo se move, incluindo atacar ou desviar; reduz 1 Duração e metade da Potência após o gatilho.",
       "decay": "Ao acionar: −1 Duração e metade da Potência. Arredondamento pendente.",
-      "engineSupport": "partial: movement-triggered damage",
-      "source": "Notion: Eternity Realms — Sistemas originais do RP, Catálogo de efeitos de status (2026-11-08).",
-      "adaptationNotes": "Regra canônica preservada. A automação completa deste comportamento no combate idle ainda depende da implementação de status correspondente."
+      "engineSupport": "implemented: executable status operations, modifiers, action rules, duration limits, stacking priority, and offline combat integration",
+      "source": "Notion: Eternity Realms — Sistemas originais do RP, atualização canônica de status (2026-11-28).",
+      "adaptationNotes": "O combate executa as operações em payload.mechanics; Potência e Duração omitidas ou zero valem 1, frações são arredondadas para baixo e somente limites declarados são aplicados. A prioridade de fontes é itens > habilidades > classes > raças.",
+      "mechanics": {
+        "durationUnit": "turns",
+        "operations": [
+          {
+            "trigger": "action_start",
+            "operation": "damage",
+            "formula": "max_hp_percent_per_potency",
+            "actionKinds": ["attack", "magic", "ranged", "area", "combo", "move"],
+            "percentage": 1,
+            "channel": "physical"
+          },
+          {
+            "trigger": "action_start",
+            "operation": "decay",
+            "potency": {
+              "mode": "divide",
+              "amount": 2,
+              "rounding": "floor"
+            },
+            "counter": {
+              "mode": "subtract",
+              "amount": 1
+            }
+          }
+        ]
+      }
     },
-    "source": "Notion: Eternity Realms — Sistemas originais do RP, Catálogo de efeitos de status (2026-11-08)",
-    "adaptationNotes": "Canônico; não equiparar a funcionamento integral no motor até cobrir engineSupport."
+    "source": "Notion: Eternity Realms — Sistemas originais do RP, atualização canônica de status (2026-11-28).",
+    "adaptationNotes": "A mecânica executável vive em payload.mechanics e é processada pelo motor universal durante o combate automático e as sessões offline."
   },
   {
     "id": "core:confusion",
@@ -69,12 +138,31 @@
       "family": "dot",
       "canonicalRule": "Por turno, cada ponto de Potência retira 1% da reserva de energia.",
       "decay": "Ao final: −1 Duração.",
-      "engineSupport": "partial: resource drain",
+      "engineSupport": "implemented: executable status operations, modifiers, action rules, duration limits, stacking priority, and offline combat integration",
       "source": "Notion: Eternity Realms — Sistemas originais do RP, Catálogo de efeitos de status (2026-11-08).",
-      "adaptationNotes": "Regra canônica preservada. A automação completa deste comportamento no combate idle ainda depende da implementação de status correspondente."
+      "adaptationNotes": "O combate executa as operações em payload.mechanics; Potência e Duração omitidas ou zero valem 1, frações são arredondadas para baixo e somente limites declarados são aplicados. A prioridade de fontes é itens > habilidades > classes > raças.",
+      "mechanics": {
+        "durationUnit": "turns",
+        "operations": [
+          {
+            "trigger": "turn_end",
+            "operation": "resource_drain",
+            "resource": "all",
+            "fractionPerPotency": 0.01
+          },
+          {
+            "trigger": "turn_end",
+            "operation": "decay",
+            "counter": {
+              "mode": "subtract",
+              "amount": 1
+            }
+          }
+        ]
+      }
     },
     "source": "Notion: Eternity Realms — Sistemas originais do RP, Catálogo de efeitos de status (2026-11-08)",
-    "adaptationNotes": "Canônico; não equiparar a funcionamento integral no motor até cobrir engineSupport."
+    "adaptationNotes": "A mecânica executável vive em payload.mechanics e é processada pelo motor universal durante o combate automático e as sessões offline."
   },
   {
     "id": "core:electrified",
@@ -84,65 +172,185 @@
     "payload": {
       "system": "status-effect",
       "family": "dot",
-      "canonicalRule": "Dano por turno descrito como “1 da vida” multiplicado pela quantidade de pessoas eletrificadas próximas, com máximo de 20% por pessoa. Dano mágico.",
+      "canonicalRule": "Causa 1% do HP máximo de dano mágico por pessoa eletrificada próxima, limitado a 20% por turno; reduz 1 Potência e 1 Duração ao final.",
       "decay": "Ao final: −1 Duração e −1 Potência. Unidade do dano e proximidade pendentes.",
-      "engineSupport": "partial: shared proximity scaling and ambiguous unit",
-      "source": "Notion: Eternity Realms — Sistemas originais do RP, Catálogo de efeitos de status (2026-11-08).",
-      "adaptationNotes": "Regra canônica preservada. A automação completa deste comportamento no combate idle ainda depende da implementação de status correspondente."
+      "engineSupport": "implemented: executable status operations, modifiers, action rules, duration limits, stacking priority, and offline combat integration",
+      "source": "Notion: Eternity Realms — Sistemas originais do RP, atualização canônica de status (2026-11-28).",
+      "adaptationNotes": "O combate executa as operações em payload.mechanics; Potência e Duração omitidas ou zero valem 1, frações são arredondadas para baixo e somente limites declarados são aplicados. A prioridade de fontes é itens > habilidades > classes > raças.",
+      "mechanics": {
+        "durationUnit": "turns",
+        "operations": [
+          {
+            "trigger": "turn_end",
+            "operation": "damage",
+            "formula": "max_hp_percent_per_nearby_status",
+            "percentage": 1,
+            "channel": "magical",
+            "nearbyStatusId": "core:electrified",
+            "maxNearby": 20
+          },
+          {
+            "trigger": "turn_end",
+            "operation": "decay",
+            "potency": {
+              "mode": "subtract",
+              "amount": 1
+            },
+            "counter": {
+              "mode": "subtract",
+              "amount": 1
+            }
+          }
+        ]
+      }
     },
-    "source": "Notion: Eternity Realms — Sistemas originais do RP, Catálogo de efeitos de status (2026-11-08)",
-    "adaptationNotes": "Canônico; não equiparar a funcionamento integral no motor até cobrir engineSupport."
+    "source": "Notion: Eternity Realms — Sistemas originais do RP, atualização canônica de status (2026-11-28).",
+    "adaptationNotes": "A mecânica executável vive em payload.mechanics e é processada pelo motor universal durante o combate automático e as sessões offline."
   },
   {
     "id": "core:hypothermia",
     "kind": "effect",
     "name": "Hipotermia",
-    "description": "Por Potência, 0,5 de dano à vida por turno; a cada 10 Potência, −5% de velocidade de movimento/esquiva. Dano mágico.",
+    "description": "Por Potência, 0,5% do HP máximo de dano por turno; a cada 10 Potência, −5% de velocidade de movimento/esquiva. Dano mágico.",
     "payload": {
       "system": "status-effect",
       "family": "dot",
-      "canonicalRule": "Por Potência, 0,5 de dano à vida por turno; a cada 10 Potência, −5% de velocidade de movimento/esquiva. Dano mágico.",
+      "canonicalRule": "Causa 0,5% do HP máximo de dano mágico por Potência/turno; a cada 10 Potência, reduz 5% da Velocidade e Evasão; perde 2 Potência e 1 Duração ao final.",
       "decay": "Ao final: −1 Duração e −2 Potência.",
-      "engineSupport": "partial: fractional damage and speed/evasion changes",
-      "source": "Notion: Eternity Realms — Sistemas originais do RP, Catálogo de efeitos de status (2026-11-08).",
-      "adaptationNotes": "Regra canônica preservada. A automação completa deste comportamento no combate idle ainda depende da implementação de status correspondente."
+      "engineSupport": "implemented: executable status operations, modifiers, action rules, duration limits, stacking priority, and offline combat integration",
+      "source": "Notion: Eternity Realms — Sistemas originais do RP, atualização canônica de status (2026-11-28).",
+      "adaptationNotes": "O combate executa as operações em payload.mechanics; Potência e Duração omitidas ou zero valem 1, frações são arredondadas para baixo e somente limites declarados são aplicados. A prioridade de fontes é itens > habilidades > classes > raças.",
+      "mechanics": {
+        "durationUnit": "turns",
+        "operations": [
+          {
+            "trigger": "turn_end",
+            "operation": "damage",
+            "formula": "max_hp_percent_per_potency",
+            "percentage": 0.5,
+            "channel": "magical"
+          },
+          {
+            "trigger": "turn_end",
+            "operation": "decay",
+            "potency": {
+              "mode": "subtract",
+              "amount": 2
+            },
+            "counter": {
+              "mode": "subtract",
+              "amount": 1
+            }
+          }
+        ],
+        "modifiers": [
+          {
+            "target": "attribute",
+            "attribute": "speed",
+            "mode": "multiply",
+            "valuePerPotency": -0.05,
+            "everyPotency": 10
+          },
+          {
+            "target": "evasion",
+            "mode": "multiply",
+            "valuePerPotency": -0.05,
+            "everyPotency": 10
+          }
+        ]
+      }
     },
-    "source": "Notion: Eternity Realms — Sistemas originais do RP, Catálogo de efeitos de status (2026-11-08)",
-    "adaptationNotes": "Canônico; não equiparar a funcionamento integral no motor até cobrir engineSupport."
+    "source": "Notion: Eternity Realms — Sistemas originais do RP, atualização canônica de status (2026-11-28).",
+    "adaptationNotes": "A mecânica executável vive em payload.mechanics e é processada pelo motor universal durante o combate automático e as sessões offline."
   },
   {
     "id": "core:corrosion",
     "kind": "effect",
     "name": "Corrosão",
-    "description": "Por Potência, 0,5 de dano à vida por turno; a cada 5 Potência, −2% Defesa Física. Dano físico.",
+    "description": "Por Potência, 0,5% do HP máximo de dano por turno; a cada 5 Potência, −2% Defesa Física. Dano físico.",
     "payload": {
       "system": "status-effect",
       "family": "dot",
-      "canonicalRule": "Por Potência, 0,5 de dano à vida por turno; a cada 5 Potência, −2% Defesa Física. Dano físico.",
+      "canonicalRule": "Causa 0,5% do HP máximo de dano físico por Potência/turno; a cada 5 Potência, reduz 2% da Defesa Física; perde 10% da Potência atual (arredondado para cima) e 1 Duração ao final.",
       "decay": "Ao final: −1 Duração e −10% da Potência atual, arredondado para cima.",
-      "engineSupport": "partial: fractional damage, defense changes and percentage decay",
-      "source": "Notion: Eternity Realms — Sistemas originais do RP, Catálogo de efeitos de status (2026-11-08).",
-      "adaptationNotes": "Regra canônica preservada. A automação completa deste comportamento no combate idle ainda depende da implementação de status correspondente."
+      "engineSupport": "implemented: executable status operations, modifiers, action rules, duration limits, stacking priority, and offline combat integration",
+      "source": "Notion: Eternity Realms — Sistemas originais do RP, atualização canônica de status (2026-11-28).",
+      "adaptationNotes": "O combate executa as operações em payload.mechanics; Potência e Duração omitidas ou zero valem 1, frações são arredondadas para baixo e somente limites declarados são aplicados. A prioridade de fontes é itens > habilidades > classes > raças.",
+      "mechanics": {
+        "durationUnit": "turns",
+        "operations": [
+          {
+            "trigger": "turn_end",
+            "operation": "damage",
+            "formula": "max_hp_percent_per_potency",
+            "percentage": 0.5,
+            "channel": "physical"
+          },
+          {
+            "trigger": "turn_end",
+            "operation": "decay",
+            "potency": {
+              "mode": "multiply",
+              "amount": 0.9,
+              "rounding": "ceil"
+            },
+            "counter": {
+              "mode": "subtract",
+              "amount": 1
+            }
+          }
+        ],
+        "modifiers": [
+          {
+            "target": "incoming_damage",
+            "channel": "physical",
+            "mode": "multiply",
+            "valuePerPotency": 0.02,
+            "everyPotency": 5
+          }
+        ]
+      }
     },
-    "source": "Notion: Eternity Realms — Sistemas originais do RP, Catálogo de efeitos de status (2026-11-08)",
-    "adaptationNotes": "Canônico; não equiparar a funcionamento integral no motor até cobrir engineSupport."
+    "source": "Notion: Eternity Realms — Sistemas originais do RP, atualização canônica de status (2026-11-28).",
+    "adaptationNotes": "A mecânica executável vive em payload.mechanics e é processada pelo motor universal durante o combate automático e as sessões offline."
   },
   {
     "id": "core:illusion-dot",
     "kind": "effect",
     "name": "Ilusão (DoT)",
-    "description": "Para cada ação que use energia ou Tribute Carga, dano à vida igual à Potência de Ilusão (DoT). Dano mágico.",
+    "description": "Para cada ação que use energia ou Tribute Carga, causa 1% do HP máximo por Potência. Dano mágico.",
     "payload": {
       "system": "status-effect",
       "family": "dot",
-      "canonicalRule": "Para cada ação que use energia ou Tribute Carga, dano à vida igual à Potência de Ilusão (DoT). Dano mágico.",
+      "canonicalRule": "Para cada ação que use energia ou tribute Carga, causa 1% do HP máximo de dano mágico por Potência.",
       "decay": "O texto original repete parte da descrição; sem decaimento explicitado.",
-      "engineSupport": "partial: action/resource-triggered damage",
-      "source": "Notion: Eternity Realms — Sistemas originais do RP, Catálogo de efeitos de status (2026-11-08).",
-      "adaptationNotes": "Regra canônica preservada. A automação completa deste comportamento no combate idle ainda depende da implementação de status correspondente."
+      "engineSupport": "implemented: executable status operations, modifiers, action rules, duration limits, stacking priority, and offline combat integration",
+      "source": "Notion: Eternity Realms — Sistemas originais do RP, atualização canônica de status (2026-11-28).",
+      "adaptationNotes": "O combate executa as operações em payload.mechanics; Potência e Duração omitidas ou zero valem 1, frações são arredondadas para baixo e somente limites declarados são aplicados. A prioridade de fontes é itens > habilidades > classes > raças.",
+      "mechanics": {
+        "durationUnit": "turns",
+        "operations": [
+          {
+            "trigger": "action_start",
+            "operation": "damage",
+            "formula": "max_hp_percent_per_potency",
+            "percentage": 1,
+            "channel": "magical",
+            "requiresResourceCost": true
+          },
+          {
+            "trigger": "turn_end",
+            "operation": "decay",
+            "counter": {
+              "mode": "subtract",
+              "amount": 1
+            }
+          }
+        ]
+      }
     },
-    "source": "Notion: Eternity Realms — Sistemas originais do RP, Catálogo de efeitos de status (2026-11-08)",
-    "adaptationNotes": "Canônico; não equiparar a funcionamento integral no motor até cobrir engineSupport."
+    "source": "Notion: Eternity Realms — Sistemas originais do RP, atualização canônica de status (2026-11-28).",
+    "adaptationNotes": "A mecânica executável vive em payload.mechanics e é processada pelo motor universal durante o combate automático e as sessões offline."
   },
   {
     "id": "core:silence",
@@ -154,12 +362,29 @@
       "family": "control",
       "canonicalRule": "Sem Potência; somente Duração, máximo 5. Impede habilidades de energia e Tributar Carga/qualquer Tributo.",
       "decay": "Ao final: −1 Duração.",
-      "engineSupport": "partial: blocks selected actions",
+      "engineSupport": "implemented: executable status operations, modifiers, action rules, duration limits, stacking priority, and offline combat integration",
       "source": "Notion: Eternity Realms — Sistemas originais do RP, Catálogo de efeitos de status (2026-11-08).",
-      "adaptationNotes": "Regra canônica preservada. A automação completa deste comportamento no combate idle ainda depende da implementação de status correspondente."
+      "adaptationNotes": "O combate executa as operações em payload.mechanics; Potência e Duração omitidas ou zero valem 1, frações são arredondadas para baixo e somente limites declarados são aplicados. A prioridade de fontes é itens > habilidades > classes > raças.",
+      "mechanics": {
+        "operations": [
+          {
+            "trigger": "turn_end",
+            "operation": "decay",
+            "counter": {
+              "mode": "subtract",
+              "amount": 1
+            }
+          }
+        ],
+        "durationUnit": "turns",
+        "maxDuration": 5,
+        "actionRules": {
+          "blockEnergyActions": true
+        }
+      }
     },
     "source": "Notion: Eternity Realms — Sistemas originais do RP, Catálogo de efeitos de status (2026-11-08)",
-    "adaptationNotes": "Canônico; não equiparar a funcionamento integral no motor até cobrir engineSupport."
+    "adaptationNotes": "A mecânica executável vive em payload.mechanics e é processada pelo motor universal durante o combate automático e as sessões offline."
   },
   {
     "id": "core:disarm",
@@ -171,12 +396,30 @@
       "family": "control",
       "canonicalRule": "Impede ataques normais; permite habilidades ativas/passivas, magias e técnicas de espada.",
       "decay": "Máximo 5 Duração; −1 Duração ao final.",
-      "engineSupport": "partial: action-kind filtering",
+      "engineSupport": "implemented: executable status operations, modifiers, action rules, duration limits, stacking priority, and offline combat integration",
       "source": "Notion: Eternity Realms — Sistemas originais do RP, Catálogo de efeitos de status (2026-11-08).",
-      "adaptationNotes": "Regra canônica preservada. A automação completa deste comportamento no combate idle ainda depende da implementação de status correspondente."
+      "adaptationNotes": "O combate executa as operações em payload.mechanics; Potência e Duração omitidas ou zero valem 1, frações são arredondadas para baixo e somente limites declarados são aplicados. A prioridade de fontes é itens > habilidades > classes > raças.",
+      "mechanics": {
+        "operations": [
+          {
+            "trigger": "turn_end",
+            "operation": "decay",
+            "counter": {
+              "mode": "subtract",
+              "amount": 1
+            }
+          }
+        ],
+        "durationUnit": "turns",
+        "maxDuration": 5,
+        "actionRules": {
+          "blockedKinds": ["attack"],
+          "exemptProperties": ["special_attack", "sword_technique"]
+        }
+      }
     },
     "source": "Notion: Eternity Realms — Sistemas originais do RP, Catálogo de efeitos de status (2026-11-08)",
-    "adaptationNotes": "Canônico; não equiparar a funcionamento integral no motor até cobrir engineSupport."
+    "adaptationNotes": "A mecânica executável vive em payload.mechanics e é processada pelo motor universal durante o combate automático e as sessões offline."
   },
   {
     "id": "core:taunt",
@@ -188,12 +431,36 @@
       "family": "control",
       "canonicalRule": "Alvo só pode atacar o aplicador, mas ainda pode defender-se; −1% de dano contra o aplicador por ponto de Potência.",
       "decay": "−1 Duração ao final.",
-      "engineSupport": "partial: targeting restriction and conditional damage",
+      "engineSupport": "implemented: executable status operations, modifiers, action rules, duration limits, stacking priority, and offline combat integration",
       "source": "Notion: Eternity Realms — Sistemas originais do RP, Catálogo de efeitos de status (2026-11-08).",
-      "adaptationNotes": "Regra canônica preservada. A automação completa deste comportamento no combate idle ainda depende da implementação de status correspondente."
+      "adaptationNotes": "O combate executa as operações em payload.mechanics; Potência e Duração omitidas ou zero valem 1, frações são arredondadas para baixo e somente limites declarados são aplicados. A prioridade de fontes é itens > habilidades > classes > raças.",
+      "mechanics": {
+        "operations": [
+          {
+            "trigger": "turn_end",
+            "operation": "decay",
+            "counter": {
+              "mode": "subtract",
+              "amount": 1
+            }
+          }
+        ],
+        "durationUnit": "turns",
+        "modifiers": [
+          {
+            "target": "outgoing_damage",
+            "mode": "multiply",
+            "valuePerPotency": -0.01,
+            "onlyAgainstSource": true
+          }
+        ],
+        "actionRules": {
+          "forceTargetSource": true
+        }
+      }
     },
     "source": "Notion: Eternity Realms — Sistemas originais do RP, Catálogo de efeitos de status (2026-11-08)",
-    "adaptationNotes": "Canônico; não equiparar a funcionamento integral no motor até cobrir engineSupport."
+    "adaptationNotes": "A mecânica executável vive em payload.mechanics e é processada pelo motor universal durante o combate automático e as sessões offline."
   },
   {
     "id": "core:terror",
@@ -205,12 +472,36 @@
       "family": "control",
       "canonicalRule": "Impede atacar o aplicador; −1% Velocidade por Potência.",
       "decay": "−1 Duração ao final.",
-      "engineSupport": "partial: targeting restriction and speed change",
+      "engineSupport": "implemented: executable status operations, modifiers, action rules, duration limits, stacking priority, and offline combat integration",
       "source": "Notion: Eternity Realms — Sistemas originais do RP, Catálogo de efeitos de status (2026-11-08).",
-      "adaptationNotes": "Regra canônica preservada. A automação completa deste comportamento no combate idle ainda depende da implementação de status correspondente."
+      "adaptationNotes": "O combate executa as operações em payload.mechanics; Potência e Duração omitidas ou zero valem 1, frações são arredondadas para baixo e somente limites declarados são aplicados. A prioridade de fontes é itens > habilidades > classes > raças.",
+      "mechanics": {
+        "operations": [
+          {
+            "trigger": "turn_end",
+            "operation": "decay",
+            "counter": {
+              "mode": "subtract",
+              "amount": 1
+            }
+          }
+        ],
+        "durationUnit": "turns",
+        "modifiers": [
+          {
+            "target": "attribute",
+            "attribute": "speed",
+            "mode": "multiply",
+            "valuePerPotency": -0.01
+          }
+        ],
+        "actionRules": {
+          "forbidTargetSource": true
+        }
+      }
     },
     "source": "Notion: Eternity Realms — Sistemas originais do RP, Catálogo de efeitos de status (2026-11-08)",
-    "adaptationNotes": "Canônico; não equiparar a funcionamento integral no motor até cobrir engineSupport."
+    "adaptationNotes": "A mecânica executável vive em payload.mechanics e é processada pelo motor universal durante o combate automático e as sessões offline."
   },
   {
     "id": "core:charm",
@@ -222,12 +513,36 @@
       "family": "control",
       "canonicalRule": "Impede atacar o aplicador; +1% de dano por Potência conforme texto original.",
       "decay": "−1 Duração ao final.",
-      "engineSupport": "partial: targeting restriction; preserve unusual damage rule",
+      "engineSupport": "implemented: executable status operations, modifiers, action rules, duration limits, stacking priority, and offline combat integration",
       "source": "Notion: Eternity Realms — Sistemas originais do RP, Catálogo de efeitos de status (2026-11-08).",
-      "adaptationNotes": "Regra canônica preservada. A automação completa deste comportamento no combate idle ainda depende da implementação de status correspondente."
+      "adaptationNotes": "O combate executa as operações em payload.mechanics; Potência e Duração omitidas ou zero valem 1, frações são arredondadas para baixo e somente limites declarados são aplicados. A prioridade de fontes é itens > habilidades > classes > raças.",
+      "mechanics": {
+        "operations": [
+          {
+            "trigger": "turn_end",
+            "operation": "decay",
+            "counter": {
+              "mode": "subtract",
+              "amount": 1
+            }
+          }
+        ],
+        "durationUnit": "turns",
+        "modifiers": [
+          {
+            "target": "outgoing_damage",
+            "mode": "multiply",
+            "valuePerPotency": 0.01,
+            "onlyAgainstSource": true
+          }
+        ],
+        "actionRules": {
+          "forbidTargetSource": true
+        }
+      }
     },
     "source": "Notion: Eternity Realms — Sistemas originais do RP, Catálogo de efeitos de status (2026-11-08)",
-    "adaptationNotes": "Canônico; não equiparar a funcionamento integral no motor até cobrir engineSupport."
+    "adaptationNotes": "A mecânica executável vive em payload.mechanics e é processada pelo motor universal durante o combate automático e as sessões offline."
   },
   {
     "id": "core:stun",
@@ -239,12 +554,29 @@
       "family": "control",
       "canonicalRule": "Sem Potência; impede ações próprias e reativas, incluindo ataque, defesa e magia.",
       "decay": "Máximo 5 Duração; −1 Duração ao final.",
-      "engineSupport": "partial: action suppression",
+      "engineSupport": "implemented: executable status operations, modifiers, action rules, duration limits, stacking priority, and offline combat integration",
       "source": "Notion: Eternity Realms — Sistemas originais do RP, Catálogo de efeitos de status (2026-11-08).",
-      "adaptationNotes": "Regra canônica preservada. A automação completa deste comportamento no combate idle ainda depende da implementação de status correspondente."
+      "adaptationNotes": "O combate executa as operações em payload.mechanics; Potência e Duração omitidas ou zero valem 1, frações são arredondadas para baixo e somente limites declarados são aplicados. A prioridade de fontes é itens > habilidades > classes > raças.",
+      "mechanics": {
+        "operations": [
+          {
+            "trigger": "turn_end",
+            "operation": "decay",
+            "counter": {
+              "mode": "subtract",
+              "amount": 1
+            }
+          }
+        ],
+        "durationUnit": "turns",
+        "maxDuration": 5,
+        "actionRules": {
+          "noActions": true
+        }
+      }
     },
     "source": "Notion: Eternity Realms — Sistemas originais do RP, Catálogo de efeitos de status (2026-11-08)",
-    "adaptationNotes": "Canônico; não equiparar a funcionamento integral no motor até cobrir engineSupport."
+    "adaptationNotes": "A mecânica executável vive em payload.mechanics e é processada pelo motor universal durante o combate automático e as sessões offline."
   },
   {
     "id": "core:freezing",
@@ -256,12 +588,38 @@
       "family": "control",
       "canonicalRule": "Por Potência, −1% Velocidade e +1% dano recebido de todas as fontes.",
       "decay": "−1 Duração ao final.",
-      "engineSupport": "partial: speed change and damage received modifier",
+      "engineSupport": "implemented: executable status operations, modifiers, action rules, duration limits, stacking priority, and offline combat integration",
       "source": "Notion: Eternity Realms — Sistemas originais do RP, Catálogo de efeitos de status (2026-11-08).",
-      "adaptationNotes": "Regra canônica preservada. A automação completa deste comportamento no combate idle ainda depende da implementação de status correspondente."
+      "adaptationNotes": "O combate executa as operações em payload.mechanics; Potência e Duração omitidas ou zero valem 1, frações são arredondadas para baixo e somente limites declarados são aplicados. A prioridade de fontes é itens > habilidades > classes > raças.",
+      "mechanics": {
+        "operations": [
+          {
+            "trigger": "turn_end",
+            "operation": "decay",
+            "counter": {
+              "mode": "subtract",
+              "amount": 1
+            }
+          }
+        ],
+        "durationUnit": "turns",
+        "modifiers": [
+          {
+            "target": "attribute",
+            "attribute": "speed",
+            "mode": "multiply",
+            "valuePerPotency": -0.01
+          },
+          {
+            "target": "incoming_damage",
+            "mode": "multiply",
+            "valuePerPotency": 0.01
+          }
+        ]
+      }
     },
     "source": "Notion: Eternity Realms — Sistemas originais do RP, Catálogo de efeitos de status (2026-11-08)",
-    "adaptationNotes": "Canônico; não equiparar a funcionamento integral no motor até cobrir engineSupport."
+    "adaptationNotes": "A mecânica executável vive em payload.mechanics e é processada pelo motor universal durante o combate automático e as sessões offline."
   },
   {
     "id": "core:slowness",
@@ -273,12 +631,35 @@
       "family": "control",
       "canonicalRule": "Por Potência, −10% Velocidade. Limite 9/9.",
       "decay": "−1 Duração ao final.",
-      "engineSupport": "partial: action interval/speed modification",
+      "engineSupport": "implemented: executable status operations, modifiers, action rules, duration limits, stacking priority, and offline combat integration",
       "source": "Notion: Eternity Realms — Sistemas originais do RP, Catálogo de efeitos de status (2026-11-08).",
-      "adaptationNotes": "Regra canônica preservada. A automação completa deste comportamento no combate idle ainda depende da implementação de status correspondente."
+      "adaptationNotes": "O combate executa as operações em payload.mechanics; Potência e Duração omitidas ou zero valem 1, frações são arredondadas para baixo e somente limites declarados são aplicados. A prioridade de fontes é itens > habilidades > classes > raças.",
+      "mechanics": {
+        "operations": [
+          {
+            "trigger": "turn_end",
+            "operation": "decay",
+            "counter": {
+              "mode": "subtract",
+              "amount": 1
+            }
+          }
+        ],
+        "durationUnit": "turns",
+        "maxPotency": 9,
+        "maxDuration": 9,
+        "modifiers": [
+          {
+            "target": "attribute",
+            "attribute": "speed",
+            "mode": "multiply",
+            "valuePerPotency": -0.1
+          }
+        ]
+      }
     },
     "source": "Notion: Eternity Realms — Sistemas originais do RP, Catálogo de efeitos de status (2026-11-08)",
-    "adaptationNotes": "Canônico; não equiparar a funcionamento integral no motor até cobrir engineSupport."
+    "adaptationNotes": "A mecânica executável vive em payload.mechanics e é processada pelo motor universal durante o combate automático e as sessões offline."
   },
   {
     "id": "core:rooted",
@@ -290,12 +671,30 @@
       "family": "control",
       "canonicalRule": "Impede deslocamento, mas permite outras ações que não envolvam deslocamento.",
       "decay": "Não possui contador de Duração, apenas Potência; perde metade da Potência ao final do turno.",
-      "engineSupport": "partial: movement suppression and potency decay",
+      "engineSupport": "implemented: executable status operations, modifiers, action rules, duration limits, stacking priority, and offline combat integration",
       "source": "Notion: Eternity Realms — Sistemas originais do RP, Catálogo de efeitos de status (2026-11-08).",
-      "adaptationNotes": "Regra canônica preservada. A automação completa deste comportamento no combate idle ainda depende da implementação de status correspondente."
+      "adaptationNotes": "O combate executa as operações em payload.mechanics; Potência e Duração omitidas ou zero valem 1, frações são arredondadas para baixo e somente limites declarados são aplicados. A prioridade de fontes é itens > habilidades > classes > raças.",
+      "mechanics": {
+        "operations": [
+          {
+            "trigger": "turn_end",
+            "operation": "decay",
+            "potency": {
+              "mode": "divide",
+              "amount": 2,
+              "rounding": "floor"
+            }
+          }
+        ],
+        "durationUnit": "turns",
+        "actionRules": {
+          "blockMovement": true,
+          "keepUntilConsumed": true
+        }
+      }
     },
     "source": "Notion: Eternity Realms — Sistemas originais do RP, Catálogo de efeitos de status (2026-11-08)",
-    "adaptationNotes": "Canônico; não equiparar a funcionamento integral no motor até cobrir engineSupport."
+    "adaptationNotes": "A mecânica executável vive em payload.mechanics e é processada pelo motor universal durante o combate automático e as sessões offline."
   },
   {
     "id": "core:paralysis",
@@ -307,12 +706,41 @@
       "family": "control",
       "canonicalRule": "Por Potência, −10% Velocidade e Destreza. Limite 10/10.",
       "decay": "−1 Duração ao final.",
-      "engineSupport": "partial: attribute and action interval changes",
+      "engineSupport": "implemented: executable status operations, modifiers, action rules, duration limits, stacking priority, and offline combat integration",
       "source": "Notion: Eternity Realms — Sistemas originais do RP, Catálogo de efeitos de status (2026-11-08).",
-      "adaptationNotes": "Regra canônica preservada. A automação completa deste comportamento no combate idle ainda depende da implementação de status correspondente."
+      "adaptationNotes": "O combate executa as operações em payload.mechanics; Potência e Duração omitidas ou zero valem 1, frações são arredondadas para baixo e somente limites declarados são aplicados. A prioridade de fontes é itens > habilidades > classes > raças.",
+      "mechanics": {
+        "operations": [
+          {
+            "trigger": "turn_end",
+            "operation": "decay",
+            "counter": {
+              "mode": "subtract",
+              "amount": 1
+            }
+          }
+        ],
+        "durationUnit": "turns",
+        "maxPotency": 10,
+        "maxDuration": 10,
+        "modifiers": [
+          {
+            "target": "attribute",
+            "attribute": "speed",
+            "mode": "multiply",
+            "valuePerPotency": -0.1
+          },
+          {
+            "target": "attribute",
+            "attribute": "dexterity",
+            "mode": "multiply",
+            "valuePerPotency": -0.1
+          }
+        ]
+      }
     },
     "source": "Notion: Eternity Realms — Sistemas originais do RP, Catálogo de efeitos de status (2026-11-08)",
-    "adaptationNotes": "Canônico; não equiparar a funcionamento integral no motor até cobrir engineSupport."
+    "adaptationNotes": "A mecânica executável vive em payload.mechanics e é processada pelo motor universal durante o combate automático e as sessões offline."
   },
   {
     "id": "core:illusion-cc",
@@ -324,12 +752,22 @@
       "family": "control",
       "canonicalRule": "Cada ação ofensiva/defensiva consome automaticamente 1 Potência e se transforma em fracasso garantido.",
       "decay": "Duração/decaimento não explicitados.",
-      "engineSupport": "partial: action interception and forced failure",
+      "engineSupport": "implemented: executable status operations, modifiers, action rules, duration limits, stacking priority, and offline combat integration",
       "source": "Notion: Eternity Realms — Sistemas originais do RP, Catálogo de efeitos de status (2026-11-08).",
-      "adaptationNotes": "Regra canônica preservada. A automação completa deste comportamento no combate idle ainda depende da implementação de status correspondente."
+      "adaptationNotes": "O combate executa as operações em payload.mechanics; Potência e Duração omitidas ou zero valem 1, frações são arredondadas para baixo e somente limites declarados são aplicados. A prioridade de fontes é itens > habilidades > classes > raças.",
+      "mechanics": {
+        "operations": [],
+        "durationUnit": "turns",
+        "actionRules": {
+          "failActions": true,
+          "failActionKinds": ["attack", "magic", "ranged", "area", "guard", "intercept", "combo"],
+          "consumePotencyOnFailure": 1,
+          "keepUntilConsumed": true
+        }
+      }
     },
     "source": "Notion: Eternity Realms — Sistemas originais do RP, Catálogo de efeitos de status (2026-11-08)",
-    "adaptationNotes": "Canônico; não equiparar a funcionamento integral no motor até cobrir engineSupport."
+    "adaptationNotes": "A mecânica executável vive em payload.mechanics e é processada pelo motor universal durante o combate automático e as sessões offline."
   },
   {
     "id": "core:defense-reduction",
@@ -341,12 +779,33 @@
       "family": "debuff",
       "canonicalRule": "−10 Resistência por Potência.",
       "decay": "−1 Duração ao final.",
-      "engineSupport": "partial: attribute/tenacity recalculation",
+      "engineSupport": "implemented: executable status operations, attribute modifiers, resistance bar interactions, action rules, source priority, and offline combat integration",
       "source": "Notion: Eternity Realms — Sistemas originais do RP, Catálogo de efeitos de status (2026-11-08).",
-      "adaptationNotes": "Regra canônica preservada. A automação completa deste comportamento no combate idle ainda depende da implementação de status correspondente."
+      "adaptationNotes": "O combate executa as operações em payload.mechanics; Potência e Duração omitidas ou zero valem 1, frações são arredondadas para baixo e somente limites declarados são aplicados. A prioridade de fontes é itens > habilidades > classes > raças.",
+      "mechanics": {
+        "operations": [
+          {
+            "trigger": "turn_end",
+            "operation": "decay",
+            "counter": {
+              "mode": "subtract",
+              "amount": 1
+            }
+          }
+        ],
+        "durationUnit": "turns",
+        "modifiers": [
+          {
+            "target": "attribute",
+            "attribute": "resistance",
+            "mode": "add",
+            "valuePerPotency": -10
+          }
+        ]
+      }
     },
     "source": "Notion: Eternity Realms — Sistemas originais do RP, Catálogo de efeitos de status (2026-11-08)",
-    "adaptationNotes": "Canônico; não equiparar a funcionamento integral no motor até cobrir engineSupport."
+    "adaptationNotes": "A mecânica executável vive em payload.mechanics e é processada pelo motor universal durante o combate automático e as sessões offline."
   },
   {
     "id": "core:attack-reduction",
@@ -358,12 +817,32 @@
       "family": "debuff",
       "canonicalRule": "−10 de dano da especialidade usada no ataque por Potência.",
       "decay": "−1 Duração ao final.",
-      "engineSupport": "partial: outgoing damage modifier",
+      "engineSupport": "implemented: executable status operations, modifiers, action rules, duration limits, stacking priority, and offline combat integration",
       "source": "Notion: Eternity Realms — Sistemas originais do RP, Catálogo de efeitos de status (2026-11-08).",
-      "adaptationNotes": "Regra canônica preservada. A automação completa deste comportamento no combate idle ainda depende da implementação de status correspondente."
+      "adaptationNotes": "O combate executa as operações em payload.mechanics; Potência e Duração omitidas ou zero valem 1, frações são arredondadas para baixo e somente limites declarados são aplicados. A prioridade de fontes é itens > habilidades > classes > raças.",
+      "mechanics": {
+        "operations": [
+          {
+            "trigger": "turn_end",
+            "operation": "decay",
+            "counter": {
+              "mode": "subtract",
+              "amount": 1
+            }
+          }
+        ],
+        "durationUnit": "turns",
+        "modifiers": [
+          {
+            "target": "outgoing_damage",
+            "mode": "add",
+            "valuePerPotency": -10
+          }
+        ]
+      }
     },
     "source": "Notion: Eternity Realms — Sistemas originais do RP, Catálogo de efeitos de status (2026-11-08)",
-    "adaptationNotes": "Canônico; não equiparar a funcionamento integral no motor até cobrir engineSupport."
+    "adaptationNotes": "A mecânica executável vive em payload.mechanics e é processada pelo motor universal durante o combate automático e as sessões offline."
   },
   {
     "id": "core:exhaustion",
@@ -375,12 +854,34 @@
       "family": "debuff",
       "canonicalRule": "−10% dano por Potência, aplicado a dano físico, mágico ou ambos. Limite 10/99.",
       "decay": "−1 Duração ao final.",
-      "engineSupport": "partial: outgoing physical/magical damage modifier",
+      "engineSupport": "implemented: executable status operations, modifiers, action rules, duration limits, stacking priority, and offline combat integration",
       "source": "Notion: Eternity Realms — Sistemas originais do RP, Catálogo de efeitos de status (2026-11-08).",
-      "adaptationNotes": "Regra canônica preservada. A automação completa deste comportamento no combate idle ainda depende da implementação de status correspondente."
+      "adaptationNotes": "O combate executa as operações em payload.mechanics; Potência e Duração omitidas ou zero valem 1, frações são arredondadas para baixo e somente limites declarados são aplicados. A prioridade de fontes é itens > habilidades > classes > raças.",
+      "mechanics": {
+        "operations": [
+          {
+            "trigger": "turn_end",
+            "operation": "decay",
+            "counter": {
+              "mode": "subtract",
+              "amount": 1
+            }
+          }
+        ],
+        "durationUnit": "turns",
+        "maxPotency": 10,
+        "maxDuration": 99,
+        "modifiers": [
+          {
+            "target": "outgoing_damage",
+            "mode": "multiply",
+            "valuePerPotency": -0.1
+          }
+        ]
+      }
     },
     "source": "Notion: Eternity Realms — Sistemas originais do RP, Catálogo de efeitos de status (2026-11-08)",
-    "adaptationNotes": "Canônico; não equiparar a funcionamento integral no motor até cobrir engineSupport."
+    "adaptationNotes": "A mecânica executável vive em payload.mechanics e é processada pelo motor universal durante o combate automático e as sessões offline."
   },
   {
     "id": "core:fragile",
@@ -392,12 +893,34 @@
       "family": "debuff",
       "canonicalRule": "+10% dano recebido por Potência. Limite 10/10.",
       "decay": "−1 Duração ao final.",
-      "engineSupport": "supported by generic damageMultiplier on applied combat effects",
+      "engineSupport": "implemented: executable status operations, modifiers, action rules, duration limits, stacking priority, and offline combat integration",
       "source": "Notion: Eternity Realms — Sistemas originais do RP, Catálogo de efeitos de status (2026-11-08).",
-      "adaptationNotes": "Regra canônica preservada. A automação completa deste comportamento no combate idle ainda depende da implementação de status correspondente."
+      "adaptationNotes": "O combate executa as operações em payload.mechanics; Potência e Duração omitidas ou zero valem 1, frações são arredondadas para baixo e somente limites declarados são aplicados. A prioridade de fontes é itens > habilidades > classes > raças.",
+      "mechanics": {
+        "operations": [
+          {
+            "trigger": "turn_end",
+            "operation": "decay",
+            "counter": {
+              "mode": "subtract",
+              "amount": 1
+            }
+          }
+        ],
+        "durationUnit": "turns",
+        "maxPotency": 10,
+        "maxDuration": 10,
+        "modifiers": [
+          {
+            "target": "incoming_damage",
+            "mode": "multiply",
+            "valuePerPotency": 0.1
+          }
+        ]
+      }
     },
     "source": "Notion: Eternity Realms — Sistemas originais do RP, Catálogo de efeitos de status (2026-11-08)",
-    "adaptationNotes": "Canônico; não equiparar a funcionamento integral no motor até cobrir engineSupport."
+    "adaptationNotes": "A mecânica executável vive em payload.mechanics e é processada pelo motor universal durante o combate automático e as sessões offline."
   },
   {
     "id": "core:painful-wounds",
@@ -409,12 +932,34 @@
       "family": "debuff",
       "canonicalRule": "−10% cura recebida por Potência. Limite 10/10.",
       "decay": "−1 Duração ao final.",
-      "engineSupport": "partial: healing reduction",
+      "engineSupport": "implemented: executable status operations, modifiers, action rules, duration limits, stacking priority, and offline combat integration",
       "source": "Notion: Eternity Realms — Sistemas originais do RP, Catálogo de efeitos de status (2026-11-08).",
-      "adaptationNotes": "Regra canônica preservada. A automação completa deste comportamento no combate idle ainda depende da implementação de status correspondente."
+      "adaptationNotes": "O combate executa as operações em payload.mechanics; Potência e Duração omitidas ou zero valem 1, frações são arredondadas para baixo e somente limites declarados são aplicados. A prioridade de fontes é itens > habilidades > classes > raças.",
+      "mechanics": {
+        "operations": [
+          {
+            "trigger": "turn_end",
+            "operation": "decay",
+            "counter": {
+              "mode": "subtract",
+              "amount": 1
+            }
+          }
+        ],
+        "durationUnit": "turns",
+        "maxPotency": 10,
+        "maxDuration": 10,
+        "modifiers": [
+          {
+            "target": "healing_received",
+            "mode": "multiply",
+            "valuePerPotency": -0.1
+          }
+        ]
+      }
     },
     "source": "Notion: Eternity Realms — Sistemas originais do RP, Catálogo de efeitos de status (2026-11-08)",
-    "adaptationNotes": "Canônico; não equiparar a funcionamento integral no motor até cobrir engineSupport."
+    "adaptationNotes": "A mecânica executável vive em payload.mechanics e é processada pelo motor universal durante o combate automático e as sessões offline."
   },
   {
     "id": "core:madness",
@@ -426,12 +971,32 @@
       "family": "debuff",
       "canonicalRule": "+1% custo de habilidades por Potência, incluindo tributos e energia.",
       "decay": "−1 Duração ao final.",
-      "engineSupport": "partial: resource-cost modifier",
+      "engineSupport": "implemented: executable status operations, modifiers, action rules, duration limits, stacking priority, and offline combat integration",
       "source": "Notion: Eternity Realms — Sistemas originais do RP, Catálogo de efeitos de status (2026-11-08).",
-      "adaptationNotes": "Regra canônica preservada. A automação completa deste comportamento no combate idle ainda depende da implementação de status correspondente."
+      "adaptationNotes": "O combate executa as operações em payload.mechanics; Potência e Duração omitidas ou zero valem 1, frações são arredondadas para baixo e somente limites declarados são aplicados. A prioridade de fontes é itens > habilidades > classes > raças.",
+      "mechanics": {
+        "operations": [
+          {
+            "trigger": "turn_end",
+            "operation": "decay",
+            "counter": {
+              "mode": "subtract",
+              "amount": 1
+            }
+          }
+        ],
+        "durationUnit": "turns",
+        "modifiers": [
+          {
+            "target": "resource_cost",
+            "mode": "multiply",
+            "valuePerPotency": 0.01
+          }
+        ]
+      }
     },
     "source": "Notion: Eternity Realms — Sistemas originais do RP, Catálogo de efeitos de status (2026-11-08)",
-    "adaptationNotes": "Canônico; não equiparar a funcionamento integral no motor até cobrir engineSupport."
+    "adaptationNotes": "A mecânica executável vive em payload.mechanics e é processada pelo motor universal durante o combate automático e as sessões offline."
   },
   {
     "id": "core:fragmentation",
@@ -443,12 +1008,33 @@
       "family": "debuff",
       "canonicalRule": "−1% da Resistência máxima por Potência.",
       "decay": "−1 Duração ao final.",
-      "engineSupport": "partial: max tenacity modifier",
+      "engineSupport": "implemented: executable status operations, modifiers, action rules, duration limits, stacking priority, and offline combat integration",
       "source": "Notion: Eternity Realms — Sistemas originais do RP, Catálogo de efeitos de status (2026-11-08).",
-      "adaptationNotes": "Regra canônica preservada. A automação completa deste comportamento no combate idle ainda depende da implementação de status correspondente."
+      "adaptationNotes": "O combate executa as operações em payload.mechanics; Potência e Duração omitidas ou zero valem 1, frações são arredondadas para baixo e somente limites declarados são aplicados. A prioridade de fontes é itens > habilidades > classes > raças.",
+      "mechanics": {
+        "operations": [
+          {
+            "trigger": "turn_end",
+            "operation": "decay",
+            "counter": {
+              "mode": "subtract",
+              "amount": 1
+            }
+          }
+        ],
+        "durationUnit": "turns",
+        "modifiers": [
+          {
+            "target": "attribute",
+            "attribute": "resistance",
+            "mode": "multiply",
+            "valuePerPotency": -0.01
+          }
+        ]
+      }
     },
     "source": "Notion: Eternity Realms — Sistemas originais do RP, Catálogo de efeitos de status (2026-11-08)",
-    "adaptationNotes": "Canônico; não equiparar a funcionamento integral no motor até cobrir engineSupport."
+    "adaptationNotes": "A mecânica executável vive em payload.mechanics e é processada pelo motor universal durante o combate automático e as sessões offline."
   },
   {
     "id": "core:tremor",
@@ -460,12 +1046,32 @@
       "family": "debuff",
       "canonicalRule": "A cada 1% indicado no efeito, +1% dano causado à Tenacidade do alvo.",
       "decay": "Não há Duração/decaimento especificados.",
-      "engineSupport": "partial: tenacity-only damage modifier",
+      "engineSupport": "implemented: executable status operations, modifiers, action rules, duration limits, stacking priority, and offline combat integration",
       "source": "Notion: Eternity Realms — Sistemas originais do RP, Catálogo de efeitos de status (2026-11-08).",
-      "adaptationNotes": "Regra canônica preservada. A automação completa deste comportamento no combate idle ainda depende da implementação de status correspondente."
+      "adaptationNotes": "O combate executa as operações em payload.mechanics; Potência e Duração omitidas ou zero valem 1, frações são arredondadas para baixo e somente limites declarados são aplicados. A prioridade de fontes é itens > habilidades > classes > raças.",
+      "mechanics": {
+        "operations": [
+          {
+            "trigger": "turn_end",
+            "operation": "decay",
+            "counter": {
+              "mode": "subtract",
+              "amount": 1
+            }
+          }
+        ],
+        "durationUnit": "turns",
+        "modifiers": [
+          {
+            "target": "tenacity_damage",
+            "mode": "multiply",
+            "valuePerPotency": 0.01
+          }
+        ]
+      }
     },
     "source": "Notion: Eternity Realms — Sistemas originais do RP, Catálogo de efeitos de status (2026-11-08)",
-    "adaptationNotes": "Canônico; não equiparar a funcionamento integral no motor até cobrir engineSupport."
+    "adaptationNotes": "A mecânica executável vive em payload.mechanics e é processada pelo motor universal durante o combate automático e as sessões offline."
   },
   {
     "id": "core:rupture",
@@ -477,12 +1083,39 @@
       "family": "debuff",
       "canonicalRule": "Por Potência, ignora 1 ponto da Resistência do alvo no próximo ataque. Sem limite de Potência; Duração padrão máxima 99.",
       "decay": "Ao final: −1 Ruptura e −1 Duração.",
-      "engineSupport": "partial: next-hit resistance bypass",
+      "engineSupport": "implemented: executable status operations, attribute modifiers, resistance bar interactions, action rules, source priority, and offline combat integration",
       "source": "Notion: Eternity Realms — Sistemas originais do RP, Catálogo de efeitos de status (2026-11-08).",
-      "adaptationNotes": "Regra canônica preservada. A automação completa deste comportamento no combate idle ainda depende da implementação de status correspondente."
+      "adaptationNotes": "O combate executa as operações em payload.mechanics; Potência e Duração omitidas ou zero valem 1, frações são arredondadas para baixo e somente limites declarados são aplicados. A prioridade de fontes é itens > habilidades > classes > raças.",
+      "mechanics": {
+        "operations": [
+          {
+            "trigger": "turn_end",
+            "operation": "decay",
+            "counter": {
+              "mode": "subtract",
+              "amount": 1
+            },
+            "potency": {
+              "mode": "subtract",
+              "amount": 1
+            }
+          }
+        ],
+        "durationUnit": "turns",
+        "modifiers": [
+          {
+            "target": "resistance_penetration",
+            "mode": "add",
+            "valuePerPotency": 1
+          }
+        ],
+        "actionRules": {
+          "consumeOnAttack": true
+        }
+      }
     },
     "source": "Notion: Eternity Realms — Sistemas originais do RP, Catálogo de efeitos de status (2026-11-08)",
-    "adaptationNotes": "Canônico; não equiparar a funcionamento integral no motor até cobrir engineSupport."
+    "adaptationNotes": "A mecânica executável vive em payload.mechanics e é processada pelo motor universal durante o combate automático e as sessões offline."
   },
   {
     "id": "core:cursed",
@@ -494,12 +1127,37 @@
       "family": "debuff",
       "canonicalRule": "Por Potência, −1% dos efeitos positivos de outros buffs e +1% dos efeitos negativos de outros debuffs.",
       "decay": "−1 Duração ao final.",
-      "engineSupport": "partial: amplifies or suppresses other effects",
+      "engineSupport": "implemented: executable status operations, modifiers, action rules, duration limits, stacking priority, and offline combat integration",
       "source": "Notion: Eternity Realms — Sistemas originais do RP, Catálogo de efeitos de status (2026-11-08).",
-      "adaptationNotes": "Regra canônica preservada. A automação completa deste comportamento no combate idle ainda depende da implementação de status correspondente."
+      "adaptationNotes": "O combate executa as operações em payload.mechanics; Potência e Duração omitidas ou zero valem 1, frações são arredondadas para baixo e somente limites declarados são aplicados. A prioridade de fontes é itens > habilidades > classes > raças.",
+      "mechanics": {
+        "operations": [
+          {
+            "trigger": "turn_end",
+            "operation": "decay",
+            "counter": {
+              "mode": "subtract",
+              "amount": 1
+            }
+          }
+        ],
+        "durationUnit": "turns",
+        "modifiers": [
+          {
+            "target": "positive_status_potency",
+            "mode": "multiply",
+            "valuePerPotency": -0.01
+          },
+          {
+            "target": "negative_status_potency",
+            "mode": "multiply",
+            "valuePerPotency": 0.01
+          }
+        ]
+      }
     },
     "source": "Notion: Eternity Realms — Sistemas originais do RP, Catálogo de efeitos de status (2026-11-08)",
-    "adaptationNotes": "Canônico; não equiparar a funcionamento integral no motor até cobrir engineSupport."
+    "adaptationNotes": "A mecânica executável vive em payload.mechanics e é processada pelo motor universal durante o combate automático e as sessões offline."
   },
   {
     "id": "core:attack-increase",
@@ -511,12 +1169,32 @@
       "family": "buff",
       "canonicalRule": "+10 no atributo da especialização ofensiva por Potência.",
       "decay": "−1 Duração ao final.",
-      "engineSupport": "partial: attribute-based outgoing damage modifier",
+      "engineSupport": "implemented: executable status operations, attribute modifiers, resistance bar interactions, action rules, source priority, and offline combat integration",
       "source": "Notion: Eternity Realms — Sistemas originais do RP, Catálogo de efeitos de status (2026-11-08).",
-      "adaptationNotes": "Regra canônica preservada. A automação completa deste comportamento no combate idle ainda depende da implementação de status correspondente."
+      "adaptationNotes": "O combate executa as operações em payload.mechanics; Potência e Duração omitidas ou zero valem 1, frações são arredondadas para baixo e somente limites declarados são aplicados. A prioridade de fontes é itens > habilidades > classes > raças.",
+      "mechanics": {
+        "operations": [
+          {
+            "trigger": "turn_end",
+            "operation": "decay",
+            "counter": {
+              "mode": "subtract",
+              "amount": 1
+            }
+          }
+        ],
+        "durationUnit": "turns",
+        "modifiers": [
+          {
+            "target": "offensive_attribute",
+            "mode": "add",
+            "valuePerPotency": 10
+          }
+        ]
+      }
     },
     "source": "Notion: Eternity Realms — Sistemas originais do RP, Catálogo de efeitos de status (2026-11-08)",
-    "adaptationNotes": "Canônico; não equiparar a funcionamento integral no motor até cobrir engineSupport."
+    "adaptationNotes": "A mecânica executável vive em payload.mechanics e é processada pelo motor universal durante o combate automático e as sessões offline."
   },
   {
     "id": "core:defense-increase",
@@ -528,12 +1206,33 @@
       "family": "buff",
       "canonicalRule": "+10 Resistência por Potência.",
       "decay": "−1 Duração ao final.",
-      "engineSupport": "partial: tenacity modifier",
+      "engineSupport": "implemented: executable status operations, attribute modifiers, resistance bar interactions, action rules, source priority, and offline combat integration",
       "source": "Notion: Eternity Realms — Sistemas originais do RP, Catálogo de efeitos de status (2026-11-08).",
-      "adaptationNotes": "Regra canônica preservada. A automação completa deste comportamento no combate idle ainda depende da implementação de status correspondente."
+      "adaptationNotes": "O combate executa as operações em payload.mechanics; Potência e Duração omitidas ou zero valem 1, frações são arredondadas para baixo e somente limites declarados são aplicados. A prioridade de fontes é itens > habilidades > classes > raças.",
+      "mechanics": {
+        "operations": [
+          {
+            "trigger": "turn_end",
+            "operation": "decay",
+            "counter": {
+              "mode": "subtract",
+              "amount": 1
+            }
+          }
+        ],
+        "durationUnit": "turns",
+        "modifiers": [
+          {
+            "target": "attribute",
+            "attribute": "resistance",
+            "mode": "add",
+            "valuePerPotency": 10
+          }
+        ]
+      }
     },
     "source": "Notion: Eternity Realms — Sistemas originais do RP, Catálogo de efeitos de status (2026-11-08)",
-    "adaptationNotes": "Canônico; não equiparar a funcionamento integral no motor até cobrir engineSupport."
+    "adaptationNotes": "A mecânica executável vive em payload.mechanics e é processada pelo motor universal durante o combate automático e as sessões offline."
   },
   {
     "id": "core:speed-increase",
@@ -545,12 +1244,33 @@
       "family": "buff",
       "canonicalRule": "+10 Velocidade por Potência.",
       "decay": "−1 Duração ao final.",
-      "engineSupport": "partial: action interval and evasion modifier",
+      "engineSupport": "implemented: executable status operations, modifiers, action rules, duration limits, stacking priority, and offline combat integration",
       "source": "Notion: Eternity Realms — Sistemas originais do RP, Catálogo de efeitos de status (2026-11-08).",
-      "adaptationNotes": "Regra canônica preservada. A automação completa deste comportamento no combate idle ainda depende da implementação de status correspondente."
+      "adaptationNotes": "O combate executa as operações em payload.mechanics; Potência e Duração omitidas ou zero valem 1, frações são arredondadas para baixo e somente limites declarados são aplicados. A prioridade de fontes é itens > habilidades > classes > raças.",
+      "mechanics": {
+        "operations": [
+          {
+            "trigger": "turn_end",
+            "operation": "decay",
+            "counter": {
+              "mode": "subtract",
+              "amount": 1
+            }
+          }
+        ],
+        "durationUnit": "turns",
+        "modifiers": [
+          {
+            "target": "attribute",
+            "attribute": "speed",
+            "mode": "add",
+            "valuePerPotency": 10
+          }
+        ]
+      }
     },
     "source": "Notion: Eternity Realms — Sistemas originais do RP, Catálogo de efeitos de status (2026-11-08)",
-    "adaptationNotes": "Canônico; não equiparar a funcionamento integral no motor até cobrir engineSupport."
+    "adaptationNotes": "A mecânica executável vive em payload.mechanics e é processada pelo motor universal durante o combate automático e as sessões offline."
   },
   {
     "id": "core:protection",
@@ -562,12 +1282,34 @@
       "family": "buff",
       "canonicalRule": "−10% dano recebido por Potência. Limite 10/99; o valor teórico de 100% requer especificação de interação.",
       "decay": "−1 Duração ao final.",
-      "engineSupport": "supported by generic damageMultiplier; canonical upper-limit interaction unresolved",
+      "engineSupport": "implemented: executable status operations, modifiers, action rules, duration limits, stacking priority, and offline combat integration",
       "source": "Notion: Eternity Realms — Sistemas originais do RP, Catálogo de efeitos de status (2026-11-08).",
-      "adaptationNotes": "Regra canônica preservada. A automação completa deste comportamento no combate idle ainda depende da implementação de status correspondente."
+      "adaptationNotes": "O combate executa as operações em payload.mechanics; Potência e Duração omitidas ou zero valem 1, frações são arredondadas para baixo e somente limites declarados são aplicados. A prioridade de fontes é itens > habilidades > classes > raças.",
+      "mechanics": {
+        "operations": [
+          {
+            "trigger": "turn_end",
+            "operation": "decay",
+            "counter": {
+              "mode": "subtract",
+              "amount": 1
+            }
+          }
+        ],
+        "durationUnit": "turns",
+        "maxPotency": 10,
+        "maxDuration": 99,
+        "modifiers": [
+          {
+            "target": "incoming_damage",
+            "mode": "multiply",
+            "valuePerPotency": -0.1
+          }
+        ]
+      }
     },
     "source": "Notion: Eternity Realms — Sistemas originais do RP, Catálogo de efeitos de status (2026-11-08)",
-    "adaptationNotes": "Canônico; não equiparar a funcionamento integral no motor até cobrir engineSupport."
+    "adaptationNotes": "A mecânica executável vive em payload.mechanics e é processada pelo motor universal durante o combate automático e as sessões offline."
   },
   {
     "id": "core:colossus",
@@ -579,12 +1321,33 @@
       "family": "buff",
       "canonicalRule": "+1% Resistência por Potência.",
       "decay": "−1 Duração ao final.",
-      "engineSupport": "partial: tenacity modifier",
+      "engineSupport": "implemented: executable status operations, attribute modifiers, resistance bar interactions, action rules, source priority, and offline combat integration",
       "source": "Notion: Eternity Realms — Sistemas originais do RP, Catálogo de efeitos de status (2026-11-08).",
-      "adaptationNotes": "Regra canônica preservada. A automação completa deste comportamento no combate idle ainda depende da implementação de status correspondente."
+      "adaptationNotes": "O combate executa as operações em payload.mechanics; Potência e Duração omitidas ou zero valem 1, frações são arredondadas para baixo e somente limites declarados são aplicados. A prioridade de fontes é itens > habilidades > classes > raças.",
+      "mechanics": {
+        "operations": [
+          {
+            "trigger": "turn_end",
+            "operation": "decay",
+            "counter": {
+              "mode": "subtract",
+              "amount": 1
+            }
+          }
+        ],
+        "durationUnit": "turns",
+        "modifiers": [
+          {
+            "target": "attribute",
+            "attribute": "resistance",
+            "mode": "multiply",
+            "valuePerPotency": 0.01
+          }
+        ]
+      }
     },
     "source": "Notion: Eternity Realms — Sistemas originais do RP, Catálogo de efeitos de status (2026-11-08)",
-    "adaptationNotes": "Canônico; não equiparar a funcionamento integral no motor até cobrir engineSupport."
+    "adaptationNotes": "A mecânica executável vive em payload.mechanics e é processada pelo motor universal durante o combate automático e as sessões offline."
   },
   {
     "id": "core:haste",
@@ -596,12 +1359,35 @@
       "family": "buff",
       "canonicalRule": "+10% Velocidade por Potência. Limite 20/99.",
       "decay": "−1 Duração ao final.",
-      "engineSupport": "partial: action interval and evasion modifier",
+      "engineSupport": "implemented: executable status operations, modifiers, action rules, duration limits, stacking priority, and offline combat integration",
       "source": "Notion: Eternity Realms — Sistemas originais do RP, Catálogo de efeitos de status (2026-11-08).",
-      "adaptationNotes": "Regra canônica preservada. A automação completa deste comportamento no combate idle ainda depende da implementação de status correspondente."
+      "adaptationNotes": "O combate executa as operações em payload.mechanics; Potência e Duração omitidas ou zero valem 1, frações são arredondadas para baixo e somente limites declarados são aplicados. A prioridade de fontes é itens > habilidades > classes > raças.",
+      "mechanics": {
+        "operations": [
+          {
+            "trigger": "turn_end",
+            "operation": "decay",
+            "counter": {
+              "mode": "subtract",
+              "amount": 1
+            }
+          }
+        ],
+        "durationUnit": "turns",
+        "maxPotency": 20,
+        "maxDuration": 99,
+        "modifiers": [
+          {
+            "target": "attribute",
+            "attribute": "speed",
+            "mode": "multiply",
+            "valuePerPotency": 0.1
+          }
+        ]
+      }
     },
     "source": "Notion: Eternity Realms — Sistemas originais do RP, Catálogo de efeitos de status (2026-11-08)",
-    "adaptationNotes": "Canônico; não equiparar a funcionamento integral no motor até cobrir engineSupport."
+    "adaptationNotes": "A mecânica executável vive em payload.mechanics e é processada pelo motor universal durante o combate automático e as sessões offline."
   },
   {
     "id": "core:blessing",
@@ -613,12 +1399,97 @@
       "family": "buff",
       "canonicalRule": "+10% cura de todas as fontes e +10% HP do escudo por Potência. Limite 20/99.",
       "decay": "−1 Duração ao final.",
-      "engineSupport": "partial: healing and shield modifiers",
+      "engineSupport": "implemented: executable status operations, modifiers, action rules, duration limits, stacking priority, and offline combat integration",
       "source": "Notion: Eternity Realms — Sistemas originais do RP, Catálogo de efeitos de status (2026-11-08).",
-      "adaptationNotes": "Regra canônica preservada. A automação completa deste comportamento no combate idle ainda depende da implementação de status correspondente."
+      "adaptationNotes": "O combate executa as operações em payload.mechanics; Potência e Duração omitidas ou zero valem 1, frações são arredondadas para baixo e somente limites declarados são aplicados. A prioridade de fontes é itens > habilidades > classes > raças.",
+      "mechanics": {
+        "operations": [
+          {
+            "trigger": "turn_end",
+            "operation": "decay",
+            "counter": {
+              "mode": "subtract",
+              "amount": 1
+            }
+          }
+        ],
+        "durationUnit": "turns",
+        "maxPotency": 20,
+        "maxDuration": 99,
+        "modifiers": [
+          {
+            "target": "healing_received",
+            "mode": "multiply",
+            "valuePerPotency": 0.1
+          },
+          {
+            "target": "shield_strength",
+            "mode": "multiply",
+            "valuePerPotency": 0.1
+          }
+        ]
+      }
     },
     "source": "Notion: Eternity Realms — Sistemas originais do RP, Catálogo de efeitos de status (2026-11-08)",
-    "adaptationNotes": "Canônico; não equiparar a funcionamento integral no motor até cobrir engineSupport."
+    "adaptationNotes": "A mecânica executável vive em payload.mechanics e é processada pelo motor universal durante o combate automático e as sessões offline."
+  },
+  {
+    "id": "core:aura-concentration",
+    "kind": "effect",
+    "name": "Aura concentrada",
+    "description": "Fortalecimento controlado: cada Potência concede 5% de Força, Resistência, Velocidade e dano durante o foco.",
+    "payload": {
+      "system": "status-effect",
+      "family": "energy-buff",
+      "canonicalRule": "Adaptação declarativa do Fortalecimento Controlado de Aura: +5% de Força, Resistência, Velocidade, dano e restauração de 1.000 Aura por Potência.",
+      "engineSupport": "implemented: universal status modifiers and resource restoration",
+      "adaptationNotes": "A Potência representa milhares de Aura canalizados e dura um turno de combate.",
+      "mechanics": {
+        "durationUnit": "turns",
+        "maxDuration": 1,
+        "modifiers": [
+          {
+            "target": "attribute",
+            "attribute": "strength",
+            "mode": "multiply",
+            "valuePerPotency": 0.05
+          },
+          {
+            "target": "attribute",
+            "attribute": "resistance",
+            "mode": "multiply",
+            "valuePerPotency": 0.05
+          },
+          {
+            "target": "attribute",
+            "attribute": "speed",
+            "mode": "multiply",
+            "valuePerPotency": 0.05
+          },
+          {
+            "target": "outgoing_damage",
+            "mode": "multiply",
+            "valuePerPotency": 0.05
+          }
+        ],
+        "operations": [
+          {
+            "trigger": "turn_end",
+            "operation": "resource_restore",
+            "resource": "aura",
+            "amountPerPotency": 1000
+          },
+          {
+            "trigger": "turn_end",
+            "operation": "decay",
+            "counter": {
+              "mode": "subtract",
+              "amount": 1
+            }
+          }
+        ]
+      }
+    }
   },
   {
     "id": "core:shield",
@@ -630,12 +1501,26 @@
       "family": "buff",
       "canonicalRule": "+10 pontos de Escudo por Potência; absorve dano no lugar do HP e sofre efeitos de mitigação.",
       "decay": "Sem limite de Potência; −1 Duração ao final.",
-      "engineSupport": "partial: shield resource and damage ordering",
+      "engineSupport": "implemented: executable status operations, modifiers, action rules, duration limits, stacking priority, and offline combat integration",
       "source": "Notion: Eternity Realms — Sistemas originais do RP, Catálogo de efeitos de status (2026-11-08).",
-      "adaptationNotes": "Regra canônica preservada. A automação completa deste comportamento no combate idle ainda depende da implementação de status correspondente."
+      "adaptationNotes": "O combate executa as operações em payload.mechanics; Potência e Duração omitidas ou zero valem 1, frações são arredondadas para baixo e somente limites declarados são aplicados. A prioridade de fontes é itens > habilidades > classes > raças.",
+      "mechanics": {
+        "operations": [
+          {
+            "trigger": "turn_end",
+            "operation": "decay",
+            "counter": {
+              "mode": "subtract",
+              "amount": 1
+            }
+          }
+        ],
+        "durationUnit": "turns",
+        "shieldPerPotency": 10
+      }
     },
     "source": "Notion: Eternity Realms — Sistemas originais do RP, Catálogo de efeitos de status (2026-11-08)",
-    "adaptationNotes": "Canônico; não equiparar a funcionamento integral no motor até cobrir engineSupport."
+    "adaptationNotes": "A mecânica executável vive em payload.mechanics e é processada pelo motor universal durante o combate automático e as sessões offline."
   },
   {
     "id": "core:charge",
@@ -647,12 +1532,32 @@
       "family": "buff",
       "canonicalRule": "Bateria consumível para requisitos de habilidades; não tem benefício próprio.",
       "decay": "−1 Duração ao final.",
-      "engineSupport": "partial: consumable ability resource",
+      "engineSupport": "implemented: executable status operations, modifiers, action rules, duration limits, stacking priority, and offline combat integration",
       "source": "Notion: Eternity Realms — Sistemas originais do RP, Catálogo de efeitos de status (2026-11-08).",
-      "adaptationNotes": "Regra canônica preservada. A automação completa deste comportamento no combate idle ainda depende da implementação de status correspondente."
+      "adaptationNotes": "O combate executa as operações em payload.mechanics; Potência e Duração omitidas ou zero valem 1, frações são arredondadas para baixo e somente limites declarados são aplicados. A prioridade de fontes é itens > habilidades > classes > raças.",
+      "mechanics": {
+        "operations": [
+          {
+            "trigger": "turn_end",
+            "operation": "decay",
+            "counter": {
+              "mode": "subtract",
+              "amount": 1
+            }
+          }
+        ],
+        "durationUnit": "turns",
+        "actionRules": {
+          "grantsForProperties": ["requires-charge", "requires-charge-4", "requires-charge-10"],
+          "consumePotencyForProperties": {
+            "requires-charge-4": 4,
+            "requires-charge-10": 10
+          }
+        }
+      }
     },
     "source": "Notion: Eternity Realms — Sistemas originais do RP, Catálogo de efeitos de status (2026-11-08)",
-    "adaptationNotes": "Canônico; não equiparar a funcionamento integral no motor até cobrir engineSupport."
+    "adaptationNotes": "A mecânica executável vive em payload.mechanics e é processada pelo motor universal durante o combate automático e as sessões offline."
   },
   {
     "id": "core:potency",
@@ -664,12 +1569,32 @@
       "family": "buff",
       "canonicalRule": "+1% dano causado por Potência.",
       "decay": "−1 Duração ao final.",
-      "engineSupport": "partial: outgoing damage modifier",
+      "engineSupport": "implemented: executable status operations, modifiers, action rules, duration limits, stacking priority, and offline combat integration",
       "source": "Notion: Eternity Realms — Sistemas originais do RP, Catálogo de efeitos de status (2026-11-08).",
-      "adaptationNotes": "Regra canônica preservada. A automação completa deste comportamento no combate idle ainda depende da implementação de status correspondente."
+      "adaptationNotes": "O combate executa as operações em payload.mechanics; Potência e Duração omitidas ou zero valem 1, frações são arredondadas para baixo e somente limites declarados são aplicados. A prioridade de fontes é itens > habilidades > classes > raças.",
+      "mechanics": {
+        "operations": [
+          {
+            "trigger": "turn_end",
+            "operation": "decay",
+            "counter": {
+              "mode": "subtract",
+              "amount": 1
+            }
+          }
+        ],
+        "durationUnit": "turns",
+        "modifiers": [
+          {
+            "target": "outgoing_damage",
+            "mode": "multiply",
+            "valuePerPotency": 0.01
+          }
+        ]
+      }
     },
     "source": "Notion: Eternity Realms — Sistemas originais do RP, Catálogo de efeitos de status (2026-11-08)",
-    "adaptationNotes": "Canônico; não equiparar a funcionamento integral no motor até cobrir engineSupport."
+    "adaptationNotes": "A mecânica executável vive em payload.mechanics e é processada pelo motor universal durante o combate automático e as sessões offline."
   },
   {
     "id": "core:stance",
@@ -681,12 +1606,39 @@
       "family": "buff",
       "canonicalRule": "+5 pontos percentuais de chance crítica e +5% dano crítico por Potência. Limite 20/99.",
       "decay": "−1 Duração ao final. Forma de somar dano crítico pendente.",
-      "engineSupport": "partial: critical chance and critical damage",
+      "engineSupport": "implemented: executable status operations, modifiers, action rules, duration limits, stacking priority, and offline combat integration",
       "source": "Notion: Eternity Realms — Sistemas originais do RP, Catálogo de efeitos de status (2026-11-08).",
-      "adaptationNotes": "Regra canônica preservada. A automação completa deste comportamento no combate idle ainda depende da implementação de status correspondente."
+      "adaptationNotes": "O combate executa as operações em payload.mechanics; Potência e Duração omitidas ou zero valem 1, frações são arredondadas para baixo e somente limites declarados são aplicados. A prioridade de fontes é itens > habilidades > classes > raças.",
+      "mechanics": {
+        "operations": [
+          {
+            "trigger": "turn_end",
+            "operation": "decay",
+            "counter": {
+              "mode": "subtract",
+              "amount": 1
+            }
+          }
+        ],
+        "durationUnit": "turns",
+        "maxPotency": 20,
+        "maxDuration": 99,
+        "modifiers": [
+          {
+            "target": "critical_chance",
+            "mode": "add",
+            "valuePerPotency": 0.05
+          },
+          {
+            "target": "critical_damage",
+            "mode": "add",
+            "valuePerPotency": 0.05
+          }
+        ]
+      }
     },
     "source": "Notion: Eternity Realms — Sistemas originais do RP, Catálogo de efeitos de status (2026-11-08)",
-    "adaptationNotes": "Canônico; não equiparar a funcionamento integral no motor até cobrir engineSupport."
+    "adaptationNotes": "A mecânica executável vive em payload.mechanics e é processada pelo motor universal durante o combate automático e as sessões offline."
   },
   {
     "id": "core:lethality",
@@ -698,12 +1650,32 @@
       "family": "buff",
       "canonicalRule": "Dano ignora 1 ponto de Resistência do alvo; físico ou mágico, aplicável a armas, habilidades e estilos.",
       "decay": "Sem limite de Potência; duração padrão máxima 99; −1 Duração ao final. Texto original repete a regra de decaimento.",
-      "engineSupport": "partial: resistance bypass",
+      "engineSupport": "implemented: executable status operations, attribute modifiers, resistance bar interactions, action rules, source priority, and offline combat integration",
       "source": "Notion: Eternity Realms — Sistemas originais do RP, Catálogo de efeitos de status (2026-11-08).",
-      "adaptationNotes": "Regra canônica preservada. A automação completa deste comportamento no combate idle ainda depende da implementação de status correspondente."
+      "adaptationNotes": "O combate executa as operações em payload.mechanics; Potência e Duração omitidas ou zero valem 1, frações são arredondadas para baixo e somente limites declarados são aplicados. A prioridade de fontes é itens > habilidades > classes > raças.",
+      "mechanics": {
+        "operations": [
+          {
+            "trigger": "turn_end",
+            "operation": "decay",
+            "counter": {
+              "mode": "subtract",
+              "amount": 1
+            }
+          }
+        ],
+        "durationUnit": "turns",
+        "modifiers": [
+          {
+            "target": "resistance_penetration",
+            "mode": "add",
+            "valuePerPotency": 1
+          }
+        ]
+      }
     },
     "source": "Notion: Eternity Realms — Sistemas originais do RP, Catálogo de efeitos de status (2026-11-08)",
-    "adaptationNotes": "Canônico; não equiparar a funcionamento integral no motor até cobrir engineSupport."
+    "adaptationNotes": "A mecânica executável vive em payload.mechanics e é processada pelo motor universal durante o combate automático e as sessões offline."
   },
   {
     "id": "core:healing",
@@ -715,11 +1687,482 @@
       "family": "buff",
       "canonicalRule": "Por Potência, recupera 1% do HP máximo por turno.",
       "decay": "−1 Duração por turno.",
-      "engineSupport": "partial: recurring healing",
+      "engineSupport": "implemented: executable status operations, modifiers, action rules, duration limits, stacking priority, and offline combat integration",
       "source": "Notion: Eternity Realms — Sistemas originais do RP, Catálogo de efeitos de status (2026-11-08).",
-      "adaptationNotes": "Regra canônica preservada. A automação completa deste comportamento no combate idle ainda depende da implementação de status correspondente."
+      "adaptationNotes": "O combate executa as operações em payload.mechanics; Potência e Duração omitidas ou zero valem 1, frações são arredondadas para baixo e somente limites declarados são aplicados. A prioridade de fontes é itens > habilidades > classes > raças.",
+      "mechanics": {
+        "operations": [
+          {
+            "trigger": "turn_end",
+            "operation": "heal",
+            "maxHpPercentPerPotency": 1
+          },
+          {
+            "trigger": "turn_end",
+            "operation": "decay",
+            "counter": {
+              "mode": "subtract",
+              "amount": 1
+            }
+          }
+        ],
+        "durationUnit": "turns"
+      }
     },
     "source": "Notion: Eternity Realms — Sistemas originais do RP, Catálogo de efeitos de status (2026-11-08)",
-    "adaptationNotes": "Canônico; não equiparar a funcionamento integral no motor até cobrir engineSupport."
+    "adaptationNotes": "A mecânica executável vive em payload.mechanics e é processada pelo motor universal durante o combate automático e as sessões offline."
+  },
+  {
+    "id": "core:vampire-bat-form",
+    "kind": "effect",
+    "name": "Forma de Morcego",
+    "description": "Forma de morcego: 10% de Vigor e Resistência, Velocidade dobrada.",
+    "payload": {
+      "system": "status-effect",
+      "family": "transformation",
+      "canonicalRule": "Forma de morcego: 10% de Vigor e Resistência, Velocidade dobrada.",
+      "engineSupport": "implemented: declarative racial transformation modifiers",
+      "adaptationNotes": "Efeito ativado pela forma racial selecionada; duração e valores vêm do registro da raça.",
+      "mechanics": {
+        "durationUnit": "turns",
+        "operations": [
+          {
+            "trigger": "turn_end",
+            "operation": "decay",
+            "counter": {
+              "mode": "subtract",
+              "amount": 1
+            }
+          }
+        ],
+        "modifiers": [
+          {
+            "target": "attribute",
+            "attribute": "vigor",
+            "mode": "multiply",
+            "valuePerPotency": -0.9
+          },
+          {
+            "target": "attribute",
+            "attribute": "resistance",
+            "mode": "multiply",
+            "valuePerPotency": -0.9
+          },
+          {
+            "target": "attribute",
+            "attribute": "speed",
+            "mode": "multiply",
+            "valuePerPotency": 1
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "core:vampire-wolf-form",
+    "kind": "effect",
+    "name": "Forma de Lobo Gigante",
+    "description": "Forma de lobo gigante: +20% em todos os atributos físicos.",
+    "payload": {
+      "system": "status-effect",
+      "family": "transformation",
+      "canonicalRule": "Forma de lobo gigante: +20% em todos os atributos físicos.",
+      "engineSupport": "implemented: declarative racial transformation modifiers",
+      "adaptationNotes": "Efeito ativado pela forma racial selecionada; duração e valores vêm do registro da raça.",
+      "mechanics": {
+        "durationUnit": "turns",
+        "operations": [
+          {
+            "trigger": "turn_end",
+            "operation": "decay",
+            "counter": {
+              "mode": "subtract",
+              "amount": 1
+            }
+          }
+        ],
+        "modifiers": [
+          {
+            "target": "attribute",
+            "attribute": "vigor",
+            "mode": "multiply",
+            "valuePerPotency": 0.2
+          },
+          {
+            "target": "attribute",
+            "attribute": "resistance",
+            "mode": "multiply",
+            "valuePerPotency": 0.2
+          },
+          {
+            "target": "attribute",
+            "attribute": "speed",
+            "mode": "multiply",
+            "valuePerPotency": 0.2
+          },
+          {
+            "target": "attribute",
+            "attribute": "dexterity",
+            "mode": "multiply",
+            "valuePerPotency": 0.2
+          },
+          {
+            "target": "attribute",
+            "attribute": "precision",
+            "mode": "multiply",
+            "valuePerPotency": 0.2
+          },
+          {
+            "target": "attribute",
+            "attribute": "strength",
+            "mode": "multiply",
+            "valuePerPotency": 0.2
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "core:vampire-mist-form",
+    "kind": "effect",
+    "name": "Forma de Névoa",
+    "description": "Forma de névoa: reduz 90% do dano recebido e impede ataques durante a forma; adaptação configurável.",
+    "payload": {
+      "system": "status-effect",
+      "family": "transformation",
+      "canonicalRule": "Forma de névoa: reduz 90% do dano recebido e impede ataques durante a forma; adaptação configurável.",
+      "engineSupport": "implemented: declarative racial transformation modifiers",
+      "adaptationNotes": "Efeito ativado pela forma racial selecionada; duração e valores vêm do registro da raça.",
+      "mechanics": {
+        "durationUnit": "turns",
+        "operations": [
+          {
+            "trigger": "turn_end",
+            "operation": "decay",
+            "counter": {
+              "mode": "subtract",
+              "amount": 1
+            }
+          }
+        ],
+        "modifiers": [
+          {
+            "target": "incoming_damage",
+            "channel": "physical",
+            "mode": "multiply",
+            "valuePerPotency": -0.9
+          },
+          {
+            "target": "incoming_damage",
+            "channel": "magical",
+            "mode": "multiply",
+            "valuePerPotency": -0.9
+          }
+        ],
+        "actionRules": {
+          "blockedKinds": ["attack", "ranged", "magic", "area", "combo"]
+        }
+      }
+    }
+  },
+  {
+    "id": "core:vampire-demonic-form",
+    "kind": "effect",
+    "name": "Forma Demoníaca",
+    "description": "Forma demoníaca: +70% de Força, Velocidade, Vigor e Resistência por sete turnos.",
+    "payload": {
+      "system": "status-effect",
+      "family": "transformation",
+      "canonicalRule": "Forma demoníaca: +70% de Força, Velocidade, Vigor e Resistência por sete turnos.",
+      "engineSupport": "implemented: declarative racial transformation modifiers",
+      "adaptationNotes": "Efeito ativado pela forma racial selecionada; duração e valores vêm do registro da raça.",
+      "mechanics": {
+        "durationUnit": "turns",
+        "operations": [
+          {
+            "trigger": "turn_end",
+            "operation": "decay",
+            "counter": {
+              "mode": "subtract",
+              "amount": 1
+            }
+          }
+        ],
+        "modifiers": [
+          {
+            "target": "attribute",
+            "attribute": "strength",
+            "mode": "multiply",
+            "valuePerPotency": 0.7
+          },
+          {
+            "target": "attribute",
+            "attribute": "speed",
+            "mode": "multiply",
+            "valuePerPotency": 0.7
+          },
+          {
+            "target": "attribute",
+            "attribute": "vigor",
+            "mode": "multiply",
+            "valuePerPotency": 0.7
+          },
+          {
+            "target": "attribute",
+            "attribute": "resistance",
+            "mode": "multiply",
+            "valuePerPotency": 0.7
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "core:fairy-small-form",
+    "kind": "effect",
+    "name": "Forma Pequena de Fada",
+    "description": "Forma pequena: 20% do HP e da defesa, Pressa e dois desvios garantidos por combate.",
+    "payload": {
+      "system": "status-effect",
+      "family": "transformation",
+      "canonicalRule": "Forma pequena: 20% do HP e da defesa, Pressa e dois desvios garantidos por combate.",
+      "engineSupport": "implemented: declarative racial transformation modifiers",
+      "adaptationNotes": "Efeito ativado pela forma racial selecionada; duração e valores vêm do registro da raça.",
+      "mechanics": {
+        "durationUnit": "turns",
+        "operations": [
+          {
+            "trigger": "turn_end",
+            "operation": "decay",
+            "counter": {
+              "mode": "subtract",
+              "amount": 1
+            }
+          }
+        ],
+        "modifiers": [
+          {
+            "target": "attribute",
+            "attribute": "vigor",
+            "mode": "multiply",
+            "valuePerPotency": -0.8
+          },
+          {
+            "target": "attribute",
+            "attribute": "resistance",
+            "mode": "multiply",
+            "valuePerPotency": -0.8
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "core:dragon-complete-form",
+    "kind": "effect",
+    "name": "Forma Completa de Dragão",
+    "description": "Forma completa: dobra todos os atributos físicos.",
+    "payload": {
+      "system": "status-effect",
+      "family": "transformation",
+      "canonicalRule": "Forma completa: dobra todos os atributos físicos.",
+      "engineSupport": "implemented: declarative racial transformation modifiers",
+      "adaptationNotes": "Efeito ativado pela forma racial selecionada; duração e valores vêm do registro da raça.",
+      "mechanics": {
+        "durationUnit": "turns",
+        "operations": [
+          {
+            "trigger": "turn_end",
+            "operation": "decay",
+            "counter": {
+              "mode": "subtract",
+              "amount": 1
+            }
+          }
+        ],
+        "modifiers": [
+          {
+            "target": "attribute",
+            "attribute": "vigor",
+            "mode": "multiply",
+            "valuePerPotency": 1
+          },
+          {
+            "target": "attribute",
+            "attribute": "resistance",
+            "mode": "multiply",
+            "valuePerPotency": 1
+          },
+          {
+            "target": "attribute",
+            "attribute": "speed",
+            "mode": "multiply",
+            "valuePerPotency": 1
+          },
+          {
+            "target": "attribute",
+            "attribute": "dexterity",
+            "mode": "multiply",
+            "valuePerPotency": 1
+          },
+          {
+            "target": "attribute",
+            "attribute": "precision",
+            "mode": "multiply",
+            "valuePerPotency": 1
+          },
+          {
+            "target": "attribute",
+            "attribute": "strength",
+            "mode": "multiply",
+            "valuePerPotency": 1
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "core:darkin-world-destroyer-form",
+    "kind": "effect",
+    "name": "Destruidor de Mundos",
+    "description": "Destruidor de Mundos: +50% nos atributos físicos por sete turnos.",
+    "payload": {
+      "system": "status-effect",
+      "family": "transformation",
+      "canonicalRule": "Destruidor de Mundos: +50% nos atributos físicos por sete turnos.",
+      "engineSupport": "implemented: declarative racial transformation modifiers",
+      "adaptationNotes": "Efeito ativado pela forma racial selecionada; duração e valores vêm do registro da raça.",
+      "mechanics": {
+        "durationUnit": "turns",
+        "operations": [
+          {
+            "trigger": "turn_end",
+            "operation": "decay",
+            "counter": {
+              "mode": "subtract",
+              "amount": 1
+            }
+          }
+        ],
+        "modifiers": [
+          {
+            "target": "attribute",
+            "attribute": "vigor",
+            "mode": "multiply",
+            "valuePerPotency": 0.5
+          },
+          {
+            "target": "attribute",
+            "attribute": "resistance",
+            "mode": "multiply",
+            "valuePerPotency": 0.5
+          },
+          {
+            "target": "attribute",
+            "attribute": "speed",
+            "mode": "multiply",
+            "valuePerPotency": 0.5
+          },
+          {
+            "target": "attribute",
+            "attribute": "dexterity",
+            "mode": "multiply",
+            "valuePerPotency": 0.5
+          },
+          {
+            "target": "attribute",
+            "attribute": "precision",
+            "mode": "multiply",
+            "valuePerPotency": 0.5
+          },
+          {
+            "target": "attribute",
+            "attribute": "strength",
+            "mode": "multiply",
+            "valuePerPotency": 0.5
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "race:dragonborn-fury",
+    "kind": "effect",
+    "name": "Fúria Escaldante",
+    "description": "A cada acerto, acumula Fúria; cada Potência aumenta Velocidade e a especialidade ofensiva.",
+    "payload": {
+      "system": "status-effect",
+      "family": "racial",
+      "canonicalRule": "+10% Velocidade e +10 na especialidade ofensiva por Potência; máximo 10; perde uma Potência e uma Duração ao final do turno.",
+      "engineSupport": "implemented: on-hit stacking, turn decay, action scaling and charge-gated Dragonborn techniques",
+      "mechanics": {
+        "durationUnit": "turns",
+        "maxPotency": 10,
+        "operations": [
+          {
+            "trigger": "turn_end",
+            "operation": "decay",
+            "potency": {
+              "mode": "subtract",
+              "amount": 1
+            },
+            "counter": {
+              "mode": "subtract",
+              "amount": 1
+            }
+          }
+        ],
+        "modifiers": [
+          {
+            "target": "attribute",
+            "attribute": "speed",
+            "mode": "multiply",
+            "valuePerPotency": 0.1
+          },
+          {
+            "target": "offensive_attribute",
+            "mode": "add",
+            "valuePerPotency": 10
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "race:dragonborn-backlash",
+    "kind": "effect",
+    "name": "Reação da Garra Elemental",
+    "description": "Após a Garra Elemental, recebe Confusão 1/1 por turno durante quatro turnos.",
+    "payload": {
+      "system": "status-effect",
+      "family": "racial",
+      "canonicalRule": "A Garra Elemental deixa o usuário Atordoado no turno seguinte e sob Confusão 1/1 por turno até o fim da luta.",
+      "engineSupport": "implemented: scheduled status application through the universal turn-end status operation",
+      "mechanics": {
+        "durationUnit": "turns",
+        "maxDuration": 4,
+        "operations": [
+          {
+            "trigger": "turn_end",
+            "operation": "status_apply",
+            "target": "self",
+            "status": {
+              "id": "core:confusion",
+              "category": "debuff",
+              "potency": 1,
+              "counter": 1
+            }
+          },
+          {
+            "trigger": "turn_end",
+            "operation": "decay",
+            "counter": {
+              "mode": "subtract",
+              "amount": 1
+            }
+          }
+        ]
+      }
+    }
   }
 ]

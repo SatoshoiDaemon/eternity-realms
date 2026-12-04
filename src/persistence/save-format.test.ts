@@ -42,6 +42,20 @@ describe('versioned save files', () => {
     });
   });
 
+  it('preserves selected racial attribute milestones through save export and import', () => {
+    const state = createTestState();
+    state.character!.raceId = 'warforged';
+    state.character!.racialAttributeChoices = {
+      'warforged:physical-evolution': ['vigor', 'strength'],
+    };
+
+    const parsed = parseSaveFile(createSaveFile(state, metadata));
+
+    expect(parsed.gameState.character?.racialAttributeChoices).toEqual({
+      'warforged:physical-evolution': ['vigor', 'strength'],
+    });
+  });
+
   it('migrates legacy raw saves and fills new optional fields without changing the game state version', () => {
     const legacy = { ...createTestState() } as Record<string, unknown>;
     delete legacy.combatRecords;

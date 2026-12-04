@@ -16,6 +16,24 @@ import {
 } from '../domain/implants';
 import { createCharacter, createInitialGameState } from '../domain/model';
 import { isEnergyResourceAvailable } from '../domain/energy-rules';
+import {
+  getAuraBenefits,
+  getAuraRealm,
+  getAvailableEnergyTechniques,
+  selectAuraEgoStyle,
+  unlockAuraSuperego,
+  unlockCelestialRestriction,
+  type AuraEgoStyle,
+} from '../domain/energy-progression';
+import { claimProdigy, getProdigyBenefits, type ProdigyArchetype } from '../domain/prodigies';
+import {
+  getRacialAttributeChoices,
+  getRacialPermanentEffectMilestones,
+  getAvailableRacialForms,
+  selectRacialAttribute,
+  selectRacialElement,
+  selectRacialForm,
+} from '../domain/racial-progression';
 import { awardExperience, grantItems, spendAttributePoint } from '../domain/progression';
 import {
   selectEnergyPath,
@@ -1902,7 +1920,50 @@ export function GameApp({
     const implantCapacity = getImplantCapacity(character);
     const implantLoad = getAlchemicalLoad(character, activeContent);
     const manaAffinityDefinitions = activeContent.energies.get('energy:mana')?.affinities ?? [];
+    const auraDefinition = activeContent.energies.get('energy:aura');
     const selectedManaAffinities = character.energy.affinities ?? [];
+    const activeEnergyDefinition = activeContent.energies.get(
+      `energy:${character.energy.affinity}`,
+    );
+    const activeRace = activeContent.races.get(character.raceId);
+    const racialForms = activeRace ? getAvailableRacialForms(character, activeRace) : [];
+    const racialAttributeChoices = activeRace
+      ? getRacialAttributeChoices(character, activeRace)
+      : [];
+    const racialPermanentEffectMilestones = activeRace
+      ? getRacialPermanentEffectMilestones(character, activeRace)
+      : [];
+    const selectedRacialForm = racialForms.find((form) => form.id === character.racialForm);
+    const racialElementChoices = activeRace?.racialMechanics?.elementChoices ?? [];
+    const racialTagDetails = (activeRace?.combatTags ?? [])
+      .map((tagId) => activeContent.enemyTags.get(tagId))
+      .filter((tag): tag is NonNullable<typeof tag> => Boolean(tag));
+    const availableEnergyTechniques = activeEnergyDefinition
+      ? getAvailableEnergyTechniques(character, activeEnergyDefinition)
+      : [];
+    const availableTechniqueIds = new Set(availableEnergyTechniques.map(({ id }) => id));
+    const auraRealm = auraDefinition ? getAuraRealm(character, auraDefinition) : undefined;
+    const auraBenefits = getAuraBenefits(character, auraDefinition);
+    const auraEgoStyles: Array<{ id: AuraEgoStyle; name: string }> = [
+      { id: 'emitter', name: 'Emissor' },
+      { id: 'defensive', name: 'Defensivo' },
+      { id: 'offensive', name: 'Ofensivo' },
+      { id: 'controller', name: 'Controlador' },
+      { id: 'utility', name: 'Utilitário' },
+      { id: 'pacifist', name: 'Pacifista' },
+    ];
+    const auraFeats = character.energy.auraFeats ?? {};
+    const canUnlockSuperego =
+      (character.attributes.energetic.chi ?? 0) >= 50_000 &&
+      auraFeats.illuminatedVictory === true &&
+      (auraFeats.egoDuels ?? 0) >= 21 &&
+      auraFeats.strongerManaVictory === true;
+    const prodigyBenefits = getProdigyBenefits(character, activeContent.systems);
+    const prodigyArchetypes: Array<{ id: ProdigyArchetype; name: string; benefit: string }> = [
+      { id: 'intellectual', name: 'Intelectual', benefit: '+50% de XP de habilidades' },
+      { id: 'emitter', name: 'Emissor', benefit: 'custos de energia pela metade' },
+      { id: 'physical', name: 'Físico', benefit: '+20% de atributos físicos em combate' },
+    ];
     const wallet = character.extensions.wallet;
     const fragmentBalance =
       typeof wallet === 'object' && wallet !== null && 'fragments' in wallet
@@ -2005,11 +2066,224 @@ export function GameApp({
             <div className="character-detail-grid">
               <section className="panel">
                 <p className="eyebrow">{t('character.race')}</p>
-                <h2>{activeContent.races.get(character.raceId)?.name ?? character.raceId}</h2>
-                <p>
-                  {activeContent.races.get(character.raceId)?.description ??
-                    'Raça carregada no save.'}
-                </p>
+                <h2>{activeRace?.name ?? character.raceId}</h2>
+                <p>{activeRace?.description ?? 'Raça carregada no save.'}</p>
+                {activeRace?.advantages?.length ? (
+                  <div className="racial-trait-group">
+                    <h3>Vantagens</h3>
+                    <ul>
+                      {activeRace.advantages.map((trait) => (
+                        <li key={trait}>{trait}</li>
+                      ))}
+                    </ul>
+                  </div>
+                ) : null}
+                {activeRace?.disadvantages?.length ? (
+                  <div className="racial-trait-group">
+                    <h3>Desvantagens e vulnerabilidades</h3>
+                    <ul>
+                      {activeRace.disadvantages.map((trait) => (
+                        <li key={trait}>{trait}</li>
+                      ))}
+                    </ul>
+                  </div>
+                ) : null}
+                {!!activeRace?.racialMechanics?.statusImmunities.length && (
+                  <div className="racial-trait-group">
+                    <h3>Imunidades de status</h3>
+                    <p>
+                      {activeRace.racialMechanics.statusImmunities
+                        .map((id) => activeContent.effects.get(id)?.name ?? id)
+                        .join(' · ')}
+                    </p>
+                  </div>
+                )}
+                {!!racialTagDetails.length && (
+                  <div className="racial-trait-group">
+                    <h3>Interações no combate</h3>
+                    <ul>
+                      {racialTagDetails.map((tag) => (
+                        <li key={tag.id}>
+                          <strong>{tag.name}:</strong> {tag.description}
+                        </li>
+                      ))}
+                      {activeRace?.combatTag && (
+                        <li>
+                          <strong>{activeRace.combatTag.name}:</strong>{' '}
+                          {activeRace.combatTag.description}
+                        </li>
+                      )}
+                    </ul>
+                  </div>
+                )}
+                {!!racialAttributeChoices.length && activeRace && (
+                  <div className="racial-trait-group">
+                    <h3>Progressão racial por nível</h3>
+                    <p className="muted">
+                      Marcos disponíveis e futuros. Cada escolha altera os atributos de combate e
+                      fica salva no personagem.
+                    </p>
+                    {racialAttributeChoices.map((choice) => (
+                      <fieldset
+                        className="energy-choice-group racial-form-picker"
+                        key={`${choice.progressionId}:${choice.index}`}
+                        aria-label={`Marco racial nível ${choice.requiredLevel}`}
+                      >
+                        <legend>
+                          Nível {choice.requiredLevel}
+                          {choice.selectedAttribute
+                            ? ` · ${localizedStatLabel(choice.selectedAttribute)}`
+                            : ''}
+                        </legend>
+                        <p className="muted">
+                          {choice.unlocked
+                            ? `Selecione o atributo que recebe +${choice.multiplierPerChoice * 100}% por este marco.`
+                            : `Desbloqueia no nível ${choice.requiredLevel}. Benefício: +${choice.multiplierPerChoice * 100}% em um atributo físico.`}
+                        </p>
+                        <div className="category-rail">
+                          {choice.attributes.map((attribute) => (
+                            <button
+                              className="category-chip"
+                              type="button"
+                              key={attribute}
+                              aria-pressed={choice.selectedAttribute === attribute}
+                              disabled={!choice.unlocked}
+                              onClick={() =>
+                                void updateCharacterAction((current) =>
+                                  selectRacialAttribute(
+                                    current,
+                                    activeRace,
+                                    choice.progressionId,
+                                    choice.index,
+                                    attribute,
+                                  ),
+                                )
+                              }
+                            >
+                              {localizedStatLabel(attribute)}
+                            </button>
+                          ))}
+                        </div>
+                      </fieldset>
+                    ))}
+                    {racialPermanentEffectMilestones.map((choice) => (
+                      <fieldset
+                        className="energy-choice-group racial-form-picker"
+                        key={`${choice.progressionId}:${choice.index}`}
+                        aria-label={`Benefício racial nível ${choice.requiredLevel}`}
+                      >
+                        <legend>
+                          Nível {choice.requiredLevel} ·{' '}
+                          {activeContent.effects.get(choice.effectId)?.name ?? choice.effectId}
+                        </legend>
+                        <p className="muted">
+                          {choice.unlocked
+                            ? `Ativo: Potência ${choice.potency} permanente.`
+                            : `Desbloqueia no nível ${choice.requiredLevel}: Potência ${choice.potency} permanente.`}
+                        </p>
+                      </fieldset>
+                    ))}
+                  </div>
+                )}
+                {!!activeRace?.racialMechanics?.forbiddenEquipmentProperties.length && (
+                  <p className="muted">
+                    Equipamentos incompatíveis:{' '}
+                    {activeRace.racialMechanics.forbiddenEquipmentProperties.join(', ')}.
+                  </p>
+                )}
+                {!!activeRace?.racialMechanics?.forms.length && (
+                  <fieldset className="energy-choice-group racial-form-picker">
+                    <legend>Transformações raciais</legend>
+                    <p className="muted">
+                      A forma selecionada afeta automaticamente os combates desta raça.
+                      {selectedRacialForm
+                        ? ` Ativa: ${selectedRacialForm.name}.`
+                        : ' Nenhuma forma selecionada.'}
+                    </p>
+                    <div className="category-rail">
+                      {activeRace.racialMechanics.forms.map((form) => {
+                        const unlocked = character.level >= form.requiredLevel;
+                        return (
+                          <button
+                            className="category-chip"
+                            type="button"
+                            key={form.id}
+                            aria-pressed={character.racialForm === form.id}
+                            disabled={!unlocked}
+                            onClick={() =>
+                              void runSafely(() =>
+                                updateCharacterAction((current) =>
+                                  selectRacialForm(
+                                    current,
+                                    activeRace,
+                                    current.racialForm === form.id ? undefined : form.id,
+                                  ),
+                                ),
+                              )
+                            }
+                          >
+                            {form.name}
+                            {unlocked ? '' : ` · nível ${form.requiredLevel}`}
+                          </button>
+                        );
+                      })}
+                    </div>
+                    {selectedRacialForm && (
+                      <>
+                        <p>{selectedRacialForm.description}</p>
+                        {!!selectedRacialForm.effects.length && (
+                          <p className="muted">
+                            Efeitos ao entrar em combate:{' '}
+                            {selectedRacialForm.effects
+                              .map(
+                                (effect) => activeContent.effects.get(effect.id)?.name ?? effect.id,
+                              )
+                              .join(' · ')}
+                            .
+                          </p>
+                        )}
+                      </>
+                    )}
+                  </fieldset>
+                )}
+                {!!racialElementChoices.length && (
+                  <fieldset className="energy-choice-group racial-form-picker">
+                    <legend>Elemento racial</legend>
+                    <p className="muted">
+                      O elemento selecionado participa das interações elementais em combate.
+                    </p>
+                    <div className="category-rail">
+                      {racialElementChoices.map((choice) => (
+                        <button
+                          className="category-chip"
+                          type="button"
+                          key={choice.id}
+                          aria-pressed={character.racialElement === choice.id}
+                          onClick={() =>
+                            void updateCharacterAction((current) =>
+                              selectRacialElement(
+                                current,
+                                activeRace!,
+                                current.racialElement === choice.id ? undefined : choice.id,
+                              ),
+                            )
+                          }
+                        >
+                          {choice.name}
+                        </button>
+                      ))}
+                    </div>
+                    {character.racialElement && (
+                      <p className="muted">
+                        {
+                          racialElementChoices.find(
+                            (choice) => choice.id === character.racialElement,
+                          )?.description
+                        }
+                      </p>
+                    )}
+                  </fieldset>
+                )}
               </section>
               <section className="panel">
                 <p className="eyebrow">{t('character.class')}</p>
@@ -2018,6 +2292,61 @@ export function GameApp({
                   {activeContent.classes.get(character.classId)?.description ??
                     'Classe carregada no save.'}
                 </p>
+              </section>
+              <section className="panel">
+                <p className="eyebrow">Prodígios</p>
+                {character.prodigy ? (
+                  <>
+                    <h2>
+                      {
+                        prodigyArchetypes.find(({ id }) => id === character.prodigy?.archetype)
+                          ?.name
+                      }
+                    </h2>
+                    <p>
+                      {
+                        prodigyArchetypes.find(({ id }) => id === character.prodigy?.archetype)
+                          ?.benefit
+                      }
+                    </p>
+                    <p className="muted">
+                      Benefícios comuns: 100 pontos ao despertar; treinamento 2× mais rápido e +20%;
+                      requisitos pela metade; percepção de ataques até 2× mais rápidos com esquiva
+                      reativa.
+                    </p>
+                  </>
+                ) : (
+                  <>
+                    <h2>Arquétipo não escolhido</h2>
+                    <p className="muted">
+                      Desbloqueia no nível 20. Escolha uma vez; a escolha concede 100 pontos de
+                      atributo.
+                    </p>
+                    <div className="category-rail">
+                      {prodigyArchetypes.map((archetype) => (
+                        <button
+                          className="category-chip"
+                          type="button"
+                          key={archetype.id}
+                          disabled={character.level < 20}
+                          onClick={() =>
+                            void runSafely(() =>
+                              updateCharacterAction((current) =>
+                                claimProdigy(current, archetype.id, activeContent.systems),
+                              ),
+                            )
+                          }
+                        >
+                          {archetype.name}
+                        </button>
+                      ))}
+                    </div>
+                    <small className="muted">
+                      Treinamento ×{prodigyBenefits.trainingSpeedMultiplier} e requisitos ×
+                      {prodigyBenefits.requirementMultiplier} após despertar.
+                    </small>
+                  </>
+                )}
               </section>
               <section className="panel">
                 <p className="eyebrow">{t('character.energy')}</p>
@@ -2105,15 +2434,144 @@ export function GameApp({
                         {t('character.sealManaAffinities')}
                       </button>
                     )}
+                    <div className="energy-mastery-list" aria-label="Maestria de Mana">
+                      {selectedManaAffinities.map((affinityId) => {
+                        const mastery = character.energy.mastery?.[`mana:${affinityId}`] ?? 0;
+                        return (
+                          <p key={affinityId}>
+                            {manaAffinityDefinitions.find(({ id }) => id === affinityId)?.name ??
+                              affinityId}
+                            : {mastery} / 300 de maestria
+                          </p>
+                        );
+                      })}
+                    </div>
+                  </fieldset>
+                )}
+                {character.energy.affinity === 'aura' && (
+                  <fieldset className="energy-choice-group">
+                    <legend>Cultivo de Aura</legend>
+                    <p>
+                      Reino: <strong>{auraRealm?.name ?? 'Iniciado'}</strong> · Chi:{' '}
+                      {character.attributes.energetic.chi ?? 0}
+                    </p>
+                    <p className="muted">
+                      Força, Resistência e Velocidade +
+                      {Math.round((auraBenefits.physicalMultiplier - 1) * 100)}%; dano físico
+                      reduzido {Math.round(auraBenefits.physicalDamageReduction * 100)}%; densidade
+                      de Aura ×{auraBenefits.auraDensityMultiplier}.
+                      {auraBenefits.sixthSense ? ' Sexto sentido ativo.' : ''}
+                    </p>
+                    <p>Estilo de Ego</p>
+                    <div className="category-rail">
+                      {auraEgoStyles.map((style) => (
+                        <button
+                          className="category-chip"
+                          type="button"
+                          key={style.id}
+                          aria-pressed={character.energy.auraEgoStyle === style.id}
+                          onClick={() =>
+                            void runSafely(() =>
+                              updateCharacterAction((current) =>
+                                selectAuraEgoStyle(current, style.id),
+                              ),
+                            )
+                          }
+                        >
+                          {style.name}
+                        </button>
+                      ))}
+                    </div>
+                    <p className="muted">
+                      Feitos para Superego: Iluminado vencido{' '}
+                      {auraFeats.illuminatedVictory ? '✓' : '—'} · duelos de Ego{' '}
+                      {auraFeats.egoDuels ?? 0}/21 · usuário de Mana mais forte vencido{' '}
+                      {auraFeats.strongerManaVictory ? '✓' : '—'}.
+                    </p>
+                    {character.energy.auraSuperego ? (
+                      <p role="status">Superego desperto: técnicas avançadas de Ego liberadas.</p>
+                    ) : (
+                      <button
+                        className="quiet-button"
+                        type="button"
+                        disabled={!canUnlockSuperego}
+                        onClick={() =>
+                          void runSafely(() =>
+                            updateCharacterAction((current) => unlockAuraSuperego(current)),
+                          )
+                        }
+                      >
+                        Despertar Superego (50.000 Chi e três feitos)
+                      </button>
+                    )}
                   </fieldset>
                 )}
                 {character.energy.affinity === 'unaffiliated' && (
-                  <p className="muted" role="status">
-                    {t('character.unaffiliatedIncomplete')}
-                  </p>
+                  <fieldset className="energy-choice-group">
+                    <legend>Sem Afinidade</legend>
+                    <p className="muted" role="status">
+                      {character.energy.unaffiliatedStage === 'celestial-restriction'
+                        ? 'Restrição Celestial ativa: +150 atributos físicos, 40% de redução de dano e efeitos energéticos diretos a 20% da potência.'
+                        : 'Forma Incompleta: +40 em cada atributo físico, 20% menos dano recebido e treinamento físico acelerado.'}
+                    </p>
+                    {character.energy.unaffiliatedStage !== 'celestial-restriction' && (
+                      <>
+                        <p className="muted">Restrição Celestial: desbloqueio por nível 100.</p>
+                        <button
+                          className="quiet-button"
+                          type="button"
+                          disabled={character.level < 100}
+                          onClick={() =>
+                            void runSafely(() =>
+                              updateCharacterAction((current) =>
+                                unlockCelestialRestriction(
+                                  current,
+                                  activeContent.energies.get('energy:unaffiliated')!,
+                                ),
+                              ),
+                            )
+                          }
+                        >
+                          Despertar Restrição Celestial
+                        </button>
+                      </>
+                    )}
+                  </fieldset>
                 )}
+                {activeEnergyDefinition?.techniques?.length ? (
+                  <details className="energy-techniques">
+                    <summary>
+                      Técnicas automáticas: {availableEnergyTechniques.length} disponíveis
+                    </summary>
+                    <ul>
+                      {activeEnergyDefinition.techniques.map((technique) => (
+                        <li key={technique.id}>
+                          <span>{technique.action.name}</span>
+                          <small>
+                            {availableTechniqueIds.has(technique.id)
+                              ? 'Desbloqueada · usada automaticamente em combate'
+                              : 'Bloqueada · afinidade, maestria ou reino pendente'}
+                            {technique.action.cost
+                              ? ` · ${technique.action.cost.amount} ${localizedStatLabel(technique.action.cost.resource)}`
+                              : ''}
+                          </small>
+                        </li>
+                      ))}
+                    </ul>
+                  </details>
+                ) : null}
                 <div className="energy-bars" aria-label={t('character.energyReserves')}>
-                  {Object.entries(character.energy.reserves)
+                  {Object.entries({
+                    ...character.energy.reserves,
+                    ...(character.energy.affinity === 'mana' &&
+                    !Object.hasOwn(character.energy.reserves, 'mana')
+                      ? { mana: (character.attributes.energetic.mana ?? 0) * 10 }
+                      : {}),
+                    ...(character.energy.affinity === 'aura' &&
+                    !Object.hasOwn(character.energy.reserves, 'aura')
+                      ? { aura: character.attributes.energetic.chi ?? 0 }
+                      : {}),
+                  })
                     .filter(([id]) => isEnergyResourceAvailable(character.energy.affinity, id))
                     .map(([id, amount]) => (
                       <div key={id}>

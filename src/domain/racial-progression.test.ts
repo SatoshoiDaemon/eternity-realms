@@ -1,0 +1,176 @@
+import { describe, expect, it } from 'vitest';
+import { loadOfficialContent } from '../content/registry';
+import { createCharacter } from './model';
+import {
+  getRacialAttributeChoices,
+  getRacialAttributeMultipliers,
+  getRacialPermanentEffectMilestones,
+  getAvailableRacialForms,
+  selectRacialAttribute,
+  selectRacialElement,
+  selectRacialForm,
+} from './racial-progression';
+
+const content = loadOfficialContent();
+const character = (raceId: string, level = 1) => ({
+  ...createCharacter({ id: 'racial-form', name: 'Form', raceId, classId: 'wanderer' }),
+  level,
+});
+
+describe('racial transformations', () => {
+  it('lists forms by configured race and level requirements', () => {
+    const vampire = content.races.get('vampire')!;
+    expect(getAvailableRacialForms(character('vampire'), vampire).map(({ id }) => id)).toEqual([
+      'bat',
+      'wolf',
+      'mist',
+    ]);
+    expect(
+      getAvailableRacialForms(character('vampire', 100), vampire).map(({ id }) => id),
+    ).toContain('demonic');
+    const legacyRace = { ...vampire, racialMechanics: undefined };
+    expect(getAvailableRacialForms(character('vampire'), legacyRace)).toEqual([]);
+  });
+
+  it('selects and clears a form while rejecting races, unknown forms, and locked forms', () => {
+    const vampire = content.races.get('vampire')!;
+    expect(selectRacialForm(character('vampire'), vampire, 'wolf').racialForm).toBe('wolf');
+    expect(
+      selectRacialForm({ ...character('vampire'), racialForm: 'wolf' }, vampire, undefined),
+    ).not.toHaveProperty('racialForm');
+    expect(() => selectRacialForm(character('vampire'), vampire, 'demonic')).toThrow('level 100');
+    expect(() => selectRacialForm(character('vampire'), vampire, 'missing')).toThrow(
+      'Unknown racial form',
+    );
+    expect(() => selectRacialForm(character('human'), vampire, 'wolf')).toThrow('own race');
+  });
+});
+
+describe('racial elemental identity', () => {
+  it('selects one documented element for elemental races and clears it', () => {
+    const elemental = content.races.get('elemental')!;
+    const selected = selectRacialElement(character('elemental'), elemental, 'fire');
+    expect(selected.racialElement).toBe('fire');
+    expect(selectRacialElement(selected, elemental, undefined)).not.toHaveProperty('racialElement');
+    expect(() => selectRacialElement(character('human'), elemental, 'fire')).toThrow('own race');
+    expect(() => selectRacialElement(character('elemental'), elemental, 'void')).toThrow(
+      'Unknown racial element',
+    );
+  });
+});
+
+describe('data-driven racial attribute milestones', () => {
+  const warforged = content.races.get('warforged')!;
+
+  it('shows unlocked and future level milestones with their selectable attributes', () => {
+    const milestones = getRacialAttributeChoices(character('warforged', 400), warforged);
+
+    expect(milestones).toHaveLength(5);
+    expect(milestones.map(({ requiredLevel, unlocked }) => [requiredLevel, unlocked])).toEqual([
+      [200, true],
+      [400, true],
+      [600, false],
+      [800, false],
+      [1_000, false],
+    ]);
+    expect(milestones[0]?.attributes).toEqual([
+      'vigor',
+      'resistance',
+      'speed',
+      'dexterity',
+      'precision',
+      'strength',
+    ]);
+  });
+
+  it('stores each choice and combines repeated bonuses additively without attribute caps', () => {
+    const start = character('warforged', 600);
+    const one = selectRacialAttribute(start, warforged, 'warforged:physical-evolution', 0, 'vigor');
+    const two = selectRacialAttribute(one, warforged, 'warforged:physical-evolution', 1, 'vigor');
+    const three = selectRacialAttribute(
+      two,
+      warforged,
+      'warforged:physical-evolution',
+      2,
+      'strength',
+    );
+
+    expect(three.racialAttributeChoices?.['warforged:physical-evolution']).toEqual([
+      'vigor',
+      'vigor',
+      'strength',
+    ]);
+    expect(getRacialAttributeMultipliers(three, warforged)).toEqual({
+      vigor: 1.5,
+      strength: 1.25,
+    });
+  });
+
+  it('rejects unearned, invalid, and other-race selections', () => {
+    expect(() =>
+      selectRacialAttribute(
+        character('warforged', 199),
+        warforged,
+        'warforged:physical-evolution',
+        0,
+        'vigor',
+      ),
+    ).toThrow('requires level 200');
+    expect(() =>
+      selectRacialAttribute(
+        character('human', 200),
+        warforged,
+        'warforged:physical-evolution',
+        0,
+        'vigor',
+      ),
+    ).toThrow('own race');
+    expect(() =>
+      selectRacialAttribute(character('warforged', 200), warforged, 'missing', 0, 'vigor'),
+    ).toThrow('Unknown racial attribute progression');
+    expect(() =>
+      selectRacialAttribute(
+        character('warforged', 200),
+        warforged,
+        'warforged:physical-evolution',
+        -1,
+        'vigor',
+      ),
+    ).toThrow('milestone index');
+    expect(() =>
+      selectRacialAttribute(
+        character('warforged', 200),
+        warforged,
+        'warforged:physical-evolution',
+        0,
+        'chi',
+      ),
+    ).toThrow('Unknown racial attribute choice');
+    expect(() =>
+      selectRacialAttribute(
+        character('warforged', 1_001),
+        warforged,
+        'warforged:physical-evolution',
+        5,
+        'vigor',
+      ),
+    ).toThrow('requires level 1200');
+  });
+});
+
+describe('automatic permanent racial effects by level', () => {
+  const warforged = content.races.get('warforged')!;
+
+  it('lists unlocked and future level thresholds and caps at the configured milestone', () => {
+    expect(getRacialPermanentEffectMilestones(character('warforged', 250), warforged)).toEqual([
+      expect.objectContaining({ requiredLevel: 100, effectId: 'core:protection', unlocked: true }),
+      expect.objectContaining({ requiredLevel: 200, effectId: 'core:protection', unlocked: true }),
+      expect.objectContaining({ requiredLevel: 300, effectId: 'core:protection', unlocked: false }),
+      expect.objectContaining({ requiredLevel: 400, unlocked: false }),
+      expect.objectContaining({ requiredLevel: 500, unlocked: false }),
+    ]);
+    expect(getRacialPermanentEffectMilestones(character('warforged', 600), warforged)).toHaveLength(
+      5,
+    );
+  });
+});

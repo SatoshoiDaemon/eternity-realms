@@ -1,10 +1,7 @@
-Warning: truncated output (original token count: 34236)
-Total output lines: 4244
-
 import { describe, expect, it } from 'vitest';
-import type { CombatActor, CombatAction } from './types';
-import { advanceCombat, createCombatState } from './combat-engine';
-import { BASE_ENEMY_TAGS, loadTagRegistry } from './tag-registry';
+import type { CombatActor, CombatAction, CombatPolicyCondition } from './types';
+import { advanceCombat, comparePolicyCondition, createCombatState } from './combat-engine';
+import { BASE_ENEMY_TAGS, loadTagRegistry, type EnemyTagDefinition } from './tag-registry';
 import { loadOfficialContent } from '../content/registry';
 
 const strike: CombatAction = {
@@ -52,6 +49,490 @@ function actor(
 }
 
 describe('deterministic event combat', () => {
+  it.each([
+    ['eq true', 'eq', 'actor.id', 'hero', { actor: { id: 'hero' } }, true],
+    ['eq false', 'eq', 'actor.id', 'enemy', { actor: { id: 'hero' } }, false],
+    ['neq true', 'neq', 'actor.id', 'enemy', { actor: { id: 'hero' } }, true],
+    ['neq false', 'neq', 'actor.id', 'hero', { actor: { id: 'hero' } }, false],
+    [
+      'eq_field true',
+      'eq_field',
+      'actor.id',
+      'target.id',
+      { actor: { id: 'hero' }, target: { id: 'hero' } },
+      true,
+    ],
+    [
+      'eq_field false',
+      'eq_field',
+      'actor.id',
+      'target.id',
+      { actor: { id: 'hero' }, target: { id: 'enemy' } },
+      false,
+    ],
+    ['includes true', 'includes', 'actor.tags', 'fire', { actor: { tags: ['fire'] } }, true],
+    ['includes false', 'includes', 'actor.tags', 'water', { actor: { tags: ['fire'] } }, false],
+    ['includes non-array', 'includes', 'actor.tags', 'fire', { actor: { tags: 'fire' } }, false],
+    [
+      'includes_id true',
+      'includes_id',
+      'actor.effects',
+      'core:burn',
+      { actor: { effects: [null, 'x', {}, { id: 'core:burn' }] } },
+      true,
+    ],
+    [
+      'includes_id false',
+      'includes_id',
+      'actor.effects',
+      'core:burn',
+      { actor: { effects: [null, 'x', {}, { id: 'core:poison' }] } },
+      false,
+    ],
+    [
+      'includes_id non-array',
+      'includes_id',
+      'actor.effects',
+      'core:burn',
+      { actor: { effects: null } },
+      false,
+    ],
+    [
+      'not_includes_id true',
+      'not_includes_id',
+      'actor.effects',
+      'core:burn',
+      { actor: { effects: [{ id: 'core:poison' }] } },
+      true,
+    ],
+    [
+      'not_includes_id false',
+      'not_includes_id',
+      'actor.effects',
+      'core:burn',
+      { actor: { effects: [{ id: 'core:burn' }] } },
+      false,
+    ],
+    [
+      'not_includes_id non-array',
+      'not_includes_id',
+      'actor.effects',
+      'core:burn',
+      { actor: { effects: undefined } },
+      true,
+    ],
+    [
+      'not_includes true',
+      'not_includes',
+      'actor.tags',
+      'water',
+      { actor: { tags: ['fire'] } },
+      true,
+    ],
+    [
+      'not_includes false',
+      'not_includes',
+      'actor.tags',
+      'fire',
+      { actor: { tags: ['fire'] } },
+      false,
+    ],
+    [
+      'not_includes non-array',
+      'not_includes',
+      'actor.tags',
+      'fire',
+      { actor: { tags: null } },
+      true,
+    ],
+    [
+      'includes_any true',
+      'includes_any',
+      'actor.tags',
+      ['air', 'fire'],
+      { actor: { tags: ['fire'] } },
+      true,
+    ],
+    [
+      'includes_any false',
+      'includes_any',
+      'actor.tags',
+      ['air', 'water'],
+      { actor: { tags: ['fire'] } },
+      false,
+    ],
+    [
+      'includes_any wrong actual type',
+      'includes_any',
+      'actor.tags',
+      ['fire'],
+      { actor: { tags: 'fire' } },
+      false,
+    ],
+    [
+      'includes_any wrong value type',
+      'includes_any',
+      'actor.tags',
+      'fire',
+      { actor: { tags: ['fire'] } },
+      false,
+    ],
+    [
+      'not_includes_any true',
+      'not_includes_any',
+      'actor.tags',
+      ['air', 'water'],
+      { actor: { tags: ['fire'] } },
+      true,
+    ],
+    [
+      'not_includes_any false',
+      'not_includes_any',
+      'actor.tags',
+      ['fire'],
+      { actor: { tags: ['fire'] } },
+      false,
+    ],
+    [
+      'not_includes_any wrong actual type',
+      'not_includes_any',
+      'actor.tags',
+      ['fire'],
+      { actor: { tags: null } },
+      true,
+    ],
+    [
+      'not_includes_any wrong value type',
+      'not_includes_any',
+      'actor.tags',
+      'fire',
+      { actor: { tags: ['fire'] } },
+      true,
+    ],
+    ['truthy true', 'truthy', 'actor.revealed', true, { actor: { revealed: true } }, true],
+    ['truthy false', 'truthy', 'actor.revealed', true, { actor: { revealed: false } }, false],
+    ['not_truthy true', 'not_truthy', 'actor.revealed', true, { actor: { revealed: false } }, true],
+    [
+      'not_truthy false',
+      'not_truthy',
+      'actor.revealed',
+      true,
+      { actor: { revealed: true } },
+      false,
+    ],
+    ['lt true', 'lt', 'target.hpRatio', 0.5, { target: { hpRatio: 0.25 } }, true],
+    ['lt false', 'lt', 'target.hpRatio', 0.5, { target: { hpRatio: 0.75 } }, false],
+    ['lt non-number', 'lt', 'target.hpRatio', 0.5, { target: { hpRatio: '0.25' } }, false],
+    ['lte true', 'lte', 'target.hpRatio', 0.5, { target: { hpRatio: 0.5 } }, true],
+    ['lte false', 'lte', 'target.hpRatio', 0.5, { target: { hpRatio: 0.75 } }, false],
+    ['gt true', 'gt', 'actor.actionsTaken', 0, { actor: { actionsTaken: 1 } }, true],
+    ['gt false', 'gt', 'actor.actionsTaken', 0, { actor: { actionsTaken: 0 } }, false],
+    ['gte true', 'gte', 'actor.actionsTaken', 1, { actor: { actionsTaken: 1 } }, true],
+    ['gte false', 'gte', 'actor.actionsTaken', 1, { actor: { actionsTaken: 0 } }, false],
+    [
+      'lt_field true',
+      'lt_field',
+      'damage.amount',
+      'defender.energyPower',
+      { damage: { amount: 2 }, defender: { energyPower: 3 } },
+      true,
+    ],
+    [
+      'lt_field false',
+      'lt_field',
+      'damage.amount',
+      'defender.energyPower',
+      { damage: { amount: 3 }, defender: { energyPower: 3 } },
+      false,
+    ],
+    [
+      'lte_field true',
+      'lte_field',
+      'damage.amount',
+      'defender.energyPower',
+      { damage: { amount: 3 }, defender: { energyPower: 3 } },
+      true,
+    ],
+    [
+      'lte_field false',
+      'lte_field',
+      'damage.amount',
+      'defender.energyPower',
+      { damage: { amount: 4 }, defender: { energyPower: 3 } },
+      false,
+    ],
+    [
+      'gt_field true',
+      'gt_field',
+      'damage.amount',
+      'defender.energyPower',
+      { damage: { amount: 4 }, defender: { energyPower: 3 } },
+      true,
+    ],
+    [
+      'gt_field false',
+      'gt_field',
+      'damage.amount',
+      'defender.energyPower',
+      { damage: { amount: 3 }, defender: { energyPower: 3 } },
+      false,
+    ],
+    [
+      'gte_field true',
+      'gte_field',
+      'damage.amount',
+      'defender.energyPower',
+      { damage: { amount: 3 }, defender: { energyPower: 3 } },
+      true,
+    ],
+    [
+      'gte_field false',
+      'gte_field',
+      'damage.amount',
+      'defender.energyPower',
+      { damage: { amount: 2 }, defender: { energyPower: 3 } },
+      false,
+    ],
+    ['missing nested path', 'truthy', 'target.missing.value', true, { target: {} }, false],
+  ] as Array<
+    [
+      string,
+      CombatPolicyCondition['operator'],
+      string,
+      CombatPolicyCondition['value'],
+      unknown,
+      boolean,
+    ]
+  >)(
+    'evaluates declarative policy condition: %s',
+    (_name, operator, path, value, context, expected) => {
+      expect(comparePolicyCondition({ operator, path, value }, context)).toBe(expected);
+    },
+  );
+
+  it('keeps class and race source ordering when equal statuses are normalized', () => {
+    const state = createCombatState(
+      'status-source-order',
+      [
+        actor('hero', 'party', {
+          effects: [
+            {
+              id: 'core:source-order',
+              category: 'buff',
+              potency: 2,
+              source: { kind: 'ability', id: 'ability:source-order' },
+            },
+            {
+              id: 'core:source-order',
+              category: 'buff',
+              potency: 2,
+              source: { kind: 'class', id: 'class:source-order' },
+            },
+            {
+              id: 'core:source-order',
+              category: 'buff',
+              potency: 2,
+              source: { kind: 'race', id: 'race:source-order' },
+            },
+          ],
+        }),
+        actor('enemy', 'enemy', { actions: [] }),
+      ],
+      7,
+    );
+
+    expect(state.actors[0]?.effects).toHaveLength(1);
+    expect(state.actors[0]?.effects[0]?.source).toEqual({
+      kind: 'ability',
+      id: 'ability:source-order',
+    });
+  });
+
+  it('applies combat-start statuses to self, allies, enemies, and everyone', () => {
+    const tag = {
+      id: 'mod:combat-start-targets',
+      category: 'behavior' as const,
+      name: 'Combat start targets',
+      description: 'Applies a distinct status to each supported target group.',
+      origin: 'test',
+      activationConditions: [],
+      eventsObserved: ['combat.start'],
+      interactions: [],
+      requirements: [],
+      properties: [],
+      modifiers: (['self', 'allies', 'enemies', 'all'] as const).map((target) => ({
+        id: `start-${target}`,
+        event: 'combat.start',
+        conditions: [],
+        interactionId: `start-${target}`,
+        potency: 1,
+        priority: 1,
+        effect: {
+          type: 'on_combat_start_effect' as const,
+          value: {
+            target,
+            status: { id: `core:start-${target}`, category: 'buff', potency: 1, counter: 1 },
+          },
+        },
+      })),
+    };
+    const tags = loadTagRegistry([tag]);
+    const state = createCombatState(
+      'combat-start-target-groups',
+      [
+        actor('a-leader', 'party', { tags: [tag.id], actions: [] }),
+        actor('b-ally', 'party', { actions: [] }),
+        actor('z-enemy', 'enemy', { actions: [] }),
+      ],
+      9,
+      {},
+      tags,
+    );
+
+    const effectsFor = (id: string) => state.actors.find((entry) => entry.id === id)?.effects;
+    expect(effectsFor('a-leader')?.map(({ id }) => id)).toEqual(
+      expect.arrayContaining(['core:start-self', 'core:start-allies', 'core:start-all']),
+    );
+    expect(effectsFor('b-ally')?.map(({ id }) => id)).toEqual(
+      expect.arrayContaining(['core:start-allies', 'core:start-all']),
+    );
+    expect(effectsFor('z-enemy')?.map(({ id }) => id)).toEqual(
+      expect.arrayContaining(['core:start-enemies', 'core:start-all']),
+    );
+  });
+
+  it('skips malformed, immune, duplicate, and dead-recipient combat-start status operations', () => {
+    const tag = {
+      id: 'mod:combat-start-guards',
+      category: 'behavior',
+      name: 'Combat start guards',
+      description: '',
+      origin: 'test',
+      activationConditions: [],
+      eventsObserved: ['combat.start'],
+      interactions: [],
+      requirements: [],
+      properties: [],
+      modifiers: [
+        { id: 'unrelated', effect: { type: 'targeting_modifier', value: 'forced_target' } },
+        { id: 'primitive', effect: { type: 'on_combat_start_effect', value: 'invalid' } },
+        { id: 'null', effect: { type: 'on_combat_start_effect', value: null } },
+        {
+          id: 'missing-status',
+          effect: { type: 'on_combat_start_effect', value: { target: 'all' } },
+        },
+        {
+          id: 'immune',
+          effect: {
+            type: 'on_combat_start_effect',
+            value: {
+              target: 'all',
+              status: { id: 'core:denied-at-start', category: 'buff', potency: 1, counter: 1 },
+            },
+          },
+        },
+        ...[1, 2].map((index) => ({
+          id: `duplicate-${index}`,
+          effect: {
+            type: 'on_combat_start_effect',
+            value: {
+              target: 'all',
+              status: { id: 'core:duplicate-at-start', category: 'buff', potency: 1, counter: 1 },
+            },
+          },
+        })),
+      ].map((modifier) => ({
+        ...modifier,
+        event: 'combat.start',
+        conditions: [],
+        interactionId: modifier.id,
+        potency: 1,
+        priority: 1,
+      })),
+    } as unknown as EnemyTagDefinition;
+    const state = createCombatState(
+      'combat-start-invalid-guards',
+      [
+        actor('a-guard', 'party', {
+          tags: [tag.id],
+          statusImmunities: ['core:denied-at-start'],
+          actions: [],
+        }),
+        actor('b-fallen', 'party', { hp: { current: 0, maximum: 100 }, actions: [] }),
+        actor('z-enemy', 'enemy', { actions: [] }),
+      ],
+      13,
+      {},
+      [tag],
+    );
+
+    expect(state.actors.find(({ id }) => id === 'a-guard')?.effects).toContainEqual(
+      expect.objectContaining({ id: 'core:duplicate-at-start' }),
+    );
+    expect(state.actors.find(({ id }) => id === 'a-guard')?.effects).not.toContainEqual(
+      expect.objectContaining({ id: 'core:denied-at-start' }),
+    );
+    expect(state.actors.find(({ id }) => id === 'b-fallen')?.effects).toEqual([]);
+  });
+
+  it('restores capped resources and applies status mechanics to self and their source', () => {
+    const engineStatus = {
+      id: 'core:resource-and-status-trigger',
+      category: 'buff' as const,
+      potency: 2,
+      counter: 2,
+      sourceActorId: 'z-source',
+      mechanics: {
+        durationUnit: 'turns' as const,
+        operations: [
+          {
+            trigger: 'turn_end' as const,
+            operation: 'resource_restore' as const,
+            resource: 'mana',
+            amountPerPotency: 2,
+          },
+          {
+            trigger: 'turn_end' as const,
+            operation: 'status_apply' as const,
+            target: 'self' as const,
+            status: { id: 'core:self-gift', category: 'buff', potency: 1, counter: 2 },
+          },
+          {
+            trigger: 'turn_end' as const,
+            operation: 'status_apply' as const,
+            target: 'source' as const,
+            status: { id: 'core:source-gift', category: 'buff', potency: 1, counter: 2 },
+          },
+        ],
+      },
+    };
+    const holder = actor('a-holder', 'party', {
+      energy: { mana: 1 },
+      energyCapacity: { mana: 5 },
+      effects: [engineStatus],
+    });
+    const state = createCombatState(
+      'status-resource-and-application',
+      [holder, actor('z-source', 'enemy', { actions: [] })],
+      11,
+    );
+
+    const first = advanceCombat(state, 0);
+    expect(first.actors.find(({ id }) => id === holder.id)).toMatchObject({
+      energy: { mana: 5 },
+      effects: expect.arrayContaining([expect.objectContaining({ id: 'core:self-gift' })]),
+    });
+    expect(first.actors.find(({ id }) => id === 'z-source')?.effects).toContainEqual(
+      expect.objectContaining({ id: 'core:source-gift' }),
+    );
+    expect(first.log.some((entry) => entry.resourceChanges.some(({ after }) => after === 5))).toBe(
+      true,
+    );
+
+    const capped = advanceCombat(first, 1_000);
+    expect(capped.actors.find(({ id }) => id === holder.id)?.energy.mana).toBe(5);
+  });
+
   it.each(['physical', 'magical'] as const)(
     'applies universal Sem Afinidade reduction to %s damage',
     (channel) => {
@@ -79,48 +560,12 @@ describe('deterministic event combat', () => {
     },
   );
 
-  it('lets true damage ignore universal reduction, mitigation and defensive status effects', () => {
-    const trueStrike: CombatAction = {
-      ...strike,
-      id: 'test:true-damage',
-      damage: { ...strike.damage!, channel: 'true', subtype: undefined },
-    };
-    const state = createCombatState(
-      'true-damage-bypasses-defense',
-      [
-        actor('attacker', 'party', { actions: [trueStrike], actionPriority: [trueStrike.id] }),
-        actor('defender', 'enemy', {
-          actions: [],
-          mitigation: { physical: 0.75, magical: 0.75 },
-          damageReduction: 0.9,
-          effects: [
-            {
-              id: 'core:protection',
-              category: 'buff',
-              potency: 5,
-              counter: 3,
-              damageMultiplier: 0.5,
-            },
-          ],
-        }),
-      ],
-      4,
-    );
-
-    const resolved = advanceCombat(state, 0);
-    expect(resolved.log.find((entry) => entry.actorId === 'attacker')).toMatchObject({
-      damageInitial: 40,
-      damageFinal: 40,
-      modifiers: [],
-    });
-  });
-
-  it('lets true damage bypass tag-defined defensive immunities', () => {
+  it('lets true damage bypass every defensive status and mitigation layer', () => {
     const immunity = {
       id: 'test:true-damage-immunity',
       category: 'affinity' as const,
       name: 'Damage immunity',
-      description: 'A test-only incoming damage immunity.',
+      description: 'Blocks ordinary incoming damage.',
       origin: 'test',
       activationConditions: [],
       eventsObserved: ['damage.incoming'],
@@ -139,325 +584,140 @@ describe('deterministic event combat', () => {
       requirements: [],
       properties: [],
     };
-    const testTags = loadTagRegistry([immunity]);
-    const resolve = (channel: 'physical' | 'true') => {
-      const action: CombatAction = {
-        ...strike,
-        id: `test:${channel}-immunity`,
-        damage: { ...strike.damage!, channel, subtype: undefined },
-      };
-      return advanceCombat(
-        createCombatState(
-          `tag-immunity:${channel}`,
-          [
-            actor('attacker', 'party', { actions: [action], actionPriority: [action.id] }),
-            actor('defender', 'enemy', { actions: [], tags: [immunity.id] }),
-          ],
-          4,
-          {},
-          testTags,
-        ),
-        0,
-      ).log.find((entry) => entry.actorId === 'attacker')?.damageFinal;
-    };
-
-    expect(resolve('physical')).toBe(0);
-    expect(resolve('true')).toBe(40);
-  });
-
-  it('treats zero status potency and duration as one', () => {
-    const target = actor('target', 'enemy', {
-      actions: [],
-      effects: [{ id: 'core:fragile', category: 'debuff', potency: 0, counter: 0 }],
-    });
-    const resolved = advanceCombat(
-      createCombatState('zero-status-values', [actor('attacker', 'party'), target], 8),
-      0,
-    );
-
-    expect(resolved.actors.find((entry) => entry.id === 'target')?.effects[0]).toMatchObject({
-      potency: 1,
-      counter: 1,
-      expiresAt: 1_000,
-    });
-  });
-
-  it('defaults omitted status potency and duration to one', () => {
-    const target = actor('target', 'enemy', {
-      actions: [],
-      effects: [
-        {
-          id: 'core:fragile',
-          category: 'debuff',
-        },
-      ],
-    });
-    const resolved = advanceCombat(
-      createCombatState('missing-status-values', [actor('attacker', 'party'), target], 8),
-      0,
-    );
-
-    expect(resolved.actors.find((entry) => entry.id === 'target')?.effects[0]).toMatchObject({
-      potency: 1,
-      counter: 1,
-      expiresAt: 1_000,
-    });
-  });
-
-  it('defaults omitted and zero status values when applying effects during combat', () => {
-    const support: CombatAction = {
-      id: 'test:apply-default-status-values',
-      name: 'Apply statuses',
-      kind: 'support',
-      target: 'enemy',
-      intervalMs: 1_000,
-      accuracy: 1,
-      effects: [
-        { id: 'core:fragile', category: 'debuff' },
-        { id: 'core:protection', category: 'buff', potency: 0, counter: 0 },
-      ],
+    const tags = loadTagRegistry([immunity]);
+    const trueStrike: CombatAction = {
+      ...strike,
+      id: 'test:true-damage',
+      damage: { ...strike.damage!, channel: 'true', subtype: undefined },
     };
     const result = advanceCombat(
       createCombatState(
-        'applied-status-defaults',
+        'true-damage-bypasses-defenses',
         [
           actor('attacker', 'party', {
-            actions: [support],
-            actionPriority: [support.id],
+            actions: [trueStrike],
+            actionPriority: [trueStrike.id],
           }),
-          actor('target', 'enemy', { actions: [] }),
-        ],
-        12,
-      ),
-      0,
-    );
-    const effects = result.actors.find((entry) => entry.id === 'target')?.effects;
-
-    expect(effects).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({ id: 'core:fragile', potency: 1, counter: 1, expiresAt: 1_000 }),
-        expect.objectContaining({
-          id: 'core:protection',
-          potency: 1,
-          counter: 1,
-          expiresAt: 1_000,
-        }),
-      ]),
-    );
-  });
-
-  it('keeps a status without expiry when a declarative tag marks it persistent', () => {
-    const statusTag = {
-      id: 'test:persistent-burn',
-      category: 'behavior' as const,
-      name: 'Persistent burn',
-      description: 'Keeps Burn until another effect removes it.',
-      origin: 'test',
-      activationConditions: ['Burn is received'],
-      eventsObserved: ['status.incoming'],
-      modifiers: [
-        {
-          id: 'test:persistent-burn:rule',
-          event: 'status.incoming',
-          conditions: [{ path: 'status.id', op: 'eq' as const, value: 'core:burn' }],
-          interactionId: 'test:persistent-burn',
-          potency: 1,
-          priority: 1,
-          effect: { type: 'status_persistence', value: 'core:burn' },
-        },
-      ],
-      interactions: [{ id: 'test:persistent-burn', counterplay: 'Remove the status.' }],
-      requirements: [],
-      properties: [],
-    };
-    const support: CombatAction = {
-      id: 'test:apply-persistent-burn',
-      name: 'Apply Burn',
-      kind: 'support',
-      target: 'enemy',
-      intervalMs: 1_000,
-      accuracy: 1,
-      effects: [{ id: 'core:burn', category: 'dot', potency: 2, counter: 3 }],
-    };
-    const result = advanceCombat(
-      createCombatState(
-        'persistent-status',
-        [
-          actor('attacker', 'party', {
-            actions: [support],
-            actionPriority: [support.id],
-          }),
-          actor('target', 'enemy', { actions: [], tags: [statusTag.id] }),
-        ],
-        13,
-        {},
-        loadTagRegistry([statusTag]),
-      ),
-      0,
-    );
-
-    expect(result.actors.find((entry) => entry.id === 'target')?.effects).toContainEqual(
-      expect.objectContaining({
-        id: 'core:burn',
-        potency: 2,
-        counter: 0,
-        expiresAt: undefined,
-      }),
-    );
-  });
-
-  it('floors status potency after declarative modifiers and treats zero as one', () => {
-    const content = loadOfficialContent();
-    const angel = content.races.get('angel')!;
-    const tags = [...content.enemyTags.values()];
-    const support: CombatAction = {
-      id: 'test:apply-halved-status',
-      name: 'Apply Burn',
-      kind: 'support',
-      target: 'enemy',
-      intervalMs: 1_000,
-      accuracy: 1,
-      effects: [{ id: 'core:painful-wounds', category: 'debuff', potency: 1, counter: 2 }],
-    };
-    const result = advanceCombat(
-      createCombatState(
-        'status-potency-rounding',
-        [
-          actor('attacker', 'party', {
-            actions: [support],
-            actionPriority: [support.id],
-          }),
-          actor('target', 'enemy', {
-            actions: [],
-            tags: [...(angel.combatTags ?? []), angel.combatTag!.id],
+          actor('defender', 'enemy', {
+            tags: [immunity.id],
+            mitigation: { physical: 0.75, magical: 0.75 },
+            damageReduction: 0.9,
+            effects: [
+              {
+                id: 'core:protection',
+                category: 'buff',
+                potency: 5,
+                counter: 3,
+                damageMultiplier: 0,
+              },
+            ],
           }),
         ],
-        15,
+        4,
         {},
         tags,
       ),
       0,
     );
 
-    expect(result.actors.find((entry) => entry.id === 'target')?.effects).toContainEqual(
-      expect.objectContaining({ id: 'core:painful-wounds', potency: 1, counter: 1 }),
-    );
+    expect(result.log.find((entry) => entry.actorId === 'attacker')).toMatchObject({
+      damageInitial: 40,
+      damageFinal: 40,
+      modifiers: [],
+      tagInteractions: [],
+    });
   });
 
-  it('replaces a legacy duplicate when the incoming status potency is greater', () => {
-    const support: CombatAction = {
-      id: 'test:replace-legacy-status',
-      name: 'Apply Fragile',
-      kind: 'support',
-      target: 'enemy',
-      intervalMs: 1_000,
-      accuracy: 1,
-      effects: [{ id: 'core:fragile', category: 'debuff', potency: 2, counter: 5 }],
+  it('spends a configured revival charge only when lethal damage starts above its HP threshold', () => {
+    const lethal: CombatAction = {
+      ...strike,
+      damage: { ...strike.damage!, amount: 100 },
     };
-    const state = createCombatState(
-      'replace-legacy-status',
-      [
-        actor('attacker', 'party', {
-          actions: [support],
-          actionPriority: [support.id],
-        }),
-        actor('target', 'enemy', {
-          actions: [],
-          effects: [{ id: 'core:fragile', category: 'debuff', counter: 2 }],
-        }),
-      ],
-      16,
+    const revived = advanceCombat(
+      createCombatState(
+        'universal-revival',
+        [
+          actor('killer', 'party', { actions: [lethal], actionPriority: [lethal.id] }),
+          actor('hearts', 'enemy', {
+            hp: { current: 60, maximum: 100 },
+            revivalCharges: 2,
+            revivalThresholdRatio: 0.5,
+            actions: [],
+          }),
+        ],
+        43,
+      ),
+      0,
     );
-    const existing = state.actors.find((entry) => entry.id === 'target')?.effects[0];
-    if (existing) delete existing.potency;
-
-    const result = advanceCombat(state, 0);
-    expect(result.actors.find((entry) => entry.id === 'target')?.effects).toContainEqual(
-      expect.objectContaining({ id: 'core:fragile', potency: 2, counter: 5 }),
-    );
-  });
-
-  it('uses default potency for duplicate defensive statuses in a legacy snapshot', () => {
-    const target = actor('target', 'enemy', {
-      actions: [],
+    expect(revived.actors.find(({ id }) => id === 'hearts')).toMatchObject({
+      hp: { current: 1, maximum: 100 },
+      revivalCharges: 1,
+      state: 'alive',
       effects: [
-        {
-          id: 'core:protection',
-          category: 'buff',
-          counter: 3,
-          damageMultiplier: 0.5,
-        },
-        {
-          id: 'core:protection',
-          category: 'buff',
-          counter: 3,
-          damageMultiplier: 1,
-        },
+        expect.objectContaining({ id: 'core:shield', potency: 10, counter: 1 }),
+        expect.objectContaining({ id: 'core:protection', potency: 4, counter: 1 }),
       ],
     });
-    const state = createCombatState('duplicate-defense', [actor('attacker', 'party'), target], 17);
-    const effects = state.actors.find((entry) => entry.id === 'target')?.effects;
-    if (effects) effects.forEach((effect) => delete effect.potency);
-    const result = advanceCombat(state, 0);
 
-    expect(result.log.find((entry) => entry.actorId === 'attacker')?.damageFinal).toBe(20);
+    const finished = advanceCombat(revived, 1_000);
+    expect(finished.actors.find(({ id }) => id === 'hearts')).toMatchObject({
+      hp: { current: 0, maximum: 100 },
+      revivalCharges: 1,
+      state: 'dead',
+    });
   });
 
-  it('uses default potency and tick time for legacy status snapshots missing them', () => {
+  it('defaults omitted and zero status counters and potency to one', () => {
     const state = createCombatState(
-      'legacy-status-defaults',
+      'status-defaults',
       [
-        actor('attacker', 'party'),
-        actor('target', 'enemy', {
-          actions: [],
+        actor('hero', 'party', {
           effects: [
-            {
-              id: 'core:burn',
-              category: 'dot',
-              counter: 1,
-              tickDamage: { amount: 2, channel: 'true' },
-              tickIntervalMs: 1,
-            },
+            { id: 'core:zero-status', category: 'debuff', potency: 0, counter: 0 },
+            { id: 'core:omitted-status', category: 'buff' },
           ],
         }),
+        actor('enemy', 'enemy'),
       ],
-      14,
+      5,
     );
-    const legacyEffect = state.actors.find((entry) => entry.id === 'target')?.effects[0];
-    if (legacyEffect) delete legacyEffect.potency;
-    const result = advanceCombat(state, 1);
 
-    expect(result.log.find((entry) => entry.actionId === 'status:core:burn')?.damageFinal).toBe(2);
-    expect(result.actors.find((entry) => entry.id === 'target')?.effects[0]?.nextTickAt).toBe(2);
+    expect(state.actors[0]?.effects).toEqual([
+      expect.objectContaining({ potency: 1, counter: 1, expiresAt: 1_000 }),
+      expect.objectContaining({ potency: 1, counter: 1, expiresAt: 1_000 }),
+    ]);
   });
 
-  it('keeps the existing status when a duplicate has equal potency and longer duration', () => {
-    const applyLongerFragile: CombatAction = {
+  it('keeps the existing equal-potency status when a stronger duration is reapplied', () => {
+    const extended: CombatAction = {
       ...strike,
-      effects: [{ id: 'core:fragile', category: 'debuff', potency: 2, counter: 10 }],
+      id: 'test:extend-status',
+      effects: [{ id: 'core:burn', category: 'dot', potency: 2, counter: 9 }],
     };
-    const target = actor('target', 'enemy', {
-      actions: [],
-      effects: [{ id: 'core:fragile', category: 'debuff', potency: 2, counter: 2 }],
-    });
-    const resolved = advanceCombat(
+    const current = {
+      id: 'core:burn',
+      category: 'dot',
+      potency: 2,
+      counter: 1,
+    };
+    const result = advanceCombat(
       createCombatState(
-        'duplicate-status-priority',
+        'status-duplicate-priority',
         [
-          actor('attacker', 'party', {
-            actions: [applyLongerFragile],
-            actionPriority: [applyLongerFragile.id],
+          actor('hero', 'party', {
+            actions: [extended],
+            actionPriority: [extended.id],
           }),
-          target,
+          actor('target', 'enemy', { effects: [current], nextEventAt: 1_000 }),
         ],
-        8,
+        6,
       ),
       0,
     );
 
-    expect(resolved.actors.find((entry) => entry.id === 'target')?.effects).toContainEqual(
-      expect.objectContaining({ id: 'core:fragile', potency: 2, counter: 2, expiresAt: 2_000 }),
-    );
+    expect(result.actors.find((candidate) => candidate.id === 'target')?.effects).toEqual([
+      expect.objectContaining({ potency: 2, counter: 1, expiresAt: undefined }),
+    ]);
   });
 
   it('rejects invalid universal actor damage reduction', () => {
@@ -784,6 +1044,7 @@ describe('deterministic event combat', () => {
     const nephalem = actor('z-nephalem', 'party', {
       tags: [...(race.combatTags ?? []), race.combatTag!.id],
       actions: [],
+      nextEventAt: 1_000,
     });
     const incoming: CombatAction = {
       id: 'test:debuff-and-buff',
@@ -811,8 +1072,44 @@ describe('deterministic event combat', () => {
 
     expect(effects).toEqual(
       expect.arrayContaining([
-        expect.objectContaining({ id: 'core:fragile', counter: 4, expiresAt: 4_000 }),
-        expect.objectContaining({ id: 'core:attack-increase', counter: 2, expiresAt: 2_000 }),
+        expect.objectContaining({ id: 'core:fragile', counter: 4, expiresAt: undefined }),
+        expect.objectContaining({ id: 'core:attack-increase', counter: 2, expiresAt: undefined }),
+      ]),
+    );
+  });
+
+  it('reduces the potency and duration of direct Mana and Aura effects under Celestial Restriction', () => {
+    const energyEffect: CombatAction = {
+      id: 'test:mana-binding',
+      name: 'Mana binding',
+      kind: 'support',
+      target: 'enemy',
+      intervalMs: 1_000,
+      accuracy: 1,
+      properties: ['energy', 'mana'],
+      effects: [{ id: 'core:stun', category: 'control', potency: 10, counter: 10 }],
+    };
+    const result = advanceCombat(
+      createCombatState(
+        'celestial-direct-energy-resistance',
+        [
+          actor('energy-user', 'party', {
+            actions: [energyEffect],
+            actionPriority: [energyEffect.id],
+          }),
+          actor('celestial-restriction', 'enemy', {
+            actions: [],
+            directEnergyEffectMultiplier: 0.2,
+          }),
+        ],
+        52,
+      ),
+      0,
+    );
+
+    expect(result.actors.find(({ id }) => id === 'celestial-restriction')?.effects).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: 'core:stun', potency: 2, counter: 2 }),
       ]),
     );
   });
@@ -893,7 +1190,11 @@ describe('deterministic event combat', () => {
       actions: [incoming],
       actionPriority: [incoming.id],
     });
-    const observer = actor('z-observer', 'enemy', { tags: [tagId], actions: [] });
+    const observer = actor('z-observer', 'enemy', {
+      tags: [tagId],
+      actions: [],
+      nextEventAt: 1_000,
+    });
     const result = advanceCombat(
       createCombatState('non-duration-status-rule', [attacker, observer], 41, {}, tagRegistry),
       0,
@@ -922,7 +1223,7 @@ describe('deterministic event combat', () => {
       ],
       actionPriority: ['test:burn'],
     });
-    const target = actor('z-target', 'enemy', { actions: [] });
+    const target = actor('z-target', 'enemy', { actions: [], nextEventAt: 1_000 });
     const result = advanceCombat(
       createCombatState('angel-halo-burn-duration', [angel, target], 47, {}, [
         ...content.enemyTags.values(),
@@ -932,7 +1233,7 @@ describe('deterministic event combat', () => {
 
     expect(result.actors.find((entry) => entry.id === 'z-target')?.effects).toEqual(
       expect.arrayContaining([
-        expect.objectContaining({ id: 'core:burn', counter: 4, expiresAt: 4_000 }),
+        expect.objectContaining({ id: 'core:burn', counter: 4, expiresAt: undefined }),
       ]),
     );
   });
@@ -943,6 +1244,7 @@ describe('deterministic event combat', () => {
     const angel = actor('z-angel', 'party', {
       tags: [...(race.combatTags ?? []), race.combatTag!.id],
       actions: [],
+      nextEventAt: 1_000,
     });
     const attack: CombatAction = {
       id: 'test:painful-wounds',
@@ -972,7 +1274,7 @@ describe('deterministic event combat', () => {
           id: 'core:painful-wounds',
           potency: 2,
           counter: 1,
-          expiresAt: 1_000,
+          expiresAt: undefined,
         }),
       ]),
     );
@@ -1009,7 +1311,11 @@ describe('deterministic event combat', () => {
         actionPriority: [action.id],
         hp: { current: 80, maximum: 100 },
       });
-      const ally = actor('b-ally', 'party', { hp: { current: 80, maximum: 100 }, actions: [] });
+      const ally = actor('b-ally', 'party', {
+        hp: { current: 80, maximum: 100 },
+        actions: [],
+        nextEventAt: 1_000,
+      });
       const enemy = actor('z-enemy', 'enemy', { actions: [] });
       const result = advanceCombat(
         createCombatState(`angel-genesi-support:${trigger}`, [angel, ally, enemy], 53, {}, [
@@ -1017,7 +1323,6 @@ describe('deterministic event combat', () => {
         ]),
         0,
       );
-
       for (const recipientId of ['a-angel', 'b-ally']) {
         const effects = result.actors.find((entry) => entry.id === recipientId)?.effects;
         expect(effects).toEqual(
@@ -1130,14 +1435,15 @@ describe('deterministic event combat', () => {
       actionPriority: [healing.id],
       hp: { current: 80, maximum: 100 },
       effects: [
-        { id: 'core:blessing', category: 'buff', potency: 4, counter: 1 },
-        { id: 'core:protection', category: 'buff', potency: 4, counter: 1 },
+        { id: 'core:blessing', category: 'buff', potency: 4, counter: 2 },
+        { id: 'core:protection', category: 'buff', potency: 4, counter: 2 },
       ],
     });
     const ally = actor('b-ally', 'party', {
       tags: [immunityTagId],
       hp: { current: 80, maximum: 100 },
       actions: [],
+      nextEventAt: 1_000,
     });
     const enemy = actor('z-enemy', 'enemy', { actions: [] });
     const result = advanceCombat(
@@ -1431,6 +1737,119 @@ describe('deterministic event combat', () => {
     },
   );
 
+  it('executes status.applied reactions through the shared race and mod tag registry', () => {
+    const reactionTag = {
+      id: 'mod:status-applied-reward',
+      category: 'behavior' as const,
+      name: 'Status reward',
+      description: 'Applying a debuff grants the source a buff.',
+      origin: 'mod:test',
+      activationConditions: ['apply poison'],
+      eventsObserved: ['status.applied'],
+      modifiers: [
+        {
+          id: 'status-applied-reward-rule',
+          event: 'status.applied',
+          conditions: [{ path: 'status.id', op: 'eq' as const, value: 'core:poison' }],
+          interactionId: 'mod:status-applied-reward',
+          potency: 1,
+          priority: 1,
+          effect: {
+            type: 'on_self_effect' as const,
+            value: { id: 'core:blessing', category: 'buff', potency: 2, counter: 2 },
+          },
+        },
+      ],
+      interactions: [{ id: 'status-applied-reward', counterplay: 'prevent the status' }],
+      requirements: [],
+      properties: ['modded'],
+    };
+    const tags = loadTagRegistry([reactionTag]);
+    const poisonousStrike: CombatAction = {
+      ...strike,
+      effects: [{ id: 'core:poison', category: 'dot', potency: 2, counter: 2 }],
+    };
+    const result = advanceCombat(
+      createCombatState(
+        'status-applied-trigger',
+        [
+          actor('source', 'party', {
+            tags: [reactionTag.id],
+            actions: [poisonousStrike],
+            actionPriority: [poisonousStrike.id],
+          }),
+          actor('target', 'enemy', { actions: [] }),
+        ],
+        44,
+        {},
+        tags,
+      ),
+      0,
+    );
+    expect(result.actors.find(({ id }) => id === 'source')?.effects).toEqual(
+      expect.arrayContaining([expect.objectContaining({ id: 'core:blessing', potency: 2 })]),
+    );
+  });
+
+  it('limits Mótsognir to three Protection reactions per combat after physical hits', () => {
+    const content = loadOfficialContent();
+    const dwarf = content.races.get('dwarf')!;
+    const repeatedStrike = { ...strike, intervalMs: 1_000 };
+    const state = advanceCombat(
+      createCombatState(
+        'dwarf-motsognir-limit',
+        [
+          actor('a-attacker', 'enemy', {
+            actions: [repeatedStrike],
+            actionPriority: [repeatedStrike.id],
+          }),
+          actor('z-dwarf', 'party', { tags: [dwarf.combatTag!.id], actions: [] }),
+        ],
+        41,
+        {},
+        [...content.enemyTags.values()],
+      ),
+      5_000,
+    );
+
+    expect(state.actors.find(({ id }) => id === 'z-dwarf')?.tagUseCounts).toMatchObject({
+      'motsognir-body-hit': 3,
+    });
+  });
+
+  it('uses Rupture and Stun on the first heavy weapon hit and Fragile on later hits', () => {
+    const content = loadOfficialContent();
+    const dwarf = content.races.get('dwarf')!;
+    const heavyStrike: CombatAction = {
+      ...strike,
+      id: 'test:dwarf-heavy-strike',
+      damage: { ...strike.damage!, properties: ['heavy'] },
+    };
+    const state = advanceCombat(
+      createCombatState(
+        'dwarf-heavy-weapon',
+        [
+          actor('a-dwarf', 'party', {
+            tags: [dwarf.combatTag!.id],
+            actions: [heavyStrike],
+            actionPriority: [heavyStrike.id],
+          }),
+          actor('z-target', 'enemy', { hp: { current: 500, maximum: 500 }, actions: [] }),
+        ],
+        42,
+        {},
+        [...content.enemyTags.values()],
+      ),
+      1_000,
+    );
+
+    const dwarfAttacks = state.log.filter((entry) => entry.actorId === 'a-dwarf');
+    expect(dwarfAttacks[0]?.effectsApplied).toEqual(
+      expect.arrayContaining(['z-target:core:rupture', 'z-target:core:stun']),
+    );
+    expect(dwarfAttacks[1]?.effectsApplied).toContain('z-target:core:fragile');
+  });
+
   it.each([
     ['doll', 'core:confusion'],
     ['doll', 'core:charm'],
@@ -1652,6 +2071,278 @@ describe('deterministic event combat', () => {
     expect(trueDamage.log[0]?.damageFinal).toBe(40);
   });
 
+  it('sends true damage through HP while bypassing Tenacity and defensive states', () => {
+    const trueStrike: CombatAction = {
+      ...strike,
+      damage: { ...strike.damage!, amount: 40, channel: 'true', subtype: undefined },
+    };
+    const state = advanceCombat(
+      createCombatState(
+        'true-damage-bypasses-tenacity',
+        [
+          actor('hero', 'party', { actions: [trueStrike], actionPriority: [trueStrike.id] }),
+          actor('target', 'enemy', {
+            hp: { current: 30, maximum: 30 },
+            tenacity: { current: 100, maximum: 100 },
+            mitigation: { physical: 0.9, magical: 0.9 },
+            effects: [{ id: 'core:protection', category: 'buff', potency: 9, counter: 9 }],
+          }),
+        ],
+        23,
+      ),
+      0,
+    );
+
+    expect(state.actors.find((entry) => entry.id === 'target')).toMatchObject({
+      hp: { current: 0 },
+      tenacity: { current: 100 },
+      state: 'dead',
+    });
+  });
+
+  it('turns Attack Increase Potency into the action specialty attribute', () => {
+    const scaledStrike: CombatAction = {
+      ...strike,
+      id: 'test:scaled-strike',
+      damage: {
+        ...strike.damage!,
+        amount: 35,
+        attributeScaling: { attribute: 'strength', perPoint: 3.5, baseValue: 10 },
+      },
+    };
+    const state = advanceCombat(
+      createCombatState(
+        'attack-increase-attribute',
+        [
+          actor('hero', 'party', {
+            actions: [scaledStrike],
+            actionPriority: [scaledStrike.id],
+            effects: [{ id: 'core:attack-increase', category: 'buff', potency: 1, counter: 2 }],
+          }),
+          actor('target', 'enemy', { actions: [], nextEventAt: 1 }),
+        ],
+        24,
+      ),
+      0,
+    );
+
+    expect(state.actors.find((entry) => entry.id === 'target')?.hp.current).toBe(30);
+  });
+
+  it('adds the Defense Increase Resistance points to the Tenacity bar without extra mitigation', () => {
+    const state = advanceCombat(
+      createCombatState(
+        'defense-increase-resistance',
+        [
+          actor('hero', 'party', { actions: [strike], actionPriority: [strike.id] }),
+          actor('target', 'enemy', {
+            actions: [],
+            attributes: {
+              vigor: 10,
+              resistance: 10,
+              speed: 10,
+              dexterity: 10,
+              precision: 10,
+              strength: 10,
+            },
+            hp: { current: 100, maximum: 100 },
+            tenacity: { current: 100, maximum: 100 },
+            effects: [{ id: 'core:defense-increase', category: 'buff', potency: 1, counter: 2 }],
+            nextEventAt: 1,
+          }),
+        ],
+        25,
+      ),
+      0,
+    );
+
+    expect(state.actors.find((entry) => entry.id === 'target')).toMatchObject({
+      hp: { current: 80 },
+      tenacity: { current: 180, maximum: 200 },
+    });
+  });
+
+  it('uses Rupture Potency to bypass resistance on its next attack', () => {
+    const state = advanceCombat(
+      createCombatState(
+        'rupture-resistance-bypass',
+        [
+          actor('hero', 'party', {
+            actions: [strike],
+            effects: [{ id: 'core:rupture', category: 'debuff', potency: 2, counter: 3 }],
+          }),
+          actor('target', 'enemy', {
+            actions: [],
+            hp: { current: 100, maximum: 100 },
+            tenacity: { current: 100, maximum: 100 },
+            nextEventAt: 1,
+          }),
+        ],
+        26,
+      ),
+      0,
+    );
+
+    expect(state.actors.find((entry) => entry.id === 'target')).toMatchObject({
+      hp: { current: 60 },
+      tenacity: { current: 100 },
+    });
+    expect(state.actors.find((entry) => entry.id === 'hero')?.effects).not.toContainEqual(
+      expect.objectContaining({ id: 'core:rupture' }),
+    );
+  });
+
+  it('keeps only the highest-Potency duplicate status present at combat start', () => {
+    const state = createCombatState(
+      'initial-duplicate-status',
+      [
+        actor('hero', 'party', {
+          actions: [],
+          effects: [
+            {
+              id: 'core:blessing',
+              category: 'buff',
+              potency: 2,
+              counter: 2,
+              source: { kind: 'race', id: 'race:angel' },
+            },
+            {
+              id: 'core:blessing',
+              category: 'buff',
+              potency: 4,
+              counter: 3,
+              source: { kind: 'item', id: 'gear:saintly-ring' },
+            },
+          ],
+        }),
+        actor('enemy', 'enemy', { actions: [] }),
+      ],
+      27,
+    );
+
+    expect(state.actors[0]?.effects).toHaveLength(1);
+    expect(state.actors[0]?.effects[0]).toMatchObject({
+      id: 'core:blessing',
+      potency: 4,
+      source: { kind: 'item', id: 'gear:saintly-ring' },
+    });
+  });
+
+  it('executes declarative status application operations on their configured trigger', () => {
+    const state = advanceCombat(
+      createCombatState(
+        'status-apply-operation',
+        [
+          actor('hero', 'party', {
+            actions: [],
+            effects: [
+              {
+                id: 'race:dragonborn-backlash',
+                category: 'debuff',
+                potency: 1,
+                counter: 4,
+              },
+            ],
+          }),
+          actor('enemy', 'enemy', { actions: [] }),
+        ],
+        28,
+      ),
+      0,
+    );
+
+    expect(state.actors.find((entry) => entry.id === 'hero')?.effects).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: 'race:dragonborn-backlash', counter: 3 }),
+        expect.objectContaining({ id: 'core:confusion', potency: 1, counter: 1 }),
+      ]),
+    );
+  });
+
+  it('requires and consumes the configured Potency for a status granted action property', () => {
+    const gatedAttack: CombatAction = {
+      ...strike,
+      id: 'test:charge-ten-attack',
+      properties: ['requires-charge-10'],
+    };
+    const short = advanceCombat(
+      createCombatState(
+        'charge-requirement-shortfall',
+        [
+          actor('hero', 'party', {
+            actions: [gatedAttack],
+            actionPriority: [gatedAttack.id],
+            effects: [{ id: 'core:charge', category: 'buff', potency: 9, counter: 3 }],
+          }),
+          actor('enemy', 'enemy', { actions: [], nextEventAt: 1 }),
+        ],
+        30,
+      ),
+      0,
+    );
+    expect(short.actors.find((entry) => entry.id === 'enemy')?.hp.current).toBe(100);
+    expect(short.log.some((entry) => entry.actionId === gatedAttack.id)).toBe(false);
+
+    const sufficient = advanceCombat(
+      createCombatState(
+        'charge-requirement-met',
+        [
+          actor('hero', 'party', {
+            actions: [gatedAttack],
+            actionPriority: [gatedAttack.id],
+            effects: [{ id: 'core:charge', category: 'buff', potency: 10, counter: 3 }],
+          }),
+          actor('enemy', 'enemy', { actions: [], nextEventAt: 1 }),
+        ],
+        31,
+      ),
+      0,
+    );
+    expect(sufficient.actors.find((entry) => entry.id === 'enemy')?.hp.current).toBe(60);
+    expect(sufficient.actors.find((entry) => entry.id === 'hero')?.effects).not.toContainEqual(
+      expect.objectContaining({ id: 'core:charge' }),
+    );
+  });
+
+  it('reconciles Tenacity when a Resistance status is explicitly removed', () => {
+    const removeDefense: CombatAction = {
+      ...strike,
+      id: 'test:remove-defense',
+      removeEffects: ['core:defense-increase'],
+    };
+    const state = advanceCombat(
+      createCombatState(
+        'remove-resistance-status',
+        [
+          actor('hero', 'party', { actions: [removeDefense], actionPriority: [removeDefense.id] }),
+          actor('target', 'enemy', {
+            actions: [],
+            attributes: {
+              vigor: 10,
+              resistance: 10,
+              speed: 10,
+              dexterity: 10,
+              precision: 10,
+              strength: 10,
+            },
+            hp: { current: 100, maximum: 100 },
+            tenacity: { current: 100, maximum: 100 },
+            effects: [{ id: 'core:defense-increase', category: 'buff', potency: 1, counter: 2 }],
+            nextEventAt: 1,
+          }),
+        ],
+        32,
+      ),
+      0,
+    );
+
+    expect(state.actors.find((entry) => entry.id === 'target')).toMatchObject({
+      hp: { current: 80 },
+      tenacity: { current: 90, maximum: 100 },
+      effects: [],
+    });
+  });
+
   it('lets area damage interact with a segmented creature', () => {
     const areaStrike: CombatAction = {
       ...strike,
@@ -1786,7 +2477,515 @@ describe('deterministic event combat', () => {
         'tenacity',
         [
           actor('hero', 'party', { actions: [heavyStrike], actionPriority: ['base:strike'] }),
-          actor('target', 'enemy…4236 tokens truncated…'multiply',
+          actor('target', 'enemy', {
+            hp: { current: 30, maximum: 30 },
+            tenacity: { current: 100, maximum: 100 },
+          }),
+        ],
+        1,
+      ),
+      1,
+    );
+
+    expect(result.actors.find((entry) => entry.id === 'target')).toMatchObject({
+      hp: { current: 0 },
+      tenacity: { current: 20 },
+      state: 'alive',
+    });
+  });
+
+  it('uses declared action priorities, validates energy costs, and applies player-selectable priorities', () => {
+    const cheap = { ...strike, id: 'base:cheap' };
+    const costly = { ...strike, id: 'base:costly', cost: { resource: 'mana', amount: 9 } };
+    const hero = actor('hero', 'party', {
+      actions: [costly, cheap],
+      actionPriority: ['base:costly', 'base:cheap'],
+      energy: { mana: 2 },
+    });
+    const result = advanceCombat(
+      createCombatState('priority', [hero, actor('enemy', 'enemy')], 10),
+      1,
+    );
+
+    expect(result.log.find((entry) => entry.actorId === 'hero')?.actionId).toBe('base:cheap');
+    expect(result.log.find((entry) => entry.actorId === 'hero')?.resourceChanges).toEqual([]);
+  });
+
+  it('records evades, tag interactions, status effects, and deaths in structured log entries', () => {
+    const poisonStrike: CombatAction = {
+      ...strike,
+      damage: { ...strike.damage!, amount: 101, element: 'venom' },
+      effects: [{ id: 'base:poison', category: 'dot', potency: 3, counter: 2 }],
+    };
+    const result = advanceCombat(
+      createCombatState(
+        'log',
+        [
+          actor('hero', 'party', { actions: [poisonStrike], actionPriority: ['base:strike'] }),
+          actor('enemy', 'enemy', {
+            tags: ['base:toxic'],
+            effects: [],
+            evasion: { chance: 0, guaranteed: 0 },
+            hp: { current: 40, maximum: 40 },
+          }),
+        ],
+        7,
+      ),
+      1,
+    );
+
+    const heroEntry = result.log.find((entry) => entry.actorId === 'hero');
+    expect(heroEntry).toMatchObject({ actorId: 'hero', targetId: 'enemy', hit: true });
+    expect(heroEntry?.tagInteractions.length).toBeGreaterThan(0);
+    expect(heroEntry?.killed).toBe(true);
+    expect(heroEntry?.effectsApplied).toContain('hero:base:poison');
+  });
+
+  it('ticks configured damage statuses on virtual time and resumes them identically in offline batches', () => {
+    const poisonStrike: CombatAction = {
+      ...strike,
+      id: 'base:poison-strike',
+      damage: { ...strike.damage!, amount: 1 },
+      effects: [
+        {
+          id: 'base:poison',
+          category: 'dot',
+          potency: 2,
+          counter: 4,
+          tickDamage: { amount: 3, channel: 'magical', element: 'poison', properties: ['toxic'] },
+          tickIntervalMs: 1_000,
+        },
+      ],
+    };
+    const actors = [
+      actor('hero', 'party', { actions: [poisonStrike], actionPriority: [poisonStrike.id] }),
+      actor('target', 'enemy', {
+        hp: { current: 100, maximum: 100 },
+        actions: [{ ...strike, damage: { ...strike.damage!, amount: 0 } }],
+      }),
+    ];
+    const uninterrupted = advanceCombat(createCombatState('poison', actors, 55), 3_000);
+    const resumed = advanceCombat(
+      advanceCombat(createCombatState('poison', actors, 55), 1_250),
+      3_000,
+    );
+    expect(resumed).toEqual(uninterrupted);
+    expect(
+      uninterrupted.log
+        .filter((entry) => entry.actionId === 'status:base:poison')
+        .map((entry) => entry.damageFinal),
+    ).toEqual([6, 6, 6]);
+    expect(uninterrupted.actors.find((entry) => entry.id === 'target')?.hp.current).toBeLessThan(
+      100,
+    );
+  });
+
+  it('runs guardian interception, counterattacks, vampirism, corrosion, conduction, and death bursts', () => {
+    const hero = actor('hero', 'party', {
+      hp: { current: 20, maximum: 100 },
+      tags: ['base:vampiric'],
+    });
+    const target = actor('target', 'enemy', {
+      tags: ['base:counterattacker'],
+      evasion: { chance: 1, guaranteed: 0 },
+    });
+    const counter = advanceCombat(createCombatState('counter', [hero, target], 2), 0);
+    expect(counter.log.some((entry) => entry.message.includes('contra-ataca'))).toBe(true);
+
+    const guardian = actor('z-guardian', 'enemy', { tags: ['base:guardian'] });
+    const guarded = actor('a-target', 'enemy');
+    const intercepted = advanceCombat(
+      createCombatState('intercept', [actor('a-hero', 'party'), guardian, guarded], 2),
+      0,
+    );
+    expect(intercepted.log.find((entry) => entry.actorId === 'a-hero')?.targetId).toBe(
+      'z-guardian',
+    );
+
+    const lifesteal = advanceCombat(
+      createCombatState(
+        'lifesteal',
+        [hero, actor('weak', 'enemy', { hp: { current: 100, maximum: 100 } })],
+        2,
+      ),
+      0,
+    );
+    expect(lifesteal.log.find((entry) => entry.actorId === 'hero')?.actorHpChange).toEqual({
+      before: 20,
+      after: 30,
+    });
+
+    const corrosive = actor('acid', 'enemy', { tags: ['base:corrosive'] });
+    const corroded = advanceCombat(
+      createCombatState(
+        'corrosion',
+        [actor('a-player', 'party', { mitigation: { physical: 0.5, magical: 0.5 } }), corrosive],
+        2,
+      ),
+      0,
+    );
+    expect(corroded.actors.find((entry) => entry.id === 'a-player')?.mitigation).toEqual({
+      physical: 0,
+      magical: 0,
+    });
+
+    const lightning: CombatAction = {
+      ...strike,
+      damage: { ...strike.damage!, amount: 40, channel: 'magical', element: 'lightning' },
+    };
+    const primary = actor('a-main', 'enemy', {
+      tags: ['base:stormbound'],
+      hp: { current: 200, maximum: 200 },
+    });
+    const adjacent = actor('z-adjacent', 'enemy', {
+      hp: { current: 200, maximum: 200 },
+      position: { x: 2, y: 0 },
+    });
+    const chained = advanceCombat(
+      createCombatState(
+        'chain',
+        [
+          actor('hero', 'party', { actions: [lightning], actionPriority: [lightning.id] }),
+          primary,
+          adjacent,
+        ],
+        2,
+      ),
+      0,
+    );
+    expect(
+      chained.log.some(
+        (entry) => entry.actionId === `chain:${lightning.id}` && entry.targetId === 'z-adjacent',
+      ),
+    ).toBe(true);
+
+    const lethal: CombatAction = { ...strike, damage: { ...strike.damage!, amount: 500 } };
+    const volatile = actor('volatile', 'enemy', {
+      tags: ['base:volatile'],
+      hp: { current: 1, maximum: 1 },
+      tenacity: { current: 0, maximum: 0 },
+    });
+    const burst = advanceCombat(
+      createCombatState(
+        'burst',
+        [actor('hero', 'party', { actions: [lethal], actionPriority: [lethal.id] }), volatile],
+        2,
+      ),
+      0,
+    );
+    expect(
+      burst.log.some(
+        (entry) => entry.actionId === 'death-burst:volatile' && entry.targetId === 'hero',
+      ),
+    ).toBe(true);
+  });
+
+  it('applies forced movement and honors colossal or partial displacement resistance', () => {
+    const shove: CombatAction = {
+      ...strike,
+      id: 'base:shove',
+      movement: { kind: 'push', distance: 2 },
+    };
+    const colossal = advanceCombat(
+      createCombatState(
+        'colossal-move',
+        [
+          actor('hero', 'party', { actions: [shove], actionPriority: [shove.id] }),
+          actor('target', 'enemy', { tags: ['base:colossal'] }),
+        ],
+        8,
+      ),
+      0,
+    );
+    expect(colossal.actors.find((entry) => entry.id === 'target')?.position).toEqual({
+      x: 1,
+      y: 0,
+    });
+    expect(colossal.log[0]?.tagInteractions.some((entry) => entry.tagId === 'base:colossal')).toBe(
+      true,
+    );
+
+    const slow = advanceCombat(
+      createCombatState(
+        'slow-move',
+        [
+          actor('hero', 'party', {
+            actions: [{ ...shove, movement: { kind: 'push', distance: 1 } }],
+            actionPriority: [shove.id],
+          }),
+          actor('target', 'enemy', { tags: ['base:slow'] }),
+        ],
+        8,
+      ),
+      0,
+    );
+    expect(slow.actors.find((entry) => entry.id === 'target')?.position.x).toBe(1.5);
+  });
+
+  it('validates participants and time windows', () => {
+    expect(() => createCombatState('empty', [], 1)).toThrow('Combat requires at least two actors.');
+    expect(() =>
+      createCombatState('duplicate', [actor('same', 'party'), actor('same', 'enemy')], 1),
+    ).toThrow('Combat actor ids must be unique.');
+    expect(() =>
+      createCombatState('same-side', [actor('a', 'party'), actor('b', 'party')], 1),
+    ).toThrow('Combat requires at least two opposing sides.');
+    expect(() =>
+      advanceCombat(createCombatState('time', [actor('a', 'party'), actor('b', 'enemy')], 1), -1),
+    ).toThrow('Combat time cannot move backwards.');
+  });
+
+  it('rejects invalid identities, seeds, actor stats, mitigation, evasion, and actions', () => {
+    const hero = actor('hero', 'party');
+    const foe = actor('foe', 'enemy');
+    expect(() => createCombatState('', [hero, foe], 1)).toThrow('Combat id cannot be empty.');
+    expect(() => createCombatState('seed', [hero, foe], -1)).toThrow(
+      'Combat seed must be a non-negative safe integer.',
+    );
+    expect(() => createCombatState('seed', [hero, foe], Number.NaN)).toThrow(
+      'Combat seed must be a non-negative safe integer.',
+    );
+
+    const invalidActors: Array<[Partial<CombatActor>, string]> = [
+      [{ id: ' ' }, 'identity fields'],
+      [{ name: ' ' }, 'identity fields'],
+      [{ speciesId: ' ' }, 'identity fields'],
+      [{ hp: { current: Number.NaN, maximum: 10 } }, 'invalid HP'],
+      [{ hp: { current: 1, maximum: 0 } }, 'invalid HP'],
+      [{ tenacity: { current: 1.5, maximum: 2 } }, 'invalid Tenacity'],
+      [{ regenerationPerAction: -1 }, 'invalid regeneration'],
+      [{ soulAnchorAvailable: 'yes' as never }, 'invalid soul anchor state'],
+      [{ soulAnchorAvailable: false, soulAnchorUsed: 1 as never }, 'invalid soul anchor state'],
+      [{ attributes: { ...hero.attributes, speed: 0 } }, 'positive Speed'],
+      [{ mitigation: { physical: 1, magical: 0 } }, 'mitigation'],
+      [{ evasion: { chance: 2, guaranteed: 0 } }, 'invalid evasion'],
+      [{ actions: [{ ...strike, id: ' ', accuracy: 1 }] }, 'invalid action'],
+      [{ actions: [{ ...strike, intervalMs: 0 }] }, 'invalid action'],
+      [{ actions: [{ ...strike, accuracy: 2 }] }, 'invalid action'],
+      [
+        { actions: [{ ...strike, damage: { ...strike.damage!, amount: -1 } }] },
+        'invalid attack damage',
+      ],
+      [
+        { actions: [{ ...strike, movement: { kind: 'push', distance: -1 } }] },
+        'invalid movement action',
+      ],
+    ];
+    for (const [override, message] of invalidActors) {
+      expect(() =>
+        createCombatState('invalid', [actor('invalid', 'party', override), foe], 1),
+      ).toThrow(message);
+    }
+  });
+
+  it('deep-copies action, equipment, policy, status, evasion, and guarantee state', () => {
+    const equippedAction: CombatAction = {
+      ...strike,
+      properties: ['ranged'],
+      damage: {
+        ...strike.damage!,
+        modifiers: [
+          {
+            id: 'item:edge',
+            interactionId: 'edge',
+            operation: 'add',
+            value: 2,
+            potency: 1,
+            origin: { kind: 'item', id: 'item:edge' },
+          },
+        ],
+      },
+      cost: { resource: 'mana', amount: 1 },
+      effects: [
+        {
+          id: 'base:ward',
+          category: 'buff',
+          potency: 1,
+          counter: 1,
+          source: { kind: 'effect', id: 'base:ward' },
+        },
+      ],
+    };
+    const state = createCombatState(
+      'copy',
+      [
+        actor('hero', 'party', {
+          equipment: [{ id: 'sword', properties: ['cutting'] }],
+          actions: [equippedAction],
+          effects: [
+            {
+              id: 'base:guard',
+              category: 'buff',
+              potency: 1,
+              counter: 2,
+              source: { kind: 'item', id: 'shield' },
+            },
+          ],
+          policy: {
+            id: 'base:conditional',
+            rules: [
+              {
+                actionId: 'base:strike',
+                priority: 2,
+                conditions: [{ path: 'actor.hpRatio', operator: 'lt', value: 0.5 }],
+              },
+            ],
+          },
+          evasion: { chance: 0.25, guaranteed: 1 },
+          guarantees: { hits: 1, semiHits: 2, evasions: 3 },
+        }),
+        actor('foe', 'enemy'),
+      ],
+      0,
+    );
+
+    expect(state.rngState).not.toBe(0);
+    expect(state.actors[0]?.equipment[0]?.properties).toEqual(['cutting']);
+    expect(state.actors[0]?.actions[0]?.damage?.modifiers?.[0]?.origin.kind).toBe('item');
+    expect(state.actors[0]?.actions[0]?.effects?.[0]?.source?.id).toBe('base:ward');
+    expect(state.actors[0]?.policy.rules[0]?.conditions?.[0]?.operator).toBe('lt');
+    expect(state.actors[0]?.guarantees).toEqual({ hits: 1, semiHits: 2, evasions: 3 });
+  });
+
+  it('resolves inevitable and guaranteed hits, accuracy misses, guaranteed evasion, semi hits, and random evasion', () => {
+    const run = (
+      id: string,
+      action: CombatAction,
+      attackerOverrides: Partial<CombatActor> = {},
+      defenderOverrides: Partial<CombatActor> = {},
+    ) =>
+      advanceCombat(
+        createCombatState(
+          id,
+          [
+            actor('a-hero', 'party', {
+              actions: [action],
+              actionPriority: [action.id],
+              ...attackerOverrides,
+            }),
+            actor('z-target', 'enemy', { actions: [], ...defenderOverrides }),
+          ],
+          123,
+        ),
+        0,
+      ).log[0];
+    const unavoidable = {
+      ...strike,
+      id: 'base:unavoidable',
+      accuracy: 0,
+      damage: { ...strike.damage!, properties: ['inevitable'] },
+    };
+    const guaranteed = { ...strike, id: 'base:guaranteed', accuracy: 0 };
+    const evadable = { ...strike, id: 'base:evadable', accuracy: 1 };
+
+    expect(run('inevitable', unavoidable)?.hit).toBe(true);
+    expect(
+      run('guaranteed', guaranteed, { guarantees: { hits: 1, semiHits: 0, evasions: 0 } })?.hit,
+    ).toBe(true);
+    expect(run('miss', guaranteed)?.hit).toBe(false);
+    expect(
+      run('guaranteed-dodge', evadable, {}, { guarantees: { hits: 0, semiHits: 0, evasions: 1 } })
+        ?.evaded,
+    ).toBe(true);
+    expect(
+      run(
+        'semi-hit',
+        evadable,
+        { guarantees: { hits: 0, semiHits: 1, evasions: 0 } },
+        { evasion: { chance: 1, guaranteed: 0 } },
+      )?.evaded,
+    ).toBe(false);
+    expect(
+      run('random-dodge', evadable, {}, { evasion: { chance: 1, guaranteed: 0 } })?.evaded,
+    ).toBe(true);
+    expect(
+      run(
+        'prodigy-perceives-fast-attack',
+        evadable,
+        { attributes: { ...actor('a-fast', 'party').attributes, speed: 20 } },
+        { perceptionSpeedMultiplier: 2, perceptionEvasionChance: 1 },
+      )?.evaded,
+    ).toBe(true);
+    expect(
+      run(
+        'prodigy-too-fast-to-perceive',
+        evadable,
+        { attributes: { ...actor('a-fast', 'party').attributes, speed: 21 } },
+        { perceptionSpeedMultiplier: 2, perceptionEvasionChance: 1 },
+      )?.evaded,
+    ).toBe(false);
+  });
+
+  it('selects policy actions by conditions, player priority, tag behavior, target mode, and available resources', () => {
+    const attack = { ...strike, id: 'base:policy-attack' };
+    const guard: CombatAction = {
+      id: 'base:guard',
+      name: 'Guard',
+      kind: 'guard',
+      target: 'self',
+      intervalMs: 1_000,
+      accuracy: 1,
+    };
+    const expensive = { ...strike, id: 'base:expensive', cost: { resource: 'mana', amount: 10 } };
+    const policy = actor('a-hero', 'party', {
+      tags: ['base:berserker'],
+      actions: [guard, attack, expensive],
+      actionPriority: [attack.id, guard.id, expensive.id],
+      energy: { mana: 1 },
+      policy: {
+        id: 'base:threshold',
+        rules: [
+          {
+            actionId: guard.id,
+            priority: 100,
+            conditions: [
+              { path: 'actor.side', operator: 'eq', value: 'party' },
+              { path: 'target.side', operator: 'neq', value: 'party' },
+              { path: 'target.hpRatio', operator: 'gte', value: 0.5 },
+              { path: 'target.hpRatio', operator: 'lte', value: 0.5 },
+              { path: 'actor.attributes.speed', operator: 'gt', value: 5 },
+              { path: 'actor.attributes.speed', operator: 'lt', value: 11 },
+            ],
+          },
+        ],
+      },
+    });
+    const result = advanceCombat(
+      createCombatState('policy', [policy, actor('z-enemy', 'enemy')], 3),
+      0,
+    );
+
+    expect(result.log.find((entry) => entry.actorId === 'a-hero')?.actionId).toBe(attack.id);
+    expect(result.actors.find((entry) => entry.id === 'a-hero')?.energy.mana).toBe(1);
+  });
+
+  it('applies weapon modifier precedence, elemental relations, adaptive resistance, and status damage modifiers', () => {
+    const modifiedStrike: CombatAction = {
+      ...strike,
+      damage: {
+        ...strike.damage!,
+        amount: 40,
+        element: 'water',
+        modifiers: [
+          {
+            id: 'item-edge',
+            interactionId: 'edge',
+            operation: 'add',
+            value: 5,
+            potency: 10,
+            origin: { kind: 'item', id: 'edge' },
+          },
+          {
+            id: 'race-edge',
+            interactionId: 'edge',
+            operation: 'add',
+            value: 20,
+            potency: 5,
+            origin: { kind: 'race', id: 'race' },
+          },
+          {
+            id: 'ability-force',
+            operation: 'multiply',
             value: 2,
             potency: 1,
             origin: { kind: 'ability', id: 'force' },
@@ -1944,6 +3143,254 @@ describe('deterministic event combat', () => {
     expect(
       result.log.some((entry) => entry.message.includes('Efeito expirado: base:lasting')),
     ).toBe(true);
+  });
+
+  it('executes Queimadura from its status definition and decays it after each target turn', () => {
+    const target = actor('z-target', 'enemy', {
+      actions: [],
+      hp: { current: 200, maximum: 200 },
+      effects: [
+        {
+          id: 'core:burn',
+          category: 'dot',
+          potency: 2,
+          counter: 3,
+          sourceActorId: 'a-source',
+        },
+      ],
+    });
+    const result = advanceCombat(
+      createCombatState(
+        'burn-status-runtime',
+        [actor('a-source', 'party', { actions: [] }), target],
+        7,
+      ),
+      0,
+    );
+
+    expect(result.actors.find((entry) => entry.id === 'z-target')?.hp.current).toBe(196);
+    expect(result.actors.find((entry) => entry.id === 'z-target')?.effects).toContainEqual(
+      expect.objectContaining({ id: 'core:burn', potency: 1, counter: 2 }),
+    );
+    expect(result.log).toContainEqual(
+      expect.objectContaining({
+        actionId: 'status:core:burn',
+        targetId: 'z-target',
+        damageFinal: 4,
+      }),
+    );
+  });
+
+  it('executes Poison accumulation and half-duration decay from the status registry', () => {
+    const target = actor('z-target', 'enemy', {
+      actions: [],
+      hp: { current: 200, maximum: 200 },
+      effects: [
+        { id: 'core:poison', category: 'dot', potency: 2, counter: 3, sourceActorId: 'a-source' },
+      ],
+    });
+    const result = advanceCombat(
+      createCombatState(
+        'poison-status-runtime',
+        [actor('a-source', 'party', { actions: [] }), target],
+        8,
+      ),
+      0,
+    );
+
+    expect(result.actors.find((entry) => entry.id === 'z-target')?.hp.current).toBe(196);
+    expect(result.actors.find((entry) => entry.id === 'z-target')?.effects).toContainEqual(
+      expect.objectContaining({ id: 'core:poison', potency: 2, counter: 1, elapsedTurns: 1 }),
+    );
+    expect(result.log).toContainEqual(
+      expect.objectContaining({ actionId: 'status:core:poison', damageFinal: 4 }),
+    );
+  });
+
+  it('executes Bleeding when an actor begins an attack and halves its potency', () => {
+    const hero = actor('a-hero', 'party', {
+      effects: [{ id: 'core:bleeding', category: 'dot', potency: 3, counter: 3 }],
+    });
+    const target = actor('z-target', 'enemy', {
+      actions: [],
+      hp: { current: 200, maximum: 200 },
+      nextEventAt: 1_000,
+    });
+    const result = advanceCombat(
+      createCombatState('bleeding-action-trigger', [hero, target], 9),
+      0,
+    );
+
+    expect(result.actors.find((entry) => entry.id === 'a-hero')?.hp.current).toBe(97);
+    expect(result.actors.find((entry) => entry.id === 'a-hero')?.effects).toContainEqual(
+      expect.objectContaining({ id: 'core:bleeding', potency: 1, counter: 2 }),
+    );
+    expect(result.log).toContainEqual(
+      expect.objectContaining({
+        actionId: 'status:core:bleeding',
+        targetId: 'a-hero',
+        damageFinal: 3,
+      }),
+    );
+  });
+
+  it('drains each energy reserve under Confusion and executes fractional periodic damage', () => {
+    const target = actor('z-target', 'enemy', {
+      actions: [],
+      energy: { mana: 100, aura: 200 },
+      effects: [{ id: 'core:confusion', category: 'dot', potency: 2, counter: 2 }],
+    });
+    const result = advanceCombat(
+      createCombatState(
+        'confusion-resource-runtime',
+        [actor('a-source', 'party', { actions: [] }), target],
+        10,
+      ),
+      0,
+    );
+
+    expect(result.actors.find((entry) => entry.id === 'z-target')?.energy).toEqual({
+      mana: 98,
+      aura: 196,
+    });
+    expect(result.log).toContainEqual(
+      expect.objectContaining({
+        resourceChanges: expect.arrayContaining([
+          expect.objectContaining({
+            actorId: 'z-target',
+            resource: 'mana',
+            before: 100,
+            after: 98,
+          }),
+          expect.objectContaining({
+            actorId: 'z-target',
+            resource: 'aura',
+            before: 200,
+            after: 196,
+          }),
+        ]),
+      }),
+    );
+  });
+
+  it('executes Hypothermia and Corrosion damage, stat changes, and documented decay', () => {
+    const target = actor('z-target', 'enemy', {
+      actions: [],
+      hp: { current: 200, maximum: 200 },
+      effects: [
+        { id: 'core:hypothermia', category: 'dot', potency: 20, counter: 2 },
+        { id: 'core:corrosion', category: 'dot', potency: 5, counter: 2 },
+      ],
+    });
+    const result = advanceCombat(
+      createCombatState(
+        'hypothermia-corrosion-runtime',
+        [actor('a-source', 'party', { actions: [] }), target],
+        11,
+      ),
+      0,
+    );
+    const updated = result.actors.find((entry) => entry.id === 'z-target')!;
+
+    expect(updated.hp.current).toBe(175);
+    expect(updated.nextEventAt).toBe(1_111);
+    expect(updated.effects).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: 'core:hypothermia', potency: 18, counter: 1 }),
+        expect.objectContaining({ id: 'core:corrosion', potency: 5, counter: 1 }),
+      ]),
+    );
+  });
+
+  it('heals over each turn from the Healing status definition', () => {
+    const target = actor('z-target', 'enemy', {
+      actions: [],
+      hp: { current: 50, maximum: 100 },
+      effects: [{ id: 'core:healing', category: 'buff', potency: 3, counter: 2 }],
+    });
+    const result = advanceCombat(
+      createCombatState(
+        'healing-status-runtime',
+        [actor('a-source', 'party', { actions: [] }), target],
+        12,
+      ),
+      0,
+    );
+
+    expect(result.actors.find((entry) => entry.id === 'z-target')?.hp.current).toBe(53);
+    expect(result.log).toContainEqual(
+      expect.objectContaining({
+        actionId: 'status:core:healing',
+        hpChange: { before: 50, after: 53 },
+      }),
+    );
+  });
+
+  it('blocks unaffordable-style energy actions with Silence while allowing physical attacks', () => {
+    const magic: CombatAction = {
+      id: 'test:costly-magic',
+      name: 'Magic',
+      kind: 'magic',
+      target: 'enemy',
+      intervalMs: 1_000,
+      accuracy: 1,
+      cost: { resource: 'mana', amount: 1 },
+      damage: { ...strike.damage!, amount: 80, channel: 'magical' },
+    };
+    const hero = actor('a-hero', 'party', {
+      actions: [magic, strike],
+      actionPriority: [magic.id, strike.id],
+      effects: [{ id: 'core:silence', category: 'control', counter: 2 }],
+    });
+    const target = actor('z-target', 'enemy', { actions: [], hp: { current: 200, maximum: 200 } });
+    const result = advanceCombat(createCombatState('silence-action-filter', [hero, target], 13), 0);
+
+    expect(result.log.find((entry) => entry.actorId === 'a-hero')?.actionId).toBe(strike.id);
+    expect(result.actors.find((entry) => entry.id === 'z-target')?.hp.current).toBe(160);
+  });
+
+  it('forces taunted targets onto the applier, applies status damage modifiers, and absorbs shield damage', () => {
+    const taunted = actor('a-taunted', 'party', {
+      effects: [
+        {
+          id: 'core:taunt',
+          category: 'control',
+          potency: 2,
+          counter: 2,
+          sourceActorId: 'z-taunter',
+        },
+      ],
+    });
+    const taunter = actor('z-taunter', 'enemy', {
+      actions: [],
+      hp: { current: 200, maximum: 200 },
+    });
+    const decoy = actor('b-decoy', 'enemy', { actions: [], hp: { current: 200, maximum: 200 } });
+    const result = advanceCombat(
+      createCombatState('taunt-target-priority', [taunted, taunter, decoy], 14),
+      0,
+    );
+    expect(result.log.find((entry) => entry.actorId === 'a-taunted')?.targetId).toBe('z-taunter');
+
+    const shieldedTarget = actor('z-protected', 'enemy', {
+      actions: [],
+      effects: [
+        { id: 'core:protection', category: 'buff', potency: 2, counter: 2 },
+        { id: 'core:shield', category: 'buff', potency: 2, counter: 2 },
+      ],
+    });
+    const attack = actor('a-attacker', 'party', {
+      actions: [{ ...strike, damage: { ...strike.damage!, amount: 40 } }],
+    });
+    const protectedResult = advanceCombat(
+      createCombatState('protection-shield-runtime', [attack, shieldedTarget], 15),
+      0,
+    );
+    const protectedTarget = protectedResult.actors.find((entry) => entry.id === 'z-protected')!;
+    expect(protectedTarget.hp.current).toBe(88);
+    expect(
+      protectedTarget.effects.find((effect) => effect.id === 'core:shield')?.shieldRemaining,
+    ).toBe(0);
   });
 
   it('handles optional policy conditions, duplicate statuses, missing cleanses, and initialized status ticks', () => {
@@ -3347,7 +4794,7 @@ describe('deterministic event combat', () => {
     expect(advancing.actors.find((entry) => entry.id === 'a-caster')?.position.x).toBe(1);
   });
 
-  it('intercepts through stable guardian ordering and keeps an equal-potency status instance', () => {
+  it('intercepts through stable guardian ordering and removes or replaces statuses by the canonical precedence', () => {
     const intercepted = advanceCombat(
       createCombatState(
         'multiple-guardians',
@@ -3751,5 +5198,162 @@ describe('deterministic event combat', () => {
       message: 'stored',
     });
     expect(advanceCombat(seeded, 0).log[0]).toEqual(seeded.log[0]);
+  });
+
+  it('preserves status Potency and Duration above 99 when content declares no limit', () => {
+    const state = createCombatState(
+      'status-global-limits',
+      [
+        actor('a-hero', 'party', {
+          actions: [],
+          effects: [{ id: 'core:potency', category: 'buff', potency: 500, counter: 500 }],
+        }),
+        actor('z-enemy', 'enemy', { actions: [] }),
+      ],
+      17,
+    );
+
+    expect(state.actors[0]?.effects[0]).toMatchObject({ potency: 500, counter: 500 });
+  });
+
+  it('applies explicit canonical status limits without imposing them on other effects', () => {
+    const state = createCombatState(
+      'status-declared-limits',
+      [
+        actor('a-hero', 'party', {
+          actions: [],
+          effects: [
+            { id: 'core:slowness', category: 'debuff', potency: 20, counter: 20 },
+            { id: 'core:silence', category: 'control', potency: 20, counter: 20 },
+          ],
+        }),
+        actor('z-enemy', 'enemy', { actions: [] }),
+      ],
+      17,
+    );
+
+    expect(state.actors[0]?.effects).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: 'core:slowness', potency: 9, counter: 9 }),
+        expect.objectContaining({ id: 'core:silence', potency: 20, counter: 5 }),
+      ]),
+    );
+  });
+
+  it('uses item priority to replace an equal-Potency racial status application', () => {
+    const itemStrike: CombatAction = {
+      ...strike,
+      id: 'item:blessed-blade',
+      damage: {
+        ...strike.damage!,
+        origin: { kind: 'item', id: 'item:blessed-blade' },
+      },
+      effects: [{ id: 'core:blessing', category: 'buff', potency: 2, counter: 2 }],
+    };
+    const target = actor('z-target', 'enemy', {
+      actions: [],
+      effects: [
+        {
+          id: 'core:blessing',
+          category: 'buff',
+          potency: 2,
+          counter: 9,
+          source: { kind: 'race', id: 'race:angel' },
+        },
+      ],
+    });
+    const result = advanceCombat(
+      createCombatState(
+        'status-source-priority',
+        [actor('a-attacker', 'party', { actions: [itemStrike] }), target],
+        18,
+      ),
+      0,
+    );
+
+    expect(result.actors.find((entry) => entry.id === 'z-target')?.effects[0]).toMatchObject({
+      id: 'core:blessing',
+      counter: 1,
+      source: { kind: 'item', id: 'item:blessed-blade' },
+    });
+  });
+
+  it('keeps Rooted until Potency halves away and blocks only displacement', () => {
+    const move: CombatAction = {
+      ...strike,
+      id: 'test:advance',
+      kind: 'move',
+      movement: { kind: 'advance', distance: 3 },
+      damage: undefined,
+    };
+    const result = advanceCombat(
+      createCombatState(
+        'rooted-potency-only',
+        [
+          actor('a-rooted', 'party', {
+            actions: [move],
+            actionPriority: [move.id],
+            effects: [{ id: 'core:rooted', category: 'control', potency: 4 }],
+          }),
+          actor('z-enemy', 'enemy', { actions: [] }),
+        ],
+        19,
+      ),
+      0,
+    );
+
+    const rooted = result.actors.find((entry) => entry.id === 'a-rooted')!;
+    expect(rooted.position).toEqual({ x: 0, y: 0 });
+    expect(rooted.effects).toContainEqual(
+      expect.objectContaining({ id: 'core:rooted', potency: 2, counter: 1 }),
+    );
+  });
+
+  it('makes Illusion CC fail only offensive and defensive actions, consuming Potency', () => {
+    const illusion = { id: 'core:illusion-cc', category: 'control', potency: 2, counter: 1 };
+    const failed = advanceCombat(
+      createCombatState(
+        'illusion-cc-offense',
+        [
+          actor('a-confused', 'party', { effects: [illusion] }),
+          actor('z-enemy', 'enemy', { actions: [] }),
+        ],
+        20,
+      ),
+      0,
+    );
+    expect(failed.actors.find((entry) => entry.id === 'z-enemy')?.hp.current).toBe(100);
+    expect(failed.actors.find((entry) => entry.id === 'a-confused')?.effects).toContainEqual(
+      expect.objectContaining({ id: 'core:illusion-cc', potency: 1 }),
+    );
+    expect(failed.log).toContainEqual(
+      expect.objectContaining({ actionId: strike.id, effectsApplied: ['failed:core:illusion-cc'] }),
+    );
+
+    const selfHeal: CombatAction = {
+      ...strike,
+      id: 'test:self-heal',
+      kind: 'heal',
+      target: 'self',
+      damage: undefined,
+      healing: 10,
+    };
+    const defended = advanceCombat(
+      createCombatState(
+        'illusion-cc-support',
+        [
+          actor('a-confused', 'party', {
+            hp: { current: 80, maximum: 100 },
+            effects: [illusion],
+            actions: [selfHeal],
+            actionPriority: [selfHeal.id],
+          }),
+          actor('z-enemy', 'enemy', { actions: [] }),
+        ],
+        21,
+      ),
+      0,
+    );
+    expect(defended.actors.find((entry) => entry.id === 'a-confused')?.hp.current).toBe(90);
   });
 });

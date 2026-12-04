@@ -56,6 +56,7 @@ export const CombatSummonSpecSchema = z
     damage: damageSchema,
     intervalMs: z.number().int().positive().safe(),
     accuracy: z.number().finite().min(0).max(1),
+    maxUsesPerTarget: z.number().int().positive().safe().optional(),
     mitigation: z.object({
       physical: z.number().finite().min(0).max(1),
       magical: z.number().finite().min(0).max(1),

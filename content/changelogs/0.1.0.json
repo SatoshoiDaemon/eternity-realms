@@ -1,6 +1,6 @@
 {
   "version": "0.1.0",
-  "date": "2026-11-26",
+  "date": "2026-12-04",
   "changes": {
     "added": [
       "Combate simulado, bestiário, forja e editor universal de nós.",
@@ -13,8 +13,13 @@
       "Espírito concede +7 de dano às ações mágicas a cada 2 pontos em personagens Mana, incluindo armas mágicas e ações de nós.",
       "Skills de Magia, Arquearia e Tiro ao Alvo aplicam seus marcos de dano e precisão às ações de combate; Alquimia melhora a restauração de poções e tônicos. A ficha exibe os benefícios ativos e futuros.",
       "Traços raciais executáveis: imunidades de Anões, Bonecos e Gigantes; Fome Eterna e Pressa do Oni; Tragédia de Dante prioriza Nephalem como alvo e dobra a duração de debuffs recebidos; Halo e Genesi do Anjo ampliam Queimadura, reduzem Feridas Dolorosas e reagem a curas e buffs; a fisiologia do Slime rejeita Veneno/Sangramento, perpetua Queimadura/Congelamento e contamina atacantes corpo a corpo; Fantasmas não selecionam ataques físicos comuns sem propriedades espirituais ou telecinéticas.",
+      "A ficha do personagem agora mostra traços raciais, interações de combate, formas e escolhas elementais; a ficha energética mostra afinidades, progressão, reinos, Ego/Superego, técnicas, reservas e benefícios de Prodígio.",
+      "Mana libera técnicas automáticas por afinidades e maestria; Aura usa Chi, cinco reinos, estilos de Ego e feitos para Superego; Sem Afinidade permite alcançar a Restrição Celestial no nível 100; três arquétipos de Prodígio ficam disponíveis no nível 20.",
+      "No combate, Corações Demoníacos aplicam Escudo e Proteção ao evitar uma morte; Anões e Gigantes transferem propriedades pesadas às armas; Tritões exigem afinidade de Água para o Karatê dos Homens-Peixe.",
       "A Banca diária alterna quatro ofertas entre doze produtos úteis, com estoque, requisitos e seleção determinística offline.",
-      "Vampiros regeneram dois níveis por turno, recuperam 1% do HP máximo perto de oponentes sangrando e sofrem Queimadura 99/99 durante o dia; proximidade e luz solar baseada no período diurno estão registradas como adaptações."
+      "Vampiros regeneram dois níveis por turno, recuperam 1% do HP máximo perto de oponentes sangrando e sofrem Queimadura 99/99 durante o dia; proximidade e luz solar baseada no período diurno estão registradas como adaptações.",
+      "Dragonborn absorvem ataques mágicos de energia abaixo do próprio Poder Energético, restauram o caminho de Mana/Aura ativo e recebem Benção 7/1; o gatilho usa três ações próprias de intervalo.",
+      "Warforged recebem +1 Potência permanente de Proteção a cada 100 níveis até 500 e escolhem um atributo físico para +25% a cada 200 níveis até 1000; a progressão aparece na ficha e é aplicada no combate."
     ],
     "improved": [
       "Interface adaptada para telas Android e áreas seguras do sistema.",
@@ -25,6 +30,8 @@
     "fixed": [
       "Dano verdadeiro agora ignora modificadores defensivos de status, imunidades de dano declaradas por tags, mitigação e redução universal.",
       "Status iniciados com Potência ou Duração zero contam como 1; aplicações duplicadas só substituem a instância atual com Potência estritamente maior.",
+      "Corações Demoníacos agora aplicam Escudo 10/1 e Proteção 4/1 após impedir uma morte acima do limiar de HP.",
+      "Restrição Celestial reduz para 20% a Potência e a Duração de status aplicados diretamente por ações de Mana/Aura.",
       "Potência e Duração fracionárias de status são arredondadas para baixo; os campos omitidos e valores zero assumem 1, exceto a Duração 0 mantida por persistência declarativa.",
       "Ticks de dano no instante exato da expiração do status agora resolvem antes da remoção, garantindo a duração completa de efeitos como Queimadura 99/99.",
       "Reconciliação de sessões idempotente após reinicialização e retrocesso do relógio.",
@@ -38,9 +45,16 @@
       "Formato de save separado das versões do aplicativo e do banco de dados.",
       "O backup automático usa um snapshot local atômico e não abre o SQLite em segundo plano.",
       "O registry inclui sete afinidades, dezoito combinações e sete evoluções despertas de Mana; ambiguidades documentais permanecem sinalizadas sem desbloqueio automático.",
-      "A Restrição Celestial tem valores canônicos no registry e efeitos estruturados; ainda não possui desbloqueio no jogo nem execução completa de redução de efeitos de Mana/Aura.",
+      "A Restrição Celestial é obtível no nível 100 e aplica os bônus registrados e redução de 80% à Potência/Duração de status diretamente aplicados por ações de Mana/Aura; atributos especiais adicionais continuam pendentes.",
       "A engine de tags agora compara IDs dentro de listas e limites numéricos inclusivos, observa oponentes adjacentes com Sangramento, calcula regeneração como fração do HP máximo e aplica efeitos de status definidos por condições ambientais.",
+      "Gatilhos declarativos agora comparam campos numéricos de entidades, absorvem dano mágico energético antes da defesa e transferem recursos entre a fonte e o portador de um status, respeitando disponibilidade e capacidade.",
+      "Operações de combate declarativas aceitam limite por alvo e condições de uso por combate; Penetração de Resistência converte pontos de Tenacidade em dano direto ao HP conforme decisão registrada em docs/phase-4/implementation-decisions.md.",
+      "docs/phase-4/content-matrix.md diferencia documentação, registro, runtime, interface, obtenção e testes por sistema e mantém pendências explícitas.",
       "A rotação de lojas usa períodos UTC e identificadores estáveis por item, preservando a leitura de contadores de compra legados por índice."
     ]
-  }
+  },
+  "fixed": [
+    "O motor não impõe mais limite geral de 99 à Potência ou à Duração de status; máximos só valem quando declarados na mecânica do efeito.",
+    "Desarme agora respeita exceções de ataque especial declaradas nas propriedades da ação e do dano."
+  ]
 }

@@ -205,6 +205,177 @@ afterEach(() => {
 });
 
 describe('Eternity Realms navigation and play flow', () => {
+  it('shows racial immunities, transformations, and element choices in the character sheet', async () => {
+    const state = gameWithCharacter('Vera');
+    state.character!.raceId = 'vampire';
+    state.character!.level = 1;
+    const { repository } = await mountApp({ state, content: loadOfficialContent() });
+    tab('Personagem');
+
+    expect(screen.getByRole('heading', { name: 'Vampiro' })).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: 'Transformações raciais' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Demoníaca · nível 100/ })).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Lobo gigante' }));
+    await waitFor(() => expect(repository.state?.character?.racialForm).toBe('wolf'));
+    expect(screen.getByText(/Ativa: Lobo gigante/)).toBeInTheDocument();
+    expect(screen.getByText(/Efeitos ao entrar em combate:/)).toHaveTextContent('Pressa');
+    fireEvent.click(screen.getByRole('button', { name: 'Lobo gigante' }));
+    await waitFor(() => expect(repository.state?.character?.racialForm).toBeUndefined());
+
+    cleanup();
+    const dwarf = gameWithCharacter('Borin');
+    dwarf.character!.raceId = 'dwarf';
+    await mountApp({ state: dwarf, content: loadOfficialContent() });
+    tab('Personagem');
+    expect(screen.getByRole('heading', { name: 'Anão' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Imunidades de status' })).toBeInTheDocument();
+
+    cleanup();
+    const dragonborn = gameWithCharacter('Saphira');
+    dragonborn.character!.raceId = 'dragonborn';
+    await mountApp({ state: dragonborn, content: loadOfficialContent() });
+    tab('Personagem');
+    fireEvent.click(screen.getByRole('button', { name: 'Fogo' }));
+    await waitFor(() => expect(screen.getByText(/sopro e garras/)).toBeInTheDocument());
+    fireEvent.click(screen.getByRole('button', { name: 'Fogo' }));
+    await waitFor(() => expect(screen.queryByText(/sopro e garras/)).toBeNull());
+  });
+
+  it('lets Warforged assign each unlocked attribute milestone from the racial sheet', async () => {
+    const state = gameWithCharacter('Tess');
+    state.character!.raceId = 'warforged';
+    state.character!.level = 200;
+    const { repository } = await mountApp({ state, content: loadOfficialContent() });
+    tab('Personagem');
+
+    const unlocked = screen.getByRole('group', { name: 'Marco racial nível 200' });
+    const locked = screen.getByRole('group', { name: 'Marco racial nível 400' });
+    expect(screen.getByRole('group', { name: 'Benefício racial nível 100' })).toHaveTextContent(
+      'Ativo: Potência 1 permanente.',
+    );
+    expect(screen.getByRole('group', { name: 'Benefício racial nível 300' })).toHaveTextContent(
+      'Desbloqueia no nível 300',
+    );
+    expect(within(unlocked).getByRole('button', { name: 'Vigor' })).toBeEnabled();
+    expect(within(locked).getByRole('button', { name: 'Vigor' })).toBeDisabled();
+    fireEvent.click(within(unlocked).getByRole('button', { name: 'Vigor' }));
+
+    await waitFor(() =>
+      expect(
+        repository.state?.character?.racialAttributeChoices?.['warforged:physical-evolution'],
+      ).toEqual(['vigor']),
+    );
+    expect(within(unlocked).getByRole('button', { name: 'Vigor' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+  });
+
+  it('renders Mana affinities, seals the selection, and exposes learned techniques and reserves', async () => {
+    const state = gameWithCharacter('Mira');
+    state.character!.energy.affinity = 'mana';
+    state.character!.energy.affinities = ['fire'];
+    state.character!.energy.mastery = { 'mana:fire': 300 };
+    delete state.character!.energy.reserves.mana;
+    state.character!.attributes.energetic.mana = 25;
+    const { repository } = await mountApp({ state, content: loadOfficialContent() });
+    tab('Personagem');
+
+    const fire = screen.getByRole('button', { name: 'Fogo' });
+    expect(fire).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByText('Fogo: 300 / 300 de maestria')).toBeInTheDocument();
+    const techniques = screen.getByText(/Técnicas automáticas:/);
+    fireEvent.click(techniques);
+    expect(
+      screen.getAllByText(/Desbloqueada · usada automaticamente em combate/).length,
+    ).toBeGreaterThan(0);
+    fireEvent.click(screen.getByRole('button', { name: 'Água' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Selar afinidades escolhidas' }));
+    await waitFor(() =>
+      expect(repository.state?.character?.extensions.manaAffinitiesLocked).toBe(true),
+    );
+    expect(screen.getByRole('status')).toHaveTextContent('Esta escolha inicial é permanente');
+    expect(screen.getByRole('button', { name: 'Fogo' })).toBeDisabled();
+    expect(screen.getByText('250')).toBeInTheDocument();
+  });
+
+  it('lets an unawakened character choose an energy path from the game interface', async () => {
+    const state = gameWithCharacter('Sol');
+    state.character!.energy.affinity = 'unawakened';
+    const { repository } = await mountApp({ state, content: loadOfficialContent() });
+    tab('Personagem');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Mana' }));
+    await waitFor(() => expect(repository.state?.character?.energy.affinity).toBe('mana'));
+    expect(screen.getByRole('group', { name: 'Afinidades de Mana' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Mana' })).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('shows Aura cultivation and unlocks Superego only after its Chi and combat feats', async () => {
+    const blocked = gameWithCharacter('Kael');
+    blocked.character!.energy.affinity = 'aura';
+    blocked.character!.attributes.energetic.chi = 49_999;
+    const auraContent = loadOfficialContent();
+    await mountApp({ state: blocked, content: auraContent });
+    tab('Personagem');
+    expect(screen.getByText(/Reino:/)).toHaveTextContent('Sábio');
+    expect(screen.getByRole('button', { name: /Despertar Superego/ })).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Defensivo' }));
+
+    cleanup();
+    const ready = gameWithCharacter('Rin');
+    ready.character!.energy.affinity = 'aura';
+    ready.character!.energy.auraFeats = {
+      illuminatedVictory: true,
+      egoDuels: 21,
+      strongerManaVictory: true,
+    };
+    ready.character!.attributes.energetic.chi = 100_000;
+    delete ready.character!.energy.reserves.aura;
+    const { repository } = await mountApp({ state: ready, content: auraContent });
+    tab('Personagem');
+    const unlock = screen.getByRole('button', { name: /Despertar Superego/ });
+    expect(unlock).toBeEnabled();
+    fireEvent.click(unlock);
+    await waitFor(() => expect(repository.state?.character?.energy.auraSuperego).toBe(true));
+    expect(screen.getByRole('status')).toHaveTextContent('Superego desperto');
+    expect(screen.getByText('Igual aos Céus')).toBeInTheDocument();
+    expect(screen.getByText(/Sexto sentido ativo/)).toBeInTheDocument();
+    expect(screen.getByText(/Técnicas automáticas:/)).toBeInTheDocument();
+  });
+
+  it('makes Celestial Restriction reachable and lets level twenty characters claim a Prodigy', async () => {
+    const state = gameWithCharacter('Vale');
+    state.character!.energy.affinity = 'unaffiliated';
+    state.character!.level = 100;
+    state.character!.extensions.attributePoints = 0;
+    const { repository } = await mountApp({ state, content: loadOfficialContent() });
+    tab('Personagem');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Despertar Restrição Celestial' }));
+    await waitFor(() =>
+      expect(repository.state?.character?.energy.unaffiliatedStage).toBe('celestial-restriction'),
+    );
+    expect(screen.getByRole('status')).toHaveTextContent('Restrição Celestial ativa');
+    expect(screen.queryByRole('button', { name: 'Despertar Restrição Celestial' })).toBeNull();
+
+    cleanup();
+    const prodigy = gameWithCharacter('Iris');
+    prodigy.character!.level = 20;
+    prodigy.character!.prodigy = undefined;
+    const { repository: prodigyRepository } = await mountApp({
+      state: prodigy,
+      content: loadOfficialContent(),
+    });
+    tab('Personagem');
+    fireEvent.click(screen.getByRole('button', { name: 'Emissor' }));
+    await waitFor(() =>
+      expect(prodigyRepository.state?.character?.prodigy?.archetype).toBe('emitter'),
+    );
+    expect(screen.getByText('custos de energia pela metade')).toBeInTheDocument();
+    expect(prodigyRepository.state?.character?.extensions.attributePoints).toBe(100);
+  });
+
   it('keeps every main destination usable before a character is created', async () => {
     await mountApp({ state: createInitialGameState() });
 

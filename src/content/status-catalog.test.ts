@@ -5,7 +5,9 @@ describe('canonical status effect catalogue', () => {
   it('contains all 42 source effects with their original family counts and rules', () => {
     const content = loadOfficialContent();
     const effects = [...content.effects.values()].filter(
-      (effect) => effect.payload.system === 'status-effect',
+      (effect) =>
+        effect.payload.system === 'status-effect' &&
+        ['dot', 'control', 'debuff', 'buff'].includes(String(effect.payload.family)),
     );
     const counts = effects.reduce<Record<string, number>>((result, effect) => {
       const family = String(effect.payload.family);
@@ -19,11 +21,17 @@ describe('canonical status effect catalogue', () => {
       debuff: counts.debuff,
       buff: counts.buff,
     }).toEqual({ dot: 8, control: 11, debuff: 10, buff: 13 });
-    expect(content.effects.get('core:poison')?.payload.canonicalRule).toContain(
-      'quantidade de turnos já passados',
-    );
-    expect(content.effects.get('core:charm')?.payload.engineSupport).toContain(
-      'preserve unusual damage rule',
+    expect(effects.every((effect) => effect.payload.mechanics !== undefined)).toBe(true);
+    expect(content.effects.get('core:poison')?.payload.canonicalRule).toContain('HP máximo');
+    const charm = content.effects.get('core:charm')?.payload;
+    expect(charm?.engineSupport).toContain('executable status operations');
+    expect(charm?.mechanics).toMatchObject({
+      actionRules: { forbidTargetSource: true },
+      modifiers: [{ target: 'outgoing_damage', onlyAgainstSource: true }],
+    });
+    expect(content.effects.get('core:potency')?.payload.mechanics).not.toHaveProperty('maxPotency');
+    expect(content.effects.get('core:potency')?.payload.mechanics).not.toHaveProperty(
+      'maxDuration',
     );
   });
 });

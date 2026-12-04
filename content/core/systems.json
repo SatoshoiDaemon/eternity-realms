@@ -585,5 +585,52 @@
       }
     ],
     "source": "Notion: Sistemas originais do RP"
+  },
+  {
+    "id": "system:prodigies",
+    "kind": "system",
+    "name": "Prodígios",
+    "description": "Arquétipos de prodígio adaptados à progressão idle.",
+    "systemType": "prodigies",
+    "source": "Notion: Sistemas originais do RP, Prodígios; adaptações iniciais configuráveis da Fase 4.1.",
+    "adaptationNotes": "A reivindicação fica disponível no nível 20. Todos recebem 100 pontos de atributo, treinamento acelerado 2×, +20% de ganho, requisitos de nível pela metade e percebem ataques até 2× mais rápidos, com chance inicial configurável de 5% de esquiva reativa contra esses ataques. Intelectual amplia XP de skill em 50%; Emissor reduz custos de energia em 50%; Físico amplia atributos físicos em 20%.",
+    "entries": [
+      {
+        "id": "archetypes",
+        "name": "Arquétipos de Prodígio",
+        "requiredLevel": 20,
+        "attributePointsOnClaim": 100,
+        "commonBenefits": {
+          "trainingSpeedMultiplier": 2,
+          "trainingGainMultiplier": 1.2,
+          "requirementMultiplier": 0.5,
+          "perceptionSpeedMultiplier": 2,
+          "perceptionEvasionChance": 0.05
+        },
+        "archetypes": [
+          {
+            "id": "intellectual",
+            "name": "Intelectual",
+            "benefits": {
+              "skillExperienceMultiplier": 1.5
+            }
+          },
+          {
+            "id": "emitter",
+            "name": "Emissor",
+            "benefits": {
+              "energyCostMultiplier": 0.5
+            }
+          },
+          {
+            "id": "physical",
+            "name": "Físico",
+            "benefits": {
+              "physicalAttributeMultiplier": 1.2
+            }
+          }
+        ]
+      }
+    ]
   }
 ]

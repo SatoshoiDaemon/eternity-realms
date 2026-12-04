@@ -17,6 +17,10 @@ const conditionOperator = z.enum([
   'gte',
   'gt',
   'lt',
+  'lte_field',
+  'gte_field',
+  'gt_field',
+  'lt_field',
 ]);
 
 const conditionSchema = z.object({
@@ -42,6 +46,8 @@ const effectType = z.enum([
   'displacement_resistance',
   'chain_damage',
   'on_hit_effect',
+  'on_self_effect',
+  'on_target_effect',
   'corrode_armor',
   'action_forbidden',
   'intercept_ally',
@@ -55,6 +61,8 @@ const effectType = z.enum([
   'status_potency_multiplier',
   'status_persistence',
   'on_support_effect',
+  'on_combat_start_effect',
+  'resource_absorption',
 ]);
 
 const supportStatusSchema = z
@@ -65,6 +73,10 @@ const supportStatusSchema = z
     counter: z.number().finite().nonnegative().default(1),
   })
   .passthrough();
+const targetStatusSchema = z.object({
+  status: supportStatusSchema,
+  potencyPerApplication: z.number().finite().nonnegative().optional(),
+});
 const environmentStatusSchema = supportStatusSchema
   .extend({
     tickDamage: z
@@ -142,6 +154,49 @@ const tagEffectSchema = z
     ) {
       context.addIssue({ code: 'custom', message: 'Support effect must contain a valid status' });
     }
+    if (effect.type === 'on_self_effect' && !supportStatusSchema.safeParse(effect.value).success) {
+      context.addIssue({ code: 'custom', message: 'Self effect must contain a valid status' });
+    }
+    if (effect.type === 'on_target_effect' && !targetStatusSchema.safeParse(effect.value).success) {
+      context.addIssue({ code: 'custom', message: 'Target effect must define a valid status.' });
+    }
+    if (
+      effect.type === 'on_combat_start_effect' &&
+      !(
+        typeof effect.value === 'object' &&
+        effect.value !== null &&
+        z
+          .object({
+            target: z.enum(['self', 'allies', 'enemies', 'all']).default('self'),
+            status: supportStatusSchema,
+          })
+          .safeParse(effect.value).success
+      )
+    ) {
+      context.addIssue({
+        code: 'custom',
+        message: 'Combat start effect must define a status target.',
+      });
+    }
+    if (
+      effect.type === 'resource_absorption' &&
+      !(
+        typeof effect.value === 'object' &&
+        effect.value !== null &&
+        z
+          .object({
+            resource: z.string().trim().min(1),
+            amountPerDamage: z.number().finite().positive().default(1),
+            status: supportStatusSchema.optional(),
+          })
+          .safeParse(effect.value).success
+      )
+    ) {
+      context.addIssue({
+        code: 'custom',
+        message: 'Resource absorption must define its restored resource and optional status.',
+      });
+    }
   });
 
 const tagRuleSchema = z.object({
@@ -151,6 +206,10 @@ const tagRuleSchema = z.object({
   interactionId: z.string().trim().min(1),
   potency: z.number().finite().nonnegative(),
   priority: z.number().finite(),
+  maxUsesPerCombat: z.number().int().positive().safe().optional(),
+  minUsesPerCombat: z.number().int().nonnegative().safe().optional(),
+  requiresUsedRule: z.string().trim().min(1).optional(),
+  cooldownTurns: z.number().int().positive().safe().optional(),
   effect: tagEffectSchema,
 });
 
@@ -184,6 +243,10 @@ export type TagEffect = TagRule['effect'] & {
   potency: number;
   priority: number;
   origin: string;
+  maxUsesPerCombat?: number;
+  minUsesPerCombat?: number;
+  requiresUsedRule?: string;
+  cooldownTurns?: number;
 };
 
 export const BASE_ENEMY_TAGS: unknown[] = baseTagData;
@@ -304,6 +367,22 @@ function matchesCondition(condition: TagCondition, context: unknown): boolean {
         typeof condition.value === 'number' &&
         actual < condition.value
       );
+    case 'lte_field': {
+      const expected = readPath(context, String(condition.value ?? ''));
+      return typeof actual === 'number' && typeof expected === 'number' && actual <= expected;
+    }
+    case 'gte_field': {
+      const expected = readPath(context, String(condition.value ?? ''));
+      return typeof actual === 'number' && typeof expected === 'number' && actual >= expected;
+    }
+    case 'gt_field': {
+      const expected = readPath(context, String(condition.value ?? ''));
+      return typeof actual === 'number' && typeof expected === 'number' && actual > expected;
+    }
+    case 'lt_field': {
+      const expected = readPath(context, String(condition.value ?? ''));
+      return typeof actual === 'number' && typeof expected === 'number' && actual < expected;
+    }
   }
 }
 
@@ -347,6 +426,10 @@ export function evaluateTagEffects(
         potency: rule.potency,
         priority: rule.priority,
         origin: tag.origin,
+        maxUsesPerCombat: rule.maxUsesPerCombat,
+        minUsesPerCombat: rule.minUsesPerCombat,
+        requiresUsedRule: rule.requiresUsedRule,
+        cooldownTurns: rule.cooldownTurns,
       };
       const current = selected.get(rule.interactionId);
       if (!current || isPreferred(effect, current)) {

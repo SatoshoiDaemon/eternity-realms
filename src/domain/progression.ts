@@ -13,6 +13,23 @@ export interface CharacterUpdate {
   events: DomainEvent[];
 }
 
+function trainableEnergyReserve(
+  character: Character,
+  key: string,
+  amount: number,
+): Character['energy']['reserves'] {
+  if (key === 'chi' && character.energy.affinity === 'aura') {
+    return { ...character.energy.reserves, aura: (character.energy.reserves.aura ?? 0) + amount };
+  }
+  if (key === 'mana' && character.energy.affinity === 'mana') {
+    return {
+      ...character.energy.reserves,
+      mana: (character.energy.reserves.mana ?? 0) + amount * 10,
+    };
+  }
+  return character.energy.reserves;
+}
+
 function validatePositiveSafeInteger(value: number, message: string): void {
   if (!Number.isSafeInteger(value) || value <= 0) {
     throw new Error(message);
@@ -144,6 +161,10 @@ export function spendAttributePoint(character: Character, attributeId: string): 
     }
     return {
       ...character,
+      energy: {
+        ...character.energy,
+        reserves: trainableEnergyReserve(character, key, 1),
+      },
       attributes: {
         ...character.attributes,
         energetic: { ...character.attributes.energetic, [key]: current + 1 },
@@ -204,6 +225,10 @@ export function applyTrainingEffect(
     return {
       character: {
         ...character,
+        energy: {
+          ...character.energy,
+          reserves: trainableEnergyReserve(character, key, trainingEffect.amount),
+        },
         attributes: {
           ...character.attributes,
           energetic: { ...character.attributes.energetic, [key]: total },

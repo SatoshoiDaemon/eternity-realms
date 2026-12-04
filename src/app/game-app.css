@@ -1441,6 +1441,78 @@ summary {
   opacity: 0.45;
 }
 
+.racial-trait-group {
+  margin-top: 0.85rem;
+  padding-top: 0.7rem;
+  border-top: 1px solid var(--color-border);
+}
+
+.racial-trait-group h3 {
+  margin: 0 0 0.35rem;
+  color: var(--color-accent);
+  font-size: 0.86rem;
+}
+
+.racial-trait-group ul {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0;
+  padding-left: 1.1rem;
+  color: var(--color-muted);
+  font-size: 0.82rem;
+}
+
+.racial-trait-group p {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 0.82rem;
+}
+
+.racial-form-picker {
+  padding-top: 0.7rem;
+  border-top: 1px solid var(--color-border);
+}
+
+.energy-mastery-list,
+.energy-techniques {
+  margin-top: 0.65rem;
+  padding: 0.7rem 0.8rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-small, 0.7rem);
+  background: color-mix(in srgb, var(--color-surface) 72%, transparent);
+}
+
+.energy-mastery-list p {
+  margin: 0.2rem 0;
+  color: var(--color-muted);
+  font-size: 0.8rem;
+}
+
+.energy-techniques summary {
+  cursor: pointer;
+  color: var(--color-accent-contrast);
+  font-size: 0.85rem;
+}
+
+.energy-techniques ul {
+  display: grid;
+  gap: 0.55rem;
+  max-height: 18rem;
+  overflow: auto;
+  margin: 0.65rem 0 0;
+  padding-left: 1.15rem;
+}
+
+.energy-techniques li span,
+.energy-techniques li small {
+  display: block;
+}
+
+.energy-techniques li small {
+  color: var(--color-muted);
+  font-size: 0.75rem;
+}
+
 .activity-card {
   position: relative;
   min-height: 14.5rem;
