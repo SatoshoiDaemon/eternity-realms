@@ -143,6 +143,39 @@ function attackLog(state: CombatState, actorId = 'a-attacker') {
 }
 
 describe('official status mechanics in combat', () => {
+  it('uses neutral potency and duration defaults when a debuff is reapplied', () => {
+    const repeated: AppliedCombatEffect = {
+      id: 'test:repeat-debuff',
+      category: 'debuff',
+      potency: 1,
+      counter: 3,
+    };
+    const repeatedAction = action('test:repeat-debuff-action', {
+      effects: [repeated, { ...repeated }],
+    });
+    const state = advanceCombat(
+      createCombatState(
+        'repeat-status-neutral-defaults',
+        [
+          actor('a-repeater', 'party', { actions: [repeatedAction] }),
+          actor('z-repeated-target', 'enemy', {
+            actions: [],
+            repeatStatusCategories: ['debuff'],
+            nextEventAt: 10_000,
+          }),
+        ],
+        3,
+      ),
+      0,
+    );
+    const target = state.actors.find(({ id }) => id === 'z-repeated-target')!;
+
+    expect(target.statusApplicationCounts?.['test:repeat-debuff']).toBe(2);
+    expect(target.effects).toEqual([
+      expect.objectContaining({ id: 'test:repeat-debuff', potency: 1, counter: 3 }),
+    ]);
+  });
+
   it('scales Electrified damage with adjacent affected entities', () => {
     const effect = { id: 'core:electrified', category: 'dot' as const, potency: 2, counter: 4 };
     const state = advanceCombat(

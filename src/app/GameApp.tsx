@@ -2116,75 +2116,76 @@ export function GameApp({
                     </ul>
                   </div>
                 )}
-                {!!racialAttributeChoices.length && activeRace && (
-                  <div className="racial-trait-group">
-                    <h3>Progressão racial por nível</h3>
-                    <p className="muted">
-                      Marcos disponíveis e futuros. Cada escolha altera os atributos de combate e
-                      fica salva no personagem.
-                    </p>
-                    {racialAttributeChoices.map((choice) => (
-                      <fieldset
-                        className="energy-choice-group racial-form-picker"
-                        key={`${choice.progressionId}:${choice.index}`}
-                        aria-label={`Marco racial nível ${choice.requiredLevel}`}
-                      >
-                        <legend>
-                          Nível {choice.requiredLevel}
-                          {choice.selectedAttribute
-                            ? ` · ${localizedStatLabel(choice.selectedAttribute)}`
-                            : ''}
-                        </legend>
-                        <p className="muted">
-                          {choice.unlocked
-                            ? `Selecione o atributo que recebe +${choice.multiplierPerChoice * 100}% por este marco.`
-                            : `Desbloqueia no nível ${choice.requiredLevel}. Benefício: +${choice.multiplierPerChoice * 100}% em um atributo físico.`}
-                        </p>
-                        <div className="category-rail">
-                          {choice.attributes.map((attribute) => (
-                            <button
-                              className="category-chip"
-                              type="button"
-                              key={attribute}
-                              aria-pressed={choice.selectedAttribute === attribute}
-                              disabled={!choice.unlocked}
-                              onClick={() =>
-                                void updateCharacterAction((current) =>
-                                  selectRacialAttribute(
-                                    current,
-                                    activeRace,
-                                    choice.progressionId,
-                                    choice.index,
-                                    attribute,
-                                  ),
-                                )
-                              }
-                            >
-                              {localizedStatLabel(attribute)}
-                            </button>
-                          ))}
-                        </div>
-                      </fieldset>
-                    ))}
-                    {racialPermanentEffectMilestones.map((choice) => (
-                      <fieldset
-                        className="energy-choice-group racial-form-picker"
-                        key={`${choice.progressionId}:${choice.index}`}
-                        aria-label={`Benefício racial nível ${choice.requiredLevel}`}
-                      >
-                        <legend>
-                          Nível {choice.requiredLevel} ·{' '}
-                          {activeContent.effects.get(choice.effectId)?.name ?? choice.effectId}
-                        </legend>
-                        <p className="muted">
-                          {choice.unlocked
-                            ? `Ativo: Potência ${choice.potency} permanente.`
-                            : `Desbloqueia no nível ${choice.requiredLevel}: Potência ${choice.potency} permanente.`}
-                        </p>
-                      </fieldset>
-                    ))}
-                  </div>
-                )}
+                {!!(racialAttributeChoices.length || racialPermanentEffectMilestones.length) &&
+                  activeRace && (
+                    <div className="racial-trait-group">
+                      <h3>Progressão racial por nível</h3>
+                      <p className="muted">
+                        Marcos disponíveis e futuros. Os benefícios são aplicados automaticamente
+                        quando desbloqueados e ficam salvos no personagem.
+                      </p>
+                      {racialAttributeChoices.map((choice) => (
+                        <fieldset
+                          className="energy-choice-group racial-form-picker"
+                          key={`${choice.progressionId}:${choice.index}`}
+                          aria-label={`Marco racial nível ${choice.requiredLevel}`}
+                        >
+                          <legend>
+                            Nível {choice.requiredLevel}
+                            {choice.selectedAttribute
+                              ? ` · ${localizedStatLabel(choice.selectedAttribute)}`
+                              : ''}
+                          </legend>
+                          <p className="muted">
+                            {choice.unlocked
+                              ? `Selecione o atributo que recebe +${choice.multiplierPerChoice * 100}% por este marco.`
+                              : `Desbloqueia no nível ${choice.requiredLevel}. Benefício: +${choice.multiplierPerChoice * 100}% em um atributo físico.`}
+                          </p>
+                          <div className="category-rail">
+                            {choice.attributes.map((attribute) => (
+                              <button
+                                className="category-chip"
+                                type="button"
+                                key={attribute}
+                                aria-pressed={choice.selectedAttribute === attribute}
+                                disabled={!choice.unlocked}
+                                onClick={() =>
+                                  void updateCharacterAction((current) =>
+                                    selectRacialAttribute(
+                                      current,
+                                      activeRace,
+                                      choice.progressionId,
+                                      choice.index,
+                                      attribute,
+                                    ),
+                                  )
+                                }
+                              >
+                                {localizedStatLabel(attribute)}
+                              </button>
+                            ))}
+                          </div>
+                        </fieldset>
+                      ))}
+                      {racialPermanentEffectMilestones.map((choice) => (
+                        <fieldset
+                          className="energy-choice-group racial-form-picker"
+                          key={`${choice.progressionId}:${choice.index}`}
+                          aria-label={`Benefício racial nível ${choice.requiredLevel}`}
+                        >
+                          <legend>
+                            Nível {choice.requiredLevel} ·{' '}
+                            {activeContent.effects.get(choice.effectId)?.name ?? choice.effectId}
+                          </legend>
+                          <p className="muted">
+                            {choice.unlocked
+                              ? `Ativo: Potência ${choice.potency} permanente.`
+                              : `Desbloqueia no nível ${choice.requiredLevel}: Potência ${choice.potency} permanente.`}
+                          </p>
+                        </fieldset>
+                      ))}
+                    </div>
+                  )}
                 {!!activeRace?.racialMechanics?.forbiddenEquipmentProperties.length && (
                   <p className="muted">
                     Equipamentos incompatíveis:{' '}

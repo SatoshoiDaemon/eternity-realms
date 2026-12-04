@@ -517,6 +517,7 @@ describe('universal timed session engine', () => {
         energetic: {},
       },
     };
+    delete character.energy.mastery;
     const state = { ...createTestState(), character };
     const started = enqueueSession(state, newTestSession('anchor-session', 1_000), content, 0);
     const completed = reconcileSessions(started, 1_000, content);

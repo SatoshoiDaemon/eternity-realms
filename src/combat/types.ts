@@ -236,6 +236,7 @@ export interface CombatAction {
   intervalMs: number;
   accuracy: number;
   maxUsesPerTarget?: number;
+  requirements?: CombatPolicyCondition[];
   damage?: CombatDamage;
   summon?: CombatSummonSpec;
   healing?: number;
@@ -318,6 +319,7 @@ export interface CombatActor {
   statusBaseBars?: { hpMaximum: number; tenacityMaximum: number };
   tagUseCounts?: Record<string, number>;
   tagUseAtActionCounts?: Record<string, number>;
+  tagHitCounts?: Record<string, number>;
   actionUseCounts?: Record<string, number>;
   resourceCostMultiplier?: number;
   elementalCostMultipliers?: Record<string, number>;

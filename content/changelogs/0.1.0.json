@@ -19,7 +19,11 @@
       "A Banca diária alterna quatro ofertas entre doze produtos úteis, com estoque, requisitos e seleção determinística offline.",
       "Vampiros regeneram dois níveis por turno, recuperam 1% do HP máximo perto de oponentes sangrando e sofrem Queimadura 99/99 durante o dia; proximidade e luz solar baseada no período diurno estão registradas como adaptações.",
       "Dragonborn absorvem ataques mágicos de energia abaixo do próprio Poder Energético, restauram o caminho de Mana/Aura ativo e recebem Benção 7/1; o gatilho usa três ações próprias de intervalo.",
-      "Warforged recebem +1 Potência permanente de Proteção a cada 100 níveis até 500 e escolhem um atributo físico para +25% a cada 200 níveis até 1000; a progressão aparece na ficha e é aplicada no combate."
+      "Warforged recebem +1 Potência permanente de Proteção a cada 100 níveis até 500 e escolhem um atributo físico para +25% a cada 200 níveis até 1000; a progressão aparece na ficha e é aplicada no combate.",
+      "Onis acumulam Carga ao acertar e ativam Kekkijutsu automaticamente ao atingir quatro cargas, aplicando Sangramento 15/1 e Feridas Dolorosas 5/3.",
+      "Ações de combate podem declarar condições de disponibilidade sobre ator, alvo e estado do encontro; o Karatê dos Homens-Peixe exige uma afinidade Água ativa.",
+      "Elementais acumulam Carga em acertos energizados e, com quatro unidades, executam automaticamente o efeito canônico de seu elemento escolhido.",
+      "Ferais acumulam Carga em acertos físicos e usam Impulso Selvagem com quatro unidades; novos acertos físicos renovam a duração de Pressa e Aumento de Ataque, e a cada cinco acertos recebem o pulso de Pressa e Proteção documentado."
     ],
     "improved": [
       "Interface adaptada para telas Android e áreas seguras do sistema.",
@@ -50,7 +54,9 @@
       "Gatilhos declarativos agora comparam campos numéricos de entidades, absorvem dano mágico energético antes da defesa e transferem recursos entre a fonte e o portador de um status, respeitando disponibilidade e capacidade.",
       "Operações de combate declarativas aceitam limite por alvo e condições de uso por combate; Penetração de Resistência converte pontos de Tenacidade em dano direto ao HP conforme decisão registrada em docs/phase-4/implementation-decisions.md.",
       "docs/phase-4/content-matrix.md diferencia documentação, registro, runtime, interface, obtenção e testes por sistema e mantém pendências explícitas.",
-      "A rotação de lojas usa períodos UTC e identificadores estáveis por item, preservando a leitura de contadores de compra legados por índice."
+      "A rotação de lojas usa períodos UTC e identificadores estáveis por item, preservando a leitura de contadores de compra legados por índice.",
+      "O checkpoint automatizado atual executa 787 testes em 55 arquivos e mede 100% de statements, branches, functions e linhas nos arquivos instrumentados.",
+      "Gatilhos de tags aceitam cadência `everyHits` com contadores por ator e regra; absorção de dano pode ser declarada sem associar uma restauração de recurso."
     ]
   },
   "fixed": [

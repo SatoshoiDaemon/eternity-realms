@@ -63,6 +63,7 @@ const effectType = z.enum([
   'on_support_effect',
   'on_combat_start_effect',
   'resource_absorption',
+  'status_duration_refresh',
 ]);
 
 const supportStatusSchema = z
@@ -185,7 +186,7 @@ const tagEffectSchema = z
         effect.value !== null &&
         z
           .object({
-            resource: z.string().trim().min(1),
+            resource: z.string().trim().min(1).optional(),
             amountPerDamage: z.number().finite().positive().default(1),
             status: supportStatusSchema.optional(),
           })
@@ -194,24 +195,52 @@ const tagEffectSchema = z
     ) {
       context.addIssue({
         code: 'custom',
-        message: 'Resource absorption must define its restored resource and optional status.',
+        message: 'Resource absorption may restore a resource and apply an optional status.',
+      });
+    }
+    if (
+      effect.type === 'status_duration_refresh' &&
+      !(
+        typeof effect.value === 'object' &&
+        effect.value !== null &&
+        z
+          .object({
+            statusId: z.string().trim().min(1),
+            counter: z.number().finite().positive(),
+          })
+          .safeParse(effect.value).success
+      )
+    ) {
+      context.addIssue({
+        code: 'custom',
+        message: 'Status duration refresh must name an active status and a positive duration.',
       });
     }
   });
 
-const tagRuleSchema = z.object({
-  id: z.string().trim().min(1),
-  event: z.string().trim().min(1),
-  conditions: z.array(conditionSchema),
-  interactionId: z.string().trim().min(1),
-  potency: z.number().finite().nonnegative(),
-  priority: z.number().finite(),
-  maxUsesPerCombat: z.number().int().positive().safe().optional(),
-  minUsesPerCombat: z.number().int().nonnegative().safe().optional(),
-  requiresUsedRule: z.string().trim().min(1).optional(),
-  cooldownTurns: z.number().int().positive().safe().optional(),
-  effect: tagEffectSchema,
-});
+const tagRuleSchema = z
+  .object({
+    id: z.string().trim().min(1),
+    event: z.string().trim().min(1),
+    conditions: z.array(conditionSchema),
+    interactionId: z.string().trim().min(1),
+    potency: z.number().finite().nonnegative(),
+    priority: z.number().finite(),
+    maxUsesPerCombat: z.number().int().positive().safe().optional(),
+    minUsesPerCombat: z.number().int().nonnegative().safe().optional(),
+    everyHits: z.number().int().positive().safe().optional(),
+    requiresUsedRule: z.string().trim().min(1).optional(),
+    cooldownTurns: z.number().int().positive().safe().optional(),
+    effect: tagEffectSchema,
+  })
+  .superRefine((rule, context) => {
+    if (rule.everyHits !== undefined && rule.event !== 'damage.dealt') {
+      context.addIssue({
+        code: 'custom',
+        message: 'Hit cadence can only be used for damage.dealt rules',
+      });
+    }
+  });
 
 const enemyTagSchema = z.object({
   id: z
@@ -247,6 +276,7 @@ export type TagEffect = TagRule['effect'] & {
   minUsesPerCombat?: number;
   requiresUsedRule?: string;
   cooldownTurns?: number;
+  everyHits?: number;
 };
 
 export const BASE_ENEMY_TAGS: unknown[] = baseTagData;
@@ -430,6 +460,7 @@ export function evaluateTagEffects(
         minUsesPerCombat: rule.minUsesPerCombat,
         requiresUsedRule: rule.requiresUsedRule,
         cooldownTurns: rule.cooldownTurns,
+        everyHits: rule.everyHits,
       };
       const current = selected.get(rule.interactionId);
       if (!current || isPreferred(effect, current)) {

@@ -102,6 +102,7 @@ function cloneActor(actor: CombatActor): CombatActor {
     statusBaseBars: actor.statusBaseBars && { ...actor.statusBaseBars },
     tagUseCounts: actor.tagUseCounts && { ...actor.tagUseCounts },
     tagUseAtActionCounts: actor.tagUseAtActionCounts && { ...actor.tagUseAtActionCounts },
+    tagHitCounts: actor.tagHitCounts && { ...actor.tagHitCounts },
     actionUseCounts: actor.actionUseCounts && { ...actor.actionUseCounts },
     elementalCostMultipliers: actor.elementalCostMultipliers && {
       ...actor.elementalCostMultipliers,
@@ -206,8 +207,8 @@ function normalizeInitialStatusEffects(
     const current = normalized.get(effect.id);
     if (
       !current ||
-      candidate.potency! > (current.potency ?? 1) ||
-      (candidate.potency === (current.potency ?? 1) &&
+      candidate.potency! > current.potency! ||
+      (candidate.potency === current.potency &&
         statusSourcePriority(candidate) > statusSourcePriority(current))
     ) {
       normalized.set(effect.id, candidate);
@@ -268,8 +269,8 @@ function reconcileStatusDerivedBars(actor: CombatActor): void {
     };
   }
   if (!actor.statusBaseBars) return;
-  const vigor = actor.attributes.vigor ?? 0;
-  const resistance = actor.attributes.resistance ?? 0;
+  const vigor = actor.attributes.vigor;
+  const resistance = actor.attributes.resistance;
   const hpMaximum = Math.max(
     1,
     Math.floor(
@@ -363,6 +364,13 @@ function recordTagEffectUse(actor: CombatActor, effect: TagEffect): void {
   };
 }
 
+function recordTagHit(actor: CombatActor, effect: TagEffect): boolean {
+  if (effect.everyHits === undefined) return true;
+  const count = (actor.tagHitCounts?.[effect.ruleId] ?? 0) + 1;
+  actor.tagHitCounts = { ...(actor.tagHitCounts ?? {}), [effect.ruleId]: count };
+  return count % effect.everyHits === 0;
+}
+
 function hasTagUsageConstraint(effect: TagEffect): boolean {
   return (
     effect.maxUsesPerCombat !== undefined ||
@@ -402,8 +410,7 @@ function statusGrantCost(effect: AppliedCombatEffect, property: string): number 
   return (effect.potency ?? 1) >= cost ? cost : undefined;
 }
 
-function consumeAttackStatuses(actor: CombatActor, action: CombatAction): string[] {
-  if (!action.damage) return [];
+function consumeAttackStatuses(actor: CombatActor): string[] {
   const consumed: string[] = [];
   for (const effect of [...actor.effects]) {
     if (!effect.mechanics?.actionRules?.consumeOnAttack) continue;
@@ -1009,14 +1016,15 @@ function actionScore(
 }
 
 function affordable(actor: CombatActor, action: CombatAction): boolean {
-  return (
-    !action.cost ||
-    (actor.energy[action.cost.resource] ?? 0) >= effectiveResourceCost(actor, action)
-  );
+  const cost = action.cost;
+  return !cost || (actor.energy[cost.resource] ?? 0) >= effectiveResourceCost(actor, action, cost);
 }
 
-function effectiveResourceCost(actor: CombatActor, action: CombatAction): number {
-  if (!action.cost) return 0;
+function effectiveResourceCost(
+  actor: CombatActor,
+  action: CombatAction,
+  cost: NonNullable<CombatAction['cost']>,
+): number {
   const racialMultiplier = action.properties?.includes('gene-x')
     ? 1
     : (actor.resourceCostMultiplier ?? 1);
@@ -1026,9 +1034,7 @@ function effectiveResourceCost(actor: CombatActor, action: CombatAction): number
       1)
     : 1;
   return Math.floor(
-    statusModifiedValue(actor, 'resource_cost', action.cost.amount) *
-      racialMultiplier *
-      elementMultiplier,
+    statusModifiedValue(actor, 'resource_cost', cost.amount) * racialMultiplier * elementMultiplier,
   );
 }
 
@@ -1041,7 +1047,7 @@ function chooseAction(
     const target = targetFor(action, actor, actors, tagRegistry);
     if (
       !target ||
-      !actionAvailable(actor, target, action) ||
+      !actionAvailable(actor, target, action, actors) ||
       !affordable(actor, action) ||
       actionBlockedByStatus(actor, action)
     ) {
@@ -1079,10 +1085,18 @@ function actionUseKey(action: CombatAction, target: CombatActor): string {
   return `${action.id}:${target.id}`;
 }
 
-function actionAvailable(actor: CombatActor, target: CombatActor, action: CombatAction): boolean {
+function actionAvailable(
+  actor: CombatActor,
+  target: CombatActor,
+  action: CombatAction,
+  actors: CombatActor[],
+): boolean {
   return (
-    action.maxUsesPerTarget === undefined ||
-    (actor.actionUseCounts?.[actionUseKey(action, target)] ?? 0) < action.maxUsesPerTarget
+    (action.maxUsesPerTarget === undefined ||
+      (actor.actionUseCounts?.[actionUseKey(action, target)] ?? 0) < action.maxUsesPerTarget) &&
+    (action.requirements ?? []).every((condition) =>
+      comparePolicyCondition(condition, conditionContext(actor, target, actors, action)),
+    )
   );
 }
 
@@ -1443,13 +1457,11 @@ function damageToBars(
   let resurrected = false;
   let revivalKind: 'racial' | 'soul-anchor' | undefined;
   if (killed) {
-    if (
-      (target.revivalCharges ?? 0) > 0 &&
-      hpBefore / target.hp.maximum > (target.revivalThresholdRatio ?? 0)
-    ) {
+    const revivalCharges = target.revivalCharges ?? 0;
+    if (revivalCharges > 0 && hpBefore / target.hp.maximum > (target.revivalThresholdRatio ?? 0)) {
       target.hp.current = 1;
       target.tenacity.current = 0;
-      target.revivalCharges = (target.revivalCharges ?? 1) - 1;
+      target.revivalCharges = revivalCharges - 1;
       resurrected = true;
       revivalKind = 'racial';
       killed = false;
@@ -1778,22 +1790,25 @@ function applyDamage(
   const incomingEffects =
     damage.channel === 'true'
       ? []
-      : evaluateTagEffects(
-          defender.tags,
-          'damage.incoming',
-          {
-            damage: { ...damage, modifiedAmount: modified },
-            attacker,
-            defender: {
-              ...defender,
-              affinityElement: defender.affinityElement,
-              lastDamageChannel: defender.lastDamageChannel,
+      : onlyAvailableTagEffects(
+          defender,
+          evaluateTagEffects(
+            defender.tags,
+            'damage.incoming',
+            {
+              damage: { ...damage, modifiedAmount: modified },
+              attacker,
+              defender: {
+                ...defender,
+                affinityElement: defender.affinityElement,
+                lastDamageChannel: defender.lastDamageChannel,
+              },
+              target: defender,
+              action,
+              environment: state.environment,
             },
-            target: defender,
-            action,
-            environment: state.environment,
-          },
-          state.tagRegistry,
+            state.tagRegistry,
+          ),
         );
   const tagMultipliers = combineTagMultipliers(
     incomingEffects,
@@ -1804,6 +1819,7 @@ function applyDamage(
   for (const { effect, multiplier } of tagMultipliers) {
     modified *= multiplier;
     interactions.push(effect);
+    if (hasTagUsageConstraint(effect)) recordTagEffectUse(defender, effect);
     modifierLogs.push({
       id: effect.ruleId,
       source: effect.tagId,
@@ -1814,14 +1830,17 @@ function applyDamage(
   const matchingStateEffects = new Map<string, AppliedCombatEffect>();
   for (const effect of damage.channel === 'true' ? [] : defender.effects) {
     if (
-      !effect.damageMultiplier ||
-      (effect.damageChannel && effect.damageChannel !== damage.channel)
+      effect.damageMultiplier &&
+      (!effect.damageChannel || effect.damageChannel === damage.channel)
     ) {
+      const existing = matchingStateEffects.get(effect.id);
+      if (!existing || (effect.potency ?? 1) > (existing.potency ?? 1)) {
+        matchingStateEffects.set(effect.id, effect);
+      } else {
+        continue;
+      }
+    } else {
       continue;
-    }
-    const existing = matchingStateEffects.get(effect.id);
-    if (!existing || (effect.potency ?? 1) > (existing.potency ?? 1)) {
-      matchingStateEffects.set(effect.id, effect);
     }
   }
   for (const effect of matchingStateEffects.values()) {
@@ -1915,9 +1934,11 @@ function applyDamage(
   let hpDamage = final;
   if (damage.channel !== 'true') {
     for (const shield of defender.effects) {
-      if (!shield.mechanics?.shieldPerPotency || (shield.shieldRemaining ?? 0) <= 0) continue;
-      const absorbed = Math.min(hpDamage, shield.shieldRemaining ?? 0);
-      shield.shieldRemaining = (shield.shieldRemaining ?? 0) - absorbed;
+      const remaining = shield.shieldRemaining;
+      if (!shield.mechanics?.shieldPerPotency || remaining === undefined || remaining <= 0)
+        continue;
+      const absorbed = Math.min(hpDamage, remaining);
+      shield.shieldRemaining = remaining - absorbed;
       hpDamage -= absorbed;
       if (hpDamage <= 0) break;
     }
@@ -2038,9 +2059,7 @@ function runEffects(
   entry: Omit<CombatLogEntry, 'id' | 'timeMs' | 'actorId' | 'targetId' | 'actionId' | 'kind'>,
 ): void {
   const applied: string[] = [];
-  for (const effectId of entry.hit && !entry.evaded && !entry.blocked
-    ? (action.removeEffects ?? [])
-    : []) {
+  for (const effectId of action.removeEffects ?? []) {
     const before = defender.effects.length;
     defender.effects = defender.effects.filter((effect) => effect.id !== effectId);
     if (defender.effects.length !== before) {
@@ -2056,7 +2075,7 @@ function runEffects(
   const directEnergyEffectMultiplier = appliesDirectEnergyEffect
     ? (defender.directEnergyEffectMultiplier ?? 1)
     : 1;
-  for (const effect of entry.hit && !entry.evaded && !entry.blocked ? (action.effects ?? []) : []) {
+  for (const effect of action.effects ?? []) {
     const incoming = sourcedStatus(effect, actionOrigin);
     if (statusIsImmune(defender, incoming, state.tagRegistry)) {
       continue;
@@ -2304,6 +2323,7 @@ function processDamageReactions(
     ),
   );
   for (const effect of effects) {
+    if (!recordTagHit(attacker, effect)) continue;
     if (hasTagUsageConstraint(effect)) recordTagEffectUse(attacker, effect);
     if (
       (effect.type === 'vampirism' || effect.type === 'flat_vampirism') &&
@@ -2390,6 +2410,29 @@ function processDamageReactions(
         entry.effectsApplied.push(`${defender.id}:${status.id}`);
         entry.tagInteractions.push(...interactionLogs([effect]));
       }
+    } else if (
+      effect.type === 'status_duration_refresh' &&
+      typeof effect.value === 'object' &&
+      effect.value !== null
+    ) {
+      const refresh = effect.value as { statusId: string; counter: number };
+      const active = attacker.effects.find((candidate) => candidate.id === refresh.statusId);
+      if (!active || active.persistent) continue;
+      const mechanics = resolveStatusMechanics(
+        active,
+        state.statusRegistry ?? CORE_STATUS_REGISTRY,
+      );
+      const counter = Math.min(
+        mechanics?.maxDuration ?? MAX_STATUS_VALUE,
+        Math.max(1, Math.floor(refresh.counter)),
+      );
+      active.counter = Math.max(active.counter ?? 1, counter);
+      if (mechanics?.durationUnit !== 'turns' && active.expiresAt !== undefined) {
+        active.expiresAt = Math.max(active.expiresAt, state.nowMs + counter * 1_000);
+      }
+      active.skipTurnAtActionCount = (attacker.actionsTaken ?? 0) + 1;
+      entry.effectsApplied.push(`duration-refreshed:${active.id}`);
+      entry.tagInteractions.push(...interactionLogs([effect]));
     }
   }
   const incoming = onlyAvailableTagEffects(
@@ -2542,9 +2585,11 @@ function runCounterattack(
     )[0];
   if (!action) return;
   for (const effect of triggers) recordTagEffectUse(defender, effect);
-  if (action.cost)
-    defender.energy[action.cost.resource] =
-      (defender.energy[action.cost.resource] ?? 0) - effectiveResourceCost(defender, action);
+  if (action.cost) {
+    const cost = action.cost;
+    defender.energy[cost.resource] =
+      (defender.energy[cost.resource] ?? 0) - effectiveResourceCost(defender, action, cost);
+  }
   awardActionMastery(defender, action);
   consumeGrantedStatusProperties(defender, action);
   processStatusMechanics(state, defender, 'action_start', action);
@@ -2999,7 +3044,7 @@ function processStatusMechanics(
             message: `${effect.id} aplica ${status.id} a ${recipient.name}.`,
           });
         }
-      } else if (operation.operation === 'decay') {
+      } else {
         if (effect.persistent) continue;
         if (!effect.persistent && operation.counter) {
           effect.counter =
@@ -3165,10 +3210,11 @@ function processAction(state: CombatState, actor: CombatActor): void {
   recordActionUse(actor, target, action);
   const resourceChanges: CombatLogEntry['resourceChanges'] = [];
   if (action.cost) {
-    const before = actor.energy[action.cost.resource] ?? 0;
-    const after = before - effectiveResourceCost(actor, action);
-    actor.energy[action.cost.resource] = after;
-    resourceChanges.push({ actorId: actor.id, resource: action.cost.resource, before, after });
+    const cost = action.cost;
+    const before = actor.energy[cost.resource] ?? 0;
+    const after = before - effectiveResourceCost(actor, action, cost);
+    actor.energy[cost.resource] = after;
+    resourceChanges.push({ actorId: actor.id, resource: cost.resource, before, after });
   }
   awardActionMastery(actor, action);
   environmentalTags.push(
@@ -3259,7 +3305,7 @@ function processAction(state: CombatState, actor: CombatActor): void {
       }
       firstEntry ??= targetEntry;
     }
-    const consumedStatuses = consumeAttackStatuses(actor, action);
+    const consumedStatuses = consumeAttackStatuses(actor);
     if (consumedStatuses.length) {
       const actionLog = [...state.log]
         .reverse()

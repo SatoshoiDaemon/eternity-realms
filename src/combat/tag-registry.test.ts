@@ -171,6 +171,30 @@ describe('data driven enemy tags', () => {
     }
   });
 
+  it('validates hit cadence as a positive interval on damage dealt rules', () => {
+    const template = registry[0]!;
+    const cadenceTag = (everyHits: number, event = 'damage.dealt') => ({
+      ...template,
+      id: 'test:hit-cadence',
+      modifiers: [
+        {
+          ...template.modifiers[0]!,
+          id: 'test:every-fifth-hit',
+          event,
+          everyHits,
+          effect: {
+            type: 'on_hit_effect',
+            value: { id: 'core:protection', category: 'buff', potency: 1, counter: 1 },
+          },
+        },
+      ],
+    });
+
+    expect(loadTagRegistry([cadenceTag(5)])[0]?.modifiers[0]?.everyHits).toBe(5);
+    expect(() => loadTagRegistry([cadenceTag(0)])).toThrow('Invalid enemy tag rule');
+    expect(() => loadTagRegistry([cadenceTag(5, 'turn_end')])).toThrow('Invalid enemy tag rule');
+  });
+
   it('requires maximum HP regeneration effects to use a finite positive fraction', () => {
     const template = registry[0]!;
     const tagWithRegeneration = (value: unknown) => ({
@@ -368,14 +392,47 @@ describe('data driven enemy tags', () => {
       ]),
     ).toHaveLength(1);
     expect(loadTagRegistry([tagWithAbsorption({ resource: 'aura' })])).toHaveLength(1);
+    expect(loadTagRegistry([tagWithAbsorption({})])).toHaveLength(1);
     for (const invalidValue of [
       undefined,
       'mana',
-      {},
       { resource: '' },
       { resource: 'mana', amountPerDamage: 0 },
     ]) {
       expect(() => loadTagRegistry([tagWithAbsorption(invalidValue)])).toThrow(
+        'Invalid enemy tag rule',
+      );
+    }
+  });
+
+  it('validates declarative status duration refresh rules', () => {
+    const template = registry[0]!;
+    const tagWithRefresh = (value: unknown) => ({
+      ...template,
+      id: 'race:test-duration-refresh',
+      modifiers: [
+        {
+          ...template.modifiers[0]!,
+          id: 'race:test-duration-refresh:rule',
+          event: 'damage.dealt',
+          interactionId: 'race:test-duration-refresh',
+          conditions: [],
+          effect: { type: 'status_duration_refresh', value },
+        },
+      ],
+    });
+
+    expect(loadTagRegistry([tagWithRefresh({ statusId: 'core:haste', counter: 1 })])).toHaveLength(
+      1,
+    );
+    for (const invalidValue of [
+      undefined,
+      'core:haste',
+      {},
+      { statusId: '', counter: 1 },
+      { statusId: 'core:haste', counter: 0 },
+    ]) {
+      expect(() => loadTagRegistry([tagWithRefresh(invalidValue)])).toThrow(
         'Invalid enemy tag rule',
       );
     }
@@ -464,6 +521,9 @@ describe('extensible tag condition and precedence contracts', () => {
       false,
     );
     expect(matches({ path: 'a.b', op: 'eq_field' }, { a: {} })).toBe(true);
+    for (const op of ['lte_field', 'gte_field', 'gt_field', 'lt_field'] as const) {
+      expect(matches({ path: 'value', op }, { value: 1 })).toBe(false);
+    }
     expect(matches({ path: 'items', op: 'includes', value: 'x' }, { items: ['x'] })).toBe(true);
     expect(matches({ path: 'items', op: 'includes', value: 'x' }, { items: 'x' })).toBe(false);
     expect(

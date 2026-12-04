@@ -61,6 +61,31 @@ describe('shared character combat contract', () => {
     expect(actor.effects).toEqual([]);
   });
 
+  it('attributes source-less racial start effects to their race', () => {
+    const race = {
+      ...content.races.get('human')!,
+      combatStartEffects: [{ id: 'core:blessing', category: 'buff', potency: 1, counter: 2 }],
+    };
+    const combatActor = createCharacterCombatActor(character(), content.items, defaults, [], race);
+
+    expect(combatActor.effects).toEqual([
+      expect.objectContaining({
+        id: 'core:blessing',
+        source: { kind: 'race', id: 'human' },
+      }),
+    ]);
+
+    const legacyRace = { ...race, id: undefined } as unknown as RaceDefinition;
+    const legacyActor = createCharacterCombatActor(
+      character(),
+      content.items,
+      defaults,
+      [],
+      legacyRace,
+    );
+    expect(legacyActor.effects[0]?.source).toEqual({ kind: 'race', id: 'human' });
+  });
+
   it('applies Warforged disease immunities, non-organic regeneration rules, and status modifiers in combat', () => {
     const warforgedRace = content.races.get('warforged')!;
     const warforged = {
@@ -383,6 +408,45 @@ describe('shared character combat contract', () => {
     expect(result.actors.find(({ id }) => id === 'z-ghost')?.hp.current).toBeLessThan(
       ghost.hp.maximum,
     );
+  });
+
+  it('automatically charges and spends an Oni Kekkijutsu to inflict its canonical wounds', () => {
+    const oni = createCharacterCombatActor(
+      { ...character(), raceId: 'oni' },
+      content.items,
+      { accuracy: 1, intervalMs: 1_000 },
+      [],
+      content.races.get('oni'),
+    );
+    const dummy = targetDummy();
+    const result = advanceCombat(
+      createCombatState('oni-kekkijutsu-auto', [oni, dummy], 315, {}, [
+        ...content.enemyTags.values(),
+      ]),
+      20_000,
+    );
+
+    expect(oni.actions).toContainEqual(
+      expect.objectContaining({
+        id: 'race:oni-kekkijutsu',
+        properties: expect.arrayContaining(['requires-charge-4']),
+        effects: expect.arrayContaining([
+          expect.objectContaining({ id: 'core:bleeding', potency: 15, counter: 1 }),
+          expect.objectContaining({ id: 'core:painful-wounds', potency: 5, counter: 3 }),
+        ]),
+      }),
+    );
+    expect(
+      result.log.some(
+        (entry) =>
+          entry.actionId === 'race:oni-kekkijutsu' &&
+          entry.effectsApplied.includes('core:bleeding') &&
+          entry.effectsApplied.includes('core:painful-wounds'),
+      ),
+    ).toBe(true);
+    expect(
+      result.log.some((entry) => entry.effectsApplied.includes('charge-consumed:core:charge')),
+    ).toBe(true);
   });
 
   it('makes Giant heavy weapons fragment and doubles non-Earth elemental resource costs', () => {

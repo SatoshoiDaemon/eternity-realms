@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { loadOfficialContent } from '../content/registry';
+import type { RaceDefinition } from '../content/schema';
 import { createCharacter } from './model';
 import {
   getRacialAttributeChoices,
   getRacialAttributeMultipliers,
   getRacialPermanentEffectMilestones,
+  getRacialPermanentEffects,
   getAvailableRacialForms,
   selectRacialAttribute,
   selectRacialElement,
@@ -172,5 +174,85 @@ describe('automatic permanent racial effects by level', () => {
     expect(getRacialPermanentEffectMilestones(character('warforged', 600), warforged)).toHaveLength(
       5,
     );
+  });
+
+  it('handles races without milestones and combines repeatable effects without a level cap', () => {
+    const noMechanics = { ...warforged, racialMechanics: undefined };
+    expect(getRacialPermanentEffectMilestones(character('warforged', 500), noMechanics)).toEqual(
+      [],
+    );
+    expect(getRacialPermanentEffects(character('warforged', 500), noMechanics)).toEqual([]);
+
+    const unbounded = {
+      ...warforged,
+      racialMechanics: {
+        ...warforged.racialMechanics!,
+        attributeMilestones: [
+          {
+            id: 'race:test-unbounded',
+            everyLevels: 100,
+            multiplierPerChoice: 0.1,
+            attributes: ['vigor'],
+          },
+        ],
+        permanentEffectMilestones: [
+          {
+            id: 'race:test-protection',
+            everyLevels: 100,
+            maxLevel: 200,
+            effect: {
+              id: 'core:protection',
+              category: 'buff',
+              potency: 1,
+              counter: 0,
+            },
+          },
+          {
+            id: 'race:test-protection-repeat',
+            everyLevels: 200,
+            effect: {
+              id: 'core:protection',
+              category: 'buff',
+              potency: 2,
+              counter: 0,
+            },
+          },
+          {
+            id: 'race:test-default-potency',
+            everyLevels: 250,
+            effect: {
+              id: 'core:blessing',
+              category: 'buff',
+              counter: 0,
+            },
+          },
+        ],
+      },
+    } as unknown as RaceDefinition;
+
+    expect(getRacialAttributeChoices(character('warforged', 250), unbounded)).toMatchObject([
+      { requiredLevel: 100, unlocked: true, selectedAttribute: undefined },
+      { requiredLevel: 200, unlocked: true, selectedAttribute: undefined },
+    ]);
+    expect(getRacialPermanentEffectMilestones(character('warforged', 250), unbounded)).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ effectId: 'core:blessing', potency: 1, unlocked: true }),
+      ]),
+    );
+    expect(getRacialPermanentEffects(character('warforged', 50), unbounded)).toEqual([]);
+    expect(getRacialPermanentEffects(character('warforged', 250), unbounded)).toEqual([
+      expect.objectContaining({
+        id: 'core:protection',
+        potency: 4,
+        counter: 0,
+        persistent: true,
+      }),
+      expect.objectContaining({
+        id: 'core:blessing',
+        potency: 1,
+        counter: 0,
+        persistent: true,
+      }),
+    ]);
   });
 });

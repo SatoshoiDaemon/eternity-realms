@@ -484,7 +484,7 @@ export function reconcileSessions(
           energy: {
             ...afterImplants.energy,
             reserves: { ...simulation.nextPlayer.energy },
-            mastery: { ...(simulation.nextPlayer.mastery ?? afterImplants.energy.mastery ?? {}) },
+            mastery: { ...simulation.nextPlayer.mastery },
           },
           extensions: {
             ...afterImplants.extensions,

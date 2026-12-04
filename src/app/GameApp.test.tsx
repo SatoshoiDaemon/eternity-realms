@@ -2,7 +2,12 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testi
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { loadContentPacks, loadOfficialContent } from '../content/registry';
 import type { ContentCatalog } from '../content/registry';
-import type { SystemDefinition, ItemDefinition } from '../content/schema';
+import type {
+  EnergyDefinition,
+  ItemDefinition,
+  RaceDefinition,
+  SystemDefinition,
+} from '../content/schema';
 import { createCharacter, createInitialGameState } from '../domain/model';
 import type { GameState } from '../domain/types';
 import { testCatalog, testPack } from '../test/fixtures';
@@ -241,6 +246,103 @@ describe('Eternity Realms navigation and play flow', () => {
     await waitFor(() => expect(screen.queryByText(/sopro e garras/)).toBeNull());
   });
 
+  it('shows racial and energy fallbacks for legacy identifiers and missing reserves', async () => {
+    const official = loadOfficialContent();
+    const state = gameWithCharacter('Legacy Vampire');
+    state.character!.raceId = 'vampire';
+    state.character!.racialForm = 'bat';
+    state.character!.level = 100;
+    state.character!.energy.affinity = 'aura';
+    state.character!.energy.reserves = {};
+    state.character!.energy.auraFeats = {};
+    delete state.character!.attributes.energetic.chi;
+    const vampire = official.races.get('vampire')!;
+    const alteredRace = {
+      ...vampire,
+      racialMechanics: {
+        ...vampire.racialMechanics!,
+        statusImmunities: ['mod:unknown-immunity'],
+        forbiddenEquipmentProperties: ['metallic-armor'],
+        permanentEffectMilestones: [
+          {
+            id: 'test:legacy-milestone',
+            everyLevels: 100,
+            effect: {
+              id: 'mod:unknown-milestone-effect',
+              category: 'buff',
+              potency: 1,
+              counter: 0,
+            },
+          },
+        ],
+        forms: vampire.racialMechanics!.forms.map((form) =>
+          form.id === 'bat'
+            ? {
+                ...form,
+                effects: [
+                  {
+                    id: 'mod:unknown-form-effect',
+                    category: 'buff',
+                    potency: 1,
+                    counter: 1,
+                  },
+                ],
+              }
+            : form,
+        ),
+      },
+    } as unknown as RaceDefinition;
+    const aura = official.energies.get('energy:aura')!;
+    const auraWithoutRealms = { ...aura, realms: [] } as unknown as EnergyDefinition;
+    const customContent = {
+      ...official,
+      races: new Map(official.races).set('vampire', alteredRace),
+      energies: new Map(official.energies).set('energy:aura', auraWithoutRealms),
+    };
+    await mountApp({ state, content: customContent });
+    tab('Personagem');
+
+    expect(screen.getByText('mod:unknown-immunity')).toBeInTheDocument();
+    expect(screen.getByText(/Equipamentos incompatíveis: metallic-armor/)).toBeInTheDocument();
+    expect(screen.getByText(/Ativa: Morcego/)).toBeInTheDocument();
+    expect(screen.getByText(/mod:unknown-form-effect/)).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: 'Benefício racial nível 100' })).toHaveTextContent(
+      'mod:unknown-milestone-effect',
+    );
+    expect(screen.getByText(/Reino:/)).toHaveTextContent('Iniciado');
+    expect(screen.getByText(/Reino:/)).toHaveTextContent('Chi: 0');
+
+    cleanup();
+    const manaState = gameWithCharacter('Legacy Mana');
+    manaState.character!.energy.affinity = 'mana';
+    manaState.character!.energy.affinities = ['legacy-affinity'];
+    manaState.character!.energy.reserves = {};
+    const mana = official.energies.get('energy:mana')!;
+    const firstTechnique = mana.techniques && mana.techniques[0];
+    if (!firstTechnique) throw new Error('Expected a Mana technique in official content.');
+    const costlessMana = {
+      ...mana,
+      techniques: [
+        {
+          ...firstTechnique,
+          requiredAffinities: [],
+          action: { ...firstTechnique.action, cost: undefined },
+        },
+      ],
+    } as unknown as EnergyDefinition;
+    const manaContent = {
+      ...official,
+      energies: new Map(official.energies).set('energy:mana', costlessMana),
+    };
+    await mountApp({ state: manaState, content: manaContent });
+    tab('Personagem');
+
+    expect(screen.getByText(/legacy-affinity: 0 \/ 300 de maestria/)).toBeInTheDocument();
+    fireEvent.click(screen.getByText(/Técnicas automáticas:/));
+    expect(screen.getByText(firstTechnique.action.name)).toBeInTheDocument();
+    expect(screen.getByText(/Desbloqueada · usada automaticamente em combate/)).toBeInTheDocument();
+  });
+
   it('lets Warforged assign each unlocked attribute milestone from the racial sheet', async () => {
     const state = gameWithCharacter('Tess');
     state.character!.raceId = 'warforged';
@@ -321,6 +423,18 @@ describe('Eternity Realms navigation and play flow', () => {
     expect(screen.getByText(/Reino:/)).toHaveTextContent('Sábio');
     expect(screen.getByRole('button', { name: /Despertar Superego/ })).toBeDisabled();
     fireEvent.click(screen.getByRole('button', { name: 'Defensivo' }));
+
+    cleanup();
+    const missingDuelCount = gameWithCharacter('Nilo');
+    missingDuelCount.character!.energy.affinity = 'aura';
+    missingDuelCount.character!.energy.auraFeats = {
+      illuminatedVictory: true,
+      strongerManaVictory: true,
+    };
+    missingDuelCount.character!.attributes.energetic.chi = 50_000;
+    await mountApp({ state: missingDuelCount, content: auraContent });
+    tab('Personagem');
+    expect(screen.getByRole('button', { name: /Despertar Superego/ })).toBeDisabled();
 
     cleanup();
     const ready = gameWithCharacter('Rin');

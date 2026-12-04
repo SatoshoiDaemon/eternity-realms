@@ -234,6 +234,16 @@ describe('playable energy progression', () => {
       unaffiliated,
     );
     expect(evolved.energy.unaffiliatedStage).toBe('celestial-restriction');
+    const defaultThreshold = {
+      ...unaffiliated,
+      progression: unaffiliated.progression.map((stage) =>
+        stage.stage === 'celestial-restriction' ? { ...stage, requiredLevel: undefined } : stage,
+      ),
+    };
+    expect(
+      unlockCelestialRestriction({ ...character('unaffiliated'), level: 100 }, defaultThreshold)
+        .energy.unaffiliatedStage,
+    ).toBe('celestial-restriction');
     expect(() => unlockCelestialRestriction(character('mana'), unaffiliated)).toThrow(
       'Sem Afinidade',
     );
@@ -319,6 +329,44 @@ describe('playable energy progression', () => {
       egoDuels: 2,
       strongerManaVictory: true,
     });
+    const weakerManaVictory = {
+      ...victorious,
+      actors: [player, { ...strongerManaUser, energyPower: 5 }],
+    } as unknown as CombatState;
+    expect(recordAuraCombat(hero, weakerManaVictory).energy.auraFeats).toEqual({ egoDuels: 2 });
+    const nonManaVictory = {
+      ...victorious,
+      actors: [player, { ...strongerManaUser, energyPath: 'aura' }],
+    } as unknown as CombatState;
+    expect(recordAuraCombat(hero, nonManaVictory).energy.auraFeats).toEqual({ egoDuels: 2 });
+    const legacyManaVictory = {
+      ...victorious,
+      actors: [player, { ...strongerManaUser, energyPower: undefined }],
+    } as unknown as CombatState;
+    expect(recordAuraCombat(hero, legacyManaVictory).energy.auraFeats).toEqual({ egoDuels: 2 });
+    const zeroPowerAuraVictory = {
+      ...victorious,
+      actors: [
+        { ...player, energyPower: undefined },
+        { ...strongerManaUser, energyPower: 1 },
+      ],
+    } as unknown as CombatState;
+    expect(recordAuraCombat(hero, zeroPowerAuraVictory).energy.auraFeats).toEqual({
+      egoDuels: 2,
+      strongerManaVictory: true,
+    });
+
+    const legacyAura = {
+      ...character('aura'),
+      energy: { affinity: 'aura', reserves: {}, auraEgoStyle: 'offensive' as const },
+    };
+    expect(
+      recordAuraCombat(legacyAura, {
+        actors: [player, strongerManaUser],
+        winner: 'enemy',
+        log: [],
+      } as unknown as CombatState).energy.auraFeats,
+    ).toEqual({});
     expect(recordAuraCombat(hero, { ...victorious, winner: 'enemy' }).energy.auraFeats).toEqual({
       egoDuels: 2,
     });

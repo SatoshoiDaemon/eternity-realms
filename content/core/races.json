@@ -141,24 +141,46 @@
           "id": "demon-holy-magic-forbidden",
           "event": "action.select",
           "conditions": [
-            { "path": "action.kind", "op": "eq", "value": "magic" },
-            { "path": "action.properties", "op": "includes", "value": "holy" }
+            {
+              "path": "action.kind",
+              "op": "eq",
+              "value": "magic"
+            },
+            {
+              "path": "action.properties",
+              "op": "includes",
+              "value": "holy"
+            }
           ],
           "interactionId": "race:demon:holy-magic-restriction",
           "potency": 1,
           "priority": 100,
-          "effect": { "type": "action_forbidden", "value": "magic" }
+          "effect": {
+            "type": "action_forbidden",
+            "value": "magic"
+          }
         },
         {
           "id": "demon-holy-damage-rupture",
           "event": "damage.received",
-          "conditions": [{ "path": "damage.element", "op": "eq", "value": "holy" }],
+          "conditions": [
+            {
+              "path": "damage.element",
+              "op": "eq",
+              "value": "holy"
+            }
+          ],
           "interactionId": "race:demon:holy-rupture",
           "potency": 1,
           "priority": 50,
           "effect": {
             "type": "on_self_effect",
-            "value": { "id": "core:rupture", "category": "debuff", "potency": 1, "counter": 1 }
+            "value": {
+              "id": "core:rupture",
+              "category": "debuff",
+              "potency": 1,
+              "counter": 1
+            }
           }
         },
         {
@@ -255,8 +277,18 @@
       "forms": []
     },
     "combatStartEffects": [
-      { "id": "core:blessing", "category": "buff", "potency": 1, "counter": 99 },
-      { "id": "core:charge", "category": "buff", "potency": 1, "counter": 99 }
+      {
+        "id": "core:blessing",
+        "category": "buff",
+        "potency": 1,
+        "counter": 99
+      },
+      {
+        "id": "core:charge",
+        "category": "buff",
+        "potency": 1,
+        "counter": 99
+      }
     ],
     "combatActions": [
       {
@@ -290,7 +322,10 @@
       {
         "id": "race:demon-hellblaze",
         "name": "Hellblaze",
-        "origin": { "kind": "race", "id": "demon" },
+        "origin": {
+          "kind": "race",
+          "id": "demon"
+        },
         "kind": "magic",
         "target": "enemy",
         "intervalMs": 1600,
@@ -301,11 +336,24 @@
           "channel": "magical",
           "element": "fire",
           "properties": ["elemental"],
-          "origin": { "kind": "race", "id": "race:demon-hellblaze" }
+          "origin": {
+            "kind": "race",
+            "id": "race:demon-hellblaze"
+          }
         },
         "effects": [
-          { "id": "core:burn", "category": "dot", "potency": 7, "counter": 3 },
-          { "id": "core:painful-wounds", "category": "debuff", "potency": 6, "counter": 3 }
+          {
+            "id": "core:burn",
+            "category": "dot",
+            "potency": 7,
+            "counter": 3
+          },
+          {
+            "id": "core:painful-wounds",
+            "category": "debuff",
+            "potency": 6,
+            "counter": 3
+          }
         ]
       }
     ],
@@ -332,7 +380,11 @@
           "actionId": "race:demon-hellblaze",
           "priority": 90,
           "conditions": [
-            { "path": "actor.effects", "operator": "includes_id", "value": "core:charge" }
+            {
+              "path": "actor.effects",
+              "operator": "includes_id",
+              "value": "core:charge"
+            }
           ]
         }
       ]
@@ -601,9 +653,21 @@
           "id": "dragonborn-devour-energy",
           "event": "damage.incoming",
           "conditions": [
-            { "path": "damage.channel", "op": "eq", "value": "magical" },
-            { "path": "damage.properties", "op": "includes", "value": "energy" },
-            { "path": "damage.modifiedAmount", "op": "lt_field", "value": "defender.energyPower" }
+            {
+              "path": "damage.channel",
+              "op": "eq",
+              "value": "magical"
+            },
+            {
+              "path": "damage.properties",
+              "op": "includes",
+              "value": "energy"
+            },
+            {
+              "path": "damage.modifiedAmount",
+              "op": "lt_field",
+              "value": "defender.energyPower"
+            }
           ],
           "interactionId": "race:dragonborn:devour-energy",
           "potency": 1,
@@ -614,7 +678,12 @@
             "value": {
               "resource": "energyPath",
               "amountPerDamage": 1,
-              "status": { "id": "core:blessing", "category": "buff", "potency": 7, "counter": 1 }
+              "status": {
+                "id": "core:blessing",
+                "category": "buff",
+                "potency": 7,
+                "counter": 1
+              }
             }
           }
         },
@@ -821,21 +890,36 @@
         {
           "id": "motsognir-body-hit",
           "event": "damage.received",
-          "conditions": [{ "path": "damage.channel", "op": "eq", "value": "physical" }],
+          "conditions": [
+            {
+              "path": "damage.channel",
+              "op": "eq",
+              "value": "physical"
+            }
+          ],
           "interactionId": "race:dwarf:motsognir-protection",
           "potency": 6,
           "priority": 50,
           "maxUsesPerCombat": 3,
           "effect": {
             "type": "on_self_effect",
-            "value": { "id": "core:protection", "category": "buff", "potency": 6, "counter": 6 }
+            "value": {
+              "id": "core:protection",
+              "category": "buff",
+              "potency": 6,
+              "counter": 6
+            }
           }
         },
         {
           "id": "dwarf-heavy-first-rupture",
           "event": "damage.dealt",
           "conditions": [
-            { "path": "action.damage.properties", "op": "includes", "value": "heavy" }
+            {
+              "path": "action.damage.properties",
+              "op": "includes",
+              "value": "heavy"
+            }
           ],
           "interactionId": "race:dwarf:heavy-weapon-first-rupture",
           "potency": 20,
@@ -844,7 +928,12 @@
           "effect": {
             "type": "on_target_effect",
             "value": {
-              "status": { "id": "core:rupture", "category": "debuff", "potency": 20, "counter": 1 }
+              "status": {
+                "id": "core:rupture",
+                "category": "debuff",
+                "potency": 20,
+                "counter": 1
+              }
             }
           }
         },
@@ -852,7 +941,11 @@
           "id": "dwarf-heavy-first-stun",
           "event": "damage.dealt",
           "conditions": [
-            { "path": "action.damage.properties", "op": "includes", "value": "heavy" }
+            {
+              "path": "action.damage.properties",
+              "op": "includes",
+              "value": "heavy"
+            }
           ],
           "interactionId": "race:dwarf:heavy-weapon-first-stun",
           "potency": 1,
@@ -861,7 +954,12 @@
           "effect": {
             "type": "on_target_effect",
             "value": {
-              "status": { "id": "core:stun", "category": "control", "potency": 1, "counter": 1 }
+              "status": {
+                "id": "core:stun",
+                "category": "control",
+                "potency": 1,
+                "counter": 1
+              }
             }
           }
         },
@@ -869,7 +967,11 @@
           "id": "dwarf-heavy-later-fragile",
           "event": "damage.dealt",
           "conditions": [
-            { "path": "action.damage.properties", "op": "includes", "value": "heavy" }
+            {
+              "path": "action.damage.properties",
+              "op": "includes",
+              "value": "heavy"
+            }
           ],
           "interactionId": "race:dwarf:heavy-weapon-later-hits",
           "potency": 7,
@@ -878,7 +980,12 @@
           "effect": {
             "type": "on_target_effect",
             "value": {
-              "status": { "id": "core:fragile", "category": "debuff", "potency": 7, "counter": 3 }
+              "status": {
+                "id": "core:fragile",
+                "category": "debuff",
+                "potency": 7,
+                "counter": 3
+              }
             }
           }
         }
@@ -983,7 +1090,7 @@
       "id": "race:oni",
       "category": "behavior",
       "name": "Fome Eterna",
-      "description": "Cada ataque acertado recupera 10 HP e concede Pressa 2/1, conforme as vantagens raciais originais.",
+      "description": "Acertos recuperam HP, concedem Pressa e acumulam Carga para o Kekkijutsu automático.",
       "origin": "Notion: Sistemas originais do RP — Onis, Fome Eterna (2026-11-08)",
       "adaptationNotes": "O original aumenta a cura para 200% contra alvo sangrando, 400% após perder 25% do HP, 500% após perder 50% e 800% com 10% de HP restante, mas não define acúmulo ou prioridade. A adaptação aplica somente o maior patamar elegível.",
       "activationConditions": ["ataque acertado"],
@@ -1112,6 +1219,24 @@
               "counter": 4
             }
           }
+        },
+        {
+          "id": "oni-kekkijutsu-charge",
+          "event": "damage.dealt",
+          "conditions": [],
+          "interactionId": "race:oni:kekkijutsu-charge",
+          "potency": 1,
+          "priority": 110,
+          "effect": {
+            "type": "on_hit_effect",
+            "value": {
+              "id": "core:charge",
+              "category": "buff",
+              "potency": 1,
+              "counter": 99,
+              "potencyPerApplication": 1
+            }
+          }
         }
       ],
       "interactions": [
@@ -1122,6 +1247,51 @@
       ],
       "requirements": [],
       "properties": ["racial", "healing", "self-buff"]
+    },
+    "combatActions": [
+      {
+        "id": "race:oni-kekkijutsu",
+        "name": "Kekkijutsu",
+        "origin": {
+          "kind": "race",
+          "id": "oni"
+        },
+        "kind": "magic",
+        "target": "enemy",
+        "intervalMs": 1600,
+        "accuracy": 1,
+        "properties": ["racial", "energy", "requires-charge-4"],
+        "effects": [
+          {
+            "id": "core:bleeding",
+            "category": "dot",
+            "potency": 15,
+            "counter": 1
+          },
+          {
+            "id": "core:painful-wounds",
+            "category": "debuff",
+            "potency": 5,
+            "counter": 3
+          }
+        ]
+      }
+    ],
+    "combatPolicy": {
+      "id": "race:oni-automatic-priorities",
+      "rules": [
+        {
+          "actionId": "race:oni-kekkijutsu",
+          "priority": 100,
+          "conditions": [
+            {
+              "path": "actor.effects",
+              "operator": "includes_id",
+              "value": "core:charge"
+            }
+          ]
+        }
+      ]
     },
     "racialMechanics": {
       "features": [
@@ -1143,7 +1313,7 @@
         {
           "id": "advantage-4",
           "name": "Vantagem",
-          "description": "Kekkijutsu é uma técnica inata exclusiva."
+          "description": "Cada acerto acumula Carga; com quatro, Kekkijutsu aplica Sangramento 15/1 e Feridas Dolorosas 5/3."
         },
         {
           "id": "disadvantage-1",
@@ -1542,13 +1712,20 @@
           "interactionId": "race:giant:obvious-target",
           "potency": 1,
           "priority": 100,
-          "effect": { "type": "targeting_modifier", "value": "forced_target" }
+          "effect": {
+            "type": "targeting_modifier",
+            "value": "forced_target"
+          }
         },
         {
           "id": "giant-heavy-fragmentation",
           "event": "damage.dealt",
           "conditions": [
-            { "path": "action.damage.properties", "op": "includes", "value": "heavy" }
+            {
+              "path": "action.damage.properties",
+              "op": "includes",
+              "value": "heavy"
+            }
           ],
           "interactionId": "race:giant:heavy-fragmentation",
           "potency": 7,
@@ -1628,7 +1805,10 @@
       "repeatStatusCategories": [],
       "forbiddenEquipmentProperties": [],
       "weaponProperties": ["heavy"],
-      "elementalCostMultipliers": { "*": 2, "earth": 1 },
+      "elementalCostMultipliers": {
+        "*": 2,
+        "earth": 1
+      },
       "forms": []
     },
     "combatStartEffects": [
@@ -1667,7 +1847,7 @@
       "sentidos são imprecisos em terra."
     ],
     "source": "Notion: Eternity Realms — Sistemas originais do RP (2026-11-08; atualização de Kitsune/2026-11-08)",
-    "adaptationNotes": "Texto canônico resumido; os efeitos marcados como incompletos ou ambíguos permanecem sem valores inventados. A adaptação mecânica aparece em combatTags e activityBonuses. Ficha da raça exposta no perfil e mecânicas quantitativas implementadas em racialMechanics, combatTag e efeitos universais. A condição de combate submerso concede Pressa automática a todo o grupo.",
+    "adaptationNotes": "Texto canônico resumido; os efeitos marcados como incompletos ou ambíguos permanecem sem valores inventados. A adaptação mecânica aparece em combatTags e activityBonuses. Ficha da raça exposta no perfil e mecânicas quantitativas implementadas em racialMechanics, combatTag e efeitos universais. A condição de combate submerso concede Pressa automática a todo o grupo. Karatê dos Homens-Peixe fica indisponível sem a afinidade Água, verificada por requisito declarativo de ação.",
     "combatTags": ["base:aquatic"],
     "racialMechanics": {
       "features": [
@@ -1767,58 +1947,111 @@
           "id": "triton-karate-requires-water",
           "event": "action.select",
           "conditions": [
-            { "path": "action.id", "op": "eq", "value": "race:triton-fish-karate" },
-            { "path": "actor.affinityElements", "op": "not_includes", "value": "water" }
+            {
+              "path": "action.id",
+              "op": "eq",
+              "value": "race:triton-fish-karate"
+            },
+            {
+              "path": "actor.affinityElements",
+              "op": "not_includes",
+              "value": "water"
+            }
           ],
           "interactionId": "race:triton:water-karate-requirement",
           "potency": 1,
           "priority": 100,
-          "effect": { "type": "action_forbidden", "value": "attack" }
+          "effect": {
+            "type": "action_forbidden",
+            "value": "attack"
+          }
         },
         {
           "id": "triton-desert-slowness",
           "event": "environment.tick",
-          "conditions": [{ "path": "environment.condition", "op": "eq", "value": "desert" }],
+          "conditions": [
+            {
+              "path": "environment.condition",
+              "op": "eq",
+              "value": "desert"
+            }
+          ],
           "interactionId": "race:triton:desert-slowness",
           "potency": 1,
           "priority": 30,
           "effect": {
             "type": "environment_status",
-            "value": { "id": "core:slowness", "category": "debuff", "potency": 1, "counter": 1 }
+            "value": {
+              "id": "core:slowness",
+              "category": "debuff",
+              "potency": 1,
+              "counter": 1
+            }
           }
         },
         {
           "id": "triton-desert-confusion",
           "event": "environment.tick",
-          "conditions": [{ "path": "environment.condition", "op": "eq", "value": "desert" }],
+          "conditions": [
+            {
+              "path": "environment.condition",
+              "op": "eq",
+              "value": "desert"
+            }
+          ],
           "interactionId": "race:triton:desert-confusion",
           "potency": 1,
           "priority": 30,
           "effect": {
             "type": "environment_status",
-            "value": { "id": "core:confusion", "category": "control", "potency": 1, "counter": 1 }
+            "value": {
+              "id": "core:confusion",
+              "category": "control",
+              "potency": 1,
+              "counter": 1
+            }
           }
         },
         {
           "id": "triton-freshwater-confusion",
           "event": "environment.tick",
-          "conditions": [{ "path": "environment.condition", "op": "eq", "value": "freshwater" }],
+          "conditions": [
+            {
+              "path": "environment.condition",
+              "op": "eq",
+              "value": "freshwater"
+            }
+          ],
           "interactionId": "race:triton:freshwater-confusion",
           "potency": 1,
           "priority": 30,
           "effect": {
             "type": "environment_status",
-            "value": { "id": "core:confusion", "category": "control", "potency": 1, "counter": 1 }
+            "value": {
+              "id": "core:confusion",
+              "category": "control",
+              "potency": 1,
+              "counter": 1
+            }
           }
         },
         {
           "id": "triton-earth-vulnerability",
           "event": "damage.incoming",
-          "conditions": [{ "path": "damage.element", "op": "eq", "value": "earth" }],
+          "conditions": [
+            {
+              "path": "damage.element",
+              "op": "eq",
+              "value": "earth"
+            }
+          ],
           "interactionId": "race:triton:earth-vulnerability",
           "potency": 1,
           "priority": 30,
-          "effect": { "type": "damage_multiplier", "value": 1.5 }
+          "effect": {
+            "type": "damage_multiplier",
+            "value": 1.5
+          }
         }
       ],
       "interactions": [
@@ -1834,11 +2067,21 @@
       {
         "id": "race:triton-fish-karate",
         "name": "Karatê dos Homens-Peixe",
-        "origin": { "kind": "race", "id": "triton" },
+        "origin": {
+          "kind": "race",
+          "id": "triton"
+        },
         "kind": "attack",
         "target": "enemy",
         "intervalMs": 1300,
         "accuracy": 1,
+        "requirements": [
+          {
+            "path": "actor.affinityElements",
+            "operator": "includes",
+            "value": "water"
+          }
+        ],
         "properties": ["racial", "water-martial-art"],
         "damage": {
           "amount": 55,
@@ -1846,11 +2089,24 @@
           "subtype": "crushing",
           "element": "water",
           "properties": ["water-martial-art"],
-          "origin": { "kind": "race", "id": "race:triton-fish-karate" }
+          "origin": {
+            "kind": "race",
+            "id": "race:triton-fish-karate"
+          }
         },
         "effects": [
-          { "id": "core:slowness", "category": "debuff", "potency": 1, "counter": 2 },
-          { "id": "core:confusion", "category": "control", "potency": 1, "counter": 2 }
+          {
+            "id": "core:slowness",
+            "category": "debuff",
+            "potency": 1,
+            "counter": 2
+          },
+          {
+            "id": "core:confusion",
+            "category": "control",
+            "potency": 1,
+            "counter": 2
+          }
         ]
       }
     ],
@@ -1861,7 +2117,11 @@
           "actionId": "race:triton-fish-karate",
           "priority": 50,
           "conditions": [
-            { "path": "actor.affinityElements", "operator": "includes", "value": "water" }
+            {
+              "path": "actor.affinityElements",
+              "operator": "includes",
+              "value": "water"
+            }
           ]
         }
       ]
@@ -2190,7 +2450,7 @@
       "preservar a seleção da ficha, sem impor uma espécie padrão."
     ],
     "source": "Notion: Eternity Realms — Sistemas originais do RP (2026-11-08; atualização de Kitsune/2026-11-08)",
-    "adaptationNotes": "Texto canônico resumido; os efeitos marcados como incompletos ou ambíguos permanecem sem valores inventados. A adaptação mecânica aparece em combatTags e activityBonuses. Ficha da raça exposta no perfil e mecânicas quantitativas implementadas em racialMechanics, combatTag e efeitos universais.",
+    "adaptationNotes": "Acertos físicos geram uma Carga como fonte inicial configurável, pois a ficha não especifica como esse recurso é obtido. Com quatro Cargas, Impulso Selvagem é priorizado automaticamente e aplica Pressa 4/1 e Aumento de Ataque 4/1; acertos físicos renovam a duração desses dois status. A cada cinco acertos físicos, o motor reaplica Pressa 1/1 e concede Proteção 1/1 por uma regra universal de cadência de acertos. O Lado Animal autoral, a duplicação de seus benefícios, a configuração entre matilha e autonomia e outras desvantagens dependentes da espécie ainda precisam de escolhas persistentes do personagem.",
     "combatTags": ["base:beast", "base:pack_hunter"],
     "racialMechanics": {
       "features": [
@@ -2208,6 +2468,16 @@
           "id": "advantage-3",
           "name": "Vantagem",
           "description": "sinergia de matilha ou autonomia conforme espécie."
+        },
+        {
+          "id": "feral-primal-surge",
+          "name": "Impulso Selvagem",
+          "description": "Com 4 Cargas aplica Pressa 4/1 e Aumento de Ataque 4/1; acertos físicos renovam a duração desses status."
+        },
+        {
+          "id": "feral-five-hit-instinct",
+          "name": "Instinto de Matilha",
+          "description": "A cada cinco acertos físicos, recebe Pressa 1/1 e Proteção 1/1."
         },
         {
           "id": "disadvantage-1",
@@ -2241,6 +2511,210 @@
       "repeatStatusCategories": [],
       "forbiddenEquipmentProperties": [],
       "forms": []
+    },
+    "combatTag": {
+      "id": "race:feral-instinct",
+      "name": "Impulso Selvagem",
+      "description": "Acertos físicos acumulam Carga; os benefícios de Impulso Selvagem permanecem enquanto o Feral acertar ataques físicos.",
+      "category": "behavior",
+      "origin": "Notion: Eternity Realms — Sistemas originais do RP, Ferais (2026-11-08)",
+      "activationConditions": ["acerto físico", "status de Impulso Selvagem ativo"],
+      "eventsObserved": ["damage.dealt"],
+      "modifiers": [
+        {
+          "id": "feral-physical-charge",
+          "event": "damage.dealt",
+          "conditions": [
+            {
+              "path": "action.damage.channel",
+              "op": "eq",
+              "value": "physical"
+            }
+          ],
+          "interactionId": "race:feral:physical-charge",
+          "potency": 1,
+          "priority": 30,
+          "effect": {
+            "type": "on_hit_effect",
+            "value": {
+              "id": "core:charge",
+              "category": "buff",
+              "potency": 1,
+              "counter": 99,
+              "potencyPerApplication": 1
+            }
+          }
+        },
+        {
+          "id": "feral-refresh-haste",
+          "event": "damage.dealt",
+          "conditions": [
+            {
+              "path": "action.damage.channel",
+              "op": "eq",
+              "value": "physical"
+            },
+            {
+              "path": "attacker.effects",
+              "op": "includes_id",
+              "value": "core:haste"
+            }
+          ],
+          "interactionId": "race:feral:refresh-haste",
+          "potency": 1,
+          "priority": 20,
+          "effect": {
+            "type": "status_duration_refresh",
+            "value": {
+              "statusId": "core:haste",
+              "counter": 1
+            }
+          }
+        },
+        {
+          "id": "feral-refresh-attack",
+          "event": "damage.dealt",
+          "conditions": [
+            {
+              "path": "action.damage.channel",
+              "op": "eq",
+              "value": "physical"
+            },
+            {
+              "path": "attacker.effects",
+              "op": "includes_id",
+              "value": "core:attack-increase"
+            }
+          ],
+          "interactionId": "race:feral:refresh-attack",
+          "potency": 1,
+          "priority": 20,
+          "effect": {
+            "type": "status_duration_refresh",
+            "value": {
+              "statusId": "core:attack-increase",
+              "counter": 1
+            }
+          }
+        },
+        {
+          "id": "feral-five-hit-haste",
+          "event": "damage.dealt",
+          "conditions": [
+            {
+              "path": "action.damage.channel",
+              "op": "eq",
+              "value": "physical"
+            }
+          ],
+          "interactionId": "race:feral:feral-five-hit-haste",
+          "everyHits": 5,
+          "potency": 1,
+          "priority": 10,
+          "effect": {
+            "type": "on_hit_effect",
+            "value": {
+              "id": "core:haste",
+              "category": "buff",
+              "potency": 1,
+              "counter": 1
+            }
+          }
+        },
+        {
+          "id": "feral-five-hit-protection",
+          "event": "damage.dealt",
+          "conditions": [
+            {
+              "path": "action.damage.channel",
+              "op": "eq",
+              "value": "physical"
+            }
+          ],
+          "interactionId": "race:feral:feral-five-hit-protection",
+          "everyHits": 5,
+          "potency": 1,
+          "priority": 10,
+          "effect": {
+            "type": "on_hit_effect",
+            "value": {
+              "id": "core:protection",
+              "category": "buff",
+              "potency": 1,
+              "counter": 1
+            }
+          }
+        }
+      ],
+      "interactions": [
+        {
+          "id": "race:feral:physical-charge",
+          "counterplay": "Evitar acertos físicos e esperar a Carga decair."
+        },
+        {
+          "id": "race:feral:refresh-haste",
+          "counterplay": "Interromper os acertos físicos do Feral ou remover Pressa."
+        },
+        {
+          "id": "race:feral:refresh-attack",
+          "counterplay": "Interromper os acertos físicos do Feral ou remover Aumento de Ataque."
+        },
+        {
+          "id": "race:feral:feral-five-hit-haste",
+          "counterplay": "Evitar que o Feral complete cinco acertos físicos."
+        },
+        {
+          "id": "race:feral:feral-five-hit-protection",
+          "counterplay": "Evitar que o Feral complete cinco acertos físicos."
+        }
+      ],
+      "requirements": [],
+      "properties": ["racial", "charge-generation", "duration-refresh", "five-hit-instinct"]
+    },
+    "combatActions": [
+      {
+        "id": "race:feral-primal-surge",
+        "name": "Impulso Selvagem",
+        "origin": {
+          "kind": "race",
+          "id": "feral"
+        },
+        "kind": "support",
+        "target": "self",
+        "intervalMs": 1000,
+        "accuracy": 1,
+        "properties": ["racial", "requires-charge-4"],
+        "effects": [
+          {
+            "id": "core:haste",
+            "category": "buff",
+            "potency": 4,
+            "counter": 1
+          },
+          {
+            "id": "core:attack-increase",
+            "category": "buff",
+            "potency": 4,
+            "counter": 1
+          }
+        ]
+      }
+    ],
+    "combatPolicy": {
+      "id": "race:feral-automatic-priorities",
+      "rules": [
+        {
+          "actionId": "race:feral-primal-surge",
+          "priority": 100,
+          "conditions": [
+            {
+              "path": "actor.effects",
+              "operator": "includes_id",
+              "value": "core:charge"
+            }
+          ]
+        }
+      ]
     }
   },
   {
@@ -3085,7 +3559,7 @@
       "impulso de proteger a natureza."
     ],
     "source": "Notion: Eternity Realms — Sistemas originais do RP (2026-11-08; atualização de Kitsune/2026-11-08)",
-    "adaptationNotes": "Texto canônico resumido; os efeitos marcados como incompletos ou ambíguos permanecem sem valores inventados. A adaptação mecânica aparece em combatTags e activityBonuses. Ficha da raça exposta no perfil e mecânicas quantitativas implementadas em racialMechanics, combatTag e efeitos universais. O elemento selecionado é inserido na afinidade de combate e governa a vulnerabilidade ao elemento oposto.",
+    "adaptationNotes": "Texto canônico resumido; os efeitos marcados como incompletos ou ambíguos permanecem sem valores inventados. O elemento selecionado é inserido na afinidade de combate e governa a vulnerabilidade ao elemento oposto. Acertos de ações com propriedade energy acumulam Carga 2 por aplicação, preservada até consumo como adaptação idle. Com quatro Cargas, a prioridade automática usa a ação do elemento escolhido e aplica seu efeito canônico. Mix Elemental, Corpo Elementar, Explosão Elemental, custos ambientais e as demais regras da ficha ainda estão pendentes.",
     "combatTags": ["base:elemental"],
     "racialMechanics": {
       "features": [
@@ -3185,7 +3659,7 @@
       "description": "A afinidade escolhida reduz dano do mesmo elemento e dobra dano do elemento oposto.",
       "origin": "Notion: Sistemas originais do RP — Elementais",
       "activationConditions": ["recebe dano elemental"],
-      "eventsObserved": ["damage.incoming"],
+      "eventsObserved": ["damage.incoming", "damage.dealt"],
       "modifiers": [
         {
           "id": "elemental-opposed-vulnerability",
@@ -3200,6 +3674,30 @@
             "sameElement": 1,
             "oppositeElement": 2
           }
+        },
+        {
+          "id": "elemental-charge-on-energy-hit",
+          "event": "damage.dealt",
+          "conditions": [
+            {
+              "path": "action.properties",
+              "op": "includes",
+              "value": "energy"
+            }
+          ],
+          "interactionId": "race:elemental:charge-on-energy-hit",
+          "potency": 2,
+          "priority": 20,
+          "effect": {
+            "type": "on_hit_effect",
+            "value": {
+              "id": "core:charge",
+              "category": "buff",
+              "potency": 2,
+              "counter": 99,
+              "potencyPerApplication": 1
+            }
+          }
         }
       ],
       "interactions": [
@@ -3210,6 +3708,286 @@
       ],
       "requirements": [],
       "properties": ["racial", "elemental-affinity"]
+    },
+    "combatActions": [
+      {
+        "id": "race:elemental-fire",
+        "name": "Coração Elementar: Fogo",
+        "origin": {
+          "kind": "race",
+          "id": "elemental"
+        },
+        "kind": "magic",
+        "target": "enemy",
+        "intervalMs": 1000,
+        "accuracy": 1,
+        "requirements": [
+          {
+            "path": "actor.affinityElement",
+            "operator": "eq",
+            "value": "fire"
+          }
+        ],
+        "properties": ["racial", "energy", "requires-charge-4"],
+        "effects": [
+          {
+            "id": "core:burn",
+            "category": "dot",
+            "potency": 6,
+            "counter": 3
+          }
+        ]
+      },
+      {
+        "id": "race:elemental-water",
+        "name": "Coração Elementar: Água",
+        "origin": {
+          "kind": "race",
+          "id": "elemental"
+        },
+        "kind": "magic",
+        "target": "enemy",
+        "intervalMs": 1000,
+        "accuracy": 1,
+        "requirements": [
+          {
+            "path": "actor.affinityElement",
+            "operator": "eq",
+            "value": "water"
+          }
+        ],
+        "properties": ["racial", "energy", "requires-charge-4"],
+        "effects": [
+          {
+            "id": "core:confusion",
+            "category": "control",
+            "potency": 6,
+            "counter": 3
+          }
+        ]
+      },
+      {
+        "id": "race:elemental-earth",
+        "name": "Coração Elementar: Terra",
+        "origin": {
+          "kind": "race",
+          "id": "elemental"
+        },
+        "kind": "magic",
+        "target": "enemy",
+        "intervalMs": 1000,
+        "accuracy": 1,
+        "requirements": [
+          {
+            "path": "actor.affinityElement",
+            "operator": "eq",
+            "value": "earth"
+          }
+        ],
+        "properties": ["racial", "energy", "requires-charge-4"],
+        "effects": [
+          {
+            "id": "core:fragmentation",
+            "category": "debuff",
+            "potency": 6,
+            "counter": 3
+          }
+        ]
+      },
+      {
+        "id": "race:elemental-air",
+        "name": "Coração Elementar: Vento",
+        "origin": {
+          "kind": "race",
+          "id": "elemental"
+        },
+        "kind": "magic",
+        "target": "enemy",
+        "intervalMs": 1000,
+        "accuracy": 1,
+        "requirements": [
+          {
+            "path": "actor.affinityElement",
+            "operator": "eq",
+            "value": "air"
+          }
+        ],
+        "properties": ["racial", "energy", "requires-charge-4"],
+        "effects": [
+          {
+            "id": "core:rupture",
+            "category": "debuff",
+            "potency": 0,
+            "counter": 2
+          }
+        ]
+      },
+      {
+        "id": "race:elemental-shadow",
+        "name": "Coração Elementar: Escuridão",
+        "origin": {
+          "kind": "race",
+          "id": "elemental"
+        },
+        "kind": "magic",
+        "target": "enemy",
+        "intervalMs": 1000,
+        "accuracy": 1,
+        "requirements": [
+          {
+            "path": "actor.affinityElement",
+            "operator": "eq",
+            "value": "shadow"
+          }
+        ],
+        "properties": ["racial", "energy", "requires-charge-4"],
+        "effects": [
+          {
+            "id": "core:slowness",
+            "category": "debuff",
+            "potency": 6,
+            "counter": 3
+          }
+        ]
+      },
+      {
+        "id": "race:elemental-light",
+        "name": "Coração Elementar: Luz",
+        "origin": {
+          "kind": "race",
+          "id": "elemental"
+        },
+        "kind": "magic",
+        "target": "enemy",
+        "intervalMs": 1000,
+        "accuracy": 1,
+        "requirements": [
+          {
+            "path": "actor.affinityElement",
+            "operator": "eq",
+            "value": "light"
+          }
+        ],
+        "properties": ["racial", "energy", "requires-charge-4"],
+        "effects": [
+          {
+            "id": "core:fragile",
+            "category": "debuff",
+            "potency": 4,
+            "counter": 3
+          }
+        ]
+      },
+      {
+        "id": "race:elemental-poison",
+        "name": "Coração Elementar: Veneno",
+        "origin": {
+          "kind": "race",
+          "id": "elemental"
+        },
+        "kind": "magic",
+        "target": "enemy",
+        "intervalMs": 1000,
+        "accuracy": 1,
+        "requirements": [
+          {
+            "path": "actor.affinityElement",
+            "operator": "eq",
+            "value": "poison"
+          }
+        ],
+        "properties": ["racial", "energy", "requires-charge-4"],
+        "effects": [
+          {
+            "id": "core:poison",
+            "category": "dot",
+            "potency": 15,
+            "counter": 1
+          }
+        ]
+      }
+    ],
+    "combatPolicy": {
+      "id": "race:elemental-automatic-priorities",
+      "rules": [
+        {
+          "actionId": "race:elemental-fire",
+          "priority": 100,
+          "conditions": [
+            {
+              "path": "actor.effects",
+              "operator": "includes_id",
+              "value": "core:charge"
+            }
+          ]
+        },
+        {
+          "actionId": "race:elemental-water",
+          "priority": 100,
+          "conditions": [
+            {
+              "path": "actor.effects",
+              "operator": "includes_id",
+              "value": "core:charge"
+            }
+          ]
+        },
+        {
+          "actionId": "race:elemental-earth",
+          "priority": 100,
+          "conditions": [
+            {
+              "path": "actor.effects",
+              "operator": "includes_id",
+              "value": "core:charge"
+            }
+          ]
+        },
+        {
+          "actionId": "race:elemental-air",
+          "priority": 100,
+          "conditions": [
+            {
+              "path": "actor.effects",
+              "operator": "includes_id",
+              "value": "core:charge"
+            }
+          ]
+        },
+        {
+          "actionId": "race:elemental-shadow",
+          "priority": 100,
+          "conditions": [
+            {
+              "path": "actor.effects",
+              "operator": "includes_id",
+              "value": "core:charge"
+            }
+          ]
+        },
+        {
+          "actionId": "race:elemental-light",
+          "priority": 100,
+          "conditions": [
+            {
+              "path": "actor.effects",
+              "operator": "includes_id",
+              "value": "core:charge"
+            }
+          ]
+        },
+        {
+          "actionId": "race:elemental-poison",
+          "priority": 100,
+          "conditions": [
+            {
+              "path": "actor.effects",
+              "operator": "includes_id",
+              "value": "core:charge"
+            }
+          ]
+        }
+      ]
     }
   },
   {

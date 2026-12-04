@@ -29,6 +29,31 @@ const damageSchema = z.object({
   origin: originSchema,
   modifiers: z.array(damageModifierSchema).optional(),
 });
+const combatConditionSchema = z.object({
+  path: z.string().trim().min(1),
+  operator: z.enum([
+    'eq',
+    'neq',
+    'eq_field',
+    'includes',
+    'includes_id',
+    'not_includes_id',
+    'not_includes',
+    'includes_any',
+    'not_includes_any',
+    'truthy',
+    'not_truthy',
+    'lt',
+    'lte',
+    'gt',
+    'gte',
+    'lt_field',
+    'lte_field',
+    'gt_field',
+    'gte_field',
+  ]),
+  value: z.union([z.number(), z.string(), z.boolean(), z.array(z.string())]),
+});
 const appliedEffectSchema = z
   .object({
     id,
@@ -74,6 +99,7 @@ const combatActionSchema = z.object({
   intervalMs: z.number().int().positive().safe(),
   accuracy: z.number().finite().min(0).max(1),
   maxUsesPerTarget: z.number().int().positive().safe().optional(),
+  requirements: z.array(combatConditionSchema).optional(),
   damage: damageSchema.optional(),
   healing: z.number().int().nonnegative().safe().optional(),
   cost: z.object({ resource: id, amount: z.number().int().nonnegative().safe() }).optional(),
@@ -151,6 +177,7 @@ export const EnemyTagRecordSchema = z
         priority: z.number().finite(),
         maxUsesPerCombat: z.number().int().positive().safe().optional(),
         minUsesPerCombat: z.number().int().nonnegative().safe().optional(),
+        everyHits: z.number().int().positive().safe().optional(),
         requiresUsedRule: id.optional(),
         cooldownTurns: z.number().int().positive().safe().optional(),
         effect: z.object({ type: z.string() }).passthrough(),
