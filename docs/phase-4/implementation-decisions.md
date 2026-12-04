@@ -27,6 +27,7 @@ Este registro documenta adaptações necessárias ao jogo idle quando a regra or
 - **Renovação de Duração por evento:** tags podem declarar `status_duration_refresh` em eventos de combate para reiniciar a Duração restante de um status nomeado sem recalcular sua Potência. O contador só aumenta até o valor declarado, respeita o limite próprio do efeito e aplica-se apenas quando o status está ativo. A operação fica disponível ao conteúdo oficial e a mods.
 - **Forma Pequena da Fada:** o modificador canônico de 20% é aplicado diretamente às barras máximas de HP e Tenacidade, mantendo os atributos físicos base. A transformação e Pressa permanecem durante todo o combate e os dois desvios são consumidos pelo contador de garantia. Ao selecionar uma forma que reduz HP, HP salvo acima do novo máximo é limitado ao máximo da forma para o ator de combate.
 - **Forma Completa do Dragão:** o multiplicador canônico de 2× é aplicado aos seis atributos físicos quando essa forma é escolhida. A transformação é persistente durante o combate, pois a duração original não foi especificada; o jogador pode removê-la pela seleção de forma na ficha.
+- **Potência de fortalecimento controlado de Aura:** a quantidade deriva da reserva de Aura/Chi e do multiplicador do reino sem teto genérico 99. Valores são arredondados para baixo como os demais resultados numéricos; apenas os limites seguros de representação do JavaScript se aplicam.
 
 ## Lacunas preservadas
 

@@ -222,7 +222,7 @@ describe('playable energy progression', () => {
       getAvailableEnergyTechniques(enlightened, aura).find(
         (entry) => entry.id === 'aura:controlled-strengthening',
       )?.action.effects?.[0]?.potency,
-    ).toBe(99);
+    ).toBe(100);
   });
 
   it('unlocks Celestial Restriction through a reachable level requirement', () => {

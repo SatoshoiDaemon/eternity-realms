@@ -58,7 +58,8 @@
       "O checkpoint automatizado atual executa 788 testes em 55 arquivos e mede 100% de statements, branches, functions e linhas nos arquivos instrumentados.",
       "Gatilhos de tags aceitam cadência `everyHits` com contadores por ator e regra; absorção de dano pode ser declarada sem associar uma restauração de recurso.",
       "Build de produção web e APK Android debug validados com Gradle 8.14.3; o workflow do GitHub Actions publicou o artifact eternity-realms-debug-apk.",
-      "A Forma Pequena da Fada reduz HP e Tenacidade a 20%, concede Pressa e dois desvios garantidos; a Forma Completa do Dragão dobra os seis atributos físicos e permanece ativa durante o combate."
+      "A Forma Pequena da Fada reduz HP e Tenacidade a 20%, concede Pressa e dois desvios garantidos; a Forma Completa do Dragão dobra os seis atributos físicos e permanece ativa durante o combate.",
+      "Fortalecimento controlado de Aura não aplica mais o teto artificial de Potência 99; reservas maiores produzem valores maiores, arredondados para baixo."
     ]
   },
   "fixed": [

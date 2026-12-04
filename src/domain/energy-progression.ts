@@ -165,7 +165,7 @@ export function getAvailableEnergyTechniques(
         const focusedPotency = Math.max(1, Math.floor(storedAura / 1_000));
         action.effects = action.effects?.map((effect) => ({
           ...effect,
-          potency: Math.min(99, Math.floor(focusedPotency * controlledMultiplier)),
+          potency: Math.floor(focusedPotency * controlledMultiplier),
         }));
       }
       return { ...technique, action };
