@@ -146,3 +146,7 @@ A disponibilidade de ações agora usa condições declarativas avaliadas pelo m
 ### Fase 4.1 — Impulso Selvagem do Feral (04/12/2026)
 
 Acertos físicos acumulam Carga; com quatro, o combate usa Impulso Selvagem e aplica Pressa 4/1 e Aumento de Ataque 4/1. Acertos físicos renovam a Duração dos dois status sem aumentar sua Potência. A cada cinco acertos, uma regra de cadência universal reaplica Pressa 1/1 e concede Proteção 1/1. A geração de Carga é uma adaptação inicial porque a fonte não foi definida. Lado Animal, a duplicação dos benefícios autorais e a escolha entre necessidade de bando ou hábito solitário seguem pendentes; Feral continua parcial.
+
+### Validação web e Android (04/12/2026)
+
+`npm run android:apk` concluiu o build de produção web, a sincronização Capacitor e `assembleDebug` com Gradle 8.14.3. A compilação local gerou `android/app/build/outputs/apk/debug/app-debug.apk` (15 MB; SHA-256 `f9d47f796c140c8bf58a0b7fd3ea8800715a44fbd1ae334474b6f5398ba997cb`). O workflow Android concluiu com sucesso para o commit `2601aed06ed0cf92d574c425979eb6299049d25f` e enviou o artifact `eternity-realms-debug-apk`, retido por 14 dias: [execução 47439166411](https://github.com/SatoshoiDaemon/eternity-realms/actions/runs/47439166411). Compatibilidade integral de migração de saves e auditoria funcional offline continuam pendentes.
