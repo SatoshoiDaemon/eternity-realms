@@ -362,6 +362,7 @@ export function createCharacterCombatActor(
   }
   return {
     id: `player:${character.id}`,
+    level: character.level,
     name: character.name,
     speciesId: character.raceId,
     tags: [

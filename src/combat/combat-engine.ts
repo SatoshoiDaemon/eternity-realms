@@ -681,6 +681,8 @@ export function comparePolicyCondition(
   switch (condition.operator) {
     case 'eq':
       return actual === condition.value;
+    case 'eq_any':
+      return Array.isArray(condition.value) && condition.value.some((value) => value === actual);
     case 'neq':
       return actual !== condition.value;
     case 'eq_field':
@@ -773,6 +775,12 @@ export function comparePolicyCondition(
 function actorView(actor: CombatActor, actors: CombatActor[]): Record<string, unknown> {
   return {
     ...actor,
+    statusPotencies: Object.fromEntries(
+      actor.effects.map((effect) => [
+        effect.id,
+        effect.potency === undefined || effect.potency === 0 ? 1 : effect.potency,
+      ]),
+    ),
     attributes: Object.fromEntries(
       Object.keys(actor.attributes).map((attribute) => [
         attribute,
@@ -949,13 +957,16 @@ function areaTargets(
 
 function conditionContext(
   actor: CombatActor,
-  target: CombatActor | undefined,
+  target: CombatActor,
   actors: CombatActor[],
   action: CombatAction,
 ) {
   return {
     actor: actorView(actor, actors),
-    target: target && { ...actorView(target, actors), affinityElement: target.affinityElement },
+    target: { ...actorView(target, actors), affinityElement: target.affinityElement },
+    distance:
+      Math.abs(actor.position.x - target.position.x) +
+      Math.abs(actor.position.y - target.position.y),
     action,
     environment: {},
   };
@@ -1092,6 +1103,7 @@ function actionAvailable(
   actors: CombatActor[],
 ): boolean {
   return (
+    (action.requiredLevel === undefined || (actor.level ?? 1) >= action.requiredLevel) &&
     (action.maxUsesPerTarget === undefined ||
       (actor.actionUseCounts?.[actionUseKey(action, target)] ?? 0) < action.maxUsesPerTarget) &&
     (action.requirements ?? []).every((condition) =>
@@ -1268,7 +1280,14 @@ function applyStatus(
   resolvingActorId?: string,
   directEnergyEffectMultiplier = 1,
 ): boolean {
-  const statusContext = { status: effect, defender: target, target, attacker: sourceActor };
+  const statusContext = {
+    status: effect,
+    actor: sourceActor,
+    source: sourceActor,
+    attacker: sourceActor,
+    defender: target,
+    target,
+  };
   const incomingEffects = evaluateTagEffects(
     target.tags,
     'status.incoming',
@@ -2242,19 +2261,34 @@ function runStatusAppliedReactions(
   action: CombatAction,
   status: AppliedCombatEffect,
 ): { applied: string[]; rules: TagEffect[] } {
-  const rules = onlyAvailableTagEffects(
+  const context = {
+    actor: source,
     source,
-    evaluateTagEffects(
-      source.tags,
-      'status.applied',
-      { actor: source, source, attacker: source, target, defender: target, action, status },
-      state.tagRegistry,
-    ),
-  );
+    attacker: source,
+    target,
+    defender: target,
+    action,
+    status,
+  };
+  const rules = [
+    ...onlyAvailableTagEffects(
+      source,
+      evaluateTagEffects(source.tags, 'status.applied', context, state.tagRegistry),
+    ).map((rule) => ({ rule, owner: source, counterpart: target })),
+    ...onlyAvailableTagEffects(
+      target,
+      evaluateTagEffects(
+        target.tags,
+        'status.incoming',
+        { ...context, actor: target, source, attacker: source },
+        state.tagRegistry,
+      ),
+    ).map((rule) => ({ rule, owner: target, counterpart: source })),
+  ];
   const applied: string[] = [];
   const used: TagEffect[] = [];
-  for (const rule of rules) {
-    if (hasTagUsageConstraint(rule)) recordTagEffectUse(source, rule);
+  for (const { rule, owner, counterpart } of rules) {
+    if (hasTagUsageConstraint(rule)) recordTagEffectUse(owner, rule);
     const sourceEffect = rule.type === 'on_self_effect' || rule.type === 'on_hit_effect';
     const targetEffect = rule.type === 'on_target_effect';
     if ((!sourceEffect && !targetEffect) || typeof rule.value !== 'object' || rule.value === null) {
@@ -2266,7 +2300,7 @@ function runStatusAppliedReactions(
     };
     const configured = targetEffect ? value.status : value;
     if (!configured || typeof configured.id !== 'string') continue;
-    const recipient = targetEffect ? target : source;
+    const recipient = targetEffect ? counterpart : owner;
     const stacks = recipient.effects.find((effect) => effect.id === configured.id)?.potency ?? 0;
     const payload = sourcedStatus(
       {
@@ -2281,7 +2315,7 @@ function runStatusAppliedReactions(
         recipient,
         payload,
         state.nowMs,
-        source,
+        owner,
         state.tagRegistry,
         state.statusRegistry ?? CORE_STATUS_REGISTRY,
         state.resolvingActorId,
@@ -2702,15 +2736,29 @@ function applyMovement(
   const distance = blocked ? 0 : Math.max(0, movement.distance * (1 - resistance));
   const away = movement.kind === 'retreat' || movement.kind === 'push';
   const before = { ...mover.position };
-  moveBetween(mover, anchor, distance, away);
+  if (movement.kind === 'teleport') {
+    const dx = mover.position.x - anchor.position.x;
+    const dy = mover.position.y - anchor.position.y;
+    const currentDistance = Math.abs(dx) + Math.abs(dy);
+    if (currentDistance > 0) {
+      mover.position = {
+        x: anchor.position.x + (dx / currentDistance) * distance,
+        y: anchor.position.y + (dy / currentDistance) * distance,
+      };
+    }
+  } else {
+    moveBetween(mover, anchor, distance, away);
+  }
   mover.movementState =
     movement.kind === 'burrow'
       ? 'burrowed'
-      : movement.kind === 'emerge' || movement.kind === 'advance'
-        ? 'pursuing'
-        : movement.kind === 'retreat'
-          ? 'fleeing'
-          : 'displaced';
+      : movement.kind === 'teleport'
+        ? 'teleported'
+        : movement.kind === 'emerge' || movement.kind === 'advance'
+          ? 'pursuing'
+          : movement.kind === 'retreat'
+            ? 'fleeing'
+            : 'displaced';
   const interactions = interactionLogs(effects);
   const result = `${mover.name} se move de (${before.x},${before.y}) para (${mover.position.x},${mover.position.y}).`;
   return {
@@ -3142,6 +3190,23 @@ function resolveDamageAction(
         : `${action.name} erra ${target.name}.`,
     };
   }
+  const reactiveEvasion = reactToIncomingHit(state, actor, target, action);
+  if (reactiveEvasion.evaded) {
+    processStatusMechanics(state, target, 'action_start', action);
+    return {
+      hit: true,
+      evaded: true,
+      blocked: false,
+      damageInitial: action.damage.amount,
+      damageFinal: 0,
+      modifiers: [],
+      tagInteractions: interactionLogs(reactiveEvasion.rules),
+      resourceChanges,
+      effectsApplied: [...environmentalTags, ...reactiveEvasion.applied],
+      killed: false,
+      message: `${target.name} se torna uma ilusão e evita ${action.name}.`,
+    };
+  }
   let resolvingAction = action;
   let criticalMultiplier = 1;
   const criticalChance = statusModifiedValue(actor, 'critical_chance', 0, {
@@ -3180,6 +3245,52 @@ function resolveDamageAction(
     entry.tagInteractions.push(...movement.tagInteractions);
   }
   return entry;
+}
+
+function reactToIncomingHit(
+  state: CombatState,
+  attacker: CombatActor,
+  defender: CombatActor,
+  action: DamagingCombatAction,
+): { evaded: boolean; applied: string[]; rules: TagEffect[] } {
+  const rules = onlyAvailableTagEffects(
+    defender,
+    evaluateTagEffects(
+      defender.tags,
+      'attack.hit',
+      {
+        actor: actorView(defender, state.actors),
+        defender: actorView(defender, state.actors),
+        attacker: actorView(attacker, state.actors),
+        target: actorView(defender, state.actors),
+        action,
+        attack: { channel: action.damage.channel, properties: actionProperties(action) },
+      },
+      state.tagRegistry,
+    ),
+  );
+  for (const rule of rules) {
+    if (rule.type !== 'forced_evasion' || typeof rule.value !== 'object' || rule.value === null) {
+      continue;
+    }
+    const value = rule.value as { statusId: string; potencyCost: number };
+    const status = defender.effects.find((effect) => effect.id === value.statusId);
+    const potency = status?.potency === undefined || status.potency === 0 ? 1 : status.potency;
+    if (!status || potency < value.potencyCost) continue;
+    if (hasTagUsageConstraint(rule)) recordTagEffectUse(defender, rule);
+    const remaining = potency - value.potencyCost;
+    if (remaining === 0) {
+      defender.effects = defender.effects.filter((effect) => effect !== status);
+    } else {
+      status.potency = remaining;
+    }
+    return {
+      evaded: true,
+      applied: [`charge-consumed:${value.statusId}`, 'illusion:attack-evaded'],
+      rules: [rule],
+    };
+  }
+  return { evaded: false, applied: [], rules: [] };
 }
 
 function processAction(state: CombatState, actor: CombatActor): void {

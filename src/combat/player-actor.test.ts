@@ -5,7 +5,7 @@ import { loadOfficialContent } from '../content/registry';
 import type { ItemDefinition, RaceDefinition, SystemDefinition } from '../content/schema';
 import { createCharacterCombatActor } from './player-actor';
 import { advanceCombat, createCombatState } from './combat-engine';
-import type { CombatAction, CombatActor } from './types';
+import type { CombatAction, CombatActor, CombatStatusMechanics } from './types';
 
 const content = loadOfficialContent();
 const character = () => ({
@@ -449,7 +449,7 @@ describe('shared character combat contract', () => {
     ).toBe(true);
   });
 
-  it('turns Kitsune attack charges into an automatic burning will-o-wisp', () => {
+  it('grants two Chakra charges per hit and automatically burns and confuses with a will-o-wisp', () => {
     const kitsune = createCharacterCombatActor(
       { ...character(), raceId: 'kitsune' },
       content.items,
@@ -457,19 +457,26 @@ describe('shared character combat contract', () => {
       [],
       content.races.get('kitsune'),
     );
-    const result = advanceCombat(
-      createCombatState('kitsune-will-o-wisp', [kitsune, targetDummy()], 321, {}, [
-        ...content.enemyTags.values(),
+    const initial = createCombatState('kitsune-will-o-wisp', [kitsune, targetDummy()], 321, {}, [
+      ...content.enemyTags.values(),
+    ]);
+    const firstHit = advanceCombat(initial, 0);
+    const chargedKitsune = firstHit.actors.find(({ id }) => id === kitsune.id)!;
+    expect(chargedKitsune.effects).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: 'core:charge', potency: 2 }),
+        expect.objectContaining({ id: 'core:haste', potency: 2 }),
       ]),
-      8_000,
     );
+    const result = advanceCombat(firstHit, 4_000);
 
     expect(kitsune.actions).toContainEqual(
       expect.objectContaining({
         id: 'race:kitsune-will-o-wisp',
-        properties: expect.arrayContaining(['requires-charge-4', 'energy']),
+        properties: expect.arrayContaining(['requires-charge-2', 'energy']),
         effects: expect.arrayContaining([
-          expect.objectContaining({ id: 'core:burn', potency: 4, counter: 3 }),
+          expect.objectContaining({ id: 'core:burn', potency: 6, counter: 3 }),
+          expect.objectContaining({ id: 'core:confusion', potency: 6, counter: 3 }),
         ]),
       }),
     );
@@ -477,12 +484,279 @@ describe('shared character combat contract', () => {
       result.log.some(
         (entry) =>
           entry.actionId === 'race:kitsune-will-o-wisp' &&
-          entry.effectsApplied.includes('core:burn'),
+          entry.effectsApplied.includes('core:burn') &&
+          entry.effectsApplied.includes('core:confusion'),
       ),
     ).toBe(true);
     expect(
       result.log.some((entry) => entry.effectsApplied.includes('charge-consumed:core:charge')),
     ).toBe(true);
+  });
+
+  it('chooses Kage Charm or Terror from target HP and spends eight Chakra', () => {
+    const kitsune = createCharacterCombatActor(
+      { ...character(), id: 'kage-kitsune', raceId: 'kitsune' },
+      content.items,
+      { accuracy: 1, intervalMs: 1_000 },
+      [],
+      content.races.get('kitsune'),
+    );
+    const chargedKitsune = {
+      ...kitsune,
+      effects: [{ id: 'core:charge', category: 'buff' as const, potency: 8, counter: 99 }],
+    };
+    const resolveAgainst = (hp: number) =>
+      advanceCombat(
+        createCombatState(
+          `kitsune-kage-target:${hp}`,
+          [
+            chargedKitsune,
+            {
+              ...targetDummy(),
+              hp: { current: hp, maximum: 100 },
+              nextEventAt: 10_000,
+            },
+          ],
+          914,
+          {},
+          [...content.enemyTags.values()],
+        ),
+        0,
+      );
+
+    const charm = resolveAgainst(40);
+    const terror = resolveAgainst(100);
+
+    expect(charm.log[0]?.actionId).toBe('race:kitsune-kage-charm');
+    expect(charm.actors.find(({ id }) => id === 'z-dummy')?.effects).toContainEqual(
+      expect.objectContaining({ id: 'core:charm', potency: 16, counter: 1 }),
+    );
+    expect(charm.actors.find(({ id }) => id === 'player:kage-kitsune')?.effects).not.toContainEqual(
+      expect.objectContaining({ id: 'core:charge' }),
+    );
+    expect(terror.log[0]?.actionId).toBe('race:kitsune-kage-terror');
+    expect(terror.actors.find(({ id }) => id === 'z-dummy')?.effects).toContainEqual(
+      expect.objectContaining({ id: 'core:terror', potency: 16, counter: 1 }),
+    );
+  });
+
+  it('spends eight Chakra to evade at most three incoming attacks per combat', () => {
+    const incoming: CombatAction = {
+      id: 'test:kage-incoming-attack',
+      name: 'Incoming attack',
+      kind: 'attack',
+      target: 'enemy',
+      intervalMs: 1,
+      accuracy: 1,
+      damage: {
+        amount: 10,
+        channel: 'physical',
+        properties: [],
+        origin: { kind: 'ability', id: 'test:kage-incoming-attack' },
+      },
+      cost: { resource: 'mana', amount: 1 },
+    };
+    const kitsune = {
+      ...createCharacterCombatActor(
+        { ...character(), id: 'kage-evader', raceId: 'kitsune' },
+        content.items,
+        defaults,
+        [],
+        content.races.get('kitsune'),
+      ),
+      effects: [{ id: 'core:charge', category: 'buff' as const, potency: 32, counter: 99 }],
+      nextEventAt: 10_000,
+    };
+    const attacker = { ...targetDummy('a-attacker', incoming), energy: { mana: 4 } };
+    const result = advanceCombat(
+      createCombatState('kitsune-kage-three-illusions', [kitsune, attacker], 915, {}, [
+        ...content.enemyTags.values(),
+      ]),
+      3,
+    );
+    const attacks = result.log.filter((entry) => entry.actorId === attacker.id);
+
+    expect(attacks).toHaveLength(4);
+    expect(attacks.slice(0, 3).every((entry) => entry.evaded)).toBe(true);
+    expect(attacks[3]?.evaded).toBe(false);
+    expect(attacks[0]?.effectsApplied).toContain('charge-consumed:core:charge');
+    expect(attacks[0]?.resourceChanges).toContainEqual(
+      expect.objectContaining({ actorId: attacker.id, resource: 'mana', before: 4, after: 3 }),
+    );
+    expect(result.actors.find(({ id }) => id === kitsune.id)?.hp.current).toBe(25);
+    expect(result.actors.find(({ id }) => id === kitsune.id)?.effects).toContainEqual(
+      expect.objectContaining({ id: 'core:charge', potency: 8 }),
+    );
+
+    const exactCostKitsune = {
+      ...kitsune,
+      id: 'player:kage-exact-cost',
+      effects: [{ id: 'core:charge', category: 'buff' as const, potency: 8, counter: 99 }],
+    };
+    const exactCostResult = advanceCombat(
+      createCombatState('kitsune-kage-exact-illusion-cost', [exactCostKitsune, attacker], 916, {}, [
+        ...content.enemyTags.values(),
+      ]),
+      0,
+    );
+    expect(exactCostResult.log[0]).toMatchObject({ evaded: true, damageFinal: 0 });
+    expect(
+      exactCostResult.actors.find(({ id }) => id === exactCostKitsune.id)?.effects,
+    ).not.toContainEqual(expect.objectContaining({ id: 'core:charge' }));
+  });
+
+  it('reacts to mental states and metal contact, and unlocks Kurama effects by level', () => {
+    const kitsuneRace = content.races.get('kitsune')!;
+    const kitsune = {
+      ...createCharacterCombatActor(
+        { ...character(), id: 'kitsune', raceId: 'kitsune', level: 600 },
+        content.items,
+        { accuracy: 1, intervalMs: 1_000 },
+        [],
+        kitsuneRace,
+      ),
+      nextEventAt: 10_000,
+    };
+    const metalConfusion: CombatAction = {
+      id: 'test:metal-confusion',
+      name: 'Iron Confusion',
+      kind: 'magic',
+      target: 'enemy',
+      intervalMs: 1_000,
+      accuracy: 1,
+      damage: {
+        amount: 0,
+        channel: 'physical',
+        properties: ['iron'],
+        origin: { kind: 'ability', id: 'test:metal-confusion' },
+      },
+      effects: [
+        { id: 'core:confusion', category: 'dot', potency: 2, counter: 4 },
+        { id: 'core:taunt', category: 'control', potency: 2, counter: 4 },
+      ],
+    };
+    const initial = createCombatState(
+      'kitsune-paranoia-metal-contact',
+      [targetDummy('a-metal-attacker', metalConfusion), kitsune],
+      912,
+      {},
+      [...content.enemyTags.values()],
+    );
+    const hit = advanceCombat(initial, 0);
+    const affectedKitsune = hit.actors.find(({ id }) => id === kitsune.id)!;
+
+    expect(affectedKitsune.effects).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: 'core:confusion', potency: 2, counter: 8 }),
+        expect.objectContaining({ id: 'core:taunt', potency: 2, counter: 8 }),
+        expect.objectContaining({ id: 'core:rupture', potency: 1, counter: 1 }),
+        expect.objectContaining({ id: 'core:burn', potency: 1, counter: 1 }),
+        expect.objectContaining({ id: 'core:painful-wounds', potency: 5, counter: 4 }),
+      ]),
+    );
+    expect(kitsune.level).toBe(600);
+    expect(kitsune.actions).toContainEqual(
+      expect.objectContaining({ id: 'race:kitsune-kurama-taunt', requiredLevel: 400 }),
+    );
+    expect(kitsune.actions).toContainEqual(
+      expect.objectContaining({ id: 'race:kitsune-kurama-will-o-wisp', requiredLevel: 600 }),
+    );
+    expect(kitsune.actions).toContainEqual(
+      expect.objectContaining({ id: 'race:kitsune-kurama-sphere', requiredLevel: 800 }),
+    );
+  });
+
+  it('applies sixth and seventh tail status interactions to a Fogo-fátuo target', () => {
+    const kitsune = createCharacterCombatActor(
+      { ...character(), id: 'kitsune', raceId: 'kitsune', level: 600 },
+      content.items,
+      { accuracy: 1, intervalMs: 1_000 },
+      [],
+      content.races.get('kitsune'),
+    );
+    const target = { ...targetDummy(), nextEventAt: 10_000 };
+    const firstHit = advanceCombat(
+      createCombatState('kitsune-kurama-seventh-tail', [kitsune, target], 913, {}, [
+        ...content.enemyTags.values(),
+      ]),
+      0,
+    );
+    const result = advanceCombat(firstHit, 3_000);
+    const affectedTarget = result.actors.find(({ id }) => id === target.id)!;
+    expect(result.log.some((entry) => entry.actionId === 'race:kitsune-kurama-will-o-wisp')).toBe(
+      true,
+    );
+    expect(affectedTarget.effects).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: 'core:burn', potency: 6, counter: 9 }),
+        expect.objectContaining({ id: 'core:confusion', potency: 6, counter: 9 }),
+        expect.objectContaining({ id: 'core:fragile', potency: 3, counter: 1 }),
+        expect.objectContaining({ id: 'core:painful-wounds', potency: 4, counter: 1 }),
+      ]),
+    );
+    const chargeAfterSeventhTail = advanceCombat(firstHit, 1_200).actors.find(
+      ({ id }) => id === kitsune.id,
+    );
+    expect(chargeAfterSeventhTail?.effects).toContainEqual(
+      expect.objectContaining({ id: 'core:charge', potency: 4, counter: 1 }),
+    );
+  });
+
+  it('spends four Chakra to teleport next to a distant combat target', () => {
+    const kitsune = createCharacterCombatActor(
+      { ...character(), id: 'far-kitsune', raceId: 'kitsune' },
+      content.items,
+      { accuracy: 1, intervalMs: 1_000 },
+      [],
+      content.races.get('kitsune'),
+    );
+    const chargeMechanics: CombatStatusMechanics = {
+      durationUnit: 'turns',
+      operations: [{ trigger: 'turn_end', operation: 'decay', counter: { mode: 'subtract' } }],
+      actionRules: {
+        grantsForProperties: [
+          'requires-charge-2',
+          'requires-charge-4',
+          'requires-charge-8',
+          'requires-charge-10',
+        ],
+        consumePotencyForProperties: {
+          'requires-charge-2': 2,
+          'requires-charge-4': 4,
+          'requires-charge-8': 8,
+          'requires-charge-10': 10,
+        },
+      },
+    };
+    kitsune.effects = [
+      { id: 'core:charge', category: 'buff', potency: 4, counter: 99, mechanics: chargeMechanics },
+    ];
+    const target = {
+      ...targetDummy('z-far-target'),
+      position: { x: 10, y: 0 },
+      nextEventAt: 10_000,
+    };
+    const result = advanceCombat(
+      createCombatState(
+        'kitsune-kage-teleport',
+        [kitsune, target],
+        914,
+        {},
+        [...content.enemyTags.values()],
+        [...content.effects.values()],
+      ),
+      0,
+    );
+
+    expect(result.log[0]).toMatchObject({
+      actionId: 'race:kitsune-kage-teleport',
+      effectsApplied: expect.arrayContaining(['charge-consumed:core:charge']),
+    });
+    expect(result.actors.find(({ id }) => id === kitsune.id)).toMatchObject({
+      movementState: 'teleported',
+      position: { x: 9, y: 0 },
+      effects: [],
+    });
   });
 
   it('makes Giant heavy weapons fragment and doubles non-Earth elemental resource costs', () => {

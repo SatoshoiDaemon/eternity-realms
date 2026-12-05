@@ -3,6 +3,7 @@ import baseTagData from '../../content/core/enemy-tags.json';
 
 const conditionOperator = z.enum([
   'eq',
+  'eq_any',
   'neq',
   'eq_field',
   'includes',
@@ -63,6 +64,7 @@ const effectType = z.enum([
   'on_support_effect',
   'on_combat_start_effect',
   'resource_absorption',
+  'forced_evasion',
   'status_duration_refresh',
 ]);
 
@@ -199,6 +201,24 @@ const tagEffectSchema = z
       });
     }
     if (
+      effect.type === 'forced_evasion' &&
+      !(
+        typeof effect.value === 'object' &&
+        effect.value !== null &&
+        z
+          .object({
+            statusId: z.string().trim().min(1),
+            potencyCost: z.number().int().positive().safe(),
+          })
+          .safeParse(effect.value).success
+      )
+    ) {
+      context.addIssue({
+        code: 'custom',
+        message: 'Forced evasion must declare a status cost.',
+      });
+    }
+    if (
       effect.type === 'status_duration_refresh' &&
       !(
         typeof effect.value === 'object' &&
@@ -327,6 +347,8 @@ function matchesCondition(condition: TagCondition, context: unknown): boolean {
   switch (condition.op) {
     case 'eq':
       return actual === condition.value;
+    case 'eq_any':
+      return Array.isArray(condition.value) && condition.value.includes(actual);
     case 'neq':
       return actual !== condition.value;
     case 'eq_field':

@@ -175,6 +175,10 @@ export function selectRacialElement(
   if (race.id !== character.raceId) {
     throw new Error('A character can only select elements registered for their own race.');
   }
+  const requiredLevel = race.racialMechanics?.elementChoiceRequiredLevel;
+  if (elementId !== undefined && requiredLevel !== undefined && character.level < requiredLevel) {
+    throw new Error(`Racial element choice requires level ${requiredLevel}.`);
+  }
   if (elementId === undefined) {
     const updated = { ...character };
     delete updated.racialElement;

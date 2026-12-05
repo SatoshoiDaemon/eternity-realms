@@ -158,7 +158,10 @@ describe('expedition combat integration', () => {
       ),
     ).toBe(true);
     expect(result.combats[0]?.actors.find(({ side }) => side === 'enemy')?.effects).toEqual(
-      expect.arrayContaining([expect.objectContaining({ id: 'core:burn', potency: 4 })]),
+      expect.arrayContaining([
+        expect.objectContaining({ id: 'core:burn', potency: 6 }),
+        expect.objectContaining({ id: 'core:confusion', potency: 6 }),
+      ]),
     );
   });
 

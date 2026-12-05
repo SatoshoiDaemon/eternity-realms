@@ -236,6 +236,8 @@ export interface CombatAction {
   intervalMs: number;
   accuracy: number;
   maxUsesPerTarget?: number;
+  /** Optional content unlock level, evaluated against the acting character. */
+  requiredLevel?: number;
   requirements?: CombatPolicyCondition[];
   damage?: CombatDamage;
   summon?: CombatSummonSpec;
@@ -245,7 +247,7 @@ export interface CombatAction {
   removeEffects?: string[];
   properties?: string[];
   movement?: {
-    kind: 'advance' | 'retreat' | 'push' | 'pull' | 'burrow' | 'emerge';
+    kind: 'advance' | 'retreat' | 'push' | 'pull' | 'burrow' | 'emerge' | 'teleport';
     distance: number;
   };
 }
@@ -254,6 +256,7 @@ export interface CombatPolicyCondition {
   path: string;
   operator:
     | 'eq'
+    | 'eq_any'
     | 'neq'
     | 'eq_field'
     | 'includes'
@@ -288,6 +291,7 @@ export interface CombatPolicy {
 
 export interface CombatActor {
   id: string;
+  level?: number;
   name: string;
   speciesId: string;
   tags: string[];

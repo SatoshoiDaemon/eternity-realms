@@ -1548,9 +1548,17 @@
         ],
         "durationUnit": "turns",
         "actionRules": {
-          "grantsForProperties": ["requires-charge", "requires-charge-4", "requires-charge-10"],
+          "grantsForProperties": [
+            "requires-charge",
+            "requires-charge-2",
+            "requires-charge-4",
+            "requires-charge-8",
+            "requires-charge-10"
+          ],
           "consumePotencyForProperties": {
+            "requires-charge-2": 2,
             "requires-charge-4": 4,
+            "requires-charge-8": 8,
             "requires-charge-10": 10
           }
         }

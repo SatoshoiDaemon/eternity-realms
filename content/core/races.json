@@ -4267,32 +4267,232 @@
       "metais causam queimaduras e Feridas Dolorosas."
     ],
     "source": "Notion: Eternity Realms — Sistemas originais do RP (2026-11-08; atualização de Kitsune/2026-11-08)",
-    "adaptationNotes": "Chakra acumula uma Carga por acerto e, com quatro, prioriza automaticamente Fogo-fátuo, que causa 35 de dano mágico de Fogo e Queimadura 4/3. O valor de dano é uma adaptação configurável inicial porque a ficha não o especifica. Paranoia dobra efeitos mentais; metamorfose, servidão pelo nome verdadeiro, caudas e fraqueza a metais ainda precisam de fluxos mecânicos próprios. A ficha da raça fica exposta no perfil.",
+    "adaptationNotes": "Cada acerto bem-sucedido, físico ou mágico, gera duas Cargas de Chakra; a mesma Carga concede Pressa de igual Potência. Com duas Cargas, Fogo-fátuo aplica Queimadura 6/3 e Confusão 6/3, sem dano direto não especificado. Com quatro Cargas, Benção 6/6 prioriza HP ≤50% e Kage pode teleportar para adjacência; com oito, escolhe Charme ou Terror 16/1 conforme o HP do alvo e pode transformar até três ataques recebidos em ilusões evasivas por combate. A quarta cauda libera Benção permanente no nível 300; Provocar no 400; no 500, aplicar estados mentais concede quatro Cargas e Frágil 3/1 ao alvo; no 600, Fogo-fátuo ganha seis turnos e alvos de estados mentais recebem Feridas Dolorosas 4/1; a esfera elemental fica disponível no 800. Paranoia duplica duração de Charme, Temor, Provocar e Confusão recebidos e aplica Ruptura 1/1; ataques com propriedade metálica aplicam Queimadura 1/1 e Feridas Dolorosas 5/4. Voo da segunda cauda, teleporte global da terceira, limite de Carga da oitava, servidão pelo nome verdadeiro e demais restrições seguem pendentes e estão na matriz.",
     "combatTags": ["base:fast", "base:arcane"],
     "combatTag": {
       "id": "race:kitsune-chakra",
       "name": "Chakra e Fogo-fátuo",
       "category": "behavior",
-      "description": "Acertos acumulam Carga de Chakra; quatro Cargas permitem invocar automaticamente um Fogo-fátuo que queima o alvo.",
+      "description": "Cada acerto físico ou mágico gera duas Cargas; Fogo-fátuo usa duas para aplicar Queimadura e Confusão, Benção e teleporte Kage custam quatro, e encantamentos/ilusões Kage custam oito.",
       "origin": "Notion: Sistemas originais do RP — Kitsune",
-      "activationConditions": ["acerto de ataque"],
-      "eventsObserved": ["damage.dealt"],
+      "activationConditions": ["acerto de ataque", "oito Cargas ao receber um golpe"],
+      "eventsObserved": [
+        "attack.hit",
+        "damage.dealt",
+        "damage.received",
+        "status.applied",
+        "status.incoming"
+      ],
       "modifiers": [
+        {
+          "id": "kitsune-kage-illusion-evasion",
+          "event": "attack.hit",
+          "conditions": [{ "path": "actor.statusPotencies.core:charge", "op": "gte", "value": 8 }],
+          "interactionId": "race:kitsune:kage-illusion-evasion",
+          "potency": 1,
+          "priority": 40,
+          "maxUsesPerCombat": 3,
+          "effect": {
+            "type": "forced_evasion",
+            "value": { "statusId": "core:charge", "potencyCost": 8 }
+          }
+        },
         {
           "id": "kitsune-chakra-on-hit",
           "event": "damage.dealt",
           "conditions": [],
           "interactionId": "race:kitsune:chakra",
-          "potency": 1,
+          "potency": 2,
           "priority": 20,
           "effect": {
             "type": "on_hit_effect",
             "value": {
               "id": "core:charge",
               "category": "buff",
-              "potency": 1,
+              "potency": 2,
               "counter": 99,
               "potencyPerApplication": 1
+            }
+          }
+        },
+        {
+          "id": "kitsune-pressa-on-hit",
+          "event": "damage.dealt",
+          "conditions": [],
+          "interactionId": "race:kitsune:pressa",
+          "potency": 1,
+          "priority": 20,
+          "effect": {
+            "type": "on_hit_effect",
+            "value": {
+              "id": "core:haste",
+              "category": "buff",
+              "potency": 2,
+              "counter": 1,
+              "potencyPerApplication": 1
+            }
+          }
+        },
+        {
+          "id": "kitsune-paranoia-rupture",
+          "event": "status.incoming",
+          "conditions": [
+            {
+              "path": "status.id",
+              "op": "eq_any",
+              "value": ["core:terror", "core:charm", "core:taunt", "core:confusion"]
+            }
+          ],
+          "interactionId": "race:kitsune:paranoia",
+          "potency": 1,
+          "priority": 30,
+          "effect": {
+            "type": "on_self_effect",
+            "value": { "id": "core:rupture", "category": "debuff", "potency": 0, "counter": 1 }
+          }
+        },
+        {
+          "id": "kitsune-metal-contact",
+          "event": "damage.received",
+          "conditions": [
+            {
+              "path": "action.damage.properties",
+              "op": "includes_any",
+              "value": [
+                "iron",
+                "silver",
+                "gold",
+                "orichalcum",
+                "adamantite",
+                "mithril",
+                "unobtanio",
+                "vibranium",
+                "dilthio",
+                "sacrite"
+              ]
+            }
+          ],
+          "interactionId": "race:kitsune:metal-burn",
+          "potency": 1,
+          "priority": 30,
+          "effect": {
+            "type": "on_self_effect",
+            "value": {
+              "id": "core:painful-wounds",
+              "category": "debuff",
+              "potency": 5,
+              "counter": 4
+            }
+          }
+        },
+        {
+          "id": "kitsune-metal-burn",
+          "event": "damage.received",
+          "conditions": [
+            {
+              "path": "action.damage.properties",
+              "op": "includes_any",
+              "value": [
+                "iron",
+                "silver",
+                "gold",
+                "orichalcum",
+                "adamantite",
+                "mithril",
+                "unobtanio",
+                "vibranium",
+                "dilthio",
+                "sacrite"
+              ]
+            }
+          ],
+          "interactionId": "race:kitsune:metal-contact",
+          "potency": 1,
+          "priority": 29,
+          "effect": {
+            "type": "on_self_effect",
+            "value": { "id": "core:burn", "category": "dot", "potency": 1, "counter": 1 }
+          }
+        },
+        {
+          "id": "kitsune-kurama-sixth-tail-fragile",
+          "event": "status.applied",
+          "conditions": [
+            { "path": "actor.level", "op": "gte", "value": 500 },
+            {
+              "path": "status.id",
+              "op": "eq_any",
+              "value": ["core:charm", "core:terror", "core:confusion"]
+            }
+          ],
+          "interactionId": "race:kitsune:kurama-sixth-tail",
+          "potency": 1,
+          "priority": 30,
+          "effect": {
+            "type": "on_target_effect",
+            "value": {
+              "status": { "id": "core:fragile", "category": "debuff", "potency": 3, "counter": 1 }
+            }
+          }
+        },
+        {
+          "id": "kitsune-kurama-sixth-tail-charge",
+          "event": "status.applied",
+          "conditions": [
+            { "path": "actor.level", "op": "gte", "value": 500 },
+            {
+              "path": "status.id",
+              "op": "eq_any",
+              "value": ["core:charm", "core:terror", "core:confusion"]
+            }
+          ],
+          "interactionId": "race:kitsune:kurama-sixth-tail-charge",
+          "potency": 1,
+          "priority": 31,
+          "effect": {
+            "type": "on_self_effect",
+            "value": { "id": "core:charge", "category": "buff", "potency": 4, "counter": 1 }
+          }
+        },
+        {
+          "id": "kitsune-kurama-seventh-tail-duration",
+          "event": "status.applied",
+          "conditions": [
+            { "path": "actor.level", "op": "gte", "value": 600 },
+            {
+              "path": "status.id",
+              "op": "eq_any",
+              "value": ["core:burn", "core:confusion"]
+            }
+          ],
+          "interactionId": "race:kitsune:kurama-seventh-tail-duration",
+          "potency": 1,
+          "priority": 30,
+          "effect": { "type": "status_duration_multiplier", "value": 3 }
+        },
+        {
+          "id": "kitsune-kurama-seventh-tail-wounds",
+          "event": "status.applied",
+          "conditions": [
+            { "path": "actor.level", "op": "gte", "value": 600 },
+            {
+              "path": "status.id",
+              "op": "eq_any",
+              "value": ["core:charm", "core:terror", "core:confusion"]
+            }
+          ],
+          "interactionId": "race:kitsune:kurama-seventh-tail-wounds",
+          "potency": 1,
+          "priority": 30,
+          "effect": {
+            "type": "on_target_effect",
+            "value": {
+              "status": {
+                "id": "core:painful-wounds",
+                "category": "debuff",
+                "potency": 4,
+                "counter": 1
+              }
             }
           }
         }
@@ -4301,6 +4501,10 @@
         {
           "id": "race:kitsune:chakra",
           "counterplay": "Evite acertos consecutivos e permita que a Carga expire ou seja consumida."
+        },
+        {
+          "id": "race:kitsune:kage-illusion-evasion",
+          "counterplay": "Ataque repetidamente para consumir até três ilusões e esgotar as oito Cargas exigidas por reação."
         }
       ],
       "requirements": [],
@@ -4315,15 +4519,103 @@
         "target": "enemy",
         "intervalMs": 1000,
         "accuracy": 1,
-        "properties": ["racial", "energy", "fire", "requires-charge-4"],
+        "properties": ["racial", "energy", "fire", "requires-charge-2"],
+        "effects": [
+          { "id": "core:burn", "category": "dot", "potency": 6, "counter": 3 },
+          { "id": "core:confusion", "category": "dot", "potency": 6, "counter": 3 }
+        ]
+      },
+      {
+        "id": "race:kitsune-kage-blessing",
+        "name": "Benção Kage",
+        "origin": { "kind": "race", "id": "kitsune" },
+        "kind": "support",
+        "target": "self",
+        "intervalMs": 1000,
+        "accuracy": 1,
+        "properties": ["racial", "requires-charge-4"],
+        "effects": [{ "id": "core:blessing", "category": "buff", "potency": 6, "counter": 6 }]
+      },
+      {
+        "id": "race:kitsune-kage-teleport",
+        "name": "Teleporte Kage",
+        "origin": { "kind": "race", "id": "kitsune" },
+        "kind": "move",
+        "target": "enemy",
+        "intervalMs": 1000,
+        "accuracy": 1,
+        "properties": ["racial", "requires-charge-4"],
+        "movement": { "kind": "teleport", "distance": 1 }
+      },
+      {
+        "id": "race:kitsune-kage-charm",
+        "name": "Encantamento Kage",
+        "origin": { "kind": "race", "id": "kitsune" },
+        "kind": "magic",
+        "target": "enemy",
+        "intervalMs": 1000,
+        "accuracy": 1,
+        "properties": ["racial", "energy", "requires-charge-8"],
+        "effects": [{ "id": "core:charm", "category": "control", "potency": 16 }]
+      },
+      {
+        "id": "race:kitsune-kage-terror",
+        "name": "Temor Kage",
+        "origin": { "kind": "race", "id": "kitsune" },
+        "kind": "magic",
+        "target": "enemy",
+        "intervalMs": 1000,
+        "accuracy": 1,
+        "properties": ["racial", "energy", "requires-charge-8"],
+        "effects": [{ "id": "core:terror", "category": "control", "potency": 16 }]
+      },
+      {
+        "id": "race:kitsune-kurama-taunt",
+        "name": "Provocação da Quinta Cauda",
+        "origin": { "kind": "race", "id": "kitsune" },
+        "kind": "support",
+        "target": "enemy",
+        "intervalMs": 1000,
+        "accuracy": 1,
+        "requiredLevel": 400,
+        "requirements": [
+          { "path": "target.effects", "operator": "not_includes_id", "value": "core:taunt" }
+        ],
+        "properties": ["racial"],
+        "effects": [{ "id": "core:taunt", "category": "control", "potency": 1, "counter": 1 }]
+      },
+      {
+        "id": "race:kitsune-kurama-will-o-wisp",
+        "name": "Fogo-fátuo da Sétima Cauda",
+        "origin": { "kind": "race", "id": "kitsune" },
+        "kind": "magic",
+        "target": "enemy",
+        "intervalMs": 1000,
+        "accuracy": 1,
+        "requiredLevel": 600,
+        "properties": ["racial", "energy", "fire", "requires-charge-2"],
+        "effects": [
+          { "id": "core:burn", "category": "dot", "potency": 6, "counter": 3 },
+          { "id": "core:confusion", "category": "dot", "potency": 6, "counter": 3 }
+        ]
+      },
+      {
+        "id": "race:kitsune-kurama-sphere",
+        "name": "Esfera Elemental da Nona Cauda",
+        "origin": { "kind": "race", "id": "kitsune" },
+        "kind": "magic",
+        "target": "enemy",
+        "intervalMs": 1000,
+        "accuracy": 1,
+        "requiredLevel": 800,
+        "properties": ["racial", "energy", "elemental", "racial-element"],
         "damage": {
           "amount": 35,
           "channel": "magical",
           "element": "fire",
           "properties": ["energy", "elemental"],
-          "origin": { "kind": "race", "id": "kitsune-will-o-wisp" }
-        },
-        "effects": [{ "id": "core:burn", "category": "dot", "potency": 4, "counter": 3 }]
+          "origin": { "kind": "race", "id": "race:kitsune-kurama-sphere" }
+        }
       }
     ],
     "combatPolicy": {
@@ -4331,10 +4623,39 @@
       "rules": [
         {
           "actionId": "race:kitsune-will-o-wisp",
-          "priority": 100,
-          "conditions": [
-            { "path": "actor.effects", "operator": "includes_id", "value": "core:charge" }
-          ]
+          "priority": 100
+        },
+        {
+          "actionId": "race:kitsune-kage-blessing",
+          "priority": 130,
+          "conditions": [{ "path": "actor.hpRatio", "operator": "lte", "value": 0.5 }]
+        },
+        {
+          "actionId": "race:kitsune-kage-charm",
+          "priority": 120,
+          "conditions": [{ "path": "target.hpRatio", "operator": "lte", "value": 0.5 }]
+        },
+        {
+          "actionId": "race:kitsune-kage-teleport",
+          "priority": 110,
+          "conditions": [{ "path": "distance", "operator": "gt", "value": 1 }]
+        },
+        {
+          "actionId": "race:kitsune-kage-terror",
+          "priority": 120,
+          "conditions": [{ "path": "target.hpRatio", "operator": "gt", "value": 0.5 }]
+        },
+        {
+          "actionId": "race:kitsune-kurama-taunt",
+          "priority": 80
+        },
+        {
+          "actionId": "race:kitsune-kurama-will-o-wisp",
+          "priority": 107
+        },
+        {
+          "actionId": "race:kitsune-kurama-sphere",
+          "priority": 90
         }
       ]
     },
@@ -4353,7 +4674,7 @@
         {
           "id": "advantage-3",
           "name": "Vantagem",
-          "description": "Kurama ganha uma cauda a cada 100 níveis."
+          "description": "Kurama ganha uma cauda a cada 100 níveis; os marcos 4–9 liberam Benção, Provocar, debilitações aprimoradas e esfera elemental."
         },
         {
           "id": "disadvantage-1",
@@ -4384,13 +4705,36 @@
         "core:confusion": 2,
         "core:charm": 2,
         "core:terror": 2,
+        "core:taunt": 2,
         "core:illusion-cc": 2
       },
       "statusCategoryPotencyMultipliers": {},
       "statusCategoryDurationMultipliers": {},
       "repeatStatusCategories": [],
       "forbiddenEquipmentProperties": [],
-      "forms": []
+      "forms": [],
+      "permanentEffectMilestones": [
+        {
+          "id": "kitsune:kurama-fourth-tail-blessing",
+          "everyLevels": 300,
+          "maxLevel": 300,
+          "effect": { "id": "core:blessing", "category": "buff", "potency": 2, "counter": 0 }
+        }
+      ],
+      "elementChoiceRequiredLevel": 800,
+      "elementChoices": [
+        { "id": "fire", "name": "Fogo", "description": "A esfera flutua carregada com Fogo." },
+        { "id": "water", "name": "Água", "description": "A esfera flutua carregada com Água." },
+        { "id": "earth", "name": "Terra", "description": "A esfera flutua carregada com Terra." },
+        { "id": "wind", "name": "Vento", "description": "A esfera flutua carregada com Vento." },
+        { "id": "light", "name": "Luz", "description": "A esfera flutua carregada com Luz." },
+        {
+          "id": "darkness",
+          "name": "Escuridão",
+          "description": "A esfera flutua carregada com Escuridão."
+        },
+        { "id": "poison", "name": "Veneno", "description": "A esfera flutua carregada com Veneno." }
+      ]
     }
   },
   {

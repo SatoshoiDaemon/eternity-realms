@@ -28,6 +28,12 @@ function matchingContext(conditions: TagCondition[]): Record<string, unknown> {
   for (const condition of conditions) {
     if (condition.op === 'eq') {
       setPath(context, condition.path, condition.value);
+    } else if (condition.op === 'eq_any') {
+      setPath(
+        context,
+        condition.path,
+        Array.isArray(condition.value) ? condition.value[0] : undefined,
+      );
     } else if (condition.op === 'includes') {
       setPath(context, condition.path, [condition.value]);
     } else if (condition.op === 'includes_any') {
@@ -255,6 +261,39 @@ describe('data driven enemy tags', () => {
       { ...status, tickDamage: { amount: 1, channel: 'magical' } },
     ]) {
       expect(() => loadTagRegistry([tagWithEnvironmentStatus(invalidValue)])).toThrow(
+        'Invalid enemy tag rule',
+      );
+    }
+  });
+
+  it('requires forced-evasion reactions to declare a valid status cost', () => {
+    const template = registry[0]!;
+    const tagWithForcedEvasion = (value: unknown) => ({
+      ...template,
+      id: 'race:test-forced-evasion',
+      modifiers: [
+        {
+          ...template.modifiers[0]!,
+          id: 'race:test-forced-evasion:rule',
+          event: 'attack.hit',
+          interactionId: 'race:test-forced-evasion',
+          conditions: [],
+          effect: { type: 'forced_evasion', value },
+        },
+      ],
+    });
+
+    expect(
+      loadTagRegistry([tagWithForcedEvasion({ statusId: 'core:charge', potencyCost: 8 })]),
+    ).toHaveLength(1);
+    for (const invalidValue of [
+      undefined,
+      'core:charge',
+      { statusId: '', potencyCost: 8 },
+      { statusId: 'core:charge', potencyCost: 0 },
+      { statusId: 'core:charge', potencyCost: 1.5 },
+    ]) {
+      expect(() => loadTagRegistry([tagWithForcedEvasion(invalidValue)])).toThrow(
         'Invalid enemy tag rule',
       );
     }
@@ -512,6 +551,30 @@ describe('extensible tag condition and precedence contracts', () => {
   it('evaluates equality, collection, truthiness, and numeric conditions for matching and nonmatching inputs', () => {
     expect(matches({ path: 'a.b', op: 'eq', value: 3 }, { a: { b: 3 } })).toBe(true);
     expect(matches({ path: 'a.b', op: 'eq', value: 4 }, { a: { b: 3 } })).toBe(false);
+    expect(
+      matches(
+        { path: 'status.id', op: 'eq_any', value: ['core:burn', 'core:confusion'] },
+        {
+          status: { id: 'core:confusion' },
+        },
+      ),
+    ).toBe(true);
+    expect(
+      matches(
+        { path: 'status.id', op: 'eq_any', value: ['core:burn'] },
+        {
+          status: { id: 'core:confusion' },
+        },
+      ),
+    ).toBe(false);
+    expect(
+      matches(
+        { path: 'status.id', op: 'eq_any', value: 'core:burn' },
+        {
+          status: { id: 'core:burn' },
+        },
+      ),
+    ).toBe(false);
     expect(matches({ path: 'a.b', op: 'neq', value: 4 }, { a: { b: 3 } })).toBe(true);
     expect(matches({ path: 'a.b', op: 'neq', value: 3 }, { a: { b: 3 } })).toBe(false);
     expect(matches({ path: 'a.b', op: 'eq_field', value: 'a.c' }, { a: { b: 3, c: 3 } })).toBe(

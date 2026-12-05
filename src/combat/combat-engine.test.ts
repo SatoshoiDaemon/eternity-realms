@@ -59,6 +59,237 @@ function actor(
 }
 
 describe('deterministic event combat', () => {
+  it('evaluates target proximity and executes a reusable teleport movement', () => {
+    const teleport = {
+      id: 'test:teleport',
+      name: 'Teleport',
+      kind: 'move',
+      target: 'enemy',
+      intervalMs: 1_000,
+      accuracy: 1,
+      movement: { kind: 'teleport', distance: 1 },
+    } as unknown as CombatAction;
+    const runAtDistance = (distance: number) =>
+      advanceCombat(
+        createCombatState(
+          `teleport-distance:${distance}`,
+          [
+            actor('a-mover', 'party', {
+              actions: [strike, teleport],
+              actionPriority: [strike.id, teleport.id],
+              policy: {
+                id: 'test:proximity-policy',
+                rules: [
+                  {
+                    actionId: teleport.id,
+                    priority: 100,
+                    conditions: [{ path: 'distance', operator: 'gt', value: 1 }],
+                  },
+                ],
+              },
+            }),
+            actor('z-target', 'enemy', { actions: [], position: { x: distance, y: 0 } }),
+          ],
+          218,
+        ),
+        0,
+      );
+
+    const distant = runAtDistance(5);
+    expect(distant.log[0]?.actionId).toBe(teleport.id);
+    expect(distant.actors.find(({ id }) => id === 'a-mover')).toMatchObject({
+      movementState: 'teleported',
+      position: { x: 4, y: 0 },
+    });
+    expect(runAtDistance(1).log[0]?.actionId).toBe(strike.id);
+  });
+
+  it('keeps race actions locked until their declared character level', () => {
+    const tailAction = {
+      ...strike,
+      id: 'race:test-tail-action',
+      requiredLevel: 100,
+    } as CombatAction;
+    const runAtLevel = (level: number) =>
+      advanceCombat(
+        createCombatState(
+          `race-action-level:${level}`,
+          [
+            actor('a-player', 'party', {
+              ...({ level } as unknown as Partial<CombatActor>),
+              actions: [tailAction, strike],
+              actionPriority: [tailAction.id, strike.id],
+            }),
+            actor('z-target', 'enemy', { actions: [] }),
+          ],
+          219,
+        ),
+        0,
+      );
+
+    expect(runAtLevel(99).log[0]?.actionId).toBe(strike.id);
+    expect(runAtLevel(100).log[0]?.actionId).toBe(tailAction.id);
+    const unspecifiedLevel = advanceCombat(
+      createCombatState(
+        'race-action-default-level',
+        [
+          actor('a-player', 'party', {
+            actions: [tailAction, strike],
+            actionPriority: [tailAction.id, strike.id],
+          }),
+          actor('z-target', 'enemy', { actions: [] }),
+        ],
+        220,
+      ),
+      0,
+    );
+    expect(unspecifiedLevel.log[0]?.actionId).toBe(strike.id);
+  });
+
+  it('keeps teleport movement stable when mover and target share a position', () => {
+    const teleport: CombatAction = {
+      id: 'test:stationary-teleport',
+      name: 'Stationary teleport',
+      kind: 'move',
+      target: 'enemy',
+      intervalMs: 1_000,
+      accuracy: 1,
+      movement: { kind: 'teleport', distance: 1 },
+    };
+    const result = advanceCombat(
+      createCombatState(
+        'stationary-teleport',
+        [
+          actor('a-mover', 'party', {
+            actions: [teleport],
+            actionPriority: [teleport.id],
+            position: { x: 2, y: 2 },
+          }),
+          actor('z-target', 'enemy', { actions: [], position: { x: 2, y: 2 } }),
+        ],
+        221,
+      ),
+      0,
+    );
+
+    expect(result.actors.find(({ id }) => id === 'a-mover')).toMatchObject({
+      movementState: 'teleported',
+      position: { x: 2, y: 2 },
+    });
+  });
+
+  it('spends a declared status cost only when a forced-evasion reaction can pay it', () => {
+    const template = loadTagRegistry(BASE_ENEMY_TAGS)[0]!;
+    const evasionTag = loadTagRegistry([
+      {
+        ...template,
+        id: 'race:forced-evasion-test',
+        modifiers: [
+          {
+            ...template.modifiers[0]!,
+            id: 'forced-evasion-test:observe-only',
+            event: 'attack.hit',
+            interactionId: 'forced-evasion-test:observe-only',
+            conditions: [],
+            priority: 2,
+            effect: { type: 'policy_bias', value: { actionKinds: [], bonus: 0 } },
+          },
+          {
+            ...template.modifiers[0]!,
+            id: 'forced-evasion-test:rule',
+            event: 'attack.hit',
+            interactionId: 'forced-evasion-test',
+            conditions: [],
+            effect: {
+              type: 'forced_evasion',
+              value: { statusId: 'core:charge', potencyCost: 8 },
+            },
+          },
+        ],
+      },
+    ]);
+    const attackWith = (potency?: number) =>
+      advanceCombat(
+        createCombatState(
+          `forced-evasion-charge:${potency ?? 'none'}`,
+          [
+            actor('a-attacker', 'party'),
+            actor('z-defender', 'enemy', {
+              tags: ['race:forced-evasion-test'],
+              actions: [],
+              effects:
+                potency === undefined
+                  ? []
+                  : [{ id: 'core:charge', category: 'buff', potency, counter: 99 }],
+            }),
+          ],
+          222,
+          {},
+          evasionTag,
+        ),
+        0,
+      ).log[0]!;
+
+    expect(attackWith().evaded).toBe(false);
+    expect(attackWith(4).evaded).toBe(false);
+    expect(attackWith(8)).toMatchObject({ evaded: true, damageFinal: 0 });
+  });
+
+  it('adds the configured base potency for each successful status application', () => {
+    const stackTag = loadTagRegistry([
+      {
+        id: 'race:test-two-charge-hit',
+        kind: 'enemy_tag',
+        name: 'Two charge hit',
+        description: '',
+        category: 'behavior',
+        origin: 'test',
+        activationConditions: [],
+        eventsObserved: ['damage.dealt'],
+        modifiers: [
+          {
+            id: 'two-charge-hit',
+            event: 'damage.dealt',
+            conditions: [],
+            interactionId: 'two-charge-hit',
+            potency: 1,
+            priority: 1,
+            effect: {
+              type: 'on_hit_effect',
+              value: {
+                id: 'test:charge',
+                category: 'buff',
+                potency: 2,
+                counter: 99,
+                potencyPerApplication: 1,
+              },
+            },
+          },
+        ],
+        interactions: [],
+        requirements: [],
+        properties: [],
+      },
+    ]);
+    const result = advanceCombat(
+      createCombatState(
+        'two-charge-per-hit',
+        [
+          actor('a-charger', 'party', { tags: ['race:test-two-charge-hit'] }),
+          actor('z-dummy', 'enemy', { hp: { current: 1_000, maximum: 1_000 }, actions: [] }),
+        ],
+        211,
+        {},
+        stackTag,
+      ),
+      1_000,
+    );
+
+    expect(result.actors.find(({ id }) => id === 'a-charger')?.effects).toContainEqual(
+      expect.objectContaining({ id: 'test:charge', potency: 4 }),
+    );
+  });
+
   it('honors declarative action requirements against actor and selected target state', () => {
     const waterKata: CombatAction = {
       ...strike,
@@ -1047,6 +1278,30 @@ describe('deterministic event combat', () => {
       false,
     ],
     ['missing nested path', 'truthy', 'target.missing.value', true, { target: {} }, false],
+    [
+      'eq_any matches one declared value',
+      'eq_any',
+      'status.id',
+      ['core:burn', 'core:confusion'],
+      { status: { id: 'core:confusion' } },
+      true,
+    ],
+    [
+      'eq_any rejects unmatched values',
+      'eq_any',
+      'status.id',
+      ['core:burn', 'core:confusion'],
+      { status: { id: 'core:taunt' } },
+      false,
+    ],
+    [
+      'eq_any rejects a scalar comparison value',
+      'eq_any',
+      'status.id',
+      'core:burn',
+      { status: { id: 'core:burn' } },
+      false,
+    ],
   ] as Array<
     [
       string,

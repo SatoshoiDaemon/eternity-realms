@@ -59,6 +59,35 @@ describe('racial elemental identity', () => {
       'Unknown racial element',
     );
   });
+
+  it('locks a racial element choice until its configured progression milestone', () => {
+    const gatedRace = content.races.get('kitsune')!;
+
+    expect(gatedRace.racialMechanics?.elementChoices).toHaveLength(7);
+    expect(() => selectRacialElement(character('kitsune', 799), gatedRace, 'fire')).toThrow(
+      'requires level 800',
+    );
+    expect(selectRacialElement(character('kitsune', 800), gatedRace, 'fire').racialElement).toBe(
+      'fire',
+    );
+  });
+});
+
+describe('Kitsune Kurama level milestones', () => {
+  it('grants the fourth tail permanent Blessing at level 300', () => {
+    const kitsune = content.races.get('kitsune')!;
+
+    expect(getRacialPermanentEffectMilestones(character('kitsune', 299), kitsune)).toContainEqual(
+      expect.objectContaining({
+        progressionId: 'kitsune:kurama-fourth-tail-blessing',
+        requiredLevel: 300,
+        unlocked: false,
+      }),
+    );
+    expect(getRacialPermanentEffects(character('kitsune', 300), kitsune)).toContainEqual(
+      expect.objectContaining({ id: 'core:blessing', potency: 2, persistent: true }),
+    );
+  });
 });
 
 describe('data-driven racial attribute milestones', () => {

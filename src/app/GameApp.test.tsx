@@ -246,6 +246,36 @@ describe('Eternity Realms navigation and play flow', () => {
     await waitFor(() => expect(screen.queryByText(/sopro e garras/)).toBeNull());
   });
 
+  it('shows Kitsune traits and locks Kurama choices until their real unlock levels', async () => {
+    const state = gameWithCharacter('Kitsune');
+    state.character!.raceId = 'kitsune';
+    state.character!.level = 799;
+    await mountApp({ state, content: loadOfficialContent() });
+    tab('Personagem');
+
+    expect(screen.getByRole('heading', { name: 'Características mecânicas' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: 'Técnicas raciais automáticas' }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/Fogo-fátuo da Sétima Cauda/).closest('li')).toHaveTextContent(
+      'disponível',
+    );
+    expect(screen.getByText(/Esfera Elemental da Nona Cauda/).closest('li')).toHaveTextContent(
+      'desbloqueia no nível 800',
+    );
+    expect(screen.getByRole('button', { name: 'Fogo' })).toBeDisabled();
+
+    cleanup();
+    const unlocked = gameWithCharacter('Kitsune ascendente');
+    unlocked.character!.raceId = 'kitsune';
+    unlocked.character!.level = 800;
+    const { repository } = await mountApp({ state: unlocked, content: loadOfficialContent() });
+    tab('Personagem');
+    expect(screen.getByRole('button', { name: 'Fogo' })).toBeEnabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Água' }));
+    await waitFor(() => expect(repository.state?.character?.racialElement).toBe('water'));
+  });
+
   it('shows racial and energy fallbacks for legacy identifiers and missing reserves', async () => {
     const official = loadOfficialContent();
     const state = gameWithCharacter('Legacy Vampire');

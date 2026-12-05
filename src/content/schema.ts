@@ -33,6 +33,7 @@ const combatConditionSchema = z.object({
   path: z.string().trim().min(1),
   operator: z.enum([
     'eq',
+    'eq_any',
     'neq',
     'eq_field',
     'includes',
@@ -99,6 +100,7 @@ const combatActionSchema = z.object({
   intervalMs: z.number().int().positive().safe(),
   accuracy: z.number().finite().min(0).max(1),
   maxUsesPerTarget: z.number().int().positive().safe().optional(),
+  requiredLevel: z.number().int().positive().safe().optional(),
   requirements: z.array(combatConditionSchema).optional(),
   damage: damageSchema.optional(),
   healing: z.number().int().nonnegative().safe().optional(),
@@ -108,7 +110,7 @@ const combatActionSchema = z.object({
   removeEffects: z.array(id).optional(),
   movement: z
     .object({
-      kind: z.enum(['advance', 'retreat', 'push', 'pull', 'burrow', 'emerge']),
+      kind: z.enum(['advance', 'retreat', 'push', 'pull', 'burrow', 'emerge', 'teleport']),
       distance: z.number().finite().nonnegative(),
     })
     .optional(),
@@ -548,6 +550,7 @@ const racialMechanicsSchema = z.object({
   elementChoices: z
     .array(z.object({ id, name: z.string().trim().min(1), description: z.string() }))
     .default([]),
+  elementChoiceRequiredLevel: z.number().int().positive().safe().optional(),
 });
 export const RaceSchema = z
   .object({

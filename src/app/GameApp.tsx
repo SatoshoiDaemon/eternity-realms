@@ -2192,6 +2192,33 @@ export function GameApp({
                     {activeRace.racialMechanics.forbiddenEquipmentProperties.join(', ')}.
                   </p>
                 )}
+                {!!activeRace?.racialMechanics?.features.length && (
+                  <div className="racial-trait-group">
+                    <h3>Características mecânicas</h3>
+                    <ul>
+                      {activeRace.racialMechanics.features.map((feature) => (
+                        <li key={feature.id}>
+                          <strong>{feature.name}:</strong> {feature.description}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+                {!!activeRace?.combatActions?.length && (
+                  <div className="racial-trait-group">
+                    <h3>Técnicas raciais automáticas</h3>
+                    <ul>
+                      {activeRace.combatActions.map((action) => (
+                        <li key={action.id}>
+                          <strong>{action.name}:</strong>{' '}
+                          {action.requiredLevel && character.level < action.requiredLevel
+                            ? `desbloqueia no nível ${action.requiredLevel}`
+                            : 'disponível no combate automático'}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
                 {!!activeRace?.racialMechanics?.forms.length && (
                   <fieldset className="energy-choice-group racial-form-picker">
                     <legend>Transformações raciais</legend>
@@ -2252,6 +2279,9 @@ export function GameApp({
                     <legend>Elemento racial</legend>
                     <p className="muted">
                       O elemento selecionado participa das interações elementais em combate.
+                      {activeRace?.racialMechanics?.elementChoiceRequiredLevel
+                        ? ` Desbloqueia no nível ${activeRace.racialMechanics.elementChoiceRequiredLevel}.`
+                        : ''}
                     </p>
                     <div className="category-rail">
                       {racialElementChoices.map((choice) => (
@@ -2260,6 +2290,10 @@ export function GameApp({
                           type="button"
                           key={choice.id}
                           aria-pressed={character.racialElement === choice.id}
+                          disabled={
+                            activeRace?.racialMechanics?.elementChoiceRequiredLevel !== undefined &&
+                            character.level < activeRace.racialMechanics.elementChoiceRequiredLevel
+                          }
                           onClick={() =>
                             void updateCharacterAction((current) =>
                               selectRacialElement(
