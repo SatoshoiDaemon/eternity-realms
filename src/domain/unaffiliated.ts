@@ -8,6 +8,8 @@ export interface UnaffiliatedEffects {
   directEnergyEffectMultiplier: number;
   forbiddenAttributes: string[];
   statusImmunities: string[];
+  combatTags: string[];
+  regionAccessBypassTags: string[];
   canAbsorbVitality: boolean;
   canSenseEnergy: boolean;
   canSenseSupernatural: boolean;
@@ -21,6 +23,8 @@ const NO_UNAFFILIATED_EFFECTS: UnaffiliatedEffects = {
   directEnergyEffectMultiplier: 1,
   forbiddenAttributes: [],
   statusImmunities: [],
+  combatTags: [],
+  regionAccessBypassTags: [],
   canAbsorbVitality: false,
   canSenseEnergy: false,
   canSenseSupernatural: false,
@@ -50,6 +54,12 @@ export function getUnaffiliatedEffects(
   const statusImmunities = Array.isArray(stage.statusImmunities)
     ? stage.statusImmunities.filter((statusId): statusId is string => typeof statusId === 'string')
     : [];
+  const combatTags = Array.isArray(stage.combatTags)
+    ? stage.combatTags.filter((tag): tag is string => typeof tag === 'string')
+    : [];
+  const regionAccessBypassTags = Array.isArray(stage.regionAccessBypassTags)
+    ? stage.regionAccessBypassTags.filter((tag): tag is string => typeof tag === 'string')
+    : [];
   const energySense =
     typeof stage.energySense === 'object' && stage.energySense !== null
       ? (stage.energySense as Record<string, unknown>)
@@ -61,6 +71,8 @@ export function getUnaffiliatedEffects(
     directEnergyEffectMultiplier: finiteNumber(stage, 'directEnergyEffectMultiplier', 1),
     forbiddenAttributes,
     statusImmunities,
+    combatTags,
+    regionAccessBypassTags,
     canAbsorbVitality: stage.vitalityDrain === true,
     canSenseEnergy: energySense.detectsEnergyUsers === true,
     canSenseSupernatural: energySense.perceivesEthereal === true,

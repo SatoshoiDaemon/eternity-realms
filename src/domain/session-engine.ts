@@ -618,7 +618,11 @@ export function reconcileSessions(
         ? character.extensions.unlockedRegions.filter((id): id is string => typeof id === 'string')
         : [],
     );
-    const nowUnlocked = getUnlockedRegionIds(currencyUpdate.character, content.regions);
+    const nowUnlocked = getUnlockedRegionIds(
+      currencyUpdate.character,
+      content.regions,
+      content.energies.get('energy:unaffiliated'),
+    );
     const newRegions = nowUnlocked.filter((id) => !previouslyUnlocked.has(id));
     const characterWithRegions = {
       ...currencyUpdate.character,

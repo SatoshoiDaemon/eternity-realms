@@ -2081,8 +2081,12 @@ describe('shared character combat contract', () => {
 
     expect(incomplete.tags).toContain('energy:unaffiliated-sixth-sense');
     expect(incomplete.tags).not.toContain('energy:unaffiliated-energy-sight');
+    expect(incomplete.tags).toContain('base:invisible');
+    expect(incomplete.tags).toContain('energy:unaffiliated-invisible');
     expect(celestial.tags).toContain('energy:unaffiliated-sixth-sense');
     expect(celestial.tags).toContain('energy:unaffiliated-energy-sight');
+    expect(celestial.tags).toContain('base:invisible');
+    expect(celestial.tags).toContain('energy:unaffiliated-invisible');
     expect(incomplete.statusImmunities).toEqual([]);
     expect(incomplete.tags).not.toContain('energy:unaffiliated-vitality-drain');
     expect(celestial.statusImmunities).toEqual([

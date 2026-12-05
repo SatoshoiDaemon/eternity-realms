@@ -6501,6 +6501,42 @@ describe('deterministic event combat', () => {
     expect(holyResult.log[0]?.damageFinal).toBe(80);
   });
 
+  it('keeps Sem Afinidade without presence through tracking and revelation but allows area damage', () => {
+    const content = loadOfficialContent();
+    const absent = actor('z-absent', 'enemy', {
+      tags: ['base:invisible', 'energy:unaffiliated-invisible'],
+      actions: [],
+    });
+    const run = (action: CombatAction, isRevealed = false) => {
+      const target = { ...structuredClone(absent), revealed: isRevealed };
+      return advanceCombat(
+        createCombatState(
+          `unaffiliated-absence:${action.id}:${isRevealed}`,
+          [
+            actor('a-attacker', 'party', { actions: [action], actionPriority: [action.id] }),
+            target,
+          ],
+          5151,
+          {},
+          [...content.enemyTags.values()],
+        ),
+        0,
+      );
+    };
+    const tracked = run({ ...strike, id: 'test:tracking-absence', properties: ['tracking'] });
+    const revealed = run(
+      { ...strike, id: 'test:revealing-absence', properties: ['revealing'] },
+      true,
+    );
+    const area = run({ ...strike, id: 'test:area-absence', kind: 'area', properties: ['area'] });
+
+    expect(tracked.actors.find(({ id }) => id === absent.id)?.hp.current).toBe(100);
+    expect(revealed.actors.find(({ id }) => id === absent.id)?.hp.current).toBe(100);
+    expect(area.actors.find(({ id }) => id === absent.id)?.hp.current).toBe(60);
+    expect(tracked.log[0]?.blocked).toBe(true);
+    expect(revealed.log[0]?.blocked).toBe(true);
+  });
+
   it('lets Oni sense living hidden targets and see through combat darkness', () => {
     const content = loadOfficialContent();
     const oniRace = content.races.get('oni');
@@ -7208,6 +7244,7 @@ describe('deterministic event combat', () => {
       target: 'enemy',
       intervalMs: 1_000,
       accuracy: 1,
+      properties: ['area'],
       effects: statusIds.map((id) => ({
         id,
         category: id === 'core:illusion-dot' ? 'dot' : 'control',

@@ -1092,6 +1092,9 @@ describe('Eternity Realms navigation and play flow', () => {
     const { repository } = await mountApp({ state, content: loadOfficialContent() });
     tab('Personagem');
 
+    expect(screen.getByRole('status')).toHaveTextContent('invisibilidade sem presença');
+    expect(screen.getByRole('status')).toHaveTextContent('travessia de barreiras mágicas');
+
     fireEvent.click(screen.getByRole('button', { name: 'Despertar Restrição Celestial' }));
     await waitFor(() =>
       expect(repository.state?.character?.energy.unaffiliatedStage).toBe('celestial-restriction'),
@@ -1104,6 +1107,8 @@ describe('Eternity Realms navigation and play flow', () => {
     expect(screen.getByRole('status')).toHaveTextContent(
       'Sede Assassina (+10% do maior atributo físico',
     );
+    expect(screen.getByRole('status')).toHaveTextContent('invisibilidade sem presença');
+    expect(screen.getByRole('status')).toHaveTextContent('travessia de barreiras mágicas');
     expect(screen.queryByRole('button', { name: 'Despertar Restrição Celestial' })).toBeNull();
 
     cleanup();

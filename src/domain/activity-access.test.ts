@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { loadOfficialContent } from '../content/registry';
-import type { ActivityDefinition } from '../content/schema';
+import type { ActivityDefinition, RegionDefinition } from '../content/schema';
 import { createTestState } from '../test/fixtures';
 import { getActivityAccessError, getUnlockedRegionIds } from './activity-access';
 
@@ -17,6 +17,53 @@ describe('activity and region progression access', () => {
       'dross',
       'vaeloria',
     ]);
+  });
+
+  it('lets both Sem Afinidade stages cross mystical barriers while retaining regional level gates', () => {
+    const base = createTestState().character!;
+    const definition = content.energies.get('energy:unaffiliated')!;
+    const barrier = {
+      id: 'mystical-region',
+      kind: 'region',
+      name: 'Mystical barrier',
+      description: '',
+      terrain: [],
+      climate: ['mystical-barrier'],
+      localities: [],
+      materials: [],
+      enemies: [],
+      expeditionIds: [],
+      activityIds: [],
+      unlockRequirements: { level: 18, regionIds: ['unavailable-region'] },
+    } as RegionDefinition;
+    const regions = new Map([[barrier.id, barrier]]);
+    const makeUnaffiliated = (level: number, stage: 'incomplete' | 'celestial-restriction') => ({
+      ...base,
+      level,
+      energy: { affinity: 'unaffiliated', unaffiliatedStage: stage, reserves: {} },
+    });
+    const incompleteBelowGate = makeUnaffiliated(17, 'incomplete');
+    const incompleteAtGate = makeUnaffiliated(18, 'incomplete');
+    const celestialAtGate = makeUnaffiliated(18, 'celestial-restriction');
+    const ordinary = { ...base, level: 18, energy: { affinity: 'mana', reserves: {} } };
+    const activity = {
+      id: 'barrier-activity',
+      name: 'Cross the barrier',
+      description: '',
+      regionId: barrier.id,
+    } as ActivityDefinition;
+    const barrierContent = { ...content, regions };
+
+    expect(getUnlockedRegionIds(incompleteBelowGate, regions, definition)).not.toContain(
+      barrier.id,
+    );
+    expect(getUnlockedRegionIds(incompleteAtGate, regions, definition)).toContain(barrier.id);
+    expect(getUnlockedRegionIds(celestialAtGate, regions, definition)).toContain(barrier.id);
+    expect(getUnlockedRegionIds(ordinary, regions, definition)).not.toContain(barrier.id);
+    expect(getActivityAccessError(incompleteAtGate, activity, barrierContent)).toBeUndefined();
+    expect(getActivityAccessError(ordinary, activity, barrierContent)).toBe(
+      'Region Mystical barrier is locked.',
+    );
   });
 
   it('reports level, skill, and region requirements before a session is enqueued', () => {

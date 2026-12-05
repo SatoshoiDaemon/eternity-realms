@@ -3013,5 +3013,42 @@
     ],
     "requirements": [],
     "properties": ["energy-vitality-drain", "unaffiliated"]
+  },
+  {
+    "id": "energy:unaffiliated-invisible",
+    "category": "movement",
+    "name": "Sem Presença — Sem Afinidade",
+    "description": "Oculta a presença e impede detecção mesmo contra rastreamento ou revelação.",
+    "origin": "energy:unaffiliated",
+    "activationConditions": ["a Sem Afinidade stage is active"],
+    "eventsObserved": ["targeting.check"],
+    "modifiers": [
+      {
+        "id": "unaffiliated-absence-from-detection",
+        "event": "targeting.check",
+        "conditions": [
+          {
+            "path": "attack.properties",
+            "op": "not_includes_any",
+            "value": ["area"]
+          }
+        ],
+        "interactionId": "targeting:unaffiliated-absence",
+        "potency": 100,
+        "priority": 100,
+        "effect": {
+          "type": "target_gate",
+          "requiredProperties": ["area"]
+        }
+      }
+    ],
+    "interactions": [
+      {
+        "id": "targeting:unaffiliated-absence",
+        "counterplay": "Somente ataques em área, que não precisam detectar a presença, podem atingir o alvo."
+      }
+    ],
+    "requirements": [],
+    "properties": ["unaffiliated", "undetectable", "no-presence"]
   }
 ]

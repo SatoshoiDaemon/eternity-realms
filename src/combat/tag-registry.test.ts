@@ -70,11 +70,11 @@ function matchingContext(conditions: TagCondition[]): Record<string, unknown> {
 const registry = loadTagRegistry(BASE_ENEMY_TAGS);
 
 describe('data driven enemy tags', () => {
-  it('loads the complete namespaced 60 tag core registry including declarative markers', () => {
-    expect(registry).toHaveLength(60);
+  it('loads the complete namespaced 61 tag core registry including declarative markers', () => {
+    expect(registry).toHaveLength(61);
     expect(registry.every((tag) => tag.id.includes(':'))).toBe(true);
     expect(registry.find(({ id }) => id === 'base:malignant')?.modifiers).toEqual([]);
-    expect(new Set(registry.map((tag) => tag.id)).size).toBe(60);
+    expect(new Set(registry.map((tag) => tag.id)).size).toBe(61);
   });
 
   it('loads marker tags with no modifiers and they emit no tag effects', () => {
@@ -290,6 +290,25 @@ describe('data driven enemy tags', () => {
     expect(hidden.some((effect) => effect.type === 'target_gate')).toBe(true);
     expect(detected.some((effect) => effect.type === 'target_gate')).toBe(false);
     expect(revealed.some((effect) => effect.type === 'target_gate')).toBe(false);
+  });
+
+  it('keeps Sem Afinidade undetectable by tracking or revelation while area attacks can hit', () => {
+    const tag = loadOfficialContent().enemyTags.get('energy:unaffiliated-invisible')!;
+    const blocked = (properties: string[], revealed = false) =>
+      evaluateTagEffects(
+        [tag.id],
+        'targeting.check',
+        {
+          attack: { channel: 'physical', properties },
+          defender: { revealed },
+        },
+        [tag],
+      ).some((effect) => effect.type === 'target_gate');
+
+    expect(blocked([])).toBe(true);
+    expect(blocked(['tracking'])).toBe(true);
+    expect(blocked(['revealing'], true)).toBe(true);
+    expect(blocked(['area'])).toBe(false);
   });
 
   it('makes spiritual attacks critical against ghosts and doubles holy damage', () => {

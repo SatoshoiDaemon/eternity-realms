@@ -288,7 +288,7 @@
     "name": "Xochitlan",
     "description": "Reino isolado por seres místicos que impedem entrada e saída. A sociedade é organizada em castas, com os Yun Tal no topo. Manipulação elemental influencia poder, mas a casta de nascimento é imutável.",
     "source": "Notion: Eternity Realms — Universo e lore, Geografia — nove localidades do mundo (2026-11-08)",
-    "adaptationNotes": "Acesso regional usa a barreira mística documentada; os nomes de locais são conteúdo novo do jogo. Progressão de acesso por nível e nomes de atividades são adaptação jogável v1.0, não geografia canônica.",
+    "adaptationNotes": "Acesso regional usa a barreira mística documentada; Sem Afinidade pode atravessá-la a partir do nível regional exigido. Os nomes de locais são conteúdo novo do jogo. Progressão por nível e nomes de atividades são adaptação jogável v1.0, não geografia canônica.",
     "terrain": ["enclosed-valley", "temple", "elemental-garden"],
     "climate": ["varied", "mystical-barrier"],
     "localities": ["Terraço Yun Tal", "Jardins Elementais", "Barreira Mística"],

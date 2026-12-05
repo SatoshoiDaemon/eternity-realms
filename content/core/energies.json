@@ -2647,6 +2647,8 @@
         "physicalAttributeBonus": 40,
         "trainingGainMultiplier": 2,
         "forbiddenAttributes": ["energy:chi", "energy:mana", "energy:spirit"],
+        "combatTags": ["base:invisible", "energy:unaffiliated-invisible"],
+        "regionAccessBypassTags": ["mystical-barrier"],
         "canon": "RP values; idle adaptation applies to combat and training services.",
         "energySense": {
           "detectsEnergyUsers": true,
@@ -2661,6 +2663,8 @@
         "trainingGainMultiplier": 2,
         "directEnergyEffectMultiplier": 0.2,
         "forbiddenAttributes": ["energy:chi", "energy:mana", "energy:spirit"],
+        "combatTags": ["base:invisible", "energy:unaffiliated-invisible"],
+        "regionAccessBypassTags": ["mystical-barrier"],
         "canon": "RP values; physical body reduces direct Mana/Aura effects by 80%.",
         "requiredLevel": 100,
         "energySense": {

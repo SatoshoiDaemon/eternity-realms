@@ -36,7 +36,12 @@ export function MarketPanel({
   const now = clock();
   const shopEntries = shop ? getShopOffers(shop, now) : [];
   const regionAvailable =
-    !shop?.regionId || getUnlockedRegionIds(character, content.regions).includes(shop.regionId);
+    !shop?.regionId ||
+    getUnlockedRegionIds(
+      character,
+      content.regions,
+      content.energies.get('energy:unaffiliated'),
+    ).includes(shop.regionId);
   const wallet =
     typeof character.extensions.wallet === 'object' && character.extensions.wallet !== null
       ? (character.extensions.wallet as Record<string, number>)

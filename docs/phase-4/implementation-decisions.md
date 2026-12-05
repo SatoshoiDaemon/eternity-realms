@@ -228,3 +228,7 @@ O cânone define slots nos níveis 1, 200, 500 e 700 e um Talento inicial adicio
 ## Mente Colmeia — percepção emocional
 
 Na adaptação ao combate automático, status mentais declarados em Slimes próximos são sinais de sofrimento ou controle emocional. Se o Slime não tem foco compartilhado de um líder elegível, ele passa a priorizar o inimigo que aplicou um dos status configurados. A lista de status, a tag da raça, o alcance e a liderança são dados declarativos; alvos forçados continuam acima dessa escolha. Esta regra torna a percepção emocional útil para proteger aliados e deixa conteúdo equivalente disponível a mods.
+
+## Invisibilidade e travessia de barreiras de Sem Afinidade
+
+Incompletos e Restrição Celestial recebem as tags universais `base:invisible` e `energy:unaffiliated-invisible`. A invisibilidade comum admite rastreamento/revelação como contrajogo; a ausência de Sem Afinidade acrescenta um portão separado que continua bloqueando ataques direcionados mesmo quando o atacante tem essas propriedades. Ataques em área ainda podem acertar porque não precisam localizar uma presença. A `regionAccessBypassTags` declarativa permite ignorar pré-requisitos regionais de lugares com `mystical-barrier`, preservando o nível exigido pela região; isso adapta a travessia da barreira para expedições, lojas, missões e atividades offline.

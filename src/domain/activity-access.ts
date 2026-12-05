@@ -1,14 +1,19 @@
 import type { ContentCatalog } from '../content/registry';
-import type { ActivityDefinition, RegionDefinition } from '../content/schema';
+import type { ActivityDefinition, EnergyDefinition, RegionDefinition } from '../content/schema';
 import type { Character } from './types';
 import { getEnergyAttributeAccessError } from './energy-rules';
+import { getUnaffiliatedEffects } from './unaffiliated';
 import { getProdigyBenefits } from './prodigies';
 import { isCharacterDead } from './sacrificial-wishes';
 
 export function getUnlockedRegionIds(
   character: Character,
   regions: Map<string, RegionDefinition>,
+  unaffiliatedDefinition?: EnergyDefinition,
 ): string[] {
+  const barrierAccessTags = new Set(
+    getUnaffiliatedEffects(character, unaffiliatedDefinition).regionAccessBypassTags,
+  );
   const unlocked = new Set<string>();
   let changed = true;
   while (changed) {
@@ -17,7 +22,15 @@ export function getUnlockedRegionIds(
       if (unlocked.has(id)) continue;
       const requirements = region.unlockRequirements;
       if ((requirements?.level ?? 1) > character.level) continue;
-      if ((requirements?.regionIds ?? []).some((requiredId) => !unlocked.has(requiredId))) continue;
+      const bypassesRegionBarrier = [...(region.terrain ?? []), ...(region.climate ?? [])].some(
+        (tag) => barrierAccessTags.has(tag),
+      );
+      if (
+        !bypassesRegionBarrier &&
+        (requirements?.regionIds ?? []).some((requiredId) => !unlocked.has(requiredId))
+      ) {
+        continue;
+      }
       unlocked.add(id);
       changed = true;
     }
@@ -28,7 +41,7 @@ export function getUnlockedRegionIds(
 export function getActivityAccessError(
   character: Character,
   activity: ActivityDefinition,
-  content: Pick<ContentCatalog, 'regions' | 'systems'>,
+  content: Pick<ContentCatalog, 'regions' | 'systems' | 'energies'>,
 ): string | undefined {
   if (isCharacterDead(character)) {
     return 'A dead character cannot start or continue activities.';
@@ -62,7 +75,13 @@ export function getActivityAccessError(
   if (activity.regionId) {
     const region = content.regions.get(activity.regionId);
     if (!region) return `Activity references unknown region ${activity.regionId}.`;
-    if (!getUnlockedRegionIds(character, content.regions).includes(region.id)) {
+    if (
+      !getUnlockedRegionIds(
+        character,
+        content.regions,
+        content.energies.get('energy:unaffiliated'),
+      ).includes(region.id)
+    ) {
       return `Region ${region.name} is locked.`;
     }
   }

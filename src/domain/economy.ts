@@ -100,7 +100,14 @@ export function getShopStockRemaining(
 function assertShopAccess(character: Character, shopId: string, content: ContentCatalog) {
   const shop = content.shops.get(shopId);
   if (!shop) throw new Error(`Unknown shop: ${shopId}.`);
-  if (shop.regionId && !getUnlockedRegionIds(character, content.regions).includes(shop.regionId)) {
+  if (
+    shop.regionId &&
+    !getUnlockedRegionIds(
+      character,
+      content.regions,
+      content.energies.get('energy:unaffiliated'),
+    ).includes(shop.regionId)
+  ) {
     throw new Error(`Shop region is locked: ${shop.regionId}.`);
   }
   return shop;
