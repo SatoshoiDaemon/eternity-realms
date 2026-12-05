@@ -167,6 +167,13 @@
         "price": 80,
         "stock": -1,
         "sellPrice": 40
+      },
+      {
+        "itemId": "gear:soul-piercer",
+        "currency": "fragments",
+        "price": 200,
+        "stock": -1,
+        "sellPrice": 100
       }
     ]
   },

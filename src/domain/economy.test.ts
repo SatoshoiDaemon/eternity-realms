@@ -112,6 +112,17 @@ describe('offline economy', () => {
     expect((purchase.extensions.wallet as Record<string, number>).fragments).toBe(20);
   });
 
+  it('makes the soul blade obtainable from the permanent fragments shop', () => {
+    const buyer = {
+      ...createTestState().character!,
+      extensions: { wallet: { fragments: 200 } },
+    };
+    const purchase = buyFromShop(buyer, content, 'shop:fragments', 'gear:soul-piercer', 1, 0);
+
+    expect(purchase.inventory['gear:soul-piercer']).toBe(1);
+    expect((purchase.extensions.wallet as Record<string, number>).fragments).toBe(0);
+  });
+
   it('reports current stock, unlimited stock, and period boundaries', () => {
     const character = {
       ...createTestState().character!,

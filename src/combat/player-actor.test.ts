@@ -1489,6 +1489,19 @@ describe('shared character combat contract', () => {
     });
   });
 
+  it('carries the equipped soul blade property into the combat action', () => {
+    const equipped = {
+      ...character(),
+      equipment: { ...character().equipment, primary: 'gear:soul-piercer' },
+    };
+    const actor = createCharacterCombatActor(equipped, content.items, defaults);
+
+    expect(actor.actions[0]).toMatchObject({
+      id: 'gear:soul-piercer',
+      damage: { properties: expect.arrayContaining(['soul-strike']) },
+    });
+  });
+
   it('uses the declared slot weapon and rejects impossible combat profiles', () => {
     const mithril = {
       ...character(),

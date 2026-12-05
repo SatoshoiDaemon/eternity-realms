@@ -1491,5 +1491,27 @@
       }
     },
     "source": "Adaptação jogável Fase 4.1"
+  },
+  {
+    "id": "gear:soul-piercer",
+    "kind": "item",
+    "name": "Lâmina anímica",
+    "description": "Arma perfurante que atinge a alma. A propriedade soul-strike aplica a Ruptura racial documentada em Vampiros.",
+    "stackable": false,
+    "slot": "primary",
+    "properties": ["soul-strike"],
+    "combat": {
+      "damage": {
+        "amount": 20,
+        "channel": "physical",
+        "subtype": "piercing",
+        "properties": ["soul-strike"],
+        "origin": {
+          "kind": "weapon",
+          "id": "gear:soul-piercer"
+        }
+      }
+    },
+    "source": "Adaptação jogável Fase 4.1"
   }
 ]

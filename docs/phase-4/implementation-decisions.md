@@ -67,3 +67,7 @@ O combate idle não representa linha de visão ou contato com objetos do cenári
 ## Estaca no coração do Vampiro
 
 O combate atual não modela zonas anatômicas nem orientação do golpe. A propriedade de dano `stake-to-heart` representa uma estaca que alcança o coração e ativa, pela tag racial, um multiplicador 2× antes das defesas, reproduzindo dano super efetivo. Uma estaca de coração equipada declara essa propriedade e pode ser comprada por 80 Fragmentos na loja permanente; dano base e preço são valores configuráveis iniciais porque a ficha canônica não os define.
+
+## Magia e ataques anímicos do Vampiro
+
+Combate não possui magia tipada por dependência de alma nem ataques dirigidos à alma. Conteúdo de ação declara `soul-bound` para que a tag racial bloqueie automaticamente ações mágicas com essa propriedade; ataques com `soul-strike` aplicam Ruptura 25/2 por `damage.received`. A Lâmina anímica torna a fraqueza alcançável por uma arma obtível; o preço e dano base são configurações iniciais porque a ficha não os especifica. A ausência em espelhos/fotografias é mostrada na ficha racial, pois esses objetos não existem no jogo.

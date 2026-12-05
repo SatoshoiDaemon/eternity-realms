@@ -2891,6 +2891,85 @@ describe('deterministic event combat', () => {
   });
 
   it.each([
+    { property: 'soul-strike', hasRupture: true },
+    { property: 'ordinary', hasRupture: false },
+  ])('makes a $property inflict the Vampire soul wound', ({ property, hasRupture }) => {
+    const content = loadOfficialContent();
+    const race = content.races.get('vampire')!;
+    const vampire = actor('a-vampire', 'party', {
+      tags: [...(race.combatTags ?? []), race.combatTag!.id],
+      actions: [],
+    });
+    const soulAttack: CombatAction = {
+      ...strike,
+      id: 'test:soul-strike',
+      damage: {
+        ...strike.damage!,
+        amount: 20,
+        properties: property === 'soul-strike' ? ['soul-strike'] : [],
+      },
+    };
+    const attacker = actor('z-soul-attacker', 'enemy', {
+      actions: [soulAttack],
+      actionPriority: [soulAttack.id],
+    });
+    const result = advanceCombat(
+      createCombatState(
+        `vampire-soul-wound:${property}`,
+        [vampire, attacker],
+        137,
+        { timeOfDay: 'night' },
+        [...content.enemyTags.values()],
+      ),
+      0,
+    );
+    const wound = result.actors
+      .find((entry) => entry.id === 'a-vampire')
+      ?.effects.find((effect) => effect.id === 'core:rupture');
+
+    if (hasRupture) {
+      expect(wound).toMatchObject({ potency: 25, counter: 2 });
+    } else {
+      expect(wound).toBeUndefined();
+    }
+  });
+
+  it.each([
+    { property: 'soul-bound', actionOccurs: false },
+    { property: 'ordinary', actionOccurs: true },
+  ])('checks the Vampire soul-magic restriction for $property', ({ property, actionOccurs }) => {
+    const content = loadOfficialContent();
+    const race = content.races.get('vampire')!;
+    const spell: CombatAction = {
+      ...strike,
+      id: `test:${property}-spell`,
+      name: 'Test spell',
+      kind: 'magic',
+      damage: { ...strike.damage!, channel: 'magical', amount: 20 },
+      properties: property === 'soul-bound' ? ['soul-bound'] : [],
+    };
+    const vampire = actor('a-vampire', 'party', {
+      tags: [...(race.combatTags ?? []), race.combatTag!.id],
+      actions: [spell],
+      actionPriority: [spell.id],
+    });
+    const result = advanceCombat(
+      createCombatState(
+        `vampire-soul-magic:${property}`,
+        [vampire, actor('z-target', 'enemy', { actions: [] })],
+        139,
+        { timeOfDay: 'night' },
+        [...content.enemyTags.values()],
+      ),
+      0,
+    );
+
+    expect(
+      result.log.some((entry) => entry.actorId === 'a-vampire' && entry.actionId === spell.id),
+    ).toBe(actionOccurs);
+  });
+
+  it.each([
     {
       label: 'a nearby foe without bleeding',
       foe: { effects: [] },

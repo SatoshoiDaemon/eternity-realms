@@ -3188,7 +3188,7 @@
       "necessidade de sangue condiciona a sobrevivência."
     ],
     "source": "Notion: Eternity Realms — Sistemas originais do RP (2026-11-08; atualização de Kitsune/2026-11-08)",
-    "adaptationNotes": "A regeneração documentada executa dois HP por turno do ator e 1% do HP máximo por turno com oponente vivo sangrando adjacente (distância Manhattan 1). Ao aplicar Sangramento, o Vampiro pode gastar 4 Carga para convertê-lo em dano periódico físico de 1% do HP máximo por Potência no fim de cada turno, reduzindo Potência e Duração em 1 após cada aplicação. A tag sem alma bloqueia ressurreição racial e pela Âncora Espiritual. Hazards de encontro 'garlic' e 'sacred-symbol' aplicam Veneno 15/15 e Atordoamento 1/1. Hipnose e ilusões, convite residencial, fome e restrições de magia anímica ou transformação de terceiros ainda precisam de integração. Uma propriedade de ataque stake-to-heart representa o acerto no coração, já que combate não modela zonas anatômicas; a regra de super efetividade dobra o dano recebido. A estaca de coração é conteúdo obtível na Loja de Fragmentos.",
+    "adaptationNotes": "A regeneração documentada executa dois HP por turno do ator e 1% do HP máximo por turno com oponente vivo sangrando adjacente (distância Manhattan 1). Ao aplicar Sangramento, o Vampiro pode gastar 4 Carga para convertê-lo em dano periódico físico de 1% do HP máximo por Potência no fim de cada turno, reduzindo Potência e Duração em 1 após cada aplicação. A tag sem alma bloqueia ressurreição racial e pela Âncora Espiritual. Hazards de encontro 'garlic' e 'sacred-symbol' aplicam Veneno 15/15 e Atordoamento 1/1. Hipnose e ilusões, convite residencial, fome e transformação de terceiros ainda precisam de integração. A regra soul-bound bloqueia magias assim marcadas; ataques soul-strike aplicam Ruptura 25/2 ao corpo, adaptação configurável para o combate automático. Uma propriedade de ataque stake-to-heart representa o acerto no coração, já que combate não modela zonas anatômicas; a regra de super efetividade dobra o dano recebido. A estaca de coração é conteúdo obtível na Loja de Fragmentos.",
     "combatTags": ["base:vampiric", "base:nocturnal", "base:cursed", "base:soulless"],
     "combatTag": {
       "id": "race:vampire-blood-regeneration",
@@ -3202,9 +3202,17 @@
         "ao aplicar Sangramento, 4 Carga disponíveis para converter o status em dano periódico",
         "hazard garlic no encontro para aplicar Veneno; hazard sacred-symbol para aplicar Atordoamento",
         "luz solar no ambiente, representada por período diurno na simulação",
-        "ataque recebido com a propriedade stake-to-heart para aplicar efetividade super efetiva"
+        "ataque recebido com a propriedade stake-to-heart para aplicar efetividade super efetiva",
+        "ataque recebido com propriedade soul-strike aplica Ruptura 25/2",
+        "ações de magia marcadas soul-bound são automaticamente proibidas"
       ],
-      "eventsObserved": ["environment.tick", "status.applied", "damage.incoming"],
+      "eventsObserved": [
+        "environment.tick",
+        "status.applied",
+        "damage.incoming",
+        "damage.received",
+        "action.select"
+      ],
       "modifiers": [
         {
           "id": "vampire-base-regeneration-levels",
@@ -3377,6 +3385,52 @@
             "type": "damage_multiplier",
             "value": 2
           }
+        },
+        {
+          "id": "vampire-soul-attack-wound",
+          "event": "damage.received",
+          "conditions": [
+            {
+              "path": "damage.properties",
+              "op": "includes",
+              "value": "soul-strike"
+            }
+          ],
+          "interactionId": "race:vampire:soul-wound",
+          "potency": 1,
+          "priority": 100,
+          "effect": {
+            "type": "on_self_effect",
+            "value": {
+              "id": "core:rupture",
+              "category": "debuff",
+              "potency": 25,
+              "counter": 2
+            }
+          }
+        },
+        {
+          "id": "vampire-soul-bound-magic-forbidden",
+          "event": "action.select",
+          "conditions": [
+            {
+              "path": "action.kind",
+              "op": "eq",
+              "value": "magic"
+            },
+            {
+              "path": "action.properties",
+              "op": "includes",
+              "value": "soul-bound"
+            }
+          ],
+          "interactionId": "race:vampire:soul-bound-magic",
+          "potency": 1,
+          "priority": 100,
+          "effect": {
+            "type": "action_forbidden",
+            "value": "magic"
+          }
         }
       ],
       "interactions": [
@@ -3407,6 +3461,14 @@
         {
           "id": "race:vampire:heart-stake",
           "counterplay": "Evite um golpe que atravesse o coração ou interrompa quem maneja a estaca."
+        },
+        {
+          "id": "race:vampire:soul-wound",
+          "counterplay": "Evite ataques com propriedade soul-strike ou remova Ruptura após o impacto."
+        },
+        {
+          "id": "race:vampire:soul-bound-magic",
+          "counterplay": "Use magias sem dependência da alma ou ataques físicos."
         }
       ],
       "requirements": [],
@@ -3442,7 +3504,7 @@
         {
           "id": "disadvantage-3",
           "name": "Desvantagem — Sem Almas",
-          "description": "Não pode ser revivido; ataques à alma atingem o corpo com Ruptura 25/2, e magia dependente da alma não funciona."
+          "description": "Sem Almas: não pode ser revivido; magia marcada soul-bound não pode ser usada; ataques soul-strike atingem o corpo e aplicam Ruptura 25/2; não aparece em espelhos ou fotografias."
         }
       ],
       "attributeBonuses": {},
