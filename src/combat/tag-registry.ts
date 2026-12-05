@@ -186,6 +186,12 @@ const sharedTargetFocusSchema = z.object({
   range: z.number().finite().nonnegative(),
   leader: z.literal('highest_level'),
 });
+const allyEmotionSensingSchema = z.object({
+  allyTag: z.string().trim().min(1),
+  range: z.number().finite().nonnegative(),
+  effectIds: z.array(z.string().trim().min(1)).min(1),
+  leader: z.literal('highest_level'),
+});
 
 const tagEffectSchema = z
   .object({ type: effectType })
@@ -204,6 +210,22 @@ const tagEffectSchema = z
       context.addIssue({
         code: 'custom',
         message: 'Shared target focus needs an ally tag, a non-negative range, and a leader rule.',
+      });
+    }
+    if (
+      effect.type === 'targeting_modifier' &&
+      typeof effect.value === 'object' &&
+      effect.value !== null &&
+      !Array.isArray(effect.value) &&
+      'senseAllyEmotions' in effect.value &&
+      !allyEmotionSensingSchema.safeParse(
+        (effect.value as { senseAllyEmotions?: unknown }).senseAllyEmotions,
+      ).success
+    ) {
+      context.addIssue({
+        code: 'custom',
+        message:
+          'Ally emotion sensing needs a tag, non-negative range, status IDs, and a leader rule.',
       });
     }
     if (

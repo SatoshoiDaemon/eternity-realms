@@ -6047,6 +6047,163 @@ describe('deterministic event combat', () => {
     ).toBe('c-first-enemy');
   });
 
+  it('responds to emotional distress sensed from a nearby Slime', () => {
+    const content = loadOfficialContent();
+    const race = content.races.get('slime')!;
+    const slimeTags = [...(race.combatTags ?? []), race.combatTag!.id];
+    const victim = actor('b-distressed-slime', 'party', {
+      tags: slimeTags,
+      nextEventAt: 1_000,
+      position: { x: 1, y: 0 },
+      effects: [
+        {
+          id: 'core:terror',
+          category: 'control',
+          potency: 5,
+          counter: 3,
+          sourceActorId: 'z-controller',
+        },
+      ],
+    });
+    const follower = actor('z-empathic-slime', 'party', {
+      level: 5,
+      tags: slimeTags,
+      actions: [{ ...strike, id: 'test:first-enemy', target: 'enemy' }],
+      actionPriority: ['test:first-enemy'],
+      position: { x: 0, y: 0 },
+    });
+    const result = advanceCombat(
+      createCombatState(
+        'slime-emotion-sense',
+        [
+          follower,
+          victim,
+          actor('a-decoy', 'enemy', { actions: [] }),
+          actor('z-controller', 'enemy', { actions: [] }),
+        ],
+        97,
+        {},
+        [...content.enemyTags.values()],
+      ),
+      0,
+    );
+
+    expect(
+      result.log.find((entry) => entry.actorId === follower.id && entry.kind === 'attack')
+        ?.targetId,
+    ).toBe('z-controller');
+  });
+
+  it('chooses the strongest emotional signal and treats omitted potency as one', () => {
+    const content = loadOfficialContent();
+    const race = content.races.get('slime')!;
+    const slimeTags = [...(race.combatTags ?? []), race.combatTag!.id];
+    const run = (effects: CombatActor['effects'], seed: number) => {
+      const distressedSlime = actor('b-distressed-slime', 'party', {
+        tags: slimeTags,
+        nextEventAt: 1_000,
+        position: { x: 1, y: 0 },
+        effects,
+      });
+      const follower = actor('z-empathic-slime', 'party', {
+        level: 5,
+        tags: slimeTags,
+        actions: [{ ...strike, id: 'test:first-enemy', target: 'enemy' }],
+        actionPriority: ['test:first-enemy'],
+        position: { x: 0, y: 0 },
+      });
+      const state = createCombatState(
+        `slime-emotion-strength:${seed}`,
+        [
+          follower,
+          distressedSlime,
+          actor('a-decoy', 'enemy', { actions: [] }),
+          actor('b-controller', 'enemy', { actions: [] }),
+          actor('z-controller', 'enemy', { actions: [] }),
+        ],
+        seed,
+        {},
+        [...content.enemyTags.values()],
+      );
+      state.actors.find(({ id }) => id === distressedSlime.id)!.effects = structuredClone(effects);
+      const result = advanceCombat(state, 0);
+
+      return result.log.find((entry) => entry.actorId === follower.id && entry.kind === 'attack')
+        ?.targetId;
+    };
+    const omittedPotency = {
+      id: 'core:terror',
+      category: 'control',
+      counter: 3,
+      sourceActorId: 'z-controller',
+    };
+    const explicitPotency = {
+      id: 'core:charm',
+      category: 'control',
+      potency: 5,
+      counter: 3,
+      sourceActorId: 'b-controller',
+    };
+
+    expect(run([omittedPotency, explicitPotency], 99)).toBe('b-controller');
+    expect(run([explicitPotency, omittedPotency], 100)).toBe('b-controller');
+  });
+
+  it('lets the highest-level Slime leader focus override an emotional signal', () => {
+    const content = loadOfficialContent();
+    const race = content.races.get('slime')!;
+    const slimeTags = [...(race.combatTags ?? []), race.combatTag!.id];
+    const distressedSlime = actor('b-distressed-slime', 'party', {
+      tags: slimeTags,
+      nextEventAt: 1_000,
+      position: { x: 1, y: 0 },
+      effects: [
+        {
+          id: 'core:terror',
+          category: 'control',
+          potency: 5,
+          counter: 3,
+          sourceActorId: 'z-controller',
+        },
+      ],
+    });
+    const leader = actor('a-leader', 'party', {
+      level: 30,
+      tags: slimeTags,
+      lastTargetId: 'a-decoy',
+      nextEventAt: 1_000,
+      position: { x: 0, y: 1 },
+    });
+    const follower = actor('z-follower', 'party', {
+      level: 5,
+      tags: slimeTags,
+      actions: [{ ...strike, id: 'test:first-enemy', target: 'enemy' }],
+      actionPriority: ['test:first-enemy'],
+      position: { x: 0, y: 0 },
+    });
+    const result = advanceCombat(
+      createCombatState(
+        'slime-leader-emotion-priority',
+        [
+          leader,
+          distressedSlime,
+          follower,
+          actor('a-decoy', 'enemy', { actions: [] }),
+          actor('z-controller', 'enemy', { actions: [] }),
+        ],
+        98,
+        {},
+        [...content.enemyTags.values()],
+      ),
+      0,
+    );
+
+    expect(
+      result.log.find((entry) => entry.actorId === follower.id && entry.kind === 'attack')
+        ?.targetId,
+    ).toBe('a-decoy');
+  });
+
   it('falls back to ordinary targeting when a mod has malformed focus data', () => {
     const content = loadOfficialContent();
     const race = content.races.get('slime')!;
@@ -6081,6 +6238,43 @@ describe('deterministic event combat', () => {
 
     expect(
       result.log.find((entry) => entry.actorId === 'a-slime' && entry.kind === 'attack')?.targetId,
+    ).toBe('c-first-enemy');
+  });
+
+  it('falls back to ordinary targeting when a mod has malformed emotion-sensing data', () => {
+    const content = loadOfficialContent();
+    const race = content.races.get('slime')!;
+    const targetTag = structuredClone(content.enemyTags.get(race.combatTag!.id)!);
+    const focusRule = targetTag.modifiers.find(
+      (rule) => rule.interactionId === 'race:slime:hive-mind-focus',
+    )!;
+    focusRule.effect.value = { senseAllyEmotions: {} };
+    const tagRegistry = [...content.enemyTags.values()].map((tag) =>
+      tag.id === targetTag.id ? targetTag : tag,
+    );
+    const slime = actor('a-slime', 'party', {
+      level: 5,
+      tags: [...(race.combatTags ?? []), race.combatTag!.id],
+      actions: [{ ...strike, id: 'test:first-enemy', target: 'enemy' }],
+      actionPriority: ['test:first-enemy'],
+    });
+    const result = advanceCombat(
+      createCombatState(
+        'slime-malformed-emotion-config',
+        [
+          slime,
+          actor('c-first-enemy', 'enemy', { actions: [] }),
+          actor('d-second-enemy', 'enemy', { actions: [] }),
+        ],
+        100,
+        {},
+        tagRegistry,
+      ),
+      0,
+    );
+
+    expect(
+      result.log.find((entry) => entry.actorId === slime.id && entry.kind === 'attack')?.targetId,
     ).toBe('c-first-enemy');
   });
 

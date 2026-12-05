@@ -88,12 +88,27 @@
         }
       ],
       "talentSlots": [
-        { "id": "human:talent:level-1", "requiredLevel": 1 },
-        { "id": "human:talent:level-200", "requiredLevel": 200 },
-        { "id": "human:talent:level-500", "requiredLevel": 500 },
-        { "id": "human:talent:level-700", "requiredLevel": 700 }
+        {
+          "id": "human:talent:level-1",
+          "requiredLevel": 1
+        },
+        {
+          "id": "human:talent:level-200",
+          "requiredLevel": 200
+        },
+        {
+          "id": "human:talent:level-500",
+          "requiredLevel": 500
+        },
+        {
+          "id": "human:talent:level-700",
+          "requiredLevel": 700
+        }
       ],
-      "prodigyTalentSlot": { "id": "human:talent:prodigy", "requiredLevel": 1 },
+      "prodigyTalentSlot": {
+        "id": "human:talent:prodigy",
+        "requiredLevel": 1
+      },
       "attributeBonuses": {},
       "attributeMultipliers": {},
       "mitigation": {},
@@ -1451,7 +1466,13 @@
         {
           "id": "oni-sunlight-burn",
           "event": "environment.tick",
-          "conditions": [{ "path": "environment.timeOfDay", "op": "eq", "value": "day" }],
+          "conditions": [
+            {
+              "path": "environment.timeOfDay",
+              "op": "eq",
+              "value": "day"
+            }
+          ],
           "interactionId": "race:oni:sunlight",
           "potency": 10,
           "priority": 100,
@@ -1468,20 +1489,32 @@
         {
           "id": "oni-sunlight-healing-block",
           "event": "environment.tick",
-          "conditions": [{ "path": "environment.timeOfDay", "op": "eq", "value": "day" }],
+          "conditions": [
+            {
+              "path": "environment.timeOfDay",
+              "op": "eq",
+              "value": "day"
+            }
+          ],
           "interactionId": "race:oni:sunlight-healing-block",
           "potency": 1,
           "priority": 100,
           "effect": {
             "type": "environment_modifier",
-            "value": { "healingBlocked": true }
+            "value": {
+              "healingBlocked": true
+            }
           }
         },
         {
           "id": "oni-living-scent-invisibility",
           "event": "targeting.check",
           "conditions": [
-            { "path": "target.state", "op": "eq", "value": "alive" },
+            {
+              "path": "target.state",
+              "op": "eq",
+              "value": "alive"
+            },
             {
               "path": "target.tags",
               "op": "not_includes_any",
@@ -1491,13 +1524,20 @@
           "interactionId": "targeting:oni-living-scent-invisibility",
           "potency": 100,
           "priority": 100,
-          "effect": { "type": "target_gate_bypass", "value": "targeting:invisibility" }
+          "effect": {
+            "type": "target_gate_bypass",
+            "value": "targeting:invisibility"
+          }
         },
         {
           "id": "oni-living-scent-camouflage",
           "event": "targeting.check",
           "conditions": [
-            { "path": "target.state", "op": "eq", "value": "alive" },
+            {
+              "path": "target.state",
+              "op": "eq",
+              "value": "alive"
+            },
             {
               "path": "target.tags",
               "op": "not_includes_any",
@@ -1507,7 +1547,10 @@
           "interactionId": "targeting:oni-living-scent-camouflage",
           "potency": 100,
           "priority": 100,
-          "effect": { "type": "target_gate_bypass", "value": "targeting:camouflage" }
+          "effect": {
+            "type": "target_gate_bypass",
+            "value": "targeting:camouflage"
+          }
         },
         {
           "id": "oni-dark-vision",
@@ -1516,7 +1559,10 @@
           "interactionId": "targeting:oni-dark-vision",
           "potency": 100,
           "priority": 100,
-          "effect": { "type": "target_gate_bypass", "value": "environment:darkness" }
+          "effect": {
+            "type": "target_gate_bypass",
+            "value": "environment:darkness"
+          }
         },
         {
           "id": "presence-heavy-target-priority",
@@ -1531,12 +1577,21 @@
           "interactionId": "targeting:oni-presence-heavy",
           "potency": 100,
           "priority": 100,
-          "effect": { "type": "targeting_modifier", "value": "forced_target" }
+          "effect": {
+            "type": "targeting_modifier",
+            "value": "forced_target"
+          }
         },
         {
           "id": "oni-devour-human-growth",
           "event": "entity.devoured",
-          "conditions": [{ "path": "target.tags", "op": "includes", "value": "base:human" }],
+          "conditions": [
+            {
+              "path": "target.tags",
+              "op": "includes",
+              "value": "base:human"
+            }
+          ],
           "interactionId": "race:oni:devour-human-growth",
           "potency": 1,
           "priority": 100,
@@ -5076,12 +5131,12 @@
       "manter propriedades da composição escolhida."
     ],
     "source": "Notion: Eternity Realms — Sistemas originais do RP (2026-11-08; atualização de Kitsune/2026-11-08)",
-    "adaptationNotes": "Metamorfose oferece formas humanoide, de objeto e aparência testemunhada; o nome/descrição imitada persiste na ficha. A Redução de Dano 2/1 foi adaptada a 20% no golpe desarmado correspondente. Como o cânone não define o nível de iniciante, o bônus de Ferro/Prata usa nível até 20, ajustável no modificador declarativo. A raça não declara necessidades biológicas. Mente Colmeia compartilha foco de alvo entre Slimes adjacentes e respeita a voz do mais alto nível como uma política automática de combate. Passagem por aberturas, digestão de matéria orgânica, percepção emocional e interações da composição dependem de geometria, consumo ou comunicação ainda pendentes.",
+    "adaptationNotes": "Metamorfose oferece formas humanoide, de objeto e aparência testemunhada; o nome/descrição imitada persiste na ficha. A Redução de Dano 2/1 foi adaptada a 20% no golpe desarmado correspondente. Como o cânone não define o nível de iniciante, o bônus de Ferro/Prata usa nível até 20, ajustável no modificador declarativo. A raça não declara necessidades biológicas. Mente Colmeia compartilha foco de alvo entre Slimes adjacentes, percebe estados emocionais por status mentais e prioriza atacar sua fonte quando não há foco mais influente; a voz do mais alto nível orienta a escolha. Passagem por aberturas, digestão de matéria orgânica, percepção emocional e interações da composição dependem de geometria, consumo ou comunicação ainda pendentes.",
     "combatTags": ["base:gelatinous", "base:regenerative", "base:corrosive"],
     "combatTag": {
       "id": "race:slime-acidic-body",
       "name": "Corpo Ácido",
-      "description": "A fisiologia do Slime rejeita veneno e sangramento, perpetua queimadura/congelamento, contamina quem toca seu gel e responde a ataques desarmados, armas de iniciantes e à Mente Colmeia.",
+      "description": "A fisiologia do Slime rejeita veneno e sangramento, perpetua queimadura/congelamento, contamina quem toca seu gel e coordena foco e percepção emocional pela Mente Colmeia.",
       "category": "anatomy",
       "origin": "Notion: Eternity Realms — Sistemas originais do RP",
       "activationConditions": [
@@ -5089,7 +5144,8 @@
         "Receber Queimadura ou Congelamento",
         "Receber dano físico corpo a corpo",
         "Resolver um turno de combate",
-        "Selecionar um alvo perto de outro Slime"
+        "Selecionar um alvo perto de outro Slime",
+        "Perceber status emocional em um Slime próximo"
       ],
       "eventsObserved": [
         "combat.start",
@@ -5215,20 +5271,39 @@
           "id": "race:slime-acidic-body:unarmed-damage-reduction",
           "event": "damage.incoming",
           "conditions": [
-            { "path": "damage.channel", "op": "eq", "value": "physical" },
-            { "path": "action.properties", "op": "includes", "value": "unarmed" }
+            {
+              "path": "damage.channel",
+              "op": "eq",
+              "value": "physical"
+            },
+            {
+              "path": "action.properties",
+              "op": "includes",
+              "value": "unarmed"
+            }
           ],
           "interactionId": "race:slime:unarmed-damage-reduction",
           "potency": 1,
           "priority": 0,
-          "effect": { "type": "damage_multiplier", "value": 0.8 }
+          "effect": {
+            "type": "damage_multiplier",
+            "value": 0.8
+          }
         },
         {
           "id": "race:slime-acidic-body:novice-metal-weapon",
           "event": "damage.incoming",
           "conditions": [
-            { "path": "damage.channel", "op": "eq", "value": "physical" },
-            { "path": "attacker.level", "op": "lte", "value": 20 },
+            {
+              "path": "damage.channel",
+              "op": "eq",
+              "value": "physical"
+            },
+            {
+              "path": "attacker.level",
+              "op": "lte",
+              "value": 20
+            },
             {
               "path": "action.damage.properties",
               "op": "includes_any",
@@ -5238,7 +5313,10 @@
           "interactionId": "race:slime:novice-metal-weapon",
           "potency": 1,
           "priority": 0,
-          "effect": { "type": "damage_multiplier", "value": 1.25 }
+          "effect": {
+            "type": "damage_multiplier",
+            "value": 1.25
+          }
         },
         {
           "id": "race:slime-acidic-body:acid-poison-contact",
@@ -5334,6 +5412,19 @@
                 "allyTag": "base:gelatinous",
                 "range": 1,
                 "leader": "highest_level"
+              },
+              "senseAllyEmotions": {
+                "allyTag": "base:gelatinous",
+                "range": 1,
+                "effectIds": [
+                  "core:terror",
+                  "core:charm",
+                  "core:taunt",
+                  "core:mental-control",
+                  "core:illusion-cc",
+                  "core:madness"
+                ],
+                "leader": "highest_level"
               }
             }
           }
@@ -5386,7 +5477,7 @@
         },
         {
           "id": "race:slime:hive-mind-focus",
-          "counterplay": "Slimes adjacentes compartilham o alvo conhecido pelo membro de maior nível que já escolheu um foco; separar o grupo ou remover esse líder encerra a influência."
+          "counterplay": "Slimes adjacentes compartilham o alvo conhecido pelo membro de maior nível e sentem status mentais em Slimes próximos; na ausência de foco compartilhado, atacam a fonte elegível de controle emocional. Separar o grupo ou romper o controle encerra a influência."
         }
       ],
       "requirements": [],
@@ -5442,7 +5533,7 @@
         {
           "id": "hive-mind",
           "name": "Mente Colmeia",
-          "description": "Slimes a uma unidade Manhattan compartilham foco de alvo; a decisão do membro mais alto nível que já escolheu um alvo orienta os demais."
+          "description": "Slimes a uma unidade Manhattan compartilham o foco do membro de maior nível e percebem estados emocionais indicados por status mentais em Slimes próximos; sem foco de líder elegível, priorizam a fonte do status."
         }
       ],
       "attributeBonuses": {},
@@ -5585,7 +5676,10 @@
       {
         "id": "race:elf-enemy-of-darkness",
         "name": "Inimigo das Trevas",
-        "origin": { "kind": "race", "id": "elf" },
+        "origin": {
+          "kind": "race",
+          "id": "elf"
+        },
         "kind": "magic",
         "target": "enemy",
         "intervalMs": 1000,
@@ -5607,14 +5701,22 @@
           "includePrimaryAffinity": true,
           "targetMaxHpFraction": 0.2,
           "properties": ["racial", "energy", "light", "true-damage"],
-          "origin": { "kind": "race", "id": "race:elf-enemy-of-darkness" }
+          "origin": {
+            "kind": "race",
+            "id": "race:elf-enemy-of-darkness"
+          }
         },
         "removeEffectCategories": ["buff"]
       }
     ],
     "combatPolicy": {
       "id": "race:elf-automatic-priorities",
-      "rules": [{ "actionId": "race:elf-enemy-of-darkness", "priority": 1000 }]
+      "rules": [
+        {
+          "actionId": "race:elf-enemy-of-darkness",
+          "priority": 1000
+        }
+      ]
     },
     "combatTag": {
       "id": "race:elf-physical-weaknesses",
@@ -5657,13 +5759,20 @@
           "interactionId": "race:elf:natural-perception",
           "potency": 100,
           "priority": 100,
-          "effect": { "type": "reveal_target", "value": true }
+          "effect": {
+            "type": "reveal_target",
+            "value": true
+          }
         },
         {
           "id": "elf-enemy-of-darkness-super-effective",
           "event": "attack.outgoing",
           "conditions": [
-            { "path": "action.id", "op": "eq", "value": "race:elf-enemy-of-darkness" },
+            {
+              "path": "action.id",
+              "op": "eq",
+              "value": "race:elf-enemy-of-darkness"
+            },
             {
               "path": "defender.tags",
               "op": "includes_any",
@@ -5673,13 +5782,20 @@
           "interactionId": "race:elf:darkness-damage",
           "potency": 1,
           "priority": 100,
-          "effect": { "type": "damage_multiplier", "value": 2 }
+          "effect": {
+            "type": "damage_multiplier",
+            "value": 2
+          }
         },
         {
           "id": "elf-enemy-of-darkness-stun",
           "event": "damage.dealt",
           "conditions": [
-            { "path": "action.id", "op": "eq", "value": "race:elf-enemy-of-darkness" },
+            {
+              "path": "action.id",
+              "op": "eq",
+              "value": "race:elf-enemy-of-darkness"
+            },
             {
               "path": "defender.tags",
               "op": "includes_any",

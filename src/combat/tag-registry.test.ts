@@ -443,6 +443,72 @@ describe('data driven enemy tags', () => {
     }
   });
 
+  it('validates declared emotion sensing among nearby allies', () => {
+    const template = registry[0]!;
+    const emotionSensing = (value: unknown) =>
+      loadTagRegistry([
+        {
+          ...template,
+          id: 'test:emotion-sensing',
+          modifiers: [
+            {
+              ...template.modifiers[0]!,
+              id: 'test:emotion-sensing:rule',
+              event: 'targeting.check',
+              conditions: [],
+              effect: { type: 'targeting_modifier', value },
+            },
+          ],
+        },
+      ]);
+    const valid = {
+      senseAllyEmotions: {
+        allyTag: 'base:gelatinous',
+        range: 1,
+        effectIds: ['core:terror', 'core:charm'],
+        leader: 'highest_level',
+      },
+    };
+
+    expect(emotionSensing(valid)).toHaveLength(1);
+    for (const invalid of [
+      {
+        senseAllyEmotions: {
+          allyTag: '',
+          range: 1,
+          effectIds: ['core:terror'],
+          leader: 'highest_level',
+        },
+      },
+      {
+        senseAllyEmotions: {
+          allyTag: 'base:gelatinous',
+          range: -1,
+          effectIds: ['core:terror'],
+          leader: 'highest_level',
+        },
+      },
+      {
+        senseAllyEmotions: {
+          allyTag: 'base:gelatinous',
+          range: 1,
+          effectIds: [],
+          leader: 'highest_level',
+        },
+      },
+      {
+        senseAllyEmotions: {
+          allyTag: 'base:gelatinous',
+          range: 1,
+          effectIds: ['core:terror'],
+          leader: 'first',
+        },
+      },
+    ]) {
+      expect(() => emotionSensing(invalid)).toThrow('Invalid enemy tag rule');
+    }
+  });
+
   it('requires forced critical effects to declare a finite multiplier greater than one', () => {
     const template = registry[0]!;
     const forcedCritical = (value: unknown) => ({

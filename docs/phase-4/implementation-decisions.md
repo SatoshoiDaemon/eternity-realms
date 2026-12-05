@@ -106,7 +106,7 @@ O hazard `sacred-symbol` representa contato visual com uma cruz ou símbolo sagr
 
 ## Metamorfose e vulnerabilidades do Slime
 
-O jogador pode selecionar as formas humanoide, de objeto ou aparência testemunhada na ficha racial. A identidade/descrição da pessoa imitada é salva em `Character.extensions.racialAppearance`; não há um catálogo de pessoas observadas nem simulação de disfarce social, então a escolha registra a apresentação do personagem sem inventar vantagens de combate. Passar por aberturas exige geometria de terreno, ausente no combate idle atual, e permanece pendente. Como necessidades biológicas são declaradas por raça, a ficha do Slime não declara necessidades de comida ou sono e não recebe penalidades desse sistema. Digestão de materiais orgânicos e a Mente Colmeia dependem de consumo/interação social ainda não modelados.
+O jogador pode selecionar as formas humanoide, de objeto ou aparência testemunhada na ficha racial. A identidade/descrição da pessoa imitada é salva em `Character.extensions.racialAppearance`; não há um catálogo de pessoas observadas nem simulação de disfarce social, então a escolha registra a apresentação do personagem sem inventar vantagens de combate. Passar por aberturas exige geometria de terreno, ausente no combate idle atual, e permanece pendente. Como necessidades biológicas são declaradas por raça, a ficha do Slime não declara necessidades de comida ou sono e não recebe penalidades desse sistema. A Mente Colmeia é adaptada por compartilhamento de foco e resposta automática à fonte de status mentais em Slimes próximos; digestão de materiais orgânicos permanece pendente até existir uma interação mecânica de consumo.
 
 ## Mente Colmeia do Slime
 
@@ -221,3 +221,7 @@ A ficha humana declara multiplicador de produção ×3 para as profissões regis
 ## Talentos autorais Humanos
 
 O cânone define slots nos níveis 1, 200, 500 e 700 e um Talento inicial adicional para Prodígios, mas deixa os efeitos e seus valores a cargo do personagem. A adaptação registra quatro slots configuráveis e um slot extra que se torna elegível quando o Humano escolhe um arquétipo de Prodígio no jogo. Cada criação recebe nome e descrição exclusivos no save; as operações disponíveis inicialmente são bônus físico permanente, multiplicador de treino físico e multiplicador de XP para uma skill existente. Seus valores são definidos pelo jogador por Talento, sem teto de balanceamento, e cada efeito usa os caminhos universais de ator de combate, sessão offline ou XP/crafting. Essa adaptação deixa aberta a autoria por conteúdo de mods e não simula cópia de Talento por mimetismo. Elo Fraco, Biologia Comum e Magicamente Ineficazes permanecem apenas descritivos porque o texto não estabelece efeitos numéricos.
+
+## Mente Colmeia — percepção emocional
+
+Na adaptação ao combate automático, status mentais declarados em Slimes próximos são sinais de sofrimento ou controle emocional. Se o Slime não tem foco compartilhado de um líder elegível, ele passa a priorizar o inimigo que aplicou um dos status configurados. A lista de status, a tag da raça, o alcance e a liderança são dados declarativos; alvos forçados continuam acima dessa escolha. Esta regra torna a percepção emocional útil para proteger aliados e deixa conteúdo equivalente disponível a mods.

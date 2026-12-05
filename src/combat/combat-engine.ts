@@ -988,6 +988,14 @@ function targetFor(
   const sharedFocusTargetId = !allies
     ? getSharedTargetFocusId(actor, actors, tagRegistry, new Set(eligible.map(({ id }) => id)))
     : undefined;
+  const sensedEmotionTargetId = !allies
+    ? getAllyEmotionSourceTargetId(
+        actor,
+        actors,
+        tagRegistry,
+        new Set(eligible.map(({ id }) => id)),
+      )
+    : undefined;
   eligible.sort((left, right) => {
     const priority =
       Number(prioritizedTargets.has(right.id)) - Number(prioritizedTargets.has(left.id));
@@ -995,6 +1003,9 @@ function targetFor(
     const sharedFocusPriority =
       Number(right.id === sharedFocusTargetId) - Number(left.id === sharedFocusTargetId);
     if (sharedFocusPriority !== 0) return sharedFocusPriority;
+    const sensedEmotionPriority =
+      Number(right.id === sensedEmotionTargetId) - Number(left.id === sensedEmotionTargetId);
+    if (sensedEmotionPriority !== 0) return sensedEmotionPriority;
     if (action.target === 'lowest_enemy_hp' || action.target === 'lowest_ally_hp') {
       const hpDifference = left.hp.current / left.hp.maximum - right.hp.current / right.hp.maximum;
       if (hpDifference !== 0) return hpDifference;
@@ -1086,6 +1097,86 @@ function getSharedTargetFocusId(
     )
     .find((candidate) => candidate.lastTargetId && eligibleTargetIds.has(candidate.lastTargetId));
   return leader?.lastTargetId;
+}
+
+function getAllyEmotionSourceTargetId(
+  actor: CombatActor,
+  actors: CombatActor[],
+  tagRegistry: EnemyTagDefinition[] | undefined,
+  eligibleTargetIds: Set<string>,
+): string | undefined {
+  const sensingRule = evaluateTagEffects(
+    actor.tags,
+    'targeting.check',
+    { actor: actorView(actor, actors) },
+    tagRegistry,
+  ).find((effect) => {
+    if (effect.type !== 'targeting_modifier' || typeof effect.value !== 'object') return false;
+    return (
+      effect.value !== null &&
+      'senseAllyEmotions' in effect.value &&
+      typeof effect.value.senseAllyEmotions === 'object' &&
+      effect.value.senseAllyEmotions !== null
+    );
+  });
+  if (!sensingRule || typeof sensingRule.value !== 'object' || sensingRule.value === null)
+    return undefined;
+  const configuration = (
+    sensingRule.value as {
+      senseAllyEmotions?: {
+        allyTag?: unknown;
+        range?: unknown;
+        effectIds?: unknown;
+        leader?: unknown;
+      };
+    }
+  ).senseAllyEmotions;
+  if (
+    !configuration ||
+    typeof configuration.allyTag !== 'string' ||
+    typeof configuration.range !== 'number' ||
+    !Array.isArray(configuration.effectIds) ||
+    !configuration.effectIds.every((id) => typeof id === 'string') ||
+    configuration.effectIds.length === 0 ||
+    configuration.leader !== 'highest_level'
+  ) {
+    return undefined;
+  }
+  const sensedStatusIds = new Set(configuration.effectIds);
+  const shareRange = configuration.range;
+  const sharedAllyTag = configuration.allyTag;
+  const leader = actors
+    .filter((candidate) => {
+      const distance =
+        Math.abs(candidate.position.x - actor.position.x) +
+        Math.abs(candidate.position.y - actor.position.y);
+      return (
+        candidate.id !== actor.id &&
+        candidate.side === actor.side &&
+        candidate.state === 'alive' &&
+        candidate.tags.includes(sharedAllyTag) &&
+        distance <= shareRange
+      );
+    })
+    .sort(
+      (left, right) => (right.level ?? 0) - (left.level ?? 0) || left.id.localeCompare(right.id),
+    )
+    .find((candidate) =>
+      candidate.effects.some(
+        (effect) =>
+          sensedStatusIds.has(effect.id) &&
+          effect.sourceActorId !== undefined &&
+          eligibleTargetIds.has(effect.sourceActorId),
+      ),
+    );
+  return leader?.effects
+    .filter(
+      (effect) =>
+        sensedStatusIds.has(effect.id) &&
+        effect.sourceActorId !== undefined &&
+        eligibleTargetIds.has(effect.sourceActorId),
+    )
+    .sort((left, right) => (right.potency ?? 1) - (left.potency ?? 1))[0]?.sourceActorId;
 }
 
 function canTrackFleeingTarget(
