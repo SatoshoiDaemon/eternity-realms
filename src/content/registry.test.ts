@@ -220,6 +220,18 @@ describe('declarative content registry', () => {
         'physical:strength',
       ],
     });
+    expect(
+      official.enemyTags
+        .get('race:doll-artificial-body')
+        ?.modifiers.find(({ id }) => id === 'artificial-body-external-buff-immunity'),
+    ).toMatchObject({
+      event: 'status.incoming',
+      conditions: [
+        { path: 'status.category', op: 'eq', value: 'buff' },
+        { path: 'actor.id', op: 'neq_field', value: 'defender.id' },
+      ],
+      effect: { type: 'status_immunity', value: 'buff' },
+    });
     expect(official.races.get('ghost')?.racialMechanics?.forbiddenEquipmentProperties).toEqual([
       'corporeal-weapon',
       'corporeal-armor',

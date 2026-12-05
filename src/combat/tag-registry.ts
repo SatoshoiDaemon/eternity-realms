@@ -7,6 +7,7 @@ const conditionOperator = z.enum([
   'eq_any',
   'neq',
   'eq_field',
+  'neq_field',
   'includes',
   'includes_id',
   'not_includes',
@@ -408,6 +409,8 @@ function matchesCondition(condition: TagCondition, context: unknown): boolean {
       return actual !== condition.value;
     case 'eq_field':
       return actual === readPath(context, String(condition.value ?? ''));
+    case 'neq_field':
+      return actual !== readPath(context, String(condition.value ?? ''));
     case 'includes':
       return Array.isArray(actual) && actual.includes(condition.value);
     case 'includes_id':

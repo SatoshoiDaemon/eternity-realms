@@ -639,7 +639,7 @@ export function createCombatState(
       for (const recipient of recipients) {
         const status = sourcedStatus(value.status, { kind: 'race', id: entry.tagId });
         if (
-          statusIsImmune(recipient, status, state.tagRegistry) ||
+          statusIsImmune(recipient, status, state.tagRegistry, actor) ||
           !applyStatus(recipient, status, 0, actor, state.tagRegistry, state.statusRegistry)
         )
           continue;
@@ -1512,7 +1512,8 @@ function removeActorEffects(
 function statusIsImmune(
   target: CombatActor,
   effect: AppliedCombatEffect,
-  tagRegistry?: EnemyTagDefinition[],
+  tagRegistry: EnemyTagDefinition[] | undefined,
+  sourceActor: CombatActor,
 ): boolean {
   if (
     !target.statusImmunityExemptions?.includes(effect.id) &&
@@ -1524,7 +1525,14 @@ function statusIsImmune(
   const rules = evaluateTagEffects(
     target.tags,
     'status.incoming',
-    { status: effect, defender: target },
+    {
+      status: effect,
+      actor: sourceActor,
+      source: sourceActor,
+      attacker: sourceActor,
+      defender: target,
+      target,
+    },
     tagRegistry,
   );
   return rules.some(
@@ -1737,7 +1745,7 @@ function applyEnvironmentalEffects(state: CombatState, actor: CombatActor): stri
         id: effect.tagId,
       });
       if (
-        !statusIsImmune(actor, status, state.tagRegistry) &&
+        !statusIsImmune(actor, status, state.tagRegistry, actor) &&
         applyStatus(
           actor,
           status,
@@ -2109,7 +2117,7 @@ function applyDamage(
     if (payload.status) {
       const status = sourcedStatus(payload.status, { kind: 'race', id: absorption.tagId });
       if (
-        !statusIsImmune(defender, status, state.tagRegistry) &&
+        !statusIsImmune(defender, status, state.tagRegistry, defender) &&
         applyStatus(
           defender,
           status,
@@ -2204,7 +2212,7 @@ function runEffects(
     : 1;
   for (const effect of action.effects ?? []) {
     const incoming = sourcedStatus(effect, actionOrigin);
-    if (statusIsImmune(defender, incoming, state.tagRegistry)) {
+    if (statusIsImmune(defender, incoming, state.tagRegistry, attacker)) {
       continue;
     }
     if (
@@ -2255,7 +2263,7 @@ function runEffects(
         id: effect.tagId,
       });
       if (
-        !statusIsImmune(defender, payload, state.tagRegistry) &&
+        !statusIsImmune(defender, payload, state.tagRegistry, attacker) &&
         applyStatus(
           defender,
           payload,
@@ -2341,7 +2349,7 @@ function runEffects(
       ).values(),
     ];
     for (const recipient of recipients) {
-      if (statusIsImmune(recipient, payload, state.tagRegistry)) continue;
+      if (statusIsImmune(recipient, payload, state.tagRegistry, attacker)) continue;
       if (
         applyStatus(
           recipient,
@@ -2479,7 +2487,7 @@ function runStatusAppliedReactions(
       { kind: 'race', id: rule.tagId },
     );
     if (
-      statusIsImmune(recipient, payload, state.tagRegistry) ||
+      statusIsImmune(recipient, payload, state.tagRegistry, owner) ||
       !applyStatus(
         recipient,
         payload,
@@ -2562,7 +2570,7 @@ function processDamageReactions(
           id: effect.tagId,
         },
       );
-      if (!statusIsImmune(attacker, payload, state.tagRegistry)) {
+      if (!statusIsImmune(attacker, payload, state.tagRegistry, attacker)) {
         if (
           applyStatus(
             attacker,
@@ -2599,7 +2607,7 @@ function processDamageReactions(
         { kind: 'race', id: effect.tagId },
       );
       if (
-        !statusIsImmune(defender, status, state.tagRegistry) &&
+        !statusIsImmune(defender, status, state.tagRegistry, attacker) &&
         applyStatus(
           defender,
           status,
@@ -3232,7 +3240,7 @@ function processStatusMechanics(
           effect.source ?? { kind: 'effect', id: effect.id },
         );
         if (
-          !statusIsImmune(recipient, status, state.tagRegistry) &&
+          !statusIsImmune(recipient, status, state.tagRegistry, source) &&
           applyStatus(
             recipient,
             status,

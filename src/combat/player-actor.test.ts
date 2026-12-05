@@ -455,6 +455,64 @@ describe('shared character combat contract', () => {
     );
   });
 
+  it('rejects buffs from other actors but accepts the Doll’s own buffs', () => {
+    const race = content.races.get('doll')!;
+    const blessing: CombatAction = {
+      id: 'test:doll-blessing',
+      name: 'Blessing',
+      kind: 'support',
+      target: 'ally',
+      intervalMs: 1_000,
+      accuracy: 1,
+      effects: [{ id: 'core:blessing', category: 'buff', potency: 2, counter: 3 }],
+    };
+    const externalDoll = createCharacterCombatActor(
+      { ...character(), id: 'b-external-doll', raceId: 'doll' },
+      content.items,
+      defaults,
+      [],
+      race,
+    );
+    externalDoll.nextEventAt = 1_000;
+    const supporter = {
+      ...targetDummy('a-supporter'),
+      side: 'party' as const,
+      actions: [blessing],
+      actionPriority: [blessing.id],
+      nextEventAt: 0,
+    };
+    const enemy = targetDummy('z-opponent');
+    const externalResult = advanceCombat(
+      createCombatState('doll-external-blessing', [supporter, externalDoll, enemy], 320, {}, [
+        ...content.enemyTags.values(),
+      ]),
+      0,
+    );
+
+    const selfDoll = createCharacterCombatActor(
+      { ...character(), id: 'a-self-doll', raceId: 'doll' },
+      content.items,
+      defaults,
+      [],
+      race,
+    );
+    selfDoll.actions = [{ ...blessing, target: 'self' }];
+    selfDoll.actionPriority = [blessing.id];
+    const selfResult = advanceCombat(
+      createCombatState('doll-self-blessing', [selfDoll, enemy], 321, {}, [
+        ...content.enemyTags.values(),
+      ]),
+      0,
+    );
+
+    expect(
+      externalResult.actors.find(({ id }) => id === externalDoll.id)?.effects,
+    ).not.toContainEqual(expect.objectContaining({ id: 'core:blessing' }));
+    expect(selfResult.actors.find(({ id }) => id === selfDoll.id)?.effects).toContainEqual(
+      expect.objectContaining({ id: 'core:blessing', potency: 2, counter: 3 }),
+    );
+  });
+
   it('runs the Demon hearts and Hellblaze through the ordinary combat actor path', () => {
     const demonRace = content.races.get('demon')!;
     const demon = createCharacterCombatActor(

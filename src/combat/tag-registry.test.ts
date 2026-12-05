@@ -56,6 +56,10 @@ function matchingContext(conditions: TagCondition[]): Record<string, unknown> {
       const value = 'matched';
       setPath(context, condition.path, value);
       setPath(context, field, value);
+    } else if (condition.op === 'neq_field') {
+      const field = String(condition.value);
+      setPath(context, condition.path, 'actual');
+      setPath(context, field, 'expected');
     } else if (condition.op === 'neq') {
       setPath(context, condition.path, '__different__');
     }
@@ -740,6 +744,13 @@ describe('extensible tag condition and precedence contracts', () => {
       false,
     );
     expect(matches({ path: 'a.b', op: 'eq_field' }, { a: {} })).toBe(true);
+    expect(matches({ path: 'a.b', op: 'neq_field', value: 'a.c' }, { a: { b: 3, c: 4 } })).toBe(
+      true,
+    );
+    expect(matches({ path: 'a.b', op: 'neq_field', value: 'a.c' }, { a: { b: 3, c: 3 } })).toBe(
+      false,
+    );
+    expect(matches({ path: 'a.b', op: 'neq_field' }, { a: {} })).toBe(false);
     for (const op of ['lte_field', 'gte_field', 'gt_field', 'lt_field'] as const) {
       expect(matches({ path: 'value', op }, { value: 1 })).toBe(false);
     }
