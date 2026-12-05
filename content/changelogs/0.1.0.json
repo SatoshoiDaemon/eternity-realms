@@ -34,12 +34,15 @@
       "Cobertura validada em 827 testes e 55 arquivos: 100% de statements, branches, functions e lines nos 56 arquivos instrumentados; build web, APK Gradle 8.14.3 e lintDebug passaram. APK local com SHA-256 c8563987cea4187c8ef7be1a098ee4545e0a9199a6b7df5881e1e218c7dd92a7.",
       "Hazards declarativos garlic e sacred-symbol aplicam Veneno 15/15 e Atordoamento 1/1 ao Vampiro, testados também nas expedições oficiais de Apexia e Xochitlan.",
       "A Estaca de coração pode ser comprada por 80 Fragmentos, equipada como arma e, quando a propriedade stake-to-heart acerta um Vampiro, causa dano super efetivo 2×.",
-      "O traço Sem Almas do Vampiro bloqueia magias soul-bound e recebe Ruptura 25/2 de ataques soul-strike; a Lâmina anímica obtenível fornece esse ataque."
+      "O traço Sem Almas do Vampiro bloqueia magias soul-bound e recebe Ruptura 25/2 de ataques soul-strike; a Lâmina anímica obtenível fornece esse ataque.",
+      "O relógio declarativo de necessidades raciais avança offline; Vampiros perdem um poder racial por dia após três dias sem sangue e, após esgotar os poderes, recebem redução física diária até alimentar-se.",
+      "Frasco de sangue comprável por 20 Fragmentos alimenta o Vampiro no inventário e restaura os benefícios suprimidos; a ficha mostra dias sem alimento, poderes perdidos e modificador físico."
     ],
     "improved": [
       "Interface adaptada para telas Android e áreas seguras do sistema.",
       "Progresso de sessões preservado após alterações no relógio do dispositivo.",
-      "A escolha de Mana, Aura ou Sem Afinidade agora limita atributos, reservas e consumíveis ao caminho ativo; Chi só cresce por cultivo de Aura. Sessões incompatíveis são canceladas sem recompensa durante a reconciliação offline."
+      "A escolha de Mana, Aura ou Sem Afinidade agora limita atributos, reservas e consumíveis ao caminho ativo; Chi só cresce por cultivo de Aura. Sessões incompatíveis são canceladas sem recompensa durante a reconciliação offline.",
+      "Necessidades raciais são configuráveis em racialMechanics.needs e persistem via extensions para saves offline; períodos, carência, poderes afetados e perdas de atributos são declarativos."
     ],
     "changed": [],
     "fixed": [

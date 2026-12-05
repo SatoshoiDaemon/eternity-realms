@@ -4,6 +4,7 @@ import { createTestState } from '../test/fixtures';
 import type { ContentCatalog } from '../content/registry';
 import type { ItemDefinition } from '../content/schema';
 import { consumeItem } from './item-use';
+import { getRacialNeedPenalties } from './racial-needs';
 
 const content = loadOfficialContent();
 
@@ -37,6 +38,55 @@ describe('consumable items', () => {
       resource: 'mana',
       amount: 10,
     });
+  });
+
+  it('feeds a Vampire, restores suppressed racial powers, and records the need event', () => {
+    const state = createTestState();
+    state.character!.raceId = 'vampire';
+    state.character!.inventory['blood-vial'] = 1;
+    state.character!.extensions.racialNeeds = {
+      blood: { fedAt: 0, observedAt: 6 * 86_400_000, missedIntervals: 6 },
+    };
+    const vampire = content.races.get('vampire')!;
+    expect(getRacialNeedPenalties(state.character!, vampire).suppressedPowerIds).not.toHaveLength(
+      0,
+    );
+
+    const fed = consumeItem(state, content, 'blood-vial', 'use:blood:vampire', 6 * 86_400_000);
+
+    expect(fed.character?.inventory['blood-vial']).toBe(0);
+    expect(getRacialNeedPenalties(fed.character!, vampire)).toEqual({
+      suppressedPowerIds: [],
+      attributeMultiplier: 1,
+    });
+    expect(fed.events).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ type: 'item.consumed', itemId: 'blood-vial' }),
+        expect.objectContaining({ type: 'racial.need.satisfied', needId: 'blood' }),
+      ]),
+    );
+  });
+
+  it('does not let another race consume blood as a racial need', () => {
+    const state = createTestState();
+    state.character!.inventory['blood-vial'] = 1;
+
+    expect(() => consumeItem(state, content, 'blood-vial', 'use:blood:human', 123)).toThrow(
+      'Unknown racial need: blood.',
+    );
+    expect(state.character!.inventory['blood-vial']).toBe(1);
+  });
+
+  it('reports a missing race definition for a racial consumable', () => {
+    const state = createTestState();
+    state.character!.raceId = 'vampire';
+    state.character!.inventory['blood-vial'] = 1;
+    const missingRace = { ...content, races: new Map(content.races) };
+    missingRace.races.delete('vampire');
+
+    expect(() =>
+      consumeItem(state, missingRace, 'blood-vial', 'use:blood:missing-race', 123),
+    ).toThrow('Unknown character race: vampire.');
   });
 
   it('applies the catalytic heart potency to consumed positive effects', () => {

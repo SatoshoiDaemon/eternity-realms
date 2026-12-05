@@ -3,6 +3,7 @@ import type { DomainEvent, GameState } from './types';
 import { getInstalledImplantStatModifiers } from './implants';
 import { getSkillEffectBonus } from './skill-effects';
 import { isEnergyResourceAvailable } from './energy-rules';
+import { satisfyRacialNeed } from './racial-needs';
 
 function validateNow(now: number): void {
   if (!Number.isSafeInteger(now) || now < 0 || !Number.isFinite(new Date(now).getTime())) {
@@ -90,6 +91,16 @@ export function consumeItem(
       occurredAt: now,
       resource: 'hp',
       amount: restored,
+    });
+  } else if (item.consumable.effect === 'satisfy-racial-need') {
+    const race = content.races.get(character.raceId);
+    if (!race) throw new Error(`Unknown character race: ${character.raceId}.`);
+    character = satisfyRacialNeed(character, race, item.consumable.needId, itemId, now);
+    secondaryEvents.push({
+      id: `${useId}:racial.need.satisfied`,
+      type: 'racial.need.satisfied',
+      occurredAt: now,
+      needId: item.consumable.needId,
     });
   } else {
     const maximum = resourceMaximum(character, item.consumable.resource);

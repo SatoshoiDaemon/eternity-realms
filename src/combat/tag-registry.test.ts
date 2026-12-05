@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { loadOfficialContent } from '../content/registry';
 import {
   BASE_ENEMY_TAGS,
   evaluateTagEffects,
@@ -82,6 +83,35 @@ describe('data driven enemy tags', () => {
       'damage_multiplier',
     );
     expect(result.find((effect) => effect.interactionId === 'damage:shadow')?.value).toBe(0.5);
+  });
+
+  it('suppresses only disabled declarative racial interactions for a hungry actor', () => {
+    const vampireTag = loadOfficialContent().enemyTags.get('race:vampire-blood-regeneration')!;
+    const fed = evaluateTagEffects(
+      [vampireTag.id],
+      'environment.tick',
+      { actor: { disabledInteractionIds: [] }, environment: { timeOfDay: 'day' } },
+      [vampireTag],
+    );
+    const hungry = evaluateTagEffects(
+      [vampireTag.id],
+      'environment.tick',
+      {
+        actor: { disabledInteractionIds: ['race:vampire:base-regeneration'] },
+        environment: { timeOfDay: 'day' },
+      },
+      [vampireTag],
+    );
+
+    expect(
+      fed.some(({ interactionId }) => interactionId === 'race:vampire:base-regeneration'),
+    ).toBe(true);
+    expect(
+      hungry.some(({ interactionId }) => interactionId === 'race:vampire:base-regeneration'),
+    ).toBe(false);
+    expect(hungry.some(({ interactionId }) => interactionId === 'race:vampire:sunlight')).toBe(
+      true,
+    );
   });
 
   it('makes an unanchored ghost intangible to ordinary physical attacks', () => {

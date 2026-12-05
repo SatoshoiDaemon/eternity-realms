@@ -14,6 +14,7 @@ import { testPack } from '../test/fixtures';
 import { equipConstruction, saveConstruction, unlockNodes } from '../nodes/library';
 import type { NodeGraph } from '../nodes/graph';
 import { selectEnergyPath } from './mana-affinities';
+import { getRacialNeedPenalties } from './racial-needs';
 
 describe('universal timed session engine', () => {
   it('starts a declarative activity and awards its saved result once after offline time', () => {
@@ -41,6 +42,24 @@ describe('universal timed session engine', () => {
       'attribute.points_awarded',
       'activity.completed',
     ]);
+  });
+
+  it('reconciles persistent racial needs while idle between offline sessions', () => {
+    const state = createTestState();
+    state.character!.raceId = 'vampire';
+    state.character!.extensions.racialNeeds = {
+      blood: { fedAt: 0, observedAt: 0, missedIntervals: 0 },
+    };
+
+    const reconciled = reconcileSessions(state, 4 * 86_400_000, loadOfficialContent());
+
+    expect(reconciled.character?.extensions.racialNeeds).toMatchObject({
+      blood: { fedAt: 0, missedIntervals: 4 },
+    });
+    expect(
+      getRacialNeedPenalties(reconciled.character!, loadOfficialContent().races.get('vampire')!)
+        .suppressedPowerIds,
+    ).toHaveLength(1);
   });
 
   it('applies racial yields, skill progression, and Fragment earnings once per completed activity', () => {

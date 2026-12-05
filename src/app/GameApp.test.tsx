@@ -246,6 +246,60 @@ describe('Eternity Realms navigation and play flow', () => {
     await waitFor(() => expect(screen.queryByText(/sopro e garras/)).toBeNull());
   });
 
+  it('shows offline vampire hunger and lets the player feed to restore racial powers', async () => {
+    const state = gameWithCharacter('Thirsty Vampire');
+    const now = 4 * 86_400_000 + 1_000;
+    state.character!.raceId = 'vampire';
+    state.character!.inventory['blood-vial'] = 1;
+    state.character!.extensions.racialNeeds = {
+      blood: { fedAt: 1_000, observedAt: 1_000, missedIntervals: 0 },
+    };
+    const { repository } = await mountApp({ state, clock: () => now });
+
+    tab('Personagem');
+    await waitFor(() => expect(screen.getByText(/4 dia\(s\) sem alimento/)).toBeInTheDocument());
+    expect(screen.getByText(/1\/7 poderes suprimidos/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('tab', { name: 'Inventário' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Usar Frasco de sangue' }));
+    await waitFor(() => expect(repository.state?.character?.inventory['blood-vial']).toBe(0));
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Visão geral' }));
+    await waitFor(() => expect(screen.getByText(/0 dia\(s\) sem alimento/)).toBeInTheDocument());
+    expect(screen.getByText(/0\/7 poderes suprimidos/)).toBeInTheDocument();
+  });
+
+  it('shows the configured racial need id when its optional item definition is unavailable', async () => {
+    const state = gameWithCharacter('Legacy vampire need');
+    state.character!.raceId = 'vampire';
+    const content = loadOfficialContent();
+    const vampire = content.races.get('vampire')!;
+    content.races.set('vampire', {
+      ...vampire,
+      racialMechanics: {
+        ...vampire.racialMechanics!,
+        needs: vampire.racialMechanics!.needs.map((need) => ({
+          ...need,
+          itemId: 'legacy:blood',
+        })),
+      },
+    });
+    await mountApp({ state, content, clock: () => 1_000 });
+
+    tab('Personagem');
+
+    expect(screen.getByText(/legacy:blood:/)).toBeInTheDocument();
+  });
+
+  it('disables a racial need consumable when the character has no matching need', async () => {
+    const state = gameWithCharacter('Human cannot feed');
+    state.character!.inventory['blood-vial'] = 1;
+    await mountApp({ state });
+    tab('Personagem');
+    fireEvent.click(screen.getByRole('tab', { name: 'Inventário' }));
+
+    expect(screen.getByRole('button', { name: 'Usar Frasco de sangue' })).toBeDisabled();
+  });
+
   it('shows Kitsune traits and locks Kurama choices until their real unlock levels', async () => {
     const state = gameWithCharacter('Kitsune');
     state.character!.raceId = 'kitsune';

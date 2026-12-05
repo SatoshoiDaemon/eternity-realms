@@ -304,6 +304,8 @@ export interface CombatActor {
   mastery?: Record<string, number>;
   energyPath?: string;
   energyPower?: number;
+  /** Declarative racial interactions temporarily disabled by a persistent need. */
+  disabledInteractionIds?: string[];
   /** Maximum attack speed ratio this actor can perceive for reactive mechanics. */
   perceptionSpeedMultiplier?: number;
   /** Reactive evasion chance when the actor can perceive a faster incoming attack. */

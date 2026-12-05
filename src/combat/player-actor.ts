@@ -14,6 +14,7 @@ import { isEnergyResourceAvailable } from '../domain/energy-rules';
 import { getUnaffiliatedEffects } from '../domain/unaffiliated';
 import { getAuraBenefits, getAvailableEnergyTechniques } from '../domain/energy-progression';
 import { getProdigyBenefits } from '../domain/prodigies';
+import { getRacialNeedPenalties } from '../domain/racial-needs';
 import {
   getRacialAttributeMultipliers,
   getRacialPermanentEffects,
@@ -180,6 +181,10 @@ export function createCharacterCombatActor(
   const auraBenefits = getAuraBenefits(character, auraDefinition);
   const prodigyBenefits = getProdigyBenefits(character, systems ?? new Map());
   const racialMechanics = race?.racialMechanics;
+  const racialNeedPenalties = race
+    ? getRacialNeedPenalties(character, race)
+    : { suppressedPowerIds: [], attributeMultiplier: 1 };
+  const suppressedRacialPowers = new Set(racialNeedPenalties.suppressedPowerIds);
   const statusPotencyCaps: Record<string, number> = {};
   const statusDurationCaps: Record<string, number> = {};
   const milestoneCombatTags = (racialMechanics?.combatTagMilestones ?? [])
@@ -196,7 +201,10 @@ export function createCharacterCombatActor(
   }
   const racialAttributeMultipliers = race ? getRacialAttributeMultipliers(character, race) : {};
   const racialForm = racialMechanics?.forms.find(
-    (form) => form.id === character.racialForm && character.level >= form.requiredLevel,
+    (form) =>
+      form.id === character.racialForm &&
+      character.level >= form.requiredLevel &&
+      !suppressedRacialPowers.has(`racial-form:${form.id}`),
   );
   const unaffiliated = getUnaffiliatedEffects(
     character,
@@ -225,7 +233,8 @@ export function createCharacterCombatActor(
         prodigyBenefits.physicalAttributeMultiplier *
         (racialMechanics?.attributeMultipliers[key] ?? 1) *
         (racialAttributeMultipliers[key] ?? 1) *
-        (racialForm?.attributeMultipliers[key] ?? 1),
+        (racialForm?.attributeMultipliers[key] ?? 1) *
+        racialNeedPenalties.attributeMultiplier,
     );
   }
   if (
@@ -268,17 +277,19 @@ export function createCharacterCombatActor(
       racialMechanics?.weaponProperties ?? [],
     ),
     ...additionalActions,
-    ...(race?.combatActions ?? []).map((action) =>
-      action.properties?.includes('racial-element') && action.damage
-        ? {
-            ...action,
-            damage: {
-              ...action.damage,
-              element: character.racialElement ?? action.damage.element,
-            },
-          }
-        : action,
-    ),
+    ...(race?.combatActions ?? [])
+      .filter((action) => !suppressedRacialPowers.has(action.id))
+      .map((action) =>
+        action.properties?.includes('racial-element') && action.damage
+          ? {
+              ...action,
+              damage: {
+                ...action.damage,
+                element: character.racialElement ?? action.damage.element,
+              },
+            }
+          : action,
+      ),
   ].map((action) => {
     const damageBonus = getManaSpiritDamageBonus(character, action.damage?.channel, manaDefinition);
     const withEnergyBonus =
@@ -386,6 +397,7 @@ export function createCharacterCombatActor(
         ...milestoneCombatTags,
       ]),
     ],
+    disabledInteractionIds: racialNeedPenalties.suppressedPowerIds,
     side: 'party',
     attributes: {
       ...physical,
@@ -421,7 +433,11 @@ export function createCharacterCombatActor(
     actions,
     effects: [
       ...(race?.combatStartEffects ?? []),
-      ...(race ? getRacialPermanentEffects(character, race) : []),
+      ...(race
+        ? getRacialPermanentEffects(character, race).filter(
+            (effect) => !suppressedRacialPowers.has(effect.id),
+          )
+        : []),
       ...(racialForm?.effects ?? []),
     ].map((effect) => ({
       ...effect,

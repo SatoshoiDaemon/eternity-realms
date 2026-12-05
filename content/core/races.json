@@ -3188,7 +3188,7 @@
       "necessidade de sangue condiciona a sobrevivência."
     ],
     "source": "Notion: Eternity Realms — Sistemas originais do RP (2026-11-08; atualização de Kitsune/2026-11-08)",
-    "adaptationNotes": "A regeneração documentada executa dois HP por turno do ator e 1% do HP máximo por turno com oponente vivo sangrando adjacente (distância Manhattan 1). Ao aplicar Sangramento, o Vampiro pode gastar 4 Carga para convertê-lo em dano periódico físico de 1% do HP máximo por Potência no fim de cada turno, reduzindo Potência e Duração em 1 após cada aplicação. A tag sem alma bloqueia ressurreição racial e pela Âncora Espiritual. Hazards de encontro 'garlic' e 'sacred-symbol' aplicam Veneno 15/15 e Atordoamento 1/1. Hipnose e ilusões, convite residencial, fome e transformação de terceiros ainda precisam de integração. A regra soul-bound bloqueia magias assim marcadas; ataques soul-strike aplicam Ruptura 25/2 ao corpo, adaptação configurável para o combate automático. Uma propriedade de ataque stake-to-heart representa o acerto no coração, já que combate não modela zonas anatômicas; a regra de super efetividade dobra o dano recebido. A estaca de coração é conteúdo obtível na Loja de Fragmentos.",
+    "adaptationNotes": "A regeneração documentada executa dois HP por turno do ator e 1% do HP máximo por turno com oponente vivo sangrando adjacente (distância Manhattan 1). Ao aplicar Sangramento, o Vampiro pode gastar 4 Carga para convertê-lo em dano periódico físico de 1% do HP máximo por Potência no fim de cada turno, reduzindo Potência e Duração em 1 após cada aplicação. A tag sem alma bloqueia ressurreição racial e pela Âncora Espiritual. Hazards de encontro 'garlic' e 'sacred-symbol' aplicam Veneno 15/15 e Atordoamento 1/1. Após três dias sem sangue, o Vampiro perde um poder racial em ordem pseudoaleatória estável por dia; depois de perder todos, seus atributos físicos multiplicam por 0,9 a cada dia sem alimento. Frasco de sangue comprado por 20 Fragmentos satisfaz a necessidade e restaura poderes e atributos. Hipnose/ilusões, convite residencial e transformação de terceiros ainda precisam de integração. A regra soul-bound bloqueia magias assim marcadas; ataques soul-strike aplicam Ruptura 25/2 ao corpo, adaptação configurável para o combate automático. Uma propriedade de ataque stake-to-heart representa o acerto no coração, já que combate não modela zonas anatômicas; a regra de super efetividade dobra o dano recebido. A estaca de coração é conteúdo obtível na Loja de Fragmentos.",
     "combatTags": ["base:vampiric", "base:nocturnal", "base:cursed", "base:soulless"],
     "combatTag": {
       "id": "race:vampire-blood-regeneration",
@@ -3499,7 +3499,7 @@
         {
           "id": "disadvantage-2",
           "name": "Desvantagem",
-          "description": "necessidade de sangue condiciona a sobrevivência."
+          "description": "Após três dias sem sangue perde um poder racial por dia; ao perder todos, os atributos físicos caem 10% por dia até alimentar-se."
         },
         {
           "id": "disadvantage-3",
@@ -3509,6 +3509,24 @@
       ],
       "attributeBonuses": {},
       "attributeMultipliers": {},
+      "needs": [
+        {
+          "id": "blood",
+          "itemId": "blood-vial",
+          "intervalMs": 86400000,
+          "graceIntervals": 3,
+          "powerIds": [
+            "race:vampire:base-regeneration",
+            "race:vampire:blood-magic-bleeding",
+            "race:vampire:blood-regeneration",
+            "racial-form:bat",
+            "racial-form:wolf",
+            "racial-form:mist",
+            "racial-form:demonic"
+          ],
+          "attributeMultiplierAfterPowers": 0.9
+        }
+      ],
       "mitigation": {},
       "damageReduction": 0,
       "regenerationPerAction": 0,

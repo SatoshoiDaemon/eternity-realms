@@ -46,6 +46,22 @@ describe('racial transformations', () => {
     );
     expect(() => selectRacialForm(character('human'), vampire, 'wolf')).toThrow('own race');
   });
+
+  it('prevents selecting forms that were suppressed by an unmet racial need', () => {
+    const vampire = content.races.get('vampire')!;
+    const hungry = {
+      ...character('vampire'),
+      extensions: {
+        racialNeeds: {
+          blood: { fedAt: 0, observedAt: 10 * 86_400_000, missedIntervals: 10 },
+        },
+      },
+    };
+
+    expect(() => selectRacialForm(hungry, vampire, 'bat')).toThrow(
+      'suppressed by an unmet racial need',
+    );
+  });
 });
 
 describe('racial elemental identity', () => {

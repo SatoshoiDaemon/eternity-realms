@@ -759,6 +759,18 @@
     "source": "Adaptação jogável v1.0"
   },
   {
+    "id": "blood-vial",
+    "kind": "item",
+    "name": "Frasco de sangue",
+    "description": "Ração de sangue para Vampiros. Alimenta a necessidade racial e reativa os poderes perdidos pela fome.",
+    "stackable": true,
+    "source": "Adaptação jogável da necessidade de sangue vampírica (Fase 4.1)",
+    "consumable": {
+      "effect": "satisfy-racial-need",
+      "needId": "blood"
+    }
+  },
+  {
     "id": "healing-potion",
     "kind": "item",
     "name": "Poção de cura",

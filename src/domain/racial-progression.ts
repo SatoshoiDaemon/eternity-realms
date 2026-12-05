@@ -1,5 +1,6 @@
 import type { RaceDefinition } from '../content/schema';
 import type { Character } from './types';
+import { getRacialNeedPenalties } from './racial-needs';
 
 export type RacialForm = NonNullable<RaceDefinition['racialMechanics']>['forms'][number];
 export type RacialAttributeMilestone = NonNullable<
@@ -163,6 +164,11 @@ export function selectRacialForm(
   if (!form) throw new Error(`Unknown racial form: ${formId}.`);
   if (character.level < form.requiredLevel) {
     throw new Error(`Racial form ${form.name} requires level ${form.requiredLevel}.`);
+  }
+  if (
+    getRacialNeedPenalties(character, race).suppressedPowerIds.includes(`racial-form:${form.id}`)
+  ) {
+    throw new Error(`Racial form ${form.name} is suppressed by an unmet racial need.`);
   }
   return { ...character, racialForm: formId };
 }

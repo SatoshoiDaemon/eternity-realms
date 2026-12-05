@@ -1111,6 +1111,102 @@ describe('shared character combat contract', () => {
     );
   });
 
+  it('suppresses vampire powers and applies cumulative physical attribute loss after offline hunger', () => {
+    const vampireRace = content.races.get('vampire')!;
+    const hungry = createCharacterCombatActor(
+      {
+        ...character(),
+        raceId: 'vampire',
+        racialForm: 'bat',
+        extensions: {
+          racialNeeds: {
+            blood: {
+              fedAt: 0,
+              observedAt: 11 * 86_400_000,
+              missedIntervals: 11,
+            },
+          },
+        },
+      },
+      content.items,
+      defaults,
+      [],
+      vampireRace,
+      content.systems,
+      [...content.energies.values()],
+    );
+
+    expect(hungry.disabledInteractionIds).toHaveLength(7);
+    expect(hungry.attributes).toMatchObject({
+      vigor: 5,
+      resistance: 7,
+      speed: 10,
+      dexterity: 5,
+      precision: 3,
+      strength: 9,
+    });
+    expect(hungry.effects).not.toEqual(
+      expect.arrayContaining([expect.objectContaining({ id: 'core:vampire-bat-form' })]),
+    );
+  });
+
+  it('removes the vampire regeneration interaction from real combat after every blood power is lost', () => {
+    const vampireRace = content.races.get('vampire')!;
+    const createVampire = (id: string, missedIntervals: number) =>
+      createCharacterCombatActor(
+        {
+          ...character(),
+          id,
+          raceId: 'vampire',
+          extensions: {
+            combatHp: 1,
+            racialNeeds: {
+              blood: {
+                fedAt: 0,
+                observedAt: missedIntervals * 86_400_000,
+                missedIntervals,
+              },
+            },
+          },
+        },
+        content.items,
+        defaults,
+        [],
+        vampireRace,
+        content.systems,
+        [...content.energies.values()],
+      );
+    const runTurn = (actor: CombatActor) =>
+      advanceCombat(
+        createCombatState(
+          `vampire-hunger-regeneration-${actor.id}`,
+          [actor, { ...targetDummy(), nextEventAt: 1_000 }],
+          21,
+          {},
+          [...content.enemyTags.values()],
+        ),
+        0,
+      );
+    const fed = runTurn(createVampire('fed-vampire', 0));
+    const starving = runTurn(createVampire('starving-vampire', 10));
+    const fedActor = fed.actors.find(({ id }) => id === 'player:fed-vampire')!;
+    const starvingActor = starving.actors.find(({ id }) => id === 'player:starving-vampire')!;
+
+    expect(fedActor.hp.current - starvingActor.hp.current).toBe(2);
+    expect(
+      fed.log.some(
+        ({ actorId, effectsApplied }) =>
+          actorId === 'player:fed-vampire' && effectsApplied.includes('regeneration:2'),
+      ),
+    ).toBe(true);
+    expect(
+      starving.log.some(
+        ({ actorId, effectsApplied }) =>
+          actorId === 'player:starving-vampire' && effectsApplied.includes('regeneration:2'),
+      ),
+    ).toBe(false);
+  });
+
   it('automates Demon gaze and Dragonborn charge spending under declared policies', () => {
     const demon = createCharacterCombatActor(
       { ...character(), raceId: 'demon' },

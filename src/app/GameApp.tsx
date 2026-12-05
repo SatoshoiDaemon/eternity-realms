@@ -34,6 +34,7 @@ import {
   selectRacialElement,
   selectRacialForm,
 } from '../domain/racial-progression';
+import { getRacialNeedMissedIntervals, getRacialNeedPenalties } from '../domain/racial-needs';
 import { awardExperience, grantItems, spendAttributePoint } from '../domain/progression';
 import {
   selectEnergyPath,
@@ -1927,6 +1928,9 @@ export function GameApp({
     );
     const activeRace = activeContent.races.get(character.raceId);
     const racialForms = activeRace ? getAvailableRacialForms(character, activeRace) : [];
+    const racialNeedPenalties = activeRace
+      ? getRacialNeedPenalties(character, activeRace)
+      : { suppressedPowerIds: [], attributeMultiplier: 1 };
     const racialAttributeChoices = activeRace
       ? getRacialAttributeChoices(character, activeRace)
       : [];
@@ -2204,6 +2208,28 @@ export function GameApp({
                     </ul>
                   </div>
                 )}
+                {!!activeRace?.racialMechanics?.needs.length && (
+                  <div className="racial-trait-group">
+                    <h3>Necessidades fisiológicas</h3>
+                    {activeRace.racialMechanics.needs.map((need) => {
+                      const missedIntervals = getRacialNeedMissedIntervals(character, need.id);
+                      const suppressedCount = need.powerIds.filter((powerId) =>
+                        racialNeedPenalties.suppressedPowerIds.includes(powerId),
+                      ).length;
+                      return (
+                        <p key={need.id}>
+                          <strong>
+                            {activeContent.items.get(need.itemId)?.name ?? need.itemId}:
+                          </strong>{' '}
+                          {missedIntervals} dia(s) sem alimento; {suppressedCount}/
+                          {need.powerIds.length} poderes suprimidos; atributos físicos ×
+                          {racialNeedPenalties.attributeMultiplier.toFixed(2)}. Consuma este item no
+                          inventário para restaurar os benefícios.
+                        </p>
+                      );
+                    })}
+                  </div>
+                )}
                 {!!activeRace?.combatActions?.length && (
                   <div className="racial-trait-group">
                     <h3>Técnicas raciais automáticas</h3>
@@ -2231,13 +2257,16 @@ export function GameApp({
                     <div className="category-rail">
                       {activeRace.racialMechanics.forms.map((form) => {
                         const unlocked = character.level >= form.requiredLevel;
+                        const suppressed = racialNeedPenalties.suppressedPowerIds.includes(
+                          `racial-form:${form.id}`,
+                        );
                         return (
                           <button
                             className="category-chip"
                             type="button"
                             key={form.id}
                             aria-pressed={character.racialForm === form.id}
-                            disabled={!unlocked}
+                            disabled={!unlocked || suppressed}
                             onClick={() =>
                               void runSafely(() =>
                                 updateCharacterAction((current) =>
@@ -2251,7 +2280,11 @@ export function GameApp({
                             }
                           >
                             {form.name}
-                            {unlocked ? '' : ` · nível ${form.requiredLevel}`}
+                            {suppressed
+                              ? ' · suprimida pela necessidade racial'
+                              : unlocked
+                                ? ''
+                                : ` · nível ${form.requiredLevel}`}
                           </button>
                         );
                       })}
@@ -2698,26 +2731,35 @@ export function GameApp({
             </div>
             {categories.length ? (
               <ul className="inventory-list">
-                {categories.map(([itemId, quantity]) => (
-                  <li key={itemId}>
-                    <span>
-                      <strong>{activeContent.items.get(itemId)?.name ?? itemId}</strong>
-                      <small>{activeContent.items.get(itemId)?.description ?? itemId}</small>
-                    </span>
-                    <strong>×{quantity}</strong>
-                    {activeContent.items.get(itemId)?.consumable && (
-                      <button
-                        className="quiet-button"
-                        type="button"
-                        aria-label={`Usar ${activeContent.items.get(itemId)?.name ?? itemId}`}
-                        disabled={quantity < 1}
-                        onClick={() => consumeItemAction(itemId)}
-                      >
-                        Usar
-                      </button>
-                    )}
-                  </li>
-                ))}
+                {categories.map(([itemId, quantity]) => {
+                  const item = activeContent.items.get(itemId);
+                  const consumable = item?.consumable;
+                  const needUnavailable =
+                    consumable?.effect === 'satisfy-racial-need' &&
+                    !activeRace?.racialMechanics?.needs.some(
+                      (need) => need.id === consumable.needId && need.itemId === itemId,
+                    );
+                  return (
+                    <li key={itemId}>
+                      <span>
+                        <strong>{item?.name ?? itemId}</strong>
+                        <small>{item?.description ?? itemId}</small>
+                      </span>
+                      <strong>×{quantity}</strong>
+                      {consumable && (
+                        <button
+                          className="quiet-button"
+                          type="button"
+                          aria-label={`Usar ${item?.name ?? itemId}`}
+                          disabled={quantity < 1 || needUnavailable}
+                          onClick={() => consumeItemAction(itemId)}
+                        >
+                          Usar
+                        </button>
+                      )}
+                    </li>
+                  );
+                })}
               </ul>
             ) : (
               <p className="empty-state">{t('character.emptyInventory')}</p>

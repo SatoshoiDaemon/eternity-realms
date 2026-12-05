@@ -56,6 +56,24 @@ describe('versioned save files', () => {
     });
   });
 
+  it('preserves offline racial need clocks and suppression state in saves', () => {
+    const state = createTestState();
+    state.character!.raceId = 'vampire';
+    state.character!.extensions.racialNeeds = {
+      blood: {
+        fedAt: 1_700_000_000_000,
+        observedAt: 1_700_345_600_000,
+        missedIntervals: 4,
+      },
+    };
+
+    const parsed = parseSaveFile(createSaveFile(state, metadata));
+
+    expect(parsed.gameState.character?.extensions.racialNeeds).toEqual(
+      state.character!.extensions.racialNeeds,
+    );
+  });
+
   it('migrates legacy raw saves and fills new optional fields without changing the game state version', () => {
     const legacy = { ...createTestState() } as Record<string, unknown>;
     delete legacy.combatRecords;

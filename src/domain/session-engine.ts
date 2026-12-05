@@ -12,6 +12,7 @@ import { createCharacterCombatActor } from '../combat/player-actor';
 import { simulateExpedition } from '../combat/expedition';
 import { getAuraBenefits, recordAuraCombat } from './energy-progression';
 import { getProdigyBenefits } from './prodigies';
+import { reconcileRacialNeeds } from './racial-needs';
 import type { CombatAction, CombatStatusDefinition } from '../combat/types';
 import { compileConstruction } from '../nodes/graph';
 import { constructionPriority, unlockNodes } from '../nodes/library';
@@ -374,11 +375,14 @@ export function reconcileSessions(
   if (!state.character) {
     return state;
   }
-  if (state.queue.length === 0) {
-    return setActivityState(state);
-  }
+  const race = content.races.get(state.character.raceId);
+  const reconciledCharacter = race
+    ? reconcileRacialNeeds(state.character, race, now)
+    : state.character;
+  let next =
+    reconciledCharacter === state.character ? state : { ...state, character: reconciledCharacter };
+  if (next.queue.length === 0) return setActivityState(next);
 
-  let next = state;
   while (next.queue.length > 0) {
     const sessionId = next.queue[0];
     if (!sessionId) {

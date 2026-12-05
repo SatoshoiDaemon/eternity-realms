@@ -550,6 +550,18 @@ const racialMechanicsSchema = z.object({
   forbiddenTrainingAttributes: z.array(id).default([]),
   forbiddenEquipmentProperties: z.array(z.string().trim().min(1)).default([]),
   weaponProperties: z.array(z.string().trim().min(1)).default([]),
+  needs: z
+    .array(
+      z.object({
+        id,
+        itemId: id,
+        intervalMs: z.number().int().positive().safe(),
+        graceIntervals: z.number().int().nonnegative().safe().default(0),
+        powerIds: z.array(id).default([]),
+        attributeMultiplierAfterPowers: z.number().finite().positive().max(1).optional(),
+      }),
+    )
+    .default([]),
   attributeMilestones: z.array(racialAttributeMilestoneSchema).default([]),
   permanentEffectMilestones: z
     .array(
@@ -627,6 +639,7 @@ export const ItemSchema = z
           resource: id,
           amount: z.number().int().positive().safe(),
         }),
+        z.object({ effect: z.literal('satisfy-racial-need'), needId: id }),
       ])
       .optional(),
   })

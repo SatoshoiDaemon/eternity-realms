@@ -123,6 +123,18 @@ describe('offline economy', () => {
     expect((purchase.extensions.wallet as Record<string, number>).fragments).toBe(0);
   });
 
+  it('keeps the Vampire blood ration permanently obtainable', () => {
+    const buyer = {
+      ...createTestState().character!,
+      raceId: 'vampire',
+      extensions: { wallet: { fragments: 40 } },
+    };
+    const purchase = buyFromShop(buyer, content, 'shop:fragments', 'blood-vial', 2, 0);
+
+    expect(purchase.inventory['blood-vial']).toBe(2);
+    expect((purchase.extensions.wallet as Record<string, number>).fragments).toBe(0);
+  });
+
   it('reports current stock, unlimited stock, and period boundaries', () => {
     const character = {
       ...createTestState().character!,

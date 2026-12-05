@@ -508,8 +508,11 @@ export function evaluateTagEffects(
       throw new Error(`Unknown enemy tag: ${tagId}`);
     }
     for (const rule of tag.modifiers) {
+      const disabledInteractions = readPath(context, 'actor.disabledInteractionIds');
       if (
         rule.event !== event ||
+        (Array.isArray(disabledInteractions) &&
+          disabledInteractions.includes(rule.interactionId)) ||
         !rule.conditions.every((condition) => matchesCondition(condition, context))
       ) {
         continue;
