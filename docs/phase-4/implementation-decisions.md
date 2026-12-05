@@ -167,3 +167,7 @@ Para compor Luz com o elemento principal, ações podem declarar `includePrimary
 ## Afinidade com Sutileza do Elfo e armas finas
 
 A propriedade reutilizável `fine-weapon` identifica armas refinadas; o Sabre de Prata foi escolhido como primeiro item oficial para tornar a característica obtenível sem exigir um novo sistema de qualidade de itens. A tag racial aplica a operação declarativa `attack_stat_modifier` apenas quando o ataque carrega essa propriedade. O bônus de +20% é representado por +0,2 ao multiplicador crítico; os +20 de Letalidade são 20 pontos de `resistance_penetration`, mesma escala por Potência implementada no efeito universal `core:lethality`. Assim o bônus vale só para o golpe com arma fina e permanece reutilizável por armas e mods futuros.
+
+## Soberba élfica e ataques de força massiva
+
+O texto canônico distingue ataques de força massiva do limiar de dano por golpe. Para preservar a diferença, a propriedade reutilizável `mass-strength` aplica Atordoamento 10/1 sem depender do percentual de HP, enquanto `heavy` sozinho não é suficiente. O Malho de Ferro recebe `mass-strength` como exemplo oficial e obtenível. A mesma propriedade pode ser usada por conteúdo e mods.

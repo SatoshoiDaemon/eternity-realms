@@ -5357,7 +5357,7 @@
       "armaduras pesadas ou materiais metálicos prejudicam o desempenho."
     ],
     "source": "Notion: Eternity Realms — Sistemas originais do RP (2026-11-08; atualização de Kitsune/2026-11-08)",
-    "adaptationNotes": "Texto canônico resumido; os efeitos marcados como incompletos ou ambíguos permanecem sem valores inventados. A adaptação mecânica aparece em combatTags, combatActions e efeitos universais. Ativar uma ação elemental de Luz concede Carga 4/2 mesmo se o ataque errar; acertar Plantas ou com o elemento Natureza aplica Redução de Defesa e Enraizamento 2/1. Inimigo das Trevas consome 20 Carga uma vez por combate, causa 20% do HP máximo como dano verdadeiro, remove buffs e duplica o dano contra Espíritos/trevas, aplicando Atordoamento 1/2; a afinidade principal de Mana do personagem compõe o ataque com Luz. A fragilidade física e metálica é aplicada como Fragilidade permanente em combate, dano dobrado por propriedades de metais catalogadas, Feridas Dolorosas após feridas metálicas, Redução de Ataque contra golpes de força bruta e Atordoamento quando um golpe excede 10% do HP máximo; o limiar por golpe adapta a referência canônica por turno, que o evento atual não acumula. Armas marcadas com a propriedade reutilizável fine-weapon recebem +0,2 no bônus do multiplicador crítico e +20 de penetração de Resistência (20 Potências equivalentes de core:lethality) apenas no ataque com essa arma; o Sabre de Prata oficial é marcado como arma fina para tornar a característica obtenível.",
+    "adaptationNotes": "Texto canônico resumido; os efeitos marcados como incompletos ou ambíguos permanecem sem valores inventados. A adaptação mecânica aparece em combatTags, combatActions e efeitos universais. Ativar uma ação elemental de Luz concede Carga 4/2 mesmo se o ataque errar; acertar Plantas ou com o elemento Natureza aplica Redução de Defesa e Enraizamento 2/1. Inimigo das Trevas consome 20 Carga uma vez por combate, causa 20% do HP máximo como dano verdadeiro, remove buffs e duplica o dano contra Espíritos/trevas, aplicando Atordoamento 1/2; a afinidade principal de Mana do personagem compõe o ataque com Luz. A fragilidade física e metálica é aplicada como Fragilidade permanente em combate, dano dobrado por propriedades de metais catalogadas, Feridas Dolorosas após feridas metálicas, Redução de Ataque contra golpes de força bruta e Atordoamento quando um golpe excede 10% do HP máximo; o limiar por golpe adapta a referência canônica por turno, que o evento atual não acumula. Armas marcadas com a propriedade reutilizável fine-weapon recebem +0,2 no bônus do multiplicador crítico e +20 de penetração de Resistência (20 Potências equivalentes de core:lethality) apenas no ataque com essa arma; o Sabre de Prata oficial é marcado como arma fina para tornar a característica obtenível. A propriedade reutilizável mass-strength causa Atordoamento 10/1 a Elfos mesmo abaixo do limiar de 10%; o Malho de Ferro oficial exemplifica este tipo de golpe massivo.",
     "combatTags": ["base:light_attuned", "base:plant"],
     "racialMechanics": {
       "features": [
@@ -5404,7 +5404,7 @@
         {
           "id": "disadvantage-pride",
           "name": "Soberba",
-          "description": "Receber em um único golpe mais de 10% do HP máximo causa Atordoamento 10/1; por enquanto, o combate avalia esse limiar por golpe."
+          "description": "Golpes massivos marcados mass-strength ou dano superior a 10% do HP máximo causam Atordoamento 10/1; o limiar por dano permanece avaliado por golpe."
         }
       ],
       "attributeBonuses": {},
@@ -5482,7 +5482,7 @@
     "combatTag": {
       "id": "race:elf-physical-weaknesses",
       "name": "Fragilidade Élfica",
-      "description": "Afinação de Armas Finas: ataques com fine-weapon recebem +20% de dano crítico e 20 de Letalidade; metais causam dano dobrado e feridas dolorosas; força bruta, golpes severos, Plantas/Natureza e a explosão Inimigo das Trevas ativam traços élficos.",
+      "description": "Afinidade com Sutileza ativa +20% de dano crítico e 20 de Letalidade em armas finas; força massiva e golpes acima de 10% do HP máximo atordoam Elfos, metais causam dano dobrado e feridas dolorosas, e Plantas/Natureza e Inimigo das Trevas ativam outros traços.",
       "category": "behavior",
       "origin": "Notion: Sistemas originais do RP — Elfos",
       "activationConditions": [
@@ -5491,7 +5491,8 @@
         "receber golpe de força bruta",
         "receber mais de 10% do HP máximo em um golpe",
         "usar Inimigo das Trevas com 20 Carga contra Espírito ou ser das trevas",
-        "usar uma arma marcada como fine-weapon"
+        "usar uma arma marcada como fine-weapon",
+        "ser atingido por um ataque de força massiva marcado mass-strength"
       ],
       "eventsObserved": [
         "action.used",
@@ -5799,6 +5800,29 @@
           }
         },
         {
+          "id": "elf-pride-mass-strength-stun",
+          "event": "damage.received",
+          "conditions": [
+            {
+              "path": "action.damage.properties",
+              "op": "includes",
+              "value": "mass-strength"
+            }
+          ],
+          "interactionId": "race:elf:pride-heavy-hit",
+          "potency": 1,
+          "priority": 0,
+          "effect": {
+            "type": "on_self_effect",
+            "value": {
+              "id": "core:stun",
+              "category": "control",
+              "potency": 10,
+              "counter": 1
+            }
+          }
+        },
+        {
           "id": "elf-fine-weapon-subtlety",
           "event": "attack.outgoing",
           "conditions": [
@@ -5839,7 +5863,7 @@
         },
         {
           "id": "pride",
-          "counterplay": "Cada golpe abaixo de 10% do HP máximo evita o Atordoamento."
+          "counterplay": "Golpes sem mass-strength abaixo de 10% do HP máximo evitam o Atordoamento por Soberba."
         }
       ],
       "requirements": [],

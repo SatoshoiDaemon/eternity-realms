@@ -380,3 +380,20 @@ O motor expõe a operação declarativa `attack_stat_modifier` em `attack.outgoi
 ### Validação do checkpoint Afinidade com Sutileza (05/12/2026)
 
 Passaram 970 testes em 58 arquivos. Cobertura V8: statements 5.964/5.964, branches 6.216/6.216, functions 1.404/1.404 e lines 5.398/5.398 (100%; 60 arquivos cobertos e três vazios ignorados). Typecheck, ESLint, Prettier, validação de conteúdo/changelog, build web, `npm run android:apk` (Gradle 8.14.3) e `lintDebug` passaram. APK local: 15.258.999 bytes, SHA-256 `3fe5eed8df4c41b819360ed1a1a39e73214d05b4a11fac5ee6d0b6e56cb88697`. O workflow GitHub Actions para o novo commit ainda será gerado após o push. A mudança foi testada em combate real e permanece no PR #6.
+
+### Fase 4.1 — Soberba élfica contra força massiva (05/12/2026)
+
+| Estado            | Situação                                                                                                                                                                                        |
+| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Documentado       | Ataques de força massiva ou dano superior a 10% do HP máximo causam Atordoamento 10/1 ao Elfo.                                                                                                  |
+| Registrado        | A propriedade reutilizável `mass-strength` marca ataques; o Malho de Ferro oficial leva a propriedade e `race:elf-physical-weaknesses` observa `damage.received`.                               |
+| Mecânica integral | Um acerto com `mass-strength` aplica Atordoamento 10/1 sem exigir o limiar de dano. Outros ataques atordoam quando excedem 10% do HP máximo; `heavy` isoladamente não equivale a força massiva. |
+| Interface         | A ficha racial descreve as duas condições da Soberba; o Malho de Ferro indica força massiva na descrição e propriedade de ataque.                                                               |
+| Obtenível         | Equipar e usar o Malho de Ferro, ou qualquer arma/mod com `mass-strength`.                                                                                                                      |
+| Testado           | Elfo real com 5.000 HP recebe menos de 10% de dano do Malho de Ferro e é atordoado; um golpe apenas `heavy` não aplica Atordoamento.                                                            |
+
+A propriedade funciona no evento universal `damage.received`; o núcleo não verifica o ID do item nem da raça. A adaptação mantém `heavy` separado de `mass-strength`, permitindo que itens pesados não sejam todos classificados como esmagadores de grande massa.
+
+### Validação do checkpoint Soberba e força massiva (05/12/2026)
+
+Passaram 971 testes em 58 arquivos. Cobertura V8: statements 5.964/5.964, branches 6.216/6.216, functions 1.404/1.404 e lines 5.398/5.398 (100%; 60 arquivos cobertos e três vazios ignorados). Typecheck, ESLint, Prettier, validação de conteúdo/changelog, build web, `npm run android:apk` com Gradle 8.14.3 e `lintDebug` passaram. APK local: 15.258.999 bytes, SHA-256 `a3280cdc29d63d1e032dcefa60aad934326cfd615409b6c809c267ea2e916125`. O workflow GitHub Actions para o novo commit será disparado após o push.

@@ -228,17 +228,17 @@
     "id": "gear:iron-maul",
     "kind": "item",
     "name": "Malho de ferro",
-    "description": "Arma pesada de esmagamento eficaz contra corpos minerais e construtos.",
+    "description": "Arma pesada de força massiva, eficaz contra corpos minerais e construtos.",
     "stackable": false,
     "slot": "primary",
-    "properties": ["iron"],
+    "properties": ["iron", "mass-strength"],
     "equipmentProperties": ["corporeal-weapon"],
     "combat": {
       "damage": {
         "amount": 25,
         "channel": "physical",
         "subtype": "crushing",
-        "properties": ["iron", "heavy"],
+        "properties": ["iron", "heavy", "mass-strength"],
         "origin": {
           "kind": "weapon",
           "id": "gear:iron-maul"

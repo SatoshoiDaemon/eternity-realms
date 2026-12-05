@@ -6306,6 +6306,76 @@ describe('deterministic event combat', () => {
     expect(ordinary.log[0]?.damageFinal).toBe(26);
   });
 
+  it('stuns Elves struck by mass strength even when damage stays below ten percent', () => {
+    const content = loadOfficialContent();
+    const elfRace = content.races.get('elf')!;
+    const humanRace = content.races.get('human')!;
+    const baseHuman = createCharacter({
+      id: 'mass-strength-attacker',
+      name: 'Atacante',
+      raceId: 'human',
+      classId: 'wanderer',
+    });
+    const attacker = createCharacterCombatActor(
+      {
+        ...baseHuman,
+        equipment: { ...baseHuman.equipment, primary: 'gear:iron-maul' },
+      },
+      content.items,
+      { accuracy: 1, intervalMs: 1_000 },
+      [],
+      humanRace,
+    );
+    const maul = attacker.actions.find(({ id }) => id === 'gear:iron-maul')!;
+    const ordinaryHeavy: CombatAction = {
+      ...maul,
+      id: 'test:ordinary-heavy',
+      properties: maul.properties?.filter((property) => property !== 'mass-strength'),
+      damage: {
+        ...maul.damage!,
+        properties: maul.damage!.properties.filter((property) => property !== 'mass-strength'),
+      },
+    };
+    const run = (action: CombatAction) =>
+      advanceCombat(
+        createCombatState(
+          `elf-pride:${action.id}`,
+          [
+            {
+              ...attacker,
+              actions: [action],
+              actionPriority: [action.id],
+              nextEventAt: 0,
+            },
+            actor('z-elf', 'enemy', {
+              tags: [elfRace.combatTag!.id],
+              hp: { current: 5_000, maximum: 5_000 },
+              actions: [],
+              nextEventAt: 1_000,
+            }),
+          ],
+          action.id === maul.id ? 827 : 829,
+          {},
+          [...content.enemyTags.values()],
+          [...content.effects.values()] as unknown as CombatStatusDefinition[],
+        ),
+        0,
+      );
+
+    const massStrengthHit = run(maul);
+    const ordinaryHit = run(ordinaryHeavy);
+    const targetAfterMassStrength = massStrengthHit.actors.find(({ id }) => id === 'z-elf')!;
+    const targetAfterOrdinary = ordinaryHit.actors.find(({ id }) => id === 'z-elf')!;
+    expect(maul.damage?.properties).toContain('mass-strength');
+    expect(massStrengthHit.log[0]?.damageFinal).toBeLessThan(500);
+    expect(targetAfterMassStrength.effects).toContainEqual(
+      expect.objectContaining({ id: 'core:stun', potency: 10, counter: 1 }),
+    );
+    expect(targetAfterOrdinary.effects).not.toContainEqual(
+      expect.objectContaining({ id: 'core:stun' }),
+    );
+  });
+
   it('supports attack stat modifiers with independent optional fields', () => {
     const baseTag: EnemyTagDefinition = {
       id: 'mod:attack-stat-options',
