@@ -51,9 +51,9 @@ O inventário completo por registro está em [`content-inventory.csv`](./content
 
 As fichas de raça e de sistema distinguem texto canônico de adaptação. Em particular, nomes de rotas, tarefas, níveis de abertura, recompensas e histórias da campanha são adaptações jogáveis; os documentos do RP não foram usados para alegar que esses elementos já estavam aprovados.
 
-### Boneco — Titeleiro
+### Boneco — Titeleiro e Encanto Mágico
 
-Fios do Titeleiro aplica Fantoche 1/1 a cada acerto físico ou mágico. Cada acerto acumula uma Potência, renova a duração de um turno e reduz a Velocidade do alvo em 10% por Potência. Ao chegar a dez antes do turno seguinte do alvo, a ação automática aplica Brinquedo 1/3, transfere temporariamente a facção do alvo para a do Boneco e restaura facção, espécie e tags quando o efeito expira ou é removido. As fichas e os efeitos são executáveis e integrados à interface; Carga, reconstrução, descanso e transplante de coração seguem pendentes.
+Fios do Titeleiro aplica Fantoche 1/1 a cada acerto físico ou mágico. Cada acerto acumula uma Potência, renova a duração de um turno e reduz a Velocidade do alvo em 10% por Potência. Ao chegar a dez antes do turno seguinte do alvo, a ação automática aplica Brinquedo 1/3, transfere temporariamente a facção do alvo para a do Boneco e restaura facção, espécie e tags quando o efeito expira ou é removido. Acertos mágicos ou imbuídos concedem Carga 1/1; com seis, o Encanto Mágico automatiza Temor, Provocar, Confusão ou Charme 8/3. Doze Cargas dobram Potência (16/3) ou Duração (8/6). A ficha lista as técnicas e o custo de Carga, e permite configurar a prioridade usada pelo combate automático; essa preferência é persistida no personagem. Sem Coração bloqueia regeneração e treino físico. A ficha, os estados, o controle e o Encanto Mágico estão integrados; receber buffs alheios, reconstrução, descanso e transplante de coração seguem pendentes.
 
 ## Registro de entidades
 

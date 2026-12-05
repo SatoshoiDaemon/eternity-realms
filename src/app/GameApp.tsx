@@ -35,6 +35,10 @@ import {
   selectRacialForm,
 } from '../domain/racial-progression';
 import { getRacialNeedMissedIntervals, getRacialNeedPenalties } from '../domain/racial-needs';
+import {
+  getRacialCombatActionPriority,
+  moveRacialCombatActionPriority,
+} from '../domain/racial-action-priority';
 import { loadControlledCombatants } from '../domain/controlled-entities';
 import { awardExperience, grantItems, spendAttributePoint } from '../domain/progression';
 import {
@@ -1928,6 +1932,10 @@ export function GameApp({
       `energy:${character.energy.affinity}`,
     );
     const activeRace = activeContent.races.get(character.raceId);
+    const activeRacialActions = activeRace?.combatActions ?? [];
+    const racialActionPriority = activeRace
+      ? getRacialCombatActionPriority(character, activeRace)
+      : [];
     const controlledVampires = loadControlledCombatants(
       character.extensions.controlledEntities,
     ).filter(({ speciesId }) => speciesId === 'vampire');
@@ -2237,16 +2245,68 @@ export function GameApp({
                 {!!activeRace?.combatActions?.length && (
                   <div className="racial-trait-group">
                     <h3>Técnicas raciais automáticas</h3>
-                    <ul>
-                      {activeRace.combatActions.map((action) => (
-                        <li key={action.id}>
-                          <strong>{action.name}:</strong>{' '}
-                          {action.requiredLevel && character.level < action.requiredLevel
-                            ? `desbloqueia no nível ${action.requiredLevel}`
-                            : 'disponível no combate automático'}
-                        </li>
-                      ))}
-                    </ul>
+                    <p className="muted">
+                      A ordem define a prioridade quando as condições coincidem.
+                    </p>
+                    <ol
+                      aria-label="Prioridade das técnicas raciais"
+                      className="racial-action-priority-list"
+                    >
+                      {racialActionPriority.map((actionId, index) => {
+                        const action = activeRacialActions.find(({ id }) => id === actionId)!;
+                        const chargeRequirement = action.properties
+                          ?.find((property) => property.startsWith('requires-charge-'))
+                          ?.slice('requires-charge-'.length);
+                        return (
+                          <li key={action.id}>
+                            <div>
+                              <strong>{action.name}:</strong>{' '}
+                              {chargeRequirement ? `exige ${chargeRequirement} Cargas; ` : ''}
+                              {action.requiredLevel && character.level < action.requiredLevel
+                                ? `desbloqueia no nível ${action.requiredLevel}`
+                                : 'disponível no combate automático'}
+                            </div>
+                            <div className="racial-action-priority-controls">
+                              <span>Prioridade {index + 1}</span>
+                              <button
+                                aria-label={`Mover ${action.name} para cima`}
+                                disabled={index === 0}
+                                onClick={() =>
+                                  void updateCharacterAction((current) =>
+                                    moveRacialCombatActionPriority(
+                                      current,
+                                      activeRace,
+                                      action.id,
+                                      -1,
+                                    ),
+                                  )
+                                }
+                                type="button"
+                              >
+                                ↑
+                              </button>
+                              <button
+                                aria-label={`Mover ${action.name} para baixo`}
+                                disabled={index === racialActionPriority.length - 1}
+                                onClick={() =>
+                                  void updateCharacterAction((current) =>
+                                    moveRacialCombatActionPriority(
+                                      current,
+                                      activeRace,
+                                      action.id,
+                                      1,
+                                    ),
+                                  )
+                                }
+                                type="button"
+                              >
+                                ↓
+                              </button>
+                            </div>
+                          </li>
+                        );
+                      })}
+                    </ol>
                   </div>
                 )}
                 {activeRace?.id === 'vampire' && (

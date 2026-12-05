@@ -1722,13 +1722,17 @@
             "requires-charge-2",
             "requires-charge-4",
             "requires-charge-8",
-            "requires-charge-10"
+            "requires-charge-10",
+            "requires-charge-6",
+            "requires-charge-12"
           ],
           "consumePotencyForProperties": {
             "requires-charge-2": 2,
             "requires-charge-4": 4,
+            "requires-charge-6": 6,
             "requires-charge-8": 8,
-            "requires-charge-10": 10
+            "requires-charge-10": 10,
+            "requires-charge-12": 12
           }
         }
       }

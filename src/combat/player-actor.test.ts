@@ -434,6 +434,25 @@ describe('shared character combat contract', () => {
       content.races.get('elemental'),
     );
     expect(elemental.affinityElements).toContain('fire');
+
+    const doll = createCharacterCombatActor(
+      { ...character(), id: 'heartless-doll', raceId: 'doll' },
+      content.items,
+      defaults,
+      [],
+      content.races.get('doll'),
+    );
+    doll.hp.current -= 1;
+    doll.regenerationPerAction = 10;
+    const withoutRegeneration = advanceCombat(
+      createCombatState('doll-no-heart-regeneration', [doll, targetDummy()], 314, {}, [
+        ...content.enemyTags.values(),
+      ]),
+      0,
+    );
+    expect(withoutRegeneration.actors.find(({ id }) => id === doll.id)?.hp.current).toBe(
+      doll.hp.current,
+    );
   });
 
   it('runs the Demon hearts and Hellblaze through the ordinary combat actor path', () => {
@@ -1404,6 +1423,159 @@ describe('shared character combat contract', () => {
     expect(controlled?.effects).toEqual(
       expect.arrayContaining([
         expect.objectContaining({ id: 'race:doll-toy', counter: 3, sourceActorId: doll.id }),
+      ]),
+    );
+  });
+
+  it('charges on magical and imbued hits and spends six Carga on the next unblocked enchantment', () => {
+    const makeDoll = (action: CombatAction, id: string) => {
+      const doll = createCharacterCombatActor(
+        { ...character(), id, raceId: 'doll' },
+        content.items,
+        defaults,
+        [],
+        content.races.get('doll'),
+      );
+      doll.actions = [action];
+      doll.actionPriority = [action.id];
+      return doll;
+    };
+    const magicHit: CombatAction = {
+      id: 'test:doll-magical-hit',
+      name: 'Magical hit',
+      kind: 'magic',
+      target: 'enemy',
+      intervalMs: 1_000,
+      accuracy: 1,
+      damage: {
+        amount: 1,
+        channel: 'magical',
+        properties: [],
+        origin: { kind: 'ability', id: 'test:doll-magical-hit' },
+      },
+    };
+    const imbuedHit: CombatAction = {
+      ...magicHit,
+      id: 'test:doll-imbued-hit',
+      name: 'Imbued hit',
+      kind: 'attack',
+      damage: {
+        ...magicHit.damage!,
+        channel: 'physical',
+        properties: ['imbued'],
+        origin: { kind: 'weapon', id: 'test:doll-imbued-hit' },
+      },
+    };
+    const ordinaryHit: CombatAction = {
+      ...imbuedHit,
+      id: 'test:doll-ordinary-hit',
+      name: 'Ordinary hit',
+      damage: { ...imbuedHit.damage!, properties: [] },
+    };
+    const chargeAfter = (action: CombatAction, id: string) => {
+      const doll = makeDoll(action, id);
+      const target = { ...targetDummy(`z-${id}`), nextEventAt: 1_000 };
+      const result = advanceCombat(
+        createCombatState(`doll-charge:${id}`, [doll, target], 45, {}, [
+          ...content.enemyTags.values(),
+        ]),
+        0,
+      );
+      return result.actors
+        .find(({ id: actorId }) => actorId === doll.id)
+        ?.effects.find(({ id: effectId }) => effectId === 'core:charge')?.potency;
+    };
+
+    expect(chargeAfter(magicHit, 'doll-magic')).toBe(1);
+    expect(chargeAfter(imbuedHit, 'doll-imbued')).toBe(1);
+    expect(chargeAfter(ordinaryHit, 'doll-ordinary')).toBeUndefined();
+
+    const doll = createCharacterCombatActor(
+      { ...character(), id: 'doll-enchanter', raceId: 'doll' },
+      content.items,
+      defaults,
+      [],
+      content.races.get('doll'),
+    );
+    doll.effects = [{ id: 'core:charge', category: 'buff', potency: 6, counter: 99 }];
+    doll.nextEventAt = 0;
+    const target = { ...targetDummy('z-enchantment-target'), nextEventAt: 1_000 };
+    const spent = advanceCombat(
+      createCombatState('doll-charge-six-enchantment', [doll, target], 46, {}, [
+        ...content.enemyTags.values(),
+      ]),
+      0,
+    );
+
+    expect(spent.log.find(({ actorId }) => actorId === doll.id)?.actionId).toBe(
+      'race:doll-enchantment-terror-6',
+    );
+    expect(spent.actors.find(({ id }) => id === target.id)?.effects).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: 'core:terror', potency: 8, counter: 3 }),
+      ]),
+    );
+    expect(spent.actors.find(({ id }) => id === doll.id)?.effects).not.toContainEqual(
+      expect.objectContaining({ id: 'core:charge' }),
+    );
+  });
+
+  it('doubles Doll enchantment Potency or Duration when the actor spends twelve Cargas', () => {
+    const makeChargedDoll = (preferredActionId?: string) => {
+      const prepared = character();
+      const doll = createCharacterCombatActor(
+        {
+          ...prepared,
+          id: 'doll-twelve-charge',
+          raceId: 'doll',
+          extensions: {
+            ...prepared.extensions,
+            racialCombatActionPriority: {
+              doll: preferredActionId ? [preferredActionId] : [],
+            },
+          },
+        },
+        content.items,
+        defaults,
+        [],
+        content.races.get('doll'),
+      );
+      doll.effects = [{ id: 'core:charge', category: 'buff', potency: 12, counter: 99 }];
+      doll.nextEventAt = 0;
+      return doll;
+    };
+    const resolve = (priorityActionId?: string) => {
+      const doll = makeChargedDoll(priorityActionId);
+      const target = { ...targetDummy(`z-${priorityActionId ?? 'potency'}`), nextEventAt: 1_000 };
+      const state = advanceCombat(
+        createCombatState(
+          `doll-enchantment-twelve:${priorityActionId ?? 'potency'}`,
+          [doll, target],
+          47,
+          {},
+          [...content.enemyTags.values()],
+        ),
+        0,
+      );
+      return {
+        actionId: state.log.find(({ actorId }) => actorId === doll.id)?.actionId,
+        target: state.actors.find(({ id }) => id === target.id),
+      };
+    };
+
+    const stronger = resolve();
+    expect(stronger.actionId).toBe('race:doll-enchantment-terror-potency-12');
+    expect(stronger.target?.effects).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: 'core:terror', potency: 16, counter: 3 }),
+      ]),
+    );
+
+    const longer = resolve('race:doll-enchantment-terror-duration-12');
+    expect(longer.actionId).toBe('race:doll-enchantment-terror-duration-12');
+    expect(longer.target?.effects).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: 'core:terror', potency: 8, counter: 6 }),
       ]),
     );
   });

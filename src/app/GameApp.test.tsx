@@ -450,6 +450,73 @@ describe('Eternity Realms navigation and play flow', () => {
           item.textContent?.includes('ao chegar a dez, o Boneco automatiza Brinquedo 1/3'),
         ),
     ).toBe(true);
+    expect(
+      screen
+        .getAllByRole('listitem')
+        .some(
+          (item) =>
+            item.textContent?.includes('Encanto Mágico: Temor') &&
+            item.textContent.includes('exige 6 Cargas'),
+        ),
+    ).toBe(true);
+    expect(
+      screen
+        .getAllByRole('listitem')
+        .some(
+          (item) =>
+            item.textContent?.includes('Temor (Duração dobrada)') &&
+            item.textContent.includes('exige 12 Cargas'),
+        ),
+    ).toBe(true);
+  });
+
+  it('lets the player prioritize Doll enchantments and saves the order for combat', async () => {
+    const state = gameWithCharacter('Enchanter');
+    state.character!.raceId = 'doll';
+    const { repository } = await mountApp({ state, content: loadOfficialContent() });
+    tab('Personagem');
+
+    const list = screen.getByRole('list', { name: 'Prioridade das técnicas raciais' });
+    const initialItems = Array.from(list.querySelectorAll('li'));
+    const durationIndex = initialItems.findIndex((item) =>
+      item.textContent?.includes('Encanto Mágico: Temor (Duração dobrada)'),
+    );
+    expect(durationIndex).toBeGreaterThan(0);
+
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: 'Mover Encanto Mágico: Temor (Duração dobrada) para cima',
+      }),
+    );
+
+    await waitFor(() => {
+      const items = Array.from(list.querySelectorAll('li'));
+      expect(items[durationIndex - 1]?.textContent).toContain(
+        'Encanto Mágico: Temor (Duração dobrada)',
+      );
+      expect(repository.state?.character?.extensions.racialCombatActionPriority).toEqual(
+        expect.objectContaining({
+          doll: expect.arrayContaining(['race:doll-enchantment-terror-duration-12']),
+        }),
+      );
+    });
+
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: 'Mover Encanto Mágico: Temor (Duração dobrada) para baixo',
+      }),
+    );
+    await waitFor(() => {
+      const items = Array.from(list.querySelectorAll('li'));
+      expect(items[durationIndex]?.textContent).toContain(
+        'Encanto Mágico: Temor (Duração dobrada)',
+      );
+      expect(repository.state?.character?.extensions.racialCombatActionPriority).toEqual(
+        expect.objectContaining({
+          doll: expect.arrayContaining(['race:doll-enchantment-terror-duration-12']),
+        }),
+      );
+    });
   });
 
   it('shows racial and energy fallbacks for legacy identifiers and missing reserves', async () => {

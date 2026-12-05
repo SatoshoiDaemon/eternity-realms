@@ -196,6 +196,30 @@ describe('declarative content registry', () => {
       ],
       effects: [{ id: 'race:doll-toy', counter: 3 }],
     });
+    const dollEnchantments = official.races
+      .get('doll')
+      ?.combatActions?.filter(({ id }) => id.startsWith('race:doll-enchantment-'));
+    expect(dollEnchantments).toHaveLength(12);
+    expect(dollEnchantments?.map(({ effects }) => effects?.[0]?.id)).toEqual(
+      expect.arrayContaining(['core:terror', 'core:taunt', 'core:confusion', 'core:charm']),
+    );
+    expect(official.effects.get('core:charge')?.payload.mechanics).toMatchObject({
+      actionRules: {
+        grantsForProperties: expect.arrayContaining(['requires-charge-6', 'requires-charge-12']),
+        consumePotencyForProperties: { 'requires-charge-6': 6, 'requires-charge-12': 12 },
+      },
+    });
+    expect(official.races.get('doll')?.racialMechanics).toMatchObject({
+      blockRegeneration: true,
+      forbiddenTrainingAttributes: [
+        'physical:vigor',
+        'physical:resistance',
+        'physical:speed',
+        'physical:dexterity',
+        'physical:precision',
+        'physical:strength',
+      ],
+    });
     expect(official.races.get('ghost')?.racialMechanics?.forbiddenEquipmentProperties).toEqual([
       'corporeal-weapon',
       'corporeal-armor',

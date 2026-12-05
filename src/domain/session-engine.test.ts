@@ -301,23 +301,19 @@ describe('universal timed session engine', () => {
   });
 
   it('honors racial restrictions on training attributes when an offline activity completes', () => {
-    const human = loadOfficialContent().races.get('human')!;
+    const dollRace = loadOfficialContent().races.get('doll')!;
     const content = {
       ...testCatalog,
-      races: new Map(testCatalog.races).set('human', {
-        ...human,
-        racialMechanics: {
-          ...human.racialMechanics!,
-          forbiddenTrainingAttributes: ['physical:strength'],
-        },
-      }),
+      races: new Map(testCatalog.races).set('doll', dollRace),
       activities: new Map(testCatalog.activities).set('mining', {
         ...testCatalog.activities.get('mining')!,
         trainingEffect: { attributeId: 'physical:strength', amount: 10 },
       }),
     };
+    const initial = createTestState();
+    initial.character!.raceId = 'doll';
     const started = enqueueSession(
-      createTestState(),
+      initial,
       newTestSession('forbidden-race-training', 10),
       content,
       0,

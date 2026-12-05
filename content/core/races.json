@@ -1448,7 +1448,7 @@
       "repouso evita desgaste acumulado."
     ],
     "source": "Notion: Eternity Realms — Sistemas originais do RP (2026-11-08; atualização de Kitsune/2026-11-08)",
-    "adaptationNotes": "Texto canônico resumido; os efeitos marcados como incompletos ou ambíguos permanecem sem valores inventados. A adaptação mecânica aparece em combatTags, combatActions e efeitos universais. Ficha da raça exposta no perfil e mecânicas quantitativas implementadas em racialMechanics, combatTag e estados declarativos. Titeleiro acumula Fios do Titeleiro 1/1 no alvo a cada acerto físico ou mágico, reduzindo Velocidade em 10% por Potência; a partir de dez aplicações, a ação automática aplica Brinquedo 1/3 e altera temporariamente a facção do alvo. Golpes que removem ao menos 10% do HP máximo do Boneco aplicam Fragilidade ao atacante.",
+    "adaptationNotes": "Texto canônico resumido; os efeitos marcados como incompletos ou ambíguos permanecem sem valores inventados. A adaptação mecânica aparece em combatTags, combatActions e efeitos universais. Acertos mágicos ou imbuídos concedem Carga 1/1; o Encanto Mágico automatiza Temor, Provocar, Confusão ou Charme por seis Cargas, e doze dobram Potência ou Duração. Sem Coração bloqueia regeneração e treinamento físico. Ficha da raça exposta no perfil e mecânicas quantitativas implementadas em racialMechanics, combatTag e estados declarativos. Titeleiro acumula Fios do Titeleiro 1/1 no alvo a cada acerto físico ou mágico, reduzindo Velocidade em 10% por Potência; a partir de dez aplicações, a ação automática aplica Brinquedo 1/3 e altera temporariamente a facção do alvo. Golpes que removem ao menos 10% do HP máximo do Boneco aplicam Fragilidade ao atacante.",
     "combatTags": ["base:construct"],
     "combatTag": {
       "id": "race:doll-artificial-body",
@@ -1459,6 +1459,7 @@
       "activationConditions": [
         "efeito de status recebido",
         "acerto físico ou mágico",
+        "acerto mágico ou imbuído concede Carga 1/1",
         "dano recebido"
       ],
       "eventsObserved": ["status.incoming", "damage.dealt", "damage.received"],
@@ -1466,38 +1467,20 @@
         {
           "id": "artificial-body-confusion-immunity",
           "event": "status.incoming",
-          "conditions": [
-            {
-              "path": "status.id",
-              "op": "eq",
-              "value": "core:confusion"
-            }
-          ],
+          "conditions": [{ "path": "status.id", "op": "eq", "value": "core:confusion" }],
           "interactionId": "race:doll:confusion-immunity",
           "potency": 100,
           "priority": 100,
-          "effect": {
-            "type": "status_immunity",
-            "value": "core:confusion"
-          }
+          "effect": { "type": "status_immunity", "value": "core:confusion" }
         },
         {
           "id": "artificial-body-charm-immunity",
           "event": "status.incoming",
-          "conditions": [
-            {
-              "path": "status.id",
-              "op": "eq",
-              "value": "core:charm"
-            }
-          ],
+          "conditions": [{ "path": "status.id", "op": "eq", "value": "core:charm" }],
           "interactionId": "race:doll:charm-immunity",
           "potency": 100,
           "priority": 100,
-          "effect": {
-            "type": "status_immunity",
-            "value": "core:charm"
-          }
+          "effect": { "type": "status_immunity", "value": "core:charm" }
         },
         {
           "id": "puppeteer-strings-stack",
@@ -1522,23 +1505,51 @@
         {
           "id": "artificial-body-breakage",
           "event": "damage.received",
-          "conditions": [
-            {
-              "path": "damageRatio",
-              "op": "gte",
-              "value": 0.1
-            }
-          ],
+          "conditions": [{ "path": "damageRatio", "op": "gte", "value": 0.1 }],
           "interactionId": "race:doll:breakage",
           "potency": 1,
           "priority": 30,
           "effect": {
             "type": "on_hit_effect",
+            "value": { "id": "core:fragile", "category": "debuff", "potency": 6, "counter": 2 }
+          }
+        },
+        {
+          "id": "doll-enchantment-magic-charge",
+          "event": "damage.dealt",
+          "conditions": [{ "path": "action.damage.channel", "op": "eq", "value": "magical" }],
+          "interactionId": "race:doll:magic-charge",
+          "potency": 1,
+          "priority": 21,
+          "effect": {
+            "type": "on_hit_effect",
             "value": {
-              "id": "core:fragile",
-              "category": "debuff",
-              "potency": 6,
-              "counter": 2
+              "id": "core:charge",
+              "category": "buff",
+              "potency": 1,
+              "counter": 1,
+              "potencyPerApplication": 1
+            }
+          }
+        },
+        {
+          "id": "doll-enchantment-imbued-charge",
+          "event": "damage.dealt",
+          "conditions": [
+            { "path": "action.damage.channel", "op": "neq", "value": "magical" },
+            { "path": "action.damage.properties", "op": "includes", "value": "imbued" }
+          ],
+          "interactionId": "race:doll:imbued-charge",
+          "potency": 1,
+          "priority": 22,
+          "effect": {
+            "type": "on_hit_effect",
+            "value": {
+              "id": "core:charge",
+              "category": "buff",
+              "potency": 1,
+              "counter": 1,
+              "potencyPerApplication": 1
             }
           }
         }
@@ -1551,6 +1562,10 @@
         {
           "id": "race:doll:puppeteer-strings",
           "counterplay": "Fios do Titeleiro perdem duração se o Boneco não acertar novamente antes do próximo turno do alvo."
+        },
+        {
+          "id": "race:doll:enchantment-charge",
+          "counterplay": "Sem acertos mágicos ou imbuídos, a Carga 1/1 expira; o Encanto Mágico exige seis cargas e consome doze para dobrar Potência ou Duração."
         }
       ],
       "requirements": [],
@@ -1574,6 +1589,186 @@
           }
         ],
         "effects": [{ "id": "race:doll-toy", "category": "control", "potency": 1, "counter": 3 }]
+      },
+      {
+        "id": "race:doll-enchantment-terror-6",
+        "name": "Encanto Mágico: Temor",
+        "origin": { "kind": "race", "id": "doll" },
+        "kind": "magic",
+        "target": "lowest_enemy_hp",
+        "intervalMs": 1000,
+        "accuracy": 1,
+        "properties": ["racial", "magic", "enchantment", "requires-charge-6"],
+        "requirements": [
+          { "path": "actor.effects.core:charge.potency", "operator": "gte", "value": 6 },
+          { "path": "target.effects", "operator": "not_includes_id", "value": "core:terror" }
+        ],
+        "effects": [{ "id": "core:terror", "category": "control", "potency": 8, "counter": 3 }]
+      },
+      {
+        "id": "race:doll-enchantment-terror-potency-12",
+        "name": "Encanto Mágico: Temor (Potência dobrada)",
+        "origin": { "kind": "race", "id": "doll" },
+        "kind": "magic",
+        "target": "lowest_enemy_hp",
+        "intervalMs": 1000,
+        "accuracy": 1,
+        "properties": ["racial", "magic", "enchantment", "requires-charge-12"],
+        "requirements": [
+          { "path": "actor.effects.core:charge.potency", "operator": "gte", "value": 12 },
+          { "path": "target.effects", "operator": "not_includes_id", "value": "core:terror" }
+        ],
+        "effects": [{ "id": "core:terror", "category": "control", "potency": 16, "counter": 3 }]
+      },
+      {
+        "id": "race:doll-enchantment-terror-duration-12",
+        "name": "Encanto Mágico: Temor (Duração dobrada)",
+        "origin": { "kind": "race", "id": "doll" },
+        "kind": "magic",
+        "target": "lowest_enemy_hp",
+        "intervalMs": 1000,
+        "accuracy": 1,
+        "properties": ["racial", "magic", "enchantment", "requires-charge-12"],
+        "requirements": [
+          { "path": "actor.effects.core:charge.potency", "operator": "gte", "value": 12 },
+          { "path": "target.effects", "operator": "not_includes_id", "value": "core:terror" }
+        ],
+        "effects": [{ "id": "core:terror", "category": "control", "potency": 8, "counter": 6 }]
+      },
+      {
+        "id": "race:doll-enchantment-taunt-6",
+        "name": "Encanto Mágico: Provocar",
+        "origin": { "kind": "race", "id": "doll" },
+        "kind": "magic",
+        "target": "lowest_enemy_hp",
+        "intervalMs": 1000,
+        "accuracy": 1,
+        "properties": ["racial", "magic", "enchantment", "requires-charge-6"],
+        "requirements": [
+          { "path": "actor.effects.core:charge.potency", "operator": "gte", "value": 6 },
+          { "path": "target.effects", "operator": "not_includes_id", "value": "core:taunt" }
+        ],
+        "effects": [{ "id": "core:taunt", "category": "control", "potency": 8, "counter": 3 }]
+      },
+      {
+        "id": "race:doll-enchantment-taunt-potency-12",
+        "name": "Encanto Mágico: Provocar (Potência dobrada)",
+        "origin": { "kind": "race", "id": "doll" },
+        "kind": "magic",
+        "target": "lowest_enemy_hp",
+        "intervalMs": 1000,
+        "accuracy": 1,
+        "properties": ["racial", "magic", "enchantment", "requires-charge-12"],
+        "requirements": [
+          { "path": "actor.effects.core:charge.potency", "operator": "gte", "value": 12 },
+          { "path": "target.effects", "operator": "not_includes_id", "value": "core:taunt" }
+        ],
+        "effects": [{ "id": "core:taunt", "category": "control", "potency": 16, "counter": 3 }]
+      },
+      {
+        "id": "race:doll-enchantment-taunt-duration-12",
+        "name": "Encanto Mágico: Provocar (Duração dobrada)",
+        "origin": { "kind": "race", "id": "doll" },
+        "kind": "magic",
+        "target": "lowest_enemy_hp",
+        "intervalMs": 1000,
+        "accuracy": 1,
+        "properties": ["racial", "magic", "enchantment", "requires-charge-12"],
+        "requirements": [
+          { "path": "actor.effects.core:charge.potency", "operator": "gte", "value": 12 },
+          { "path": "target.effects", "operator": "not_includes_id", "value": "core:taunt" }
+        ],
+        "effects": [{ "id": "core:taunt", "category": "control", "potency": 8, "counter": 6 }]
+      },
+      {
+        "id": "race:doll-enchantment-confusion-6",
+        "name": "Encanto Mágico: Confusão",
+        "origin": { "kind": "race", "id": "doll" },
+        "kind": "magic",
+        "target": "lowest_enemy_hp",
+        "intervalMs": 1000,
+        "accuracy": 1,
+        "properties": ["racial", "magic", "enchantment", "requires-charge-6"],
+        "requirements": [
+          { "path": "actor.effects.core:charge.potency", "operator": "gte", "value": 6 },
+          { "path": "target.effects", "operator": "not_includes_id", "value": "core:confusion" }
+        ],
+        "effects": [{ "id": "core:confusion", "category": "control", "potency": 8, "counter": 3 }]
+      },
+      {
+        "id": "race:doll-enchantment-confusion-potency-12",
+        "name": "Encanto Mágico: Confusão (Potência dobrada)",
+        "origin": { "kind": "race", "id": "doll" },
+        "kind": "magic",
+        "target": "lowest_enemy_hp",
+        "intervalMs": 1000,
+        "accuracy": 1,
+        "properties": ["racial", "magic", "enchantment", "requires-charge-12"],
+        "requirements": [
+          { "path": "actor.effects.core:charge.potency", "operator": "gte", "value": 12 },
+          { "path": "target.effects", "operator": "not_includes_id", "value": "core:confusion" }
+        ],
+        "effects": [{ "id": "core:confusion", "category": "control", "potency": 16, "counter": 3 }]
+      },
+      {
+        "id": "race:doll-enchantment-confusion-duration-12",
+        "name": "Encanto Mágico: Confusão (Duração dobrada)",
+        "origin": { "kind": "race", "id": "doll" },
+        "kind": "magic",
+        "target": "lowest_enemy_hp",
+        "intervalMs": 1000,
+        "accuracy": 1,
+        "properties": ["racial", "magic", "enchantment", "requires-charge-12"],
+        "requirements": [
+          { "path": "actor.effects.core:charge.potency", "operator": "gte", "value": 12 },
+          { "path": "target.effects", "operator": "not_includes_id", "value": "core:confusion" }
+        ],
+        "effects": [{ "id": "core:confusion", "category": "control", "potency": 8, "counter": 6 }]
+      },
+      {
+        "id": "race:doll-enchantment-charm-6",
+        "name": "Encanto Mágico: Charme",
+        "origin": { "kind": "race", "id": "doll" },
+        "kind": "magic",
+        "target": "lowest_enemy_hp",
+        "intervalMs": 1000,
+        "accuracy": 1,
+        "properties": ["racial", "magic", "enchantment", "requires-charge-6"],
+        "requirements": [
+          { "path": "actor.effects.core:charge.potency", "operator": "gte", "value": 6 },
+          { "path": "target.effects", "operator": "not_includes_id", "value": "core:charm" }
+        ],
+        "effects": [{ "id": "core:charm", "category": "control", "potency": 8, "counter": 3 }]
+      },
+      {
+        "id": "race:doll-enchantment-charm-potency-12",
+        "name": "Encanto Mágico: Charme (Potência dobrada)",
+        "origin": { "kind": "race", "id": "doll" },
+        "kind": "magic",
+        "target": "lowest_enemy_hp",
+        "intervalMs": 1000,
+        "accuracy": 1,
+        "properties": ["racial", "magic", "enchantment", "requires-charge-12"],
+        "requirements": [
+          { "path": "actor.effects.core:charge.potency", "operator": "gte", "value": 12 },
+          { "path": "target.effects", "operator": "not_includes_id", "value": "core:charm" }
+        ],
+        "effects": [{ "id": "core:charm", "category": "control", "potency": 16, "counter": 3 }]
+      },
+      {
+        "id": "race:doll-enchantment-charm-duration-12",
+        "name": "Encanto Mágico: Charme (Duração dobrada)",
+        "origin": { "kind": "race", "id": "doll" },
+        "kind": "magic",
+        "target": "lowest_enemy_hp",
+        "intervalMs": 1000,
+        "accuracy": 1,
+        "properties": ["racial", "magic", "enchantment", "requires-charge-12"],
+        "requirements": [
+          { "path": "actor.effects.core:charge.potency", "operator": "gte", "value": 12 },
+          { "path": "target.effects", "operator": "not_includes_id", "value": "core:charm" }
+        ],
+        "effects": [{ "id": "core:charm", "category": "control", "potency": 8, "counter": 6 }]
       }
     ],
     "combatPolicy": {
@@ -1581,13 +1776,97 @@
       "rules": [
         {
           "actionId": "race:doll-puppeteer-toy",
-          "priority": 200,
+          "priority": 500,
           "conditions": [
             {
               "path": "target.effects.race:doll-puppet-strings.potency",
               "operator": "gte",
               "value": 10
             }
+          ]
+        },
+        {
+          "actionId": "race:doll-enchantment-terror-6",
+          "priority": 300,
+          "conditions": [
+            { "path": "actor.effects.core:charge.potency", "operator": "gte", "value": 6 }
+          ]
+        },
+        {
+          "actionId": "race:doll-enchantment-terror-potency-12",
+          "priority": 400,
+          "conditions": [
+            { "path": "actor.effects.core:charge.potency", "operator": "gte", "value": 12 }
+          ]
+        },
+        {
+          "actionId": "race:doll-enchantment-terror-duration-12",
+          "priority": 400,
+          "conditions": [
+            { "path": "actor.effects.core:charge.potency", "operator": "gte", "value": 12 }
+          ]
+        },
+        {
+          "actionId": "race:doll-enchantment-taunt-6",
+          "priority": 300,
+          "conditions": [
+            { "path": "actor.effects.core:charge.potency", "operator": "gte", "value": 6 }
+          ]
+        },
+        {
+          "actionId": "race:doll-enchantment-taunt-potency-12",
+          "priority": 400,
+          "conditions": [
+            { "path": "actor.effects.core:charge.potency", "operator": "gte", "value": 12 }
+          ]
+        },
+        {
+          "actionId": "race:doll-enchantment-taunt-duration-12",
+          "priority": 400,
+          "conditions": [
+            { "path": "actor.effects.core:charge.potency", "operator": "gte", "value": 12 }
+          ]
+        },
+        {
+          "actionId": "race:doll-enchantment-confusion-6",
+          "priority": 300,
+          "conditions": [
+            { "path": "actor.effects.core:charge.potency", "operator": "gte", "value": 6 }
+          ]
+        },
+        {
+          "actionId": "race:doll-enchantment-confusion-potency-12",
+          "priority": 400,
+          "conditions": [
+            { "path": "actor.effects.core:charge.potency", "operator": "gte", "value": 12 }
+          ]
+        },
+        {
+          "actionId": "race:doll-enchantment-confusion-duration-12",
+          "priority": 400,
+          "conditions": [
+            { "path": "actor.effects.core:charge.potency", "operator": "gte", "value": 12 }
+          ]
+        },
+        {
+          "actionId": "race:doll-enchantment-charm-6",
+          "priority": 300,
+          "conditions": [
+            { "path": "actor.effects.core:charge.potency", "operator": "gte", "value": 6 }
+          ]
+        },
+        {
+          "actionId": "race:doll-enchantment-charm-potency-12",
+          "priority": 400,
+          "conditions": [
+            { "path": "actor.effects.core:charge.potency", "operator": "gte", "value": 12 }
+          ]
+        },
+        {
+          "actionId": "race:doll-enchantment-charm-duration-12",
+          "priority": 400,
+          "conditions": [
+            { "path": "actor.effects.core:charge.potency", "operator": "gte", "value": 12 }
           ]
         }
       ]
@@ -1607,7 +1886,7 @@
         {
           "id": "advantage-3",
           "name": "Vantagem",
-          "description": "Encanto Mágico ganha Carga ao acertar magia."
+          "description": "Acertos mágicos ou imbuídos acumulam Carga; com seis, aplica Temor, Provocar, Confusão ou Charme 8/3 automaticamente; com doze, a Potência ou Duração dobra."
         },
         {
           "id": "disadvantage-1",
@@ -1640,7 +1919,15 @@
       "repeatStatusCategories": [],
       "forbiddenEquipmentProperties": [],
       "forms": [],
-      "blockRegeneration": true
+      "blockRegeneration": true,
+      "forbiddenTrainingAttributes": [
+        "physical:vigor",
+        "physical:resistance",
+        "physical:speed",
+        "physical:dexterity",
+        "physical:precision",
+        "physical:strength"
+      ]
     }
   },
   {

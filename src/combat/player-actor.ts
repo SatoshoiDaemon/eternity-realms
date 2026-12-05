@@ -16,6 +16,7 @@ import { getUnaffiliatedEffects } from '../domain/unaffiliated';
 import { getAuraBenefits, getAvailableEnergyTechniques } from '../domain/energy-progression';
 import { getProdigyBenefits } from '../domain/prodigies';
 import { getRacialNeedPenalties } from '../domain/racial-needs';
+import { getRacialCombatActionPriority } from '../domain/racial-action-priority';
 import {
   getRacialAttributeMultipliers,
   getRacialPermanentEffects,
@@ -384,6 +385,14 @@ export function createCharacterCombatActor(
       energy[resource] = (energy[resource] ?? 0) + amount;
     }
   }
+  const racialActionIds = new Set((race?.combatActions ?? []).map(({ id }) => id));
+  const racialPriority = race ? getRacialCombatActionPriority(character, race) : [];
+  let nextRacialPriorityIndex = 0;
+  const actionPriority = actions.map((action) =>
+    racialActionIds.has(action.id)
+      ? (racialPriority[nextRacialPriorityIndex++] ?? action.id)
+      : action.id,
+  );
   return {
     id: `player:${character.id}`,
     level: character.level,
@@ -449,7 +458,7 @@ export function createCharacterCombatActor(
         conditions: rule.conditions?.map((condition) => ({ ...condition })),
       })),
     },
-    actionPriority: actions.map((action) => action.id),
+    actionPriority,
     mitigation: {
       physical:
         1 -
