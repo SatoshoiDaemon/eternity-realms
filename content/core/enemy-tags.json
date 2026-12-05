@@ -73,6 +73,19 @@
     "properties": ["malignant"]
   },
   {
+    "id": "base:human",
+    "category": "nature",
+    "name": "Humano",
+    "description": "Identifica entidades humanas para interações raciais e comportamentais declarativas.",
+    "origin": "base",
+    "activationConditions": ["entity is human"],
+    "eventsObserved": [],
+    "modifiers": [],
+    "interactions": [],
+    "requirements": [],
+    "properties": ["human", "living"]
+  },
+  {
     "id": "base:ghost",
     "category": "nature",
     "name": "Fantasma",

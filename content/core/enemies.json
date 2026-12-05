@@ -1349,8 +1349,8 @@
     "id": "core:p4-vaeloria-2",
     "kind": "enemy",
     "name": "Soldado da Vanguarda",
-    "description": "Soldado da Vanguarda ocupa Vaeloria; sua atuação de guardian exige abordagem própria e suas quedas fornecem recursos regionais.",
-    "tags": ["base:armored"],
+    "description": "Soldado humano da Vanguarda ocupa Vaeloria; sua atuação de guardian exige abordagem própria e suas quedas fornecem recursos regionais.",
+    "tags": ["base:armored", "base:human"],
     "lootTableId": "core:p4-loot-vaeloria-2",
     "experience": 47,
     "attributes": {
@@ -1672,8 +1672,8 @@
     "id": "core:p4-vrakkas-1",
     "kind": "enemy",
     "name": "Gladiador de Arena",
-    "description": "Gladiador de Arena ocupa Vrakkas; sua atuação de ambush exige abordagem própria e suas quedas fornecem recursos regionais.",
-    "tags": ["base:berserker"],
+    "description": "Gladiador humano de Arena ocupa Vrakkas; sua atuação de ambush exige abordagem própria e suas quedas fornecem recursos regionais.",
+    "tags": ["base:berserker", "base:human"],
     "lootTableId": "core:p4-loot-vrakkas-1",
     "experience": 55,
     "attributes": {

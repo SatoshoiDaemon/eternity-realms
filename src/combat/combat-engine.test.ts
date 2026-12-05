@@ -5888,6 +5888,45 @@ describe('deterministic event combat', () => {
     }
   });
 
+  it('draws animal and human aggression toward Oni without changing other target selection', () => {
+    const content = loadOfficialContent();
+    const oniRace = content.races.get('oni')!;
+    const oniTags = [...(oniRace.combatTags ?? []), oniRace.combatTag!.id];
+    const humanTag = content.enemyTags.get('base:human');
+    expect(humanTag?.properties).toContain('human');
+    expect(oniRace.combatTag?.modifiers.map((modifier) => modifier.id)).toContain(
+      'presence-heavy-target-priority',
+    );
+
+    const selectedTarget = (hunterTag: string) => {
+      const attack = { ...strike, id: 'test:presence-heavy-attack' };
+      const result = advanceCombat(
+        createCombatState(
+          `presence-heavy-${hunterTag}`,
+          [
+            actor('a-companion', 'party', { actions: [] }),
+            actor('z-oni', 'party', { speciesId: 'oni', tags: oniTags, actions: [] }),
+            actor('b-hunter', 'enemy', {
+              tags: [hunterTag],
+              actions: [attack],
+              actionPriority: [attack.id],
+            }),
+          ],
+          66,
+          {},
+          [...content.enemyTags.values()],
+        ),
+        0,
+      );
+      return result.log.find((entry) => entry.actorId === 'b-hunter' && entry.kind === 'attack')
+        ?.targetId;
+    };
+
+    expect(selectedTarget('base:human')).toBe('z-oni');
+    expect(selectedTarget('base:beast')).toBe('z-oni');
+    expect(selectedTarget('base:construct')).toBe('a-companion');
+  });
+
   it.each(['core:confusion', 'core:exhaustion', 'core:haste'])(
     'applies the Dwarf racial immunity to %s without granting immunity to other statuses',
     (statusId) => {

@@ -49,7 +49,8 @@
       "Slimes começam com Frágil 1/1 permanente, reduzem em 20% o dano de golpes desarmados e recebem 25% a mais de Ferro/Prata de personagens até nível 20. A ficha permite assumir forma humanoide, de objeto ou aparência testemunhada e salva a identidade imitada.",
       "Onis recebem Queimadura 10/10 sob exposição solar e têm cura e regeneração bloqueadas durante o dia; encontros podem configurar a janela diurna UTC, que é recalculada nas atividades e na Arena.",
       "Após uma semana sem carne humana, Onis recebem Feridas Dolorosas 1/1 persistente até alimentar-se; Carne humana pode ser consumida pela ficha e comprada na Loja de Fragmentos por 30 Fragmentos.",
-      "Sentidos Predatórios do Oni permitem farejar criaturas vivas camufladas ou invisíveis e adquirir alvos sob o perigo ambiental darkness; propriedades de área, iluminação, revelação e rastreamento mantêm o contra-jogo universal."
+      "Sentidos Predatórios do Oni permitem farejar criaturas vivas camufladas ou invisíveis e adquirir alvos sob o perigo ambiental darkness; propriedades de área, iluminação, revelação e rastreamento mantêm o contra-jogo universal.",
+      "Presença Pesada faz personagens bestiais e humanos priorizarem o Oni como alvo no combate automático; a tag base:human pode ser reutilizada por qualquer raça ou mod."
     ],
     "improved": [
       "Interface adaptada para telas Android e áreas seguras do sistema.",

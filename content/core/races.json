@@ -16,7 +16,7 @@
     ],
     "source": "Notion: Eternity Realms — Sistemas originais do RP (2026-11-08; atualização de Kitsune/2026-11-08)",
     "adaptationNotes": "Texto canônico resumido; os efeitos marcados como incompletos ou ambíguos permanecem sem valores inventados. A adaptação mecânica aparece em combatTags e activityBonuses. Ficha da raça exposta no perfil e mecânicas quantitativas implementadas em racialMechanics, combatTag e efeitos universais.",
-    "combatTags": [],
+    "combatTags": ["base:human"],
     "activityBonuses": [
       {
         "skillId": "mining-skill",
@@ -1191,7 +1191,7 @@
       "presença perturba animais e pessoas."
     ],
     "source": "Notion: Eternity Realms — Sistemas originais do RP (2026-11-08; atualização de Kitsune/2026-11-08)",
-    "adaptationNotes": "O ciclo solar do combate usa o relógio mundial UTC, com dia das 06:00 às 17:59 e noite das 18:00 às 05:59 como valor inicial configurável; um timeOfDay definido pelo ambiente tem precedência. Enquanto houver luz diurna, o Oni recebe Queimadura 10/10 e toda cura e regeneração de combate é bloqueada. Após sete dias sem carne humana, recebe Feridas Dolorosas 1/1 permanente até alimentar-se; a carne está disponível na Loja de Fragmentos por valor inicial configurável. Sentidos Predatórios permitem adquirir como alvo seres vivos camuflados ou invisíveis e agir em perigos ambientais declarados como darkness.",
+    "adaptationNotes": "O ciclo solar do combate usa o relógio mundial UTC, com dia das 06:00 às 17:59 e noite das 18:00 às 05:59 como valor inicial configurável; um timeOfDay definido pelo ambiente tem precedência. Enquanto houver luz diurna, o Oni recebe Queimadura 10/10 e toda cura e regeneração de combate é bloqueada. Após sete dias sem carne humana, recebe Feridas Dolorosas 1/1 permanente até alimentar-se; a carne está disponível na Loja de Fragmentos por valor inicial configurável. Sentidos Predatórios permitem adquirir como alvo seres vivos camuflados ou invisíveis e agir em perigos ambientais declarados como darkness. Presença Pesada faz humanos e bestas priorizarem o Oni como alvo; perseguição por ordens e igrejas permanece pendente.",
     "combatTags": ["base:nocturnal"],
     "combatTag": {
       "id": "race:oni",
@@ -1414,6 +1414,21 @@
           "potency": 100,
           "priority": 100,
           "effect": { "type": "target_gate_bypass", "value": "environment:darkness" }
+        },
+        {
+          "id": "presence-heavy-target-priority",
+          "event": "targeting.check",
+          "conditions": [
+            {
+              "path": "actor.tags",
+              "op": "includes_any",
+              "value": ["base:human", "base:beast"]
+            }
+          ],
+          "interactionId": "targeting:oni-presence-heavy",
+          "potency": 100,
+          "priority": 100,
+          "effect": { "type": "targeting_modifier", "value": "forced_target" }
         }
       ],
       "interactions": [
@@ -1436,6 +1451,10 @@
         {
           "id": "dark-vision",
           "counterplay": "iluminação não é necessária para o Oni adquirir alvos"
+        },
+        {
+          "id": "presence-heavy",
+          "counterplay": "animais e pessoas sob presença Oni priorizam atacá-lo"
         }
       ],
       "requirements": [],
@@ -1520,8 +1539,8 @@
         },
         {
           "id": "disadvantage-3",
-          "name": "Desvantagem",
-          "description": "presença perturba animais e pessoas."
+          "name": "Presença Pesada",
+          "description": "Animais e pessoas priorizam o Oni como alvo durante o combate."
         }
       ],
       "attributeBonuses": {},
