@@ -45,6 +45,10 @@ export interface ExpeditionSimulationInput {
   controlledEntities?: CombatActor[];
   tagRegistry?: EnemyTagDefinition[];
   statusRegistry?: CombatStatusDefinition[];
+  /** Epoch timestamp at the start of the offline or online activity. */
+  worldTimeStartMs?: number;
+  /** Per-enemy world-clock banishment expiry persisted from earlier activities. */
+  enemyBanishments?: Record<string, number>;
 }
 
 export interface ExpeditionSimulationResult {
@@ -57,6 +61,7 @@ export interface ExpeditionSimulationResult {
   nextPlayer: CombatActor;
   controlledEntities: CombatActor[];
   virtualDurationMs: number;
+  enemyBanishments: Record<string, number>;
 }
 
 function validateInput(input: ExpeditionSimulationInput): void {
@@ -68,6 +73,19 @@ function validateInput(input: ExpeditionSimulationInput): void {
   }
   if (!Number.isSafeInteger(input.seed) || input.seed < 0) {
     throw new Error('Expedition seed must be a non-negative safe integer.');
+  }
+  if (
+    input.worldTimeStartMs !== undefined &&
+    (!Number.isSafeInteger(input.worldTimeStartMs) || input.worldTimeStartMs < 0)
+  ) {
+    throw new Error('Expedition world time must be a non-negative safe integer.');
+  }
+  if (input.enemyBanishments) {
+    for (const [enemyId, expiresAt] of Object.entries(input.enemyBanishments)) {
+      if (!enemyId.trim() || !Number.isSafeInteger(expiresAt) || expiresAt < 0) {
+        throw new Error('Expedition banishments must contain enemy ids and valid timestamps.');
+      }
+    }
   }
   if (
     !Number.isSafeInteger(input.expedition.spawnIntervalMs) ||
@@ -191,6 +209,16 @@ export function simulateExpedition(input: ExpeditionSimulationInput): Expedition
   const enemies = new Map(input.enemies.map((enemy) => [enemy.id, enemy]));
   const lootTables = new Map(input.lootTables.map((table) => [table.id, table]));
   const random = randomSource(input.seed);
+  const worldTimeStartMs = input.worldTimeStartMs ?? 0;
+  const worldTimeEndMs = worldTimeStartMs + input.durationMs;
+  if (!Number.isSafeInteger(worldTimeEndMs)) {
+    throw new Error('Expedition world time exceeds the safe integer range.');
+  }
+  const enemyBanishments = Object.fromEntries(
+    Object.entries(input.enemyBanishments ?? {}).filter(
+      ([, expiresAt]) => expiresAt > worldTimeStartMs,
+    ),
+  );
   const playerTemplate: CombatActor = {
     ...input.player,
     hp: { ...input.player.hp },
@@ -213,7 +241,22 @@ export function simulateExpedition(input: ExpeditionSimulationInput): Expedition
   const combats: CombatState[] = [];
 
   while (elapsed < input.durationMs) {
-    const entry = chooseEncounter(input.expedition, random);
+    const worldTimeNow = worldTimeStartMs + elapsed;
+    const availableEncounters = input.expedition.encounters.filter(
+      ({ enemyId }) => (enemyBanishments[enemyId] ?? 0) <= worldTimeNow,
+    );
+    if (availableEncounters.length === 0) {
+      const nextBanishmentExpiry = Math.min(
+        ...Object.values(enemyBanishments).filter((expiresAt) => expiresAt > worldTimeNow),
+      );
+      if (nextBanishmentExpiry >= worldTimeEndMs) {
+        elapsed = input.durationMs;
+        break;
+      }
+      elapsed = nextBanishmentExpiry - worldTimeStartMs;
+      continue;
+    }
+    const entry = chooseEncounter({ ...input.expedition, encounters: availableEncounters }, random);
     const enemy = enemies.get(entry.enemyId)!;
     const count = entry.count ?? 1;
     const encounterId = `${input.sessionId}:combat:${combats.length + 1}`;
@@ -238,9 +281,15 @@ export function simulateExpedition(input: ExpeditionSimulationInput): Expedition
         input.expedition.environment,
         input.tagRegistry,
         input.statusRegistry,
+        worldTimeStartMs + elapsed,
       ),
     );
     combats.push(combat);
+    for (const banished of combat.actors.filter(
+      (actor) => actor.side === 'enemy' && actor.state === 'banished' && actor.banishedUntil,
+    )) {
+      enemyBanishments[banished.speciesId] = banished.banishedUntil!;
+    }
     controlledEntities = loadControlledCombatants(
       combat.actors.filter((actor) =>
         actor.effects.some(
@@ -315,5 +364,8 @@ export function simulateExpedition(input: ExpeditionSimulationInput): Expedition
     nextPlayer: player,
     controlledEntities,
     virtualDurationMs: elapsed,
+    enemyBanishments: Object.fromEntries(
+      Object.entries(enemyBanishments).filter(([, expiresAt]) => expiresAt > worldTimeEndMs),
+    ),
   };
 }

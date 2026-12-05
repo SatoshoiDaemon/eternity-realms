@@ -556,11 +556,15 @@ export function createCombatState(
   environment: CombatEnvironment = {},
   tagRegistry?: EnemyTagDefinition[],
   statusRegistry: CombatStatusDefinition[] = CORE_STATUS_REGISTRY,
+  worldTimeStartMs = 0,
 ): CombatState {
   if (!id.trim()) {
     throw new Error('Combat id cannot be empty.');
   }
   validateSeed(seed);
+  if (!Number.isSafeInteger(worldTimeStartMs) || worldTimeStartMs < 0) {
+    throw new Error('Combat world time must be a non-negative safe integer.');
+  }
   if (actors.length < 2) {
     throw new Error('Combat requires at least two actors.');
   }
@@ -582,6 +586,7 @@ export function createCombatState(
     seed,
     rngState,
     nowMs: 0,
+    worldTimeStartMs,
     actors: clonedActors.map((actor) => ({
       ...actor,
       state: actor.hp.current <= 0 && actor.tenacity.current <= 0 ? 'dead' : 'alive',
@@ -1928,6 +1933,11 @@ function isTargetBlocked(
     environment: {},
   });
   const tracking = evaluateTagEffects(attacker.tags, 'targeting.check', context(), tagRegistry);
+  const bypassedTargetGates = new Set(
+    tracking
+      .filter((effect) => effect.type === 'target_gate_bypass' && typeof effect.value === 'string')
+      .map((effect) => effect.value as string),
+  );
   if (tracking.some((effect) => effect.type === 'reveal_target' && effect.value === true)) {
     target.revealed = true;
   }
@@ -1944,6 +1954,7 @@ function isTargetBlocked(
     if (effect.type !== 'target_gate') {
       return false;
     }
+    if (bypassedTargetGates.has(effect.interactionId)) return false;
     const required =
       (effect as TagEffect & { requiredProperties?: unknown }).requiredProperties ??
       (typeof effect.value === 'object' && effect.value !== null
@@ -2655,7 +2666,7 @@ function processDamageReactions(
       {
         damage: action.damage,
         attacker: attackerContext,
-        defender,
+        defender: actorView(defender, state.actors),
         action,
         damageFinal: entry.damageFinal,
       },
@@ -2777,6 +2788,23 @@ function processDamageReactions(
       active.skipTurnAtActionCount = (attacker.actionsTaken ?? 0) + 1;
       entry.effectsApplied.push(`duration-refreshed:${active.id}`);
       entry.tagInteractions.push(...interactionLogs([effect]));
+    } else if (
+      effect.type === 'banish_target' &&
+      typeof effect.value === 'object' &&
+      effect.value !== null &&
+      defender.state === 'alive'
+    ) {
+      const value = effect.value as { destination: string; durationMs: number };
+      const banishedUntil = (state.worldTimeStartMs ?? 0) + state.nowMs + value.durationMs;
+      if (!Number.isSafeInteger(banishedUntil)) continue;
+      defender.state = 'banished';
+      defender.banishedAt = (state.worldTimeStartMs ?? 0) + state.nowMs;
+      defender.banishedUntil = banishedUntil;
+      defender.banishmentDestination = value.destination;
+      const marker = `banished:${value.durationMs}`;
+      entry.effectsApplied.push(marker);
+      currentLog.message = `${defender.name} foi banido para ${value.destination}.`;
+      currentLog.tagInteractions.push(...interactionLogs([effect]));
     }
   }
   const incoming = onlyAvailableTagEffects(

@@ -136,6 +136,13 @@ export type DomainEvent =
   | (EventBase & { type: 'activity.completed'; activityId: string; sessionId: string })
   | (EventBase & { type: 'quest.completed'; expeditionId: string; sessionId: string })
   | (EventBase & { type: 'enemy.defeated'; enemyId: string; sessionId: string })
+  | (EventBase & {
+      type: 'enemy.banished';
+      enemyId: string;
+      destination: string;
+      expiresAt: number;
+      sessionId: string;
+    })
   | (EventBase & { type: 'region.unlocked'; regionId: string })
   | (EventBase & { type: 'item.crafted'; itemId: string; quantity: number })
   | (EventBase & {
@@ -180,4 +187,6 @@ export interface GameState {
   missionClaims?: string[];
   /** Added without changing schemaVersion; older saves hydrate as an empty list. */
   combatRecords?: ExpeditionCombatRecord[];
+  /** Enemy species temporarily absent from expedition pools after a world-clock banishment. */
+  enemyBanishments?: Record<string, number>;
 }

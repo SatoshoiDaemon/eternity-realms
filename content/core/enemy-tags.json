@@ -55,6 +55,24 @@
     "properties": ["undead"]
   },
   {
+    "id": "base:malignant",
+    "category": "nature",
+    "name": "Maligno",
+    "description": "Marcador de alinhamento maligno para condições reutilizáveis de raça e habilidade.",
+    "origin": "base",
+    "activationConditions": ["the entity is explicitly declared malignant by content"],
+    "eventsObserved": [],
+    "modifiers": [],
+    "interactions": [
+      {
+        "id": "alignment",
+        "counterplay": "Apenas conteúdo identificado explicitamente como maligno recebe interações de alinhamento."
+      }
+    ],
+    "requirements": [],
+    "properties": ["malignant"]
+  },
+  {
     "id": "base:ghost",
     "category": "nature",
     "name": "Fantasma",

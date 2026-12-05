@@ -473,6 +473,8 @@ export function reconcileSessions(
           controlledEntities: loadControlledCombatants(character.extensions.controlledEntities),
           tagRegistry: [...content.enemyTags.values()],
           statusRegistry: [...content.effects.values()] as unknown as CombatStatusDefinition[],
+          worldTimeStartMs: session.startedAt,
+          enemyBanishments: next.enemyBanishments,
         })
       : undefined;
     const withLoot = simulation
@@ -583,6 +585,7 @@ export function reconcileSessions(
         character: characterWithRegions,
         queue: next.queue.slice(1),
         combatRecords,
+        enemyBanishments: simulation?.enemyBanishments ?? next.enemyBanishments ?? {},
       },
       completedSession,
     );
@@ -627,6 +630,26 @@ export function reconcileSessions(
           enemyId,
           sessionId: session.id,
         })) ?? []),
+      ...(simulation?.combats.flatMap((combat) =>
+        combat.actors
+          .filter(
+            (actor) =>
+              actor.side === 'enemy' &&
+              actor.state === 'banished' &&
+              actor.banishedAt !== undefined &&
+              actor.banishedUntil !== undefined &&
+              actor.banishmentDestination !== undefined,
+          )
+          .map((actor, index) => ({
+            id: `${session.id}:enemy.banished:${combat.id}:${index + 1}`,
+            type: 'enemy.banished' as const,
+            occurredAt: actor.banishedAt!,
+            enemyId: actor.speciesId,
+            destination: actor.banishmentDestination!,
+            expiresAt: actor.banishedUntil!,
+            sessionId: session.id,
+          })),
+      ) ?? []),
       ...(expedition?.activityKind === 'quest'
         ? [
             {

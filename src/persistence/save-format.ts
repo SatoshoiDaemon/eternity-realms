@@ -48,6 +48,7 @@ const GameStateSaveSchema = z
     processedEventIds: z.array(z.string()),
     missionClaims: z.array(z.string()).default([]),
     combatRecords: z.array(z.unknown()).default([]),
+    enemyBanishments: z.record(z.string(), safeEpoch).default({}),
   })
   .passthrough();
 

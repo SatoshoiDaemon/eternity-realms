@@ -95,6 +95,20 @@ describe('versioned save files', () => {
     expect(parsed.gameState.schemaVersion).toBe(state.schemaVersion);
   });
 
+  it('preserves timed enemy banishments across save export and legacy migration', () => {
+    const state = createTestState();
+    state.enemyBanishments = { 'core:echo-wraith': 1_700_086_400_000 };
+
+    const parsed = parseSaveFile(createSaveFile(state, metadata));
+    const legacy = { ...createTestState() } as Record<string, unknown>;
+    delete legacy.enemyBanishments;
+    const migrated = parseSaveFile(JSON.stringify(legacy));
+
+    expect(parsed.gameState.enemyBanishments).toEqual(state.enemyBanishments);
+    expect(migrated.gameState.enemyBanishments).toEqual({});
+    expect(migrated.gameState.schemaVersion).toBe(1);
+  });
+
   it('migrates legacy raw saves and fills new optional fields without changing the game state version', () => {
     const legacy = { ...createTestState() } as Record<string, unknown>;
     delete legacy.combatRecords;

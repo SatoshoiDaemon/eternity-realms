@@ -66,5 +66,6 @@ export function createInitialGameState(): GameState {
     processedEventIds: [],
     missionClaims: [],
     combatRecords: [],
+    enemyBanishments: {},
   };
 }

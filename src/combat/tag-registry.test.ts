@@ -70,11 +70,31 @@ function matchingContext(conditions: TagCondition[]): Record<string, unknown> {
 const registry = loadTagRegistry(BASE_ENEMY_TAGS);
 
 describe('data driven enemy tags', () => {
-  it('loads the complete namespaced 54 tag base registry as executable rules', () => {
-    expect(registry).toHaveLength(54);
+  it('loads the complete namespaced 55 tag base registry including declarative markers', () => {
+    expect(registry).toHaveLength(55);
     expect(registry.every((tag) => tag.id.startsWith('base:'))).toBe(true);
-    expect(registry.every((tag) => tag.modifiers.length > 0)).toBe(true);
-    expect(new Set(registry.map((tag) => tag.id)).size).toBe(54);
+    expect(registry.find(({ id }) => id === 'base:malignant')?.modifiers).toEqual([]);
+    expect(new Set(registry.map((tag) => tag.id)).size).toBe(55);
+  });
+
+  it('loads marker tags with no modifiers and they emit no tag effects', () => {
+    const marker = {
+      id: 'test:marker',
+      category: 'nature',
+      name: 'Marker',
+      description: 'A tag used only as a declarative condition.',
+      origin: 'test',
+      activationConditions: [],
+      eventsObserved: [],
+      modifiers: [],
+      interactions: [],
+      requirements: [],
+      properties: ['marker'],
+    };
+
+    const [tag] = loadTagRegistry([marker]);
+    expect(tag).toEqual(marker);
+    expect(evaluateTagEffects([marker.id], 'damage.incoming', {}, [tag!])).toEqual([]);
   });
 
   it('does not multiply an equivalent shadow resistance from two tags twice', () => {
@@ -132,6 +152,30 @@ describe('data driven enemy tags', () => {
     expect(ordinary.some((effect) => effect.type === 'target_gate')).toBe(true);
     expect(anchored.some((effect) => effect.type === 'target_gate')).toBe(false);
     expect(telekinetic.some((effect) => effect.type === 'target_gate')).toBe(false);
+  });
+
+  it('lets Angel contact Expurgo bypass only the ethereal phase gate', () => {
+    const angelTag = loadOfficialContent().enemyTags.get('race:angel-halo-genesi')!;
+    const context = (kind: string) => ({
+      action: { kind },
+      attack: { channel: 'physical', properties: [] },
+      defender: { tags: ['base:ethereal'] },
+    });
+    const contact = evaluateTagEffects([angelTag.id], 'targeting.check', context('attack'), [
+      angelTag,
+    ]);
+    const ranged = evaluateTagEffects([angelTag.id], 'targeting.check', context('ranged'), [
+      angelTag,
+    ]);
+    const ordinary = evaluateTagEffects([angelTag.id], 'targeting.check', context('magic'), [
+      angelTag,
+    ]);
+
+    expect(contact).toContainEqual(
+      expect.objectContaining({ type: 'target_gate_bypass', value: 'targeting:phase' }),
+    );
+    expect(ranged).not.toContainEqual(expect.objectContaining({ type: 'target_gate_bypass' }));
+    expect(ordinary).not.toContainEqual(expect.objectContaining({ type: 'target_gate_bypass' }));
   });
 
   it('makes invisible targets unavailable without detection, revelation, or area attacks', () => {
@@ -243,6 +287,28 @@ describe('data driven enemy tags', () => {
           'Invalid enemy tag rule',
         );
       }
+    }
+  });
+
+  it('requires target-gate bypass effects to name one gate interaction', () => {
+    const template = registry[0]!;
+    const bypassRule = (value: unknown) => ({
+      ...template,
+      id: 'test:target-gate-bypass',
+      modifiers: [
+        {
+          ...template.modifiers[0]!,
+          id: 'test:target-gate-bypass:rule',
+          event: 'targeting.check',
+          conditions: [],
+          effect: { type: 'target_gate_bypass', value },
+        },
+      ],
+    });
+
+    expect(loadTagRegistry([bypassRule('targeting:phase')])).toHaveLength(1);
+    for (const invalidValue of [undefined, '', '   ']) {
+      expect(() => loadTagRegistry([bypassRule(invalidValue)])).toThrow('Invalid enemy tag rule');
     }
   });
 
@@ -521,6 +587,39 @@ describe('data driven enemy tags', () => {
     }
   });
 
+  it('requires temporal banishment reactions to declare a destination and positive duration', () => {
+    const template = registry[0]!;
+    const tagWithBanishment = (value: unknown) => ({
+      ...template,
+      id: 'race:test-banishment',
+      modifiers: [
+        {
+          ...template.modifiers[0]!,
+          id: 'race:test-banishment:rule',
+          event: 'damage.dealt',
+          interactionId: 'race:test-banishment',
+          conditions: [],
+          effect: { type: 'banish_target', value },
+        },
+      ],
+    });
+
+    expect(
+      loadTagRegistry([tagWithBanishment({ destination: 'lost-form', durationMs: 86_400_000 })]),
+    ).toHaveLength(1);
+    for (const invalidValue of [
+      undefined,
+      'underworld',
+      { destination: '', durationMs: 86_400_000 },
+      { destination: 'underworld', durationMs: 0 },
+      { destination: 'underworld', durationMs: 1.5 },
+    ]) {
+      expect(() => loadTagRegistry([tagWithBanishment(invalidValue)])).toThrow(
+        'Invalid enemy tag rule',
+      );
+    }
+  });
+
   it('requires persistent-status rules to name a status id', () => {
     const template = registry[0]!;
     const tagWithPersistence = (value: unknown) => ({
@@ -737,6 +836,11 @@ describe('data driven enemy tags', () => {
 describe('every base tag rule is executable', () => {
   for (const tag of registry as EnemyTagDefinition[]) {
     describe(tag.id, () => {
+      if (tag.modifiers.length === 0) {
+        it('serves as a marker without emitting runtime effects', () => {
+          expect(evaluateTagEffects([tag.id], 'damage.incoming', {})).toEqual([]);
+        });
+      }
       for (const rule of tag.modifiers) {
         it(`executes ${rule.id} on ${rule.event}`, () => {
           const effects = evaluateTagEffects(

@@ -59,6 +59,157 @@ function actor(
 }
 
 describe('deterministic event combat', () => {
+  it('rejects invalid world-clock origins and safely declines overflowed banishment expiry', () => {
+    const actors = [actor('a-player', 'party'), actor('z-enemy', 'enemy')];
+    for (const invalidWorldTime of [Number.NaN, -1]) {
+      expect(() =>
+        createCombatState(
+          'invalid-world-clock',
+          actors,
+          801,
+          {},
+          undefined,
+          undefined,
+          invalidWorldTime,
+        ),
+      ).toThrow('Combat world time must be a non-negative safe integer.');
+    }
+
+    const content = loadOfficialContent();
+    const angelTag = content.enemyTags.get('race:angel-halo-genesi')!;
+    const overflowed = advanceCombat(
+      createCombatState(
+        'angel-banishment-overflow',
+        [
+          actor('angel', 'party', {
+            speciesId: 'angel',
+            tags: [angelTag.id],
+            actions: [{ ...strike, damage: { ...strike.damage!, amount: 10 } }],
+          }),
+          actor('ghost', 'enemy', { tags: ['base:ghost'], actions: [] }),
+        ],
+        802,
+        {},
+        [...content.enemyTags.values()],
+        [...content.effects.values()],
+        Number.MAX_SAFE_INTEGER,
+      ),
+      0,
+    );
+
+    expect(overflowed.actors.find(({ id }) => id === 'ghost')?.state).toBe('alive');
+  });
+
+  it('banishes weakened ghosts and demons for their declared world-clock duration', () => {
+    const content = loadOfficialContent();
+    const angelTag = content.enemyTags.get('race:angel-halo-genesi')!;
+    const banish = (targetTags: string[], expectedDuration: number) => {
+      const attacker = actor('angel', 'party', {
+        speciesId: 'angel',
+        tags: [angelTag.id],
+        actions: [
+          {
+            ...strike,
+            damage: {
+              ...strike.damage!,
+              amount: 10,
+            },
+          },
+        ],
+      });
+      const target = actor('target', 'enemy', {
+        tags: targetTags,
+        actions: [],
+        hp: { current: 100, maximum: 100 },
+      });
+      const state = advanceCombat(
+        createCombatState(
+          `angel-banishment:${targetTags.join(':')}`,
+          [attacker, target],
+          803,
+          {},
+          [...content.enemyTags.values()],
+          [...content.effects.values()],
+          1_700_000_000_000,
+        ),
+        0,
+      );
+      const banished = state.actors.find(({ id }) => id === 'target')!;
+      expect(banished.state).toBe('banished');
+      const hit = state.log.find(
+        ({ actorId, actionId }) => actorId === 'angel' && actionId === strike.id,
+      );
+      expect(banished.banishedUntil).toBe(1_700_000_000_000 + hit!.timeMs + expectedDuration);
+      expect(hit?.effectsApplied).toContain(`banished:${expectedDuration}`);
+      expect(hit?.killed).toBe(false);
+    };
+
+    banish(['base:ghost'], 86_400_000);
+    banish(['base:ethereal'], 86_400_000);
+    banish(['base:demonic'], 172_800_000);
+  });
+
+  it('falls back to combat-relative time when no world-clock origin is present', () => {
+    const content = loadOfficialContent();
+    const angelTag = content.enemyTags.get('race:angel-halo-genesi')!;
+    const state = createCombatState(
+      'angel-banishment-without-world-clock',
+      [
+        actor('angel', 'party', {
+          speciesId: 'angel',
+          tags: [angelTag.id],
+          actions: [{ ...strike, damage: { ...strike.damage!, amount: 10 } }],
+        }),
+        actor('ghost', 'enemy', { tags: ['base:ghost'], actions: [] }),
+      ],
+      803,
+      {},
+      [...content.enemyTags.values()],
+      [...content.effects.values()],
+    );
+    state.worldTimeStartMs = undefined;
+
+    const advanced = advanceCombat(state, 0);
+    const ghost = advanced.actors.find(({ id }) => id === 'ghost')!;
+
+    expect(ghost).toMatchObject({ banishedAt: 0, banishedUntil: 86_400_000 });
+  });
+
+  it('does not banish a target that stays at or above ninety percent HP', () => {
+    const content = loadOfficialContent();
+    const angelTag = content.enemyTags.get('race:angel-halo-genesi')!;
+    const state = advanceCombat(
+      createCombatState(
+        'angel-banishment-threshold',
+        [
+          actor('angel', 'party', {
+            speciesId: 'angel',
+            tags: [angelTag.id],
+            actions: [{ ...strike, damage: { ...strike.damage!, amount: 4 } }],
+          }),
+          actor('ghost', 'enemy', {
+            tags: ['base:ghost'],
+            actions: [],
+            hp: { current: 100, maximum: 100 },
+          }),
+        ],
+        804,
+        {},
+        [...content.enemyTags.values()],
+        [...content.effects.values()],
+        1_700_000_000_000,
+      ),
+      0,
+    );
+
+    const ghost = state.actors.find(({ id }) => id === 'ghost')!;
+    expect(ghost).toMatchObject({
+      state: 'alive',
+      hp: { current: 90, maximum: 100 },
+    });
+    expect(ghost.banishedUntil).toBeUndefined();
+  });
+
   it('evaluates target proximity and executes a reusable teleport movement', () => {
     const teleport = {
       id: 'test:teleport',
@@ -4266,6 +4417,121 @@ describe('deterministic event combat', () => {
 
     expect(result.actors.find((entry) => entry.id === 'z-observer')?.effects).toEqual(
       expect.arrayContaining([expect.objectContaining({ id: 'core:fragile', counter: 2 })]),
+    );
+  });
+
+  it('executes Angel Expurgo on physical contact and amplifies its effects against malign targets', () => {
+    const content = loadOfficialContent();
+    const race = content.races.get('angel')!;
+    const contact: CombatAction = {
+      id: 'test:angel-contact',
+      name: 'Contact strike',
+      kind: 'attack',
+      target: 'enemy',
+      intervalMs: 1_000,
+      accuracy: 1,
+      damage: {
+        amount: 40,
+        channel: 'physical',
+        subtype: 'other',
+        properties: [],
+        origin: { kind: 'ability', id: 'test:angel-contact' },
+      },
+    };
+    const registry = [...content.enemyTags.values()];
+    const fight = (tags: string[], action = contact, statusImmunities: string[] = []) =>
+      advanceCombat(
+        createCombatState(
+          `angel-expurgo:${tags.join(',')}:${action.id}`,
+          [
+            actor('a-angel', 'party', {
+              tags: [...(race.combatTags ?? []), race.combatTag!.id],
+              actions: [action],
+              actionPriority: [action.id],
+            }),
+            actor('z-target', 'enemy', {
+              tags,
+              actions: [],
+              statusImmunities,
+              hp: { current: 10_000, maximum: 10_000 },
+              nextEventAt: 1_000,
+            }),
+          ],
+          907,
+          {},
+          registry,
+          [...content.effects.values()] as unknown as CombatStatusDefinition[],
+        ),
+        0,
+      );
+
+    expect(content.enemies.get('core:ashen-sovereign')?.tags).toContain('base:malignant');
+    const ordinary = fight([]);
+    expect(
+      ordinary.log.find(
+        ({ actorId, actionId }) => actorId === 'a-angel' && actionId === contact.id,
+      ),
+    ).toMatchObject({ damageInitial: 40, damageFinal: 100 });
+    expect(ordinary.actors.find(({ id }) => id === 'z-target')?.effects).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: 'core:painful-wounds', potency: 3, counter: 1 }),
+        expect.objectContaining({ id: 'core:fragile', potency: 3, counter: 1 }),
+      ]),
+    );
+
+    const malignant = fight(['base:malignant']);
+    expect(
+      malignant.log.find(
+        ({ actorId, actionId }) => actorId === 'a-angel' && actionId === contact.id,
+      ),
+    ).toMatchObject({ damageInitial: 40, damageFinal: 200 });
+    expect(malignant.actors.find(({ id }) => id === 'z-target')?.effects).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: 'core:painful-wounds', potency: 6, counter: 2 }),
+        expect.objectContaining({ id: 'core:fragile', potency: 6, counter: 2 }),
+        expect.objectContaining({ id: 'core:stun', counter: 1 }),
+        expect.objectContaining({ id: 'core:burn', potency: 7, counter: 6 }),
+      ]),
+    );
+
+    const ranged = fight([], { ...contact, id: 'test:angel-ranged', kind: 'ranged' });
+    expect(
+      ranged.log.find(
+        ({ actorId, actionId }) => actorId === 'a-angel' && actionId === 'test:angel-ranged',
+      )?.damageFinal,
+    ).toBe(40);
+    const rangedEffects = ranged.actors.find(({ id }) => id === 'z-target')?.effects ?? [];
+    expect(rangedEffects).not.toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: 'core:painful-wounds' }),
+        expect.objectContaining({ id: 'core:fragile' }),
+        expect.objectContaining({ id: 'core:stun' }),
+        expect.objectContaining({ id: 'core:burn', potency: 7 }),
+      ]),
+    );
+
+    const ethereal = fight(['base:ethereal']);
+    expect(
+      ethereal.log.find(
+        ({ actorId, actionId }) => actorId === 'a-angel' && actionId === contact.id,
+      ),
+    ).toMatchObject({ damageInitial: 40, damageFinal: 100 });
+    expect(ethereal.actors.find(({ id }) => id === 'z-target')?.state).toBe('alive');
+
+    const hiddenEthereal = fight(['base:ethereal', 'base:invisible']);
+    expect(
+      hiddenEthereal.log.find(
+        ({ actorId, actionId }) => actorId === 'a-angel' && actionId === contact.id,
+      )?.blocked,
+    ).toBe(true);
+
+    const immune = fight([], contact, ['core:painful-wounds']);
+    const immuneEffects = immune.actors.find(({ id }) => id === 'z-target')?.effects ?? [];
+    expect(immuneEffects).not.toContainEqual(
+      expect.objectContaining({ id: 'core:painful-wounds' }),
+    );
+    expect(immuneEffects).toContainEqual(
+      expect.objectContaining({ id: 'core:fragile', potency: 3 }),
     );
   });
 

@@ -3542,12 +3542,12 @@
       "desobedecer superior causa Atordoamento e Fragilidade."
     ],
     "source": "Notion: Eternity Realms — Sistemas originais do RP (2026-11-08; atualização de Kitsune/2026-11-08)",
-    "adaptationNotes": "Texto canônico resumido; os efeitos marcados como incompletos ou ambíguos permanecem sem valores inventados. A adaptação mecânica aparece em combatTags e activityBonuses. Ficha da raça exposta no perfil e mecânicas quantitativas implementadas em racialMechanics, combatTag e efeitos universais.",
+    "adaptationNotes": "Halo, Genesi e Expurgo estão declarados no combatTag racial e são executados pelos eventos universais. Expurgo ocorre em acertos de contato físico: contra alvo sem a marca base:malignant, entende-se o dano adicional de 1,5× especialidade como 1,5× sobre o golpe (2,5× total) e aplica Feridas Dolorosas 3/1 e Frágil 3/1; contra conteúdo explicitamente marcado maligno, dobra o dano e esses efeitos (5× total, estados 6/2) e aplica Atordoamento 1/1 e Queimadura 7/3. O contato de Expurgo atravessa a fase de alvos etéreos, mas não revela alvos invisíveis nem ignora outros bloqueios. O Soberano das Cinzas é a instância oficial marcada como maligna. Fantasmas e espíritos etéreos sobreviventes com menos de 90% de HP perdem a forma por 24 horas; Demônios nas mesmas condições são banidos ao Inferno por 48 horas. O relógio usa o horário de início da atividade e permanece salvo entre sessões offline. Executor Divino e os demais traços de Halo/desvantagens seguem parciais porque a ficha não define suas condições ou valores.",
     "combatTags": ["base:celestial", "base:light_attuned"],
     "combatTag": {
       "id": "race:angel-halo-genesi",
-      "name": "Halo e Genesi",
-      "description": "A Queimadura aplicada pelo Anjo dura mais; Genesi reduz Feridas Dolorosas, regenera e protege após curas e buffs.",
+      "name": "Halo, Genesi e Expurgo",
+      "description": "Expurgo atravessa a fase etérea e amplifica golpes de contato contra alvos comuns e malignos, remove Fantasmas/espíritos etéreos e bane Demônios debilitados; Halo estende Queimaduras e Genesi reduz Feridas Dolorosas, regenera e protege após curas e buffs.",
       "category": "behavior",
       "origin": "Notion: Eternity Realms — Sistemas originais do RP",
       "activationConditions": [
@@ -3560,9 +3560,40 @@
         "status.applied",
         "status.incoming",
         "environment.tick",
-        "support.completed"
+        "support.completed",
+        "targeting.check",
+        "attack.outgoing",
+        "damage.dealt"
       ],
       "modifiers": [
+        {
+          "id": "angel-expurgo-ethereal-contact",
+          "event": "targeting.check",
+          "conditions": [
+            {
+              "path": "action.kind",
+              "op": "eq",
+              "value": "attack"
+            },
+            {
+              "path": "attack.channel",
+              "op": "eq",
+              "value": "physical"
+            },
+            {
+              "path": "defender.tags",
+              "op": "includes",
+              "value": "base:ethereal"
+            }
+          ],
+          "interactionId": "race:angel:expurgo:ethereal-contact",
+          "potency": 1,
+          "priority": 50,
+          "effect": {
+            "type": "target_gate_bypass",
+            "value": "targeting:phase"
+          }
+        },
         {
           "id": "race:angel-halo-genesi:burn-duration",
           "event": "status.applied",
@@ -3740,6 +3771,349 @@
               }
             }
           }
+        },
+        {
+          "id": "angel-expurgo-normal-damage",
+          "event": "attack.outgoing",
+          "conditions": [
+            {
+              "path": "action.kind",
+              "op": "eq",
+              "value": "attack"
+            },
+            {
+              "path": "damage.channel",
+              "op": "eq",
+              "value": "physical"
+            },
+            {
+              "path": "defender.tags",
+              "op": "not_includes",
+              "value": "base:malignant"
+            }
+          ],
+          "interactionId": "race:angel:expurgo:normal-damage",
+          "potency": 1,
+          "priority": 50,
+          "effect": {
+            "type": "damage_multiplier",
+            "value": 2.5
+          }
+        },
+        {
+          "id": "angel-expurgo-malignant-damage",
+          "event": "attack.outgoing",
+          "conditions": [
+            {
+              "path": "action.kind",
+              "op": "eq",
+              "value": "attack"
+            },
+            {
+              "path": "damage.channel",
+              "op": "eq",
+              "value": "physical"
+            },
+            {
+              "path": "defender.tags",
+              "op": "includes",
+              "value": "base:malignant"
+            }
+          ],
+          "interactionId": "race:angel:expurgo:malignant-damage",
+          "potency": 1,
+          "priority": 50,
+          "effect": {
+            "type": "damage_multiplier",
+            "value": 5
+          }
+        },
+        {
+          "id": "angel-expurgo-normal-painful-wounds",
+          "event": "damage.dealt",
+          "conditions": [
+            {
+              "path": "action.kind",
+              "op": "eq",
+              "value": "attack"
+            },
+            {
+              "path": "damage.channel",
+              "op": "eq",
+              "value": "physical"
+            },
+            {
+              "path": "defender.tags",
+              "op": "not_includes",
+              "value": "base:malignant"
+            }
+          ],
+          "interactionId": "race:angel:expurgo:normal-painful-wounds",
+          "potency": 3,
+          "priority": 50,
+          "effect": {
+            "type": "on_target_effect",
+            "value": {
+              "status": {
+                "id": "core:painful-wounds",
+                "category": "debuff",
+                "potency": 3,
+                "counter": 1
+              }
+            }
+          }
+        },
+        {
+          "id": "angel-expurgo-normal-fragile",
+          "event": "damage.dealt",
+          "conditions": [
+            {
+              "path": "action.kind",
+              "op": "eq",
+              "value": "attack"
+            },
+            {
+              "path": "damage.channel",
+              "op": "eq",
+              "value": "physical"
+            },
+            {
+              "path": "defender.tags",
+              "op": "not_includes",
+              "value": "base:malignant"
+            }
+          ],
+          "interactionId": "race:angel:expurgo:normal-fragile",
+          "potency": 3,
+          "priority": 50,
+          "effect": {
+            "type": "on_target_effect",
+            "value": {
+              "status": {
+                "id": "core:fragile",
+                "category": "debuff",
+                "potency": 3,
+                "counter": 1
+              }
+            }
+          }
+        },
+        {
+          "id": "angel-expurgo-malignant-painful-wounds",
+          "event": "damage.dealt",
+          "conditions": [
+            {
+              "path": "action.kind",
+              "op": "eq",
+              "value": "attack"
+            },
+            {
+              "path": "damage.channel",
+              "op": "eq",
+              "value": "physical"
+            },
+            {
+              "path": "defender.tags",
+              "op": "includes",
+              "value": "base:malignant"
+            }
+          ],
+          "interactionId": "race:angel:expurgo:malignant-painful-wounds",
+          "potency": 6,
+          "priority": 50,
+          "effect": {
+            "type": "on_target_effect",
+            "value": {
+              "status": {
+                "id": "core:painful-wounds",
+                "category": "debuff",
+                "potency": 6,
+                "counter": 2
+              }
+            }
+          }
+        },
+        {
+          "id": "angel-expurgo-malignant-fragile",
+          "event": "damage.dealt",
+          "conditions": [
+            {
+              "path": "action.kind",
+              "op": "eq",
+              "value": "attack"
+            },
+            {
+              "path": "damage.channel",
+              "op": "eq",
+              "value": "physical"
+            },
+            {
+              "path": "defender.tags",
+              "op": "includes",
+              "value": "base:malignant"
+            }
+          ],
+          "interactionId": "race:angel:expurgo:malignant-fragile",
+          "potency": 6,
+          "priority": 50,
+          "effect": {
+            "type": "on_target_effect",
+            "value": {
+              "status": {
+                "id": "core:fragile",
+                "category": "debuff",
+                "potency": 6,
+                "counter": 2
+              }
+            }
+          }
+        },
+        {
+          "id": "angel-expurgo-malignant-stun",
+          "event": "damage.dealt",
+          "conditions": [
+            {
+              "path": "action.kind",
+              "op": "eq",
+              "value": "attack"
+            },
+            {
+              "path": "damage.channel",
+              "op": "eq",
+              "value": "physical"
+            },
+            {
+              "path": "defender.tags",
+              "op": "includes",
+              "value": "base:malignant"
+            }
+          ],
+          "interactionId": "race:angel:expurgo:malignant-stun",
+          "potency": 1,
+          "priority": 50,
+          "effect": {
+            "type": "on_target_effect",
+            "value": {
+              "status": {
+                "id": "core:stun",
+                "category": "control",
+                "potency": 1,
+                "counter": 1
+              }
+            }
+          }
+        },
+        {
+          "id": "angel-expurgo-malignant-burn",
+          "event": "damage.dealt",
+          "conditions": [
+            {
+              "path": "action.kind",
+              "op": "eq",
+              "value": "attack"
+            },
+            {
+              "path": "damage.channel",
+              "op": "eq",
+              "value": "physical"
+            },
+            {
+              "path": "defender.tags",
+              "op": "includes",
+              "value": "base:malignant"
+            }
+          ],
+          "interactionId": "race:angel:expurgo:malignant-burn",
+          "potency": 7,
+          "priority": 50,
+          "effect": {
+            "type": "on_target_effect",
+            "value": {
+              "status": {
+                "id": "core:burn",
+                "category": "dot",
+                "potency": 7,
+                "counter": 3
+              }
+            }
+          }
+        },
+        {
+          "id": "angel-expurgo-banish-spirit",
+          "event": "damage.dealt",
+          "conditions": [
+            {
+              "path": "action.kind",
+              "op": "eq",
+              "value": "attack"
+            },
+            {
+              "path": "damage.channel",
+              "op": "eq",
+              "value": "physical"
+            },
+            {
+              "path": "defender.tags",
+              "op": "includes_any",
+              "value": ["base:ghost", "base:ethereal"]
+            },
+            {
+              "path": "defender.tags",
+              "op": "not_includes",
+              "value": "base:demonic"
+            },
+            {
+              "path": "defender.hpRatio",
+              "op": "lt",
+              "value": 0.9
+            }
+          ],
+          "interactionId": "race:angel:expurgo:banishment",
+          "potency": 1,
+          "priority": 50,
+          "effect": {
+            "type": "banish_target",
+            "value": {
+              "destination": "perda de forma",
+              "durationMs": 86400000
+            }
+          }
+        },
+        {
+          "id": "angel-expurgo-banish-demon",
+          "event": "damage.dealt",
+          "conditions": [
+            {
+              "path": "action.kind",
+              "op": "eq",
+              "value": "attack"
+            },
+            {
+              "path": "damage.channel",
+              "op": "eq",
+              "value": "physical"
+            },
+            {
+              "path": "defender.tags",
+              "op": "includes",
+              "value": "base:demonic"
+            },
+            {
+              "path": "defender.hpRatio",
+              "op": "lt",
+              "value": 0.9
+            }
+          ],
+          "interactionId": "race:angel:expurgo:banishment",
+          "potency": 2,
+          "priority": 50,
+          "effect": {
+            "type": "banish_target",
+            "value": {
+              "destination": "Inferno",
+              "durationMs": 172800000
+            }
+          }
         }
       ],
       "interactions": [
@@ -3766,6 +4140,46 @@
         {
           "id": "race:angel:genesi:protection",
           "counterplay": "Após curar ou aplicar um buff, o Anjo e o alvo recebem Proteção 4/1."
+        },
+        {
+          "id": "race:angel:expurgo:normal-damage",
+          "counterplay": "Acertos físicos de contato causam 2,5× o golpe contra alvos sem a marca base:malignant."
+        },
+        {
+          "id": "race:angel:expurgo:ethereal-contact",
+          "counterplay": "O contato físico de Expurgo atravessa a fase etérea, mas respeita outros bloqueios, como invisibilidade."
+        },
+        {
+          "id": "race:angel:expurgo:malignant-damage",
+          "counterplay": "Acertos físicos de contato causam 5× o golpe contra alvos marcados base:malignant."
+        },
+        {
+          "id": "race:angel:expurgo:normal-painful-wounds",
+          "counterplay": "Expurgo aplica Feridas Dolorosas 3/1 a alvos não malignos."
+        },
+        {
+          "id": "race:angel:expurgo:normal-fragile",
+          "counterplay": "Expurgo aplica Frágil 3/1 a alvos não malignos."
+        },
+        {
+          "id": "race:angel:expurgo:malignant-painful-wounds",
+          "counterplay": "Contra alvo maligno, Expurgo aplica Feridas Dolorosas 6/2."
+        },
+        {
+          "id": "race:angel:expurgo:malignant-fragile",
+          "counterplay": "Contra alvo maligno, Expurgo aplica Frágil 6/2."
+        },
+        {
+          "id": "race:angel:expurgo:malignant-stun",
+          "counterplay": "Contra alvo maligno, Expurgo também aplica Atordoamento 1/1."
+        },
+        {
+          "id": "race:angel:expurgo:malignant-burn",
+          "counterplay": "Contra alvo maligno, Expurgo também aplica Queimadura 7/3, cuja duração é dobrada pelo Halo."
+        },
+        {
+          "id": "race:angel:expurgo:banishment",
+          "counterplay": "Expurgo afasta alvos marcados base:ghost ou base:ethereal, e bane Demônios quando um golpe de contato deixa o alvo vivo com menos de 90% do HP: Fantasmas/espíritos perdem forma por 24 horas e Demônios retornam ao Inferno por 48 horas."
         }
       ],
       "requirements": [],
@@ -3786,7 +4200,7 @@
         {
           "id": "advantage-3",
           "name": "Vantagem",
-          "description": "Expurgo pune mortos-vivos e seres malignos"
+          "description": "Expurgo pune alvos malignos e afasta Fantasmas/Demônios debilitados"
         },
         {
           "id": "advantage-4",

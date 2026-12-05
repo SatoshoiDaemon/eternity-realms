@@ -226,6 +226,134 @@ describe('expedition combat integration', () => {
     ).toBe(true);
   });
 
+  it('keeps Angel banishments unavailable through offline world time', () => {
+    const angelTag = officialContent.enemyTags.get('race:angel-halo-genesi')!;
+    const angel: CombatActor = {
+      ...player,
+      id: 'angel-player',
+      speciesId: 'angel',
+      tags: [angelTag.id],
+      actions: [{ ...strike, damage: { ...strike.damage!, amount: 10 } }],
+    };
+    const ghost: EnemyDefinition = {
+      ...enemy,
+      id: 'test:echo-wraith',
+      name: 'Echo Wraith',
+      tags: ['base:ghost'],
+      hp: { current: 100, maximum: 100 },
+      tenacity: { current: 0, maximum: 0 },
+      experience: 100,
+    };
+    const ghostExpedition: ExpeditionDefinition = {
+      ...expedition,
+      spawnIntervalMs: 1,
+      encounters: [{ id: 'ghosts', enemyId: ghost.id, weight: 1 }],
+    };
+    const worldStart = 1_700_000_000_000;
+    const first = simulateExpedition({
+      sessionId: 'angel-banishment-first',
+      player: angel,
+      expedition: ghostExpedition,
+      enemies: [ghost],
+      lootTables,
+      durationMs: 1_000,
+      seed: 805,
+      tagRegistry: [...officialContent.enemyTags.values()],
+      statusRegistry: [...officialContent.effects.values()],
+      worldTimeStartMs: worldStart,
+    });
+
+    expect(first.combats[0]?.actors).toContainEqual(
+      expect.objectContaining({ speciesId: ghost.id, state: 'banished' }),
+    );
+    const banishedUntil = first.combats[0]?.actors.find(
+      (actor) => actor.speciesId === ghost.id,
+    )?.banishedUntil;
+    expect(first).toMatchObject({
+      kills: 0,
+      experience: 0,
+      drops: [],
+      enemyBanishments: { [ghost.id]: banishedUntil },
+    });
+    expect(banishedUntil).toBeGreaterThan(worldStart + 86_400_000 - 1);
+
+    const beforeExpiry = simulateExpedition({
+      sessionId: 'angel-banishment-offline-resume',
+      player: angel,
+      expedition: ghostExpedition,
+      enemies: [ghost],
+      lootTables,
+      durationMs: 1_000,
+      seed: 806,
+      tagRegistry: [...officialContent.enemyTags.values()],
+      statusRegistry: [...officialContent.effects.values()],
+      worldTimeStartMs: worldStart + 3_600_000,
+      enemyBanishments: first.enemyBanishments,
+    });
+    expect(beforeExpiry.combats).toHaveLength(0);
+    expect(beforeExpiry.enemyBanishments).toEqual(first.enemyBanishments);
+
+    const expiryDuringActivity = simulateExpedition({
+      sessionId: 'angel-banishment-expiry-during-activity',
+      player: angel,
+      expedition: ghostExpedition,
+      enemies: [ghost],
+      lootTables,
+      durationMs: 90_000_000,
+      seed: 808,
+      tagRegistry: [...officialContent.enemyTags.values()],
+      statusRegistry: [...officialContent.effects.values()],
+      worldTimeStartMs: worldStart + 3_600_000,
+      enemyBanishments: first.enemyBanishments,
+    });
+    expect(expiryDuringActivity.combats).toHaveLength(1);
+
+    const afterExpiry = simulateExpedition({
+      sessionId: 'angel-banishment-expired',
+      player: angel,
+      expedition: ghostExpedition,
+      enemies: [ghost],
+      lootTables,
+      durationMs: 1_000,
+      seed: 807,
+      tagRegistry: [...officialContent.enemyTags.values()],
+      statusRegistry: [...officialContent.effects.values()],
+      worldTimeStartMs: worldStart + 86_400_001,
+      enemyBanishments: first.enemyBanishments,
+    });
+    expect(afterExpiry.combats).toHaveLength(1);
+  });
+
+  it('validates banishment epoch timestamps and stored expiry maps', () => {
+    const input = {
+      sessionId: 'invalid-banishment-clock',
+      player,
+      expedition,
+      enemies: [enemy],
+      lootTables,
+      durationMs: 1,
+      seed: 809,
+    };
+
+    for (const worldTimeStartMs of [Number.NaN, -1]) {
+      expect(() => simulateExpedition({ ...input, worldTimeStartMs })).toThrow(
+        'Expedition world time must be a non-negative safe integer.',
+      );
+    }
+    expect(() => simulateExpedition({ ...input, enemyBanishments: { '': 1 } })).toThrow(
+      'Expedition banishments must contain enemy ids and valid timestamps.',
+    );
+    expect(() =>
+      simulateExpedition({ ...input, enemyBanishments: { [enemy.id]: Number.NaN } }),
+    ).toThrow('Expedition banishments must contain enemy ids and valid timestamps.');
+    expect(() => simulateExpedition({ ...input, enemyBanishments: { [enemy.id]: -1 } })).toThrow(
+      'Expedition banishments must contain enemy ids and valid timestamps.',
+    );
+    expect(() =>
+      simulateExpedition({ ...input, worldTimeStartMs: Number.MAX_SAFE_INTEGER }),
+    ).toThrow('Expedition world time exceeds the safe integer range.');
+  });
+
   it('runs the Kitsune charge and will-o-wisp loop inside expedition combat', () => {
     const kitsune = createCharacterCombatActor(
       {

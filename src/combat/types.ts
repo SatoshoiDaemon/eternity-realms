@@ -383,7 +383,11 @@ export interface CombatActor {
   revivalCharges?: number;
   /** A lethal hit only spends a charge while HP is above this fraction. */
   revivalThresholdRatio?: number;
-  state: 'ready' | 'alive' | 'dead';
+  /** World-clock expiry for a target removed from future encounters by banishment. */
+  banishedAt?: number;
+  banishedUntil?: number;
+  banishmentDestination?: string;
+  state: 'ready' | 'alive' | 'dead' | 'banished';
   nextEventAt: number;
   lootTableId?: string;
 }
@@ -432,6 +436,8 @@ export interface CombatState {
   seed: number;
   rngState: number;
   nowMs: number;
+  /** Epoch origin for effects that must persist across offline encounters. */
+  worldTimeStartMs?: number;
   actors: CombatActor[];
   /** Optional content snapshot keeps mod-defined tag behaviors executable during offline resumption. */
   tagRegistry?: import('./tag-registry').EnemyTagDefinition[];

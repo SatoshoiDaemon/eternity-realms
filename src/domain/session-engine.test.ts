@@ -17,8 +17,85 @@ import { selectEnergyPath } from './mana-affinities';
 import { getRacialNeedPenalties } from './racial-needs';
 
 describe('universal timed session engine', () => {
+  it('saves Angel banishment outcomes and excludes the enemy from later offline sessions', () => {
+    const content = loadOfficialContent();
+    const activityId = 'expedition:apexia:quest:1';
+    const activity = content.activities.get(activityId)!;
+    const expedition = content.expeditions.get(activity.expeditionId!)!;
+    const ghost = content.enemies.get('core:echo-wraith')!;
+    const banishmentContent = {
+      ...content,
+      activities: new Map(content.activities).set(activityId, {
+        ...activity,
+        expeditionId: 'test:angel-banishment',
+      }),
+      expeditions: new Map(content.expeditions).set('test:angel-banishment', {
+        ...expedition,
+        id: 'test:angel-banishment',
+        spawnIntervalMs: 1,
+        encounters: [{ id: 'ghost', enemyId: ghost.id, weight: 1 }],
+      }),
+      enemies: new Map(content.enemies).set(ghost.id, {
+        ...ghost,
+        tags: ['base:ghost'],
+        hp: { current: 100, maximum: 100 },
+        tenacity: { current: 0, maximum: 0 },
+        actions: [],
+      }),
+    };
+    const state = createTestState();
+    state.character!.raceId = 'angel';
+    const first = reconcileSessions(
+      enqueueSession(
+        state,
+        { id: 'angel-banishment-session', activityId, durationMs: 1 },
+        banishmentContent,
+        0,
+      ),
+      1,
+      banishmentContent,
+    );
+
+    const banishedUntil = first.combatRecords?.[0]?.combats[0]?.actors.find(
+      ({ speciesId }) => speciesId === 'core:echo-wraith',
+    )?.banishedUntil;
+    expect(first.enemyBanishments).toEqual({ 'core:echo-wraith': banishedUntil });
+    expect(first.combatRecords?.[0]?.combats[0]?.actors).toContainEqual(
+      expect.objectContaining({
+        speciesId: 'core:echo-wraith',
+        state: 'banished',
+        banishedUntil,
+      }),
+    );
+    expect(first.events).toContainEqual(
+      expect.objectContaining({
+        type: 'enemy.banished',
+        enemyId: 'core:echo-wraith',
+        destination: 'perda de forma',
+        expiresAt: banishedUntil,
+      }),
+    );
+
+    const second = reconcileSessions(
+      enqueueSession(
+        first,
+        { id: 'angel-banishment-resume', activityId, durationMs: 1 },
+        banishmentContent,
+        1,
+      ),
+      2,
+      banishmentContent,
+    );
+    expect(second.enemyBanishments).toEqual(first.enemyBanishments);
+    expect(
+      second.combatRecords?.find(({ id }) => id === 'angel-banishment-resume')?.combats,
+    ).toEqual([]);
+  });
+
   it('starts a declarative activity and awards its saved result once after offline time', () => {
-    const started = enqueueSession(createTestState(), newTestSession('s1'), testCatalog, 1_000);
+    const initial = createTestState();
+    delete initial.enemyBanishments;
+    const started = enqueueSession(initial, newTestSession('s1'), testCatalog, 1_000);
     const completeAt = 1_000 + 1_800_000;
     const completed = reconcileSessions(started, completeAt, testCatalog);
     const reopened = reconcileSessions(completed, completeAt + 86_400_000, testCatalog);
@@ -30,6 +107,7 @@ describe('universal timed session engine', () => {
     expect(completed.character?.inventory['iron-ore']).toBe(2);
     expect(completed.character?.experience).toEqual({ current: 20, total: 120 });
     expect(completed.character?.level).toBe(2);
+    expect(completed.enemyBanishments).toEqual({});
     expect(reopened.character).toEqual(completed.character);
     expect(reopened.events).toEqual(completed.events);
     expect(completed.events.map((event) => event.type)).toEqual([

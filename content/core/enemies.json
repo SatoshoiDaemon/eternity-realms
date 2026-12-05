@@ -404,6 +404,7 @@
     "description": "Elite dracônico e demoníaco que alterna ataques pesados e fogo.",
     "tags": [
       "base:demonic",
+      "base:malignant",
       "base:draconic",
       "base:armored",
       "base:colossal",

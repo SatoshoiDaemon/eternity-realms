@@ -46,6 +46,7 @@ const effectType = z.enum([
   'damage_multiplier',
   'elemental_relation',
   'target_gate',
+  'target_gate_bypass',
   'forced_critical',
   'revival_forbidden',
   'status_immunity',
@@ -83,6 +84,7 @@ const effectType = z.enum([
   'status_modify',
   'copy_status',
   'provoke_source',
+  'banish_target',
 ]);
 
 const statusModifyValueSchema = z.object({
@@ -157,6 +159,15 @@ const tagEffectSchema = z
       context.addIssue({
         code: 'custom',
         message: 'Maximum HP regeneration must be a finite positive fraction',
+      });
+    }
+    if (
+      effect.type === 'target_gate_bypass' &&
+      (typeof effect.value !== 'string' || effect.value.trim().length === 0)
+    ) {
+      context.addIssue({
+        code: 'custom',
+        message: 'Target-gate bypass must name the target interaction id.',
       });
     }
     if (
@@ -306,6 +317,24 @@ const tagEffectSchema = z
         message: 'Provocation reactions must explicitly record the successful attacker.',
       });
     }
+    if (
+      effect.type === 'banish_target' &&
+      !(
+        typeof effect.value === 'object' &&
+        effect.value !== null &&
+        z
+          .object({
+            destination: z.string().trim().min(1),
+            durationMs: z.number().int().positive().safe(),
+          })
+          .safeParse(effect.value).success
+      )
+    ) {
+      context.addIssue({
+        code: 'custom',
+        message: 'Target banishment must declare its destination and positive duration.',
+      });
+    }
   });
 
 const tagRuleSchema = z
@@ -343,7 +372,7 @@ const enemyTagSchema = z.object({
   origin: z.string().trim().min(1),
   activationConditions: z.array(z.string()),
   eventsObserved: z.array(z.string()),
-  modifiers: z.array(tagRuleSchema).min(1),
+  modifiers: z.array(tagRuleSchema),
   interactions: z.array(
     z.object({ id: z.string().trim().min(1), counterplay: z.string().trim().min(1) }),
   ),

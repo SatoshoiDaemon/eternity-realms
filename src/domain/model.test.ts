@@ -78,6 +78,7 @@ describe('character model', () => {
       processedEventIds: [],
       missionClaims: [],
       combatRecords: [],
+      enemyBanishments: {},
     });
   });
 });
