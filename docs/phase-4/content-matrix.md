@@ -397,3 +397,20 @@ A propriedade funciona no evento universal `damage.received`; o núcleo não ver
 ### Validação do checkpoint Soberba e força massiva (05/12/2026)
 
 Passaram 971 testes em 58 arquivos. Cobertura V8: statements 5.964/5.964, branches 6.216/6.216, functions 1.404/1.404 e lines 5.398/5.398 (100%; 60 arquivos cobertos e três vazios ignorados). Typecheck, ESLint, Prettier, validação de conteúdo/changelog, build web, `npm run android:apk` com Gradle 8.14.3 e `lintDebug` passaram. APK local: 15.258.999 bytes, SHA-256 `a3280cdc29d63d1e032dcefa60aad934326cfd615409b6c809c267ea2e916125`. O workflow GitHub Actions para o novo commit será disparado após o push.
+
+### Fase 4.1 — Percepção Natural do Elfo (05/12/2026)
+
+| Estado            | Situação                                                                                                                                                                                             |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Documentado       | A raça possui sentidos e percepção naturais, sem limites quantitativos específicos na ficha.                                                                                                         |
+| Registrado        | A tag racial observa `targeting.check` e declara `reveal_target` quando encontra `base:invisible` ou `base:camouflaged`.                                                                             |
+| Mecânica integral | Durante seleção automática, o Elfo revela o alvo oculto e a engine reavalia os gates de invisibilidade/camuflagem antes do golpe. A regra não concede mira infalível, precisão ou acerto automático. |
+| Interface         | A ficha racial explica que a Percepção Natural revela alvos invisíveis e camuflados durante o combate automático.                                                                                    |
+| Obtenível         | Escolher a raça Elfo concede o traço passivo automaticamente.                                                                                                                                        |
+| Testado           | Um Elfo real revela e ataca um alvo invisível/camuflado; personagem sem o traço segue bloqueado, preservando o contrajogo.                                                                           |
+
+Como a ficha só informa sentidos e percepção naturais, a adaptação executa a leitura de ocultação já representada por tags existentes. `reveal_target` e `targeting.check` são operações genéricas; outros conteúdos podem declarar sentidos próprios sem código específico no núcleo.
+
+### Validação do checkpoint Percepção Natural (05/12/2026)
+
+Passaram 972 testes em 58 arquivos. Cobertura V8: statements 5.964/5.964, branches 6.216/6.216, functions 1.404/1.404 e lines 5.398/5.398 (100%; 60 arquivos cobertos e três vazios ignorados). Typecheck, ESLint, Prettier, validação de conteúdo/changelog, build web, APK debug Gradle 8.14.3 e `lintDebug` passaram. APK local de 15.258.999 bytes, SHA-256 `2f4734bf119266cca91d981aa3eefb7a16fb9f4e4bc48d5755a3e21e66b81052`.

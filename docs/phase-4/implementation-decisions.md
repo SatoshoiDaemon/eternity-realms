@@ -171,3 +171,7 @@ A propriedade reutilizável `fine-weapon` identifica armas refinadas; o Sabre de
 ## Soberba élfica e ataques de força massiva
 
 O texto canônico distingue ataques de força massiva do limiar de dano por golpe. Para preservar a diferença, a propriedade reutilizável `mass-strength` aplica Atordoamento 10/1 sem depender do percentual de HP, enquanto `heavy` sozinho não é suficiente. O Malho de Ferro recebe `mass-strength` como exemplo oficial e obtenível. A mesma propriedade pode ser usada por conteúdo e mods.
+
+## Percepção Natural do Elfo
+
+A ficha só descreve sentidos e percepção naturais, sem intensidade ou lista de alvos. A adaptação revela inimigos com as tags existentes `base:invisible` ou `base:camouflaged` no evento `targeting.check`, antes que o motor avalie os gates de seleção. Isso cria um efeito direto no combate sem conceder acerto automático; a infraestrutura `reveal_target` pode ser usada por qualquer raça ou mod.

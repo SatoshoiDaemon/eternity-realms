@@ -58,7 +58,8 @@
       "Elfos executam Inimigo das Trevas uma vez por combate com 20 Cargas: dano verdadeiro de 20% do HP máximo, remoção de buffs e dano super-efetivo com Atordoamento contra Espíritos/trevas; o ataque combina Luz à afinidade principal de Mana.",
       "Ações declarativas filtram alvos por requisitos antes da seleção, removem categorias de status, escalam dano pelo HP máximo e podem combinar vários elementos com a afinidade principal. Carga 20 é consumível pelo requisito universal requires-charge-20.",
       "Elfos com Afinidade com Sutileza recebem +20% de dano crítico e 20 de Letalidade ao atacar com armas fine-weapon; o Sabre de Prata forjável ativa a operação declarativa universal attack_stat_modifier.",
-      "A Soberba élfica atordoa por 1 turno diante de ataques mass-strength, além de golpes acima de 10% do HP máximo; o Malho de Ferro marca força massiva por propriedade reutilizável."
+      "A Soberba élfica atordoa por 1 turno diante de ataques mass-strength, além de golpes acima de 10% do HP máximo; o Malho de Ferro marca força massiva por propriedade reutilizável.",
+      "A Percepção Natural do Elfo revela automaticamente inimigos invisíveis ou camuflados durante a seleção de alvos no combate."
     ],
     "improved": [
       "Interface adaptada para telas Android e áreas seguras do sistema.",
@@ -137,7 +138,8 @@
       "Checkpoint Slime: 937 testes em 58 arquivos; 100% de statements (5782/5782), branches (5972/5972), functions (1374/1374) e lines (5234/5234), com 60 arquivos cobertos e três vazios ignorados. Typecheck, ESLint, Prettier, validação de conteúdo/changelog, build web, APK Gradle 8.14.3 e lintDebug passaram.",
       "Checkpoint Inimigo das Trevas do Elfo: 967 testes em 58 arquivos; 100% de statements (5941/5941), branches (6202/6202), functions (1399/1399) e lines (5376/5376), com 60 arquivos cobertos e três vazios ignorados. Typecheck, ESLint, Prettier, validação de conteúdo/changelog, build web, APK debug com Gradle 8.14.3 e lintDebug passaram. APK de 15.258.999 bytes, SHA-256 a16c158f7c0d18c04bc69fe2b6fa3ab6453d528fc2961cb0c27c0e85530211e6.",
       "Checkpoint Afinidade com Sutileza do Elfo: 970 testes em 58 arquivos; 100% de statements (5964/5964), branches (6216/6216), functions (1404/1404) e lines (5398/5398), com 60 arquivos cobertos e três vazios ignorados. Typecheck, ESLint, Prettier, validação de conteúdo/changelog, build web, APK debug com Gradle 8.14.3 e lintDebug passaram. APK local de 15.258.999 bytes, SHA-256 3fe5eed8df4c41b819360ed1a1a39e73214d05b4a11fac5ee6d0b6e56cb88697.",
-      "Checkpoint Soberba e força massiva do Elfo: 971 testes em 58 arquivos; 100% de statements (5964/5964), branches (6216/6216), functions (1404/1404) e lines (5398/5398), com 60 arquivos cobertos e três vazios ignorados. Typecheck, ESLint, Prettier, validação de conteúdo/changelog, build web, APK debug com Gradle 8.14.3 e lintDebug passaram. APK local de 15.258.999 bytes, SHA-256 a3280cdc29d63d1e032dcefa60aad934326cfd615409b6c809c267ea2e916125."
+      "Checkpoint Soberba e força massiva do Elfo: 971 testes em 58 arquivos; 100% de statements (5964/5964), branches (6216/6216), functions (1404/1404) e lines (5398/5398), com 60 arquivos cobertos e três vazios ignorados. Typecheck, ESLint, Prettier, validação de conteúdo/changelog, build web, APK debug com Gradle 8.14.3 e lintDebug passaram. APK local de 15.258.999 bytes, SHA-256 a3280cdc29d63d1e032dcefa60aad934326cfd615409b6c809c267ea2e916125.",
+      "Checkpoint Percepção Natural do Elfo: 972 testes em 58 arquivos; 100% de statements (5964/5964), branches (6216/6216), functions (1404/1404) e lines (5398/5398), com 60 arquivos cobertos e três vazios ignorados. Typecheck, ESLint, Prettier, validação de conteúdo/changelog, build web, APK debug Gradle 8.14.3 e lintDebug passaram. APK local de 15.258.999 bytes, SHA-256 2f4734bf119266cca91d981aa3eefb7a16fb9f4e4bc48d5755a3e21e66b81052."
     ]
   },
   "fixed": [

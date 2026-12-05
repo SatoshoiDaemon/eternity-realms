@@ -6376,6 +6376,61 @@ describe('deterministic event combat', () => {
     );
   });
 
+  it('lets Elves perceive camouflaged and invisible targets during automatic selection', () => {
+    const content = loadOfficialContent();
+    const race = content.races.get('elf')!;
+    const baseCharacter = createCharacter({
+      id: 'elf-natural-perception',
+      name: 'Elfo',
+      raceId: 'elf',
+      classId: 'wanderer',
+    });
+    const elf = createCharacterCombatActor(
+      baseCharacter,
+      content.items,
+      { accuracy: 1, intervalMs: 1_000 },
+      [],
+      race,
+    );
+    const hiddenTarget = actor('z-hidden-target', 'enemy', {
+      tags: ['base:invisible', 'base:camouflaged'],
+      actions: [],
+      nextEventAt: 10_000,
+    });
+    const run = (perceptive: boolean) =>
+      advanceCombat(
+        createCombatState(
+          `elf-natural-perception:${perceptive}`,
+          [
+            {
+              ...elf,
+              tags: perceptive ? elf.tags : [],
+              actions: [strike],
+              actionPriority: [strike.id],
+              nextEventAt: 0,
+            },
+            structuredClone(hiddenTarget),
+          ],
+          perceptive ? 831 : 833,
+          {},
+          [...content.enemyTags.values()],
+        ),
+        0,
+      );
+
+    const elfResult = run(true);
+    const ordinaryResult = run(false);
+    expect(elfResult.log[0]?.blocked).toBe(false);
+    expect(elfResult.actors.find(({ id }) => id === hiddenTarget.id)).toMatchObject({
+      revealed: true,
+      hp: { current: 60 },
+    });
+    expect(ordinaryResult.log[0]?.blocked).toBe(true);
+    const ordinaryTarget = ordinaryResult.actors.find(({ id }) => id === hiddenTarget.id)!;
+    expect(ordinaryTarget.revealed).toBeFalsy();
+    expect(ordinaryTarget.hp.current).toBe(100);
+  });
+
   it('supports attack stat modifiers with independent optional fields', () => {
     const baseTag: EnemyTagDefinition = {
       id: 'mod:attack-stat-options',
