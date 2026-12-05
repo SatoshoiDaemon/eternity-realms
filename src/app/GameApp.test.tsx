@@ -428,6 +428,30 @@ describe('Eternity Realms navigation and play flow', () => {
     ).toBeInTheDocument();
   });
 
+  it('shows the Doll puppeteering threshold and automatic toy control on the race sheet', async () => {
+    const state = gameWithCharacter('Puppeteer');
+    state.character!.raceId = 'doll';
+    await mountApp({ state, content: loadOfficialContent() });
+    tab('Personagem');
+
+    expect(
+      screen
+        .getAllByRole('listitem')
+        .some(
+          (item) =>
+            item.textContent?.includes('Titeleiro: Brinquedo') &&
+            item.textContent.includes('disponível no combate automático'),
+        ),
+    ).toBe(true);
+    expect(
+      screen
+        .getAllByRole('listitem')
+        .some((item) =>
+          item.textContent?.includes('ao chegar a dez, o Boneco automatiza Brinquedo 1/3'),
+        ),
+    ).toBe(true);
+  });
+
   it('shows racial and energy fallbacks for legacy identifiers and missing reserves', async () => {
     const official = loadOfficialContent();
     const state = gameWithCharacter('Legacy Vampire');

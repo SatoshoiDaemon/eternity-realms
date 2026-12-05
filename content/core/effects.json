@@ -530,6 +530,75 @@
     "adaptationNotes": "A transformação sobrevive a encontros e sessões no roster universal de entidades controladas; valores raciais originais do alvo são preservados como atributos-base."
   },
   {
+    "id": "race:doll-puppet-strings",
+    "kind": "effect",
+    "name": "Fios do Titeleiro",
+    "description": "Cada aplicação reduz a Velocidade em 10%; ao alcançar dez Potência, o Boneco pode aplicar Brinquedo.",
+    "payload": {
+      "system": "status-effect",
+      "family": "racial",
+      "canonicalRule": "Titeleiro acumula Fantoche 1/1 em acertos físicos ou mágicos; cada stack reduz Velocidade em 10% e dez stacks permitem Brinquedo 1/3.",
+      "engineSupport": "implemented: stacking racial status, speed reduction, turn duration, and declarative ten-stack action requirement",
+      "source": "Notion: Eternity Realms — Sistemas originais do RP, ficha de Bonecos (2026-11-08).",
+      "adaptationNotes": "Fios do Titeleiro é o identificador mecânico do efeito Fantoche descrito na ficha; a duração de um turno é renovada a cada acerto do Boneco. Ao completar dez Potências, a ação automática aplica Brinquedo e transfere temporariamente o alvo para a facção do Boneco por três turnos do alvo.",
+      "mechanics": {
+        "durationUnit": "turns",
+        "maxPotency": 10,
+        "maxDuration": 1,
+        "operations": [
+          {
+            "trigger": "turn_end",
+            "operation": "decay",
+            "counter": { "mode": "subtract", "amount": 1 }
+          }
+        ],
+        "modifiers": [
+          {
+            "target": "attribute",
+            "attribute": "speed",
+            "mode": "multiply",
+            "valuePerPotency": -0.1
+          }
+        ]
+      }
+    },
+    "source": "Notion: Eternity Realms — Sistemas originais do RP, ficha de Bonecos (2026-11-08).",
+    "adaptationNotes": "Status racial reaplicado a cada acerto; Potência é limitada a dez pela própria ficha."
+  },
+  {
+    "id": "race:doll-toy",
+    "kind": "effect",
+    "name": "Brinquedo",
+    "description": "O alvo controlado luta temporariamente ao lado do Boneco.",
+    "payload": {
+      "system": "status-effect",
+      "family": "racial",
+      "canonicalRule": "Ao atingir dez Potências de Fantoche, o Boneco torna o alvo um Brinquedo controlável por três turnos.",
+      "engineSupport": "implemented: temporary controlled allegiance with restoration on expiry or status removal",
+      "source": "Notion: Eternity Realms — Sistemas originais do RP, ficha de Bonecos (2026-11-08).",
+      "adaptationNotes": "O combate idle representa o controle como troca temporária de facção; facção, espécie e tags originais são restauradas ao expirar ou remover o status.",
+      "mechanics": {
+        "durationUnit": "turns",
+        "maxDuration": 3,
+        "operations": [
+          {
+            "trigger": "on_apply",
+            "operation": "transform_actor",
+            "side": "source",
+            "restoreOnExpire": true
+          },
+          {
+            "trigger": "turn_end",
+            "operation": "decay",
+            "counter": { "mode": "subtract", "amount": 1 }
+          }
+        ]
+      }
+    },
+    "source": "Notion: Eternity Realms — Sistemas originais do RP, ficha de Bonecos (2026-11-08).",
+    "adaptationNotes": "Potência 1; Duração de três turnos próprios do Brinquedo."
+  },
+  {
     "id": "core:ghost-possession",
     "kind": "effect",
     "name": "Possessão espectral",

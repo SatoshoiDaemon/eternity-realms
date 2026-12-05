@@ -1777,6 +1777,29 @@ describe('deterministic event combat', () => {
     }
   });
 
+  it('reads a named status potency from an array path for numeric policy conditions', () => {
+    const condition = {
+      operator: 'gte',
+      path: 'target.effects.race:doll-puppet-strings.potency',
+      value: 10,
+    } as const;
+
+    expect(
+      comparePolicyCondition(condition, {
+        target: {
+          effects: [{ id: 'race:doll-puppet-strings', potency: 10 }],
+        },
+      }),
+    ).toBe(true);
+    expect(
+      comparePolicyCondition(condition, {
+        target: {
+          effects: [{ id: 'race:doll-puppet-strings', potency: 9 }],
+        },
+      }),
+    ).toBe(false);
+  });
+
   it('supports numeric offsets in comparisons between dynamic fields', () => {
     const levelGap = {
       operator: 'gte_field',

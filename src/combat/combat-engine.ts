@@ -676,6 +676,16 @@ export function createCombatState(
 function pathValue(context: unknown, path: string): unknown {
   let current = context;
   for (const part of path.split('.')) {
+    if (Array.isArray(current)) {
+      current = current.find(
+        (entry) =>
+          typeof entry === 'object' &&
+          entry !== null &&
+          'id' in entry &&
+          (entry as { id: unknown }).id === part,
+      );
+      continue;
+    }
     if (typeof current !== 'object' || current === null || !(part in current)) {
       return undefined;
     }

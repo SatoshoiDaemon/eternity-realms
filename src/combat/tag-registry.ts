@@ -379,6 +379,16 @@ const definitionsById = new Map(registry.map((tag) => [tag.id, tag]));
 function readPath(context: unknown, path: string): unknown {
   let current: unknown = context;
   for (const segment of path.split('.')) {
+    if (Array.isArray(current)) {
+      current = current.find(
+        (entry) =>
+          typeof entry === 'object' &&
+          entry !== null &&
+          'id' in entry &&
+          (entry as { id: unknown }).id === segment,
+      );
+      continue;
+    }
     if (typeof current !== 'object' || current === null || !(segment in current)) {
       return undefined;
     }

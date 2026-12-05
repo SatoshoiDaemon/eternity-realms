@@ -167,6 +167,35 @@ describe('declarative content registry', () => {
     expect(official.races.get('ghost')?.combatActions?.map(({ id }) => id)).toContain(
       'race:ghost-possession',
     );
+    expect(official.effects.get('race:doll-puppet-strings')?.payload.mechanics).toMatchObject({
+      durationUnit: 'turns',
+      maxPotency: 10,
+      maxDuration: 1,
+      modifiers: [{ target: 'attribute', attribute: 'speed', valuePerPotency: -0.1 }],
+    });
+    expect(official.effects.get('race:doll-toy')?.payload.mechanics).toMatchObject({
+      maxDuration: 3,
+      operations: expect.arrayContaining([
+        {
+          trigger: 'on_apply',
+          operation: 'transform_actor',
+          side: 'source',
+          restoreOnExpire: true,
+        },
+      ]),
+    });
+    expect(
+      official.races.get('doll')?.combatActions?.find(({ id }) => id === 'race:doll-puppeteer-toy'),
+    ).toMatchObject({
+      requirements: [
+        {
+          path: 'target.effects.race:doll-puppet-strings.potency',
+          operator: 'gte',
+          value: 10,
+        },
+      ],
+      effects: [{ id: 'race:doll-toy', counter: 3 }],
+    });
     expect(official.races.get('ghost')?.racialMechanics?.forbiddenEquipmentProperties).toEqual([
       'corporeal-weapon',
       'corporeal-armor',

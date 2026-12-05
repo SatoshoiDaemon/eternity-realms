@@ -1310,7 +1310,7 @@ describe('shared character combat contract', () => {
     ).toBeDefined();
   });
 
-  it('stacks Doll puppet control and applies Fragility after a heavy hit', () => {
+  it('stacks Doll puppet strings and applies Fragility after a heavy hit', () => {
     const doll = createCharacterCombatActor(
       { ...character(), raceId: 'doll' },
       content.items,
@@ -1326,11 +1326,15 @@ describe('shared character combat contract', () => {
       0,
     );
     expect(first.actors.find((entry) => entry.id === 'z-dummy')?.effects).toEqual(
-      expect.arrayContaining([expect.objectContaining({ id: 'core:taunt', potency: 1 })]),
+      expect.arrayContaining([
+        expect.objectContaining({ id: 'race:doll-puppet-strings', potency: 1, counter: 1 }),
+      ]),
     );
     const stacked = advanceCombat(first, 1_000);
     expect(stacked.actors.find((entry) => entry.id === 'z-dummy')?.effects).toEqual(
-      expect.arrayContaining([expect.objectContaining({ id: 'core:taunt', potency: 2 })]),
+      expect.arrayContaining([
+        expect.objectContaining({ id: 'race:doll-puppet-strings', potency: 1, counter: 1 }),
+      ]),
     );
 
     const heavyHit: CombatAction = {
@@ -1363,6 +1367,84 @@ describe('shared character combat contract', () => {
     expect(damaged.actors.find((entry) => entry.id === 'a-heavy-dummy')?.effects).toEqual(
       expect.arrayContaining([expect.objectContaining({ id: 'core:fragile' })]),
     );
+  });
+
+  it('controls a Doll target as an ally after ten puppet-string hits', () => {
+    const doll = createCharacterCombatActor(
+      { ...character(), raceId: 'doll' },
+      content.items,
+      { accuracy: 1, intervalMs: 1_000 },
+      [],
+      content.races.get('doll'),
+    );
+    const slowTarget = {
+      ...targetDummy(),
+      attributes: { ...targetDummy().attributes, speed: 1 },
+      hp: { current: 100_000, maximum: 100_000 },
+      nextEventAt: 1_000_000,
+    };
+
+    const result = advanceCombat(
+      createCombatState('doll-toy-control', [doll, slowTarget], 43, {}, [
+        ...content.enemyTags.values(),
+      ]),
+      10_000,
+    );
+
+    const controlled = result.actors.find((entry) => entry.id === slowTarget.id);
+    expect(controlled?.side).toBe('party');
+    expect(
+      result.log.some(
+        (entry) =>
+          entry.actorId === doll.id &&
+          entry.targetId === slowTarget.id &&
+          entry.actionId === 'race:doll-puppeteer-toy',
+      ),
+    ).toBe(true);
+    expect(controlled?.effects).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: 'race:doll-toy', counter: 3, sourceActorId: doll.id }),
+      ]),
+    );
+  });
+
+  it('reduces a target’s real combat action speed by ten percent per puppet-string potency', () => {
+    const makeState = (withStrings: boolean) => {
+      const speedTester = {
+        ...createCharacterCombatActor(
+          { ...character(), id: `speed-tester-${withStrings}`, raceId: 'human' },
+          content.items,
+          defaults,
+        ),
+        nextEventAt: 0,
+        ...(withStrings
+          ? {
+              effects: [
+                {
+                  id: 'race:doll-puppet-strings',
+                  category: 'control' as const,
+                  potency: 2,
+                  counter: 1,
+                },
+              ],
+            }
+          : {}),
+      };
+      const target = { ...targetDummy(`z-speed-target-${withStrings}`), nextEventAt: 10_000 };
+      return advanceCombat(
+        createCombatState(
+          `doll-string-speed-${withStrings}`,
+          [speedTester, target],
+          44,
+          {},
+          [...content.enemyTags.values()],
+          [...content.effects.values()],
+        ),
+        0,
+      ).actors.find(({ id }) => id === speedTester.id)!.nextEventAt;
+    };
+
+    expect(makeState(true)).toBeGreaterThan(makeState(false));
   });
 
   it('adds Mana Spirit damage to magical weapons and node actions', () => {

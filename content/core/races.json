@@ -1448,16 +1448,20 @@
       "repouso evita desgaste acumulado."
     ],
     "source": "Notion: Eternity Realms — Sistemas originais do RP (2026-11-08; atualização de Kitsune/2026-11-08)",
-    "adaptationNotes": "Texto canônico resumido; os efeitos marcados como incompletos ou ambíguos permanecem sem valores inventados. A adaptação mecânica aparece em combatTags e activityBonuses. Ficha da raça exposta no perfil e mecânicas quantitativas implementadas em racialMechanics, combatTag e efeitos universais. Titeleiro acumula Provocação no alvo a cada acerto; golpes que removem ao menos 10% do HP máximo do Boneco aplicam Fragilidade ao atacante.",
+    "adaptationNotes": "Texto canônico resumido; os efeitos marcados como incompletos ou ambíguos permanecem sem valores inventados. A adaptação mecânica aparece em combatTags, combatActions e efeitos universais. Ficha da raça exposta no perfil e mecânicas quantitativas implementadas em racialMechanics, combatTag e estados declarativos. Titeleiro acumula Fios do Titeleiro 1/1 no alvo a cada acerto físico ou mágico, reduzindo Velocidade em 10% por Potência; a partir de dez aplicações, a ação automática aplica Brinquedo 1/3 e altera temporariamente a facção do alvo. Golpes que removem ao menos 10% do HP máximo do Boneco aplicam Fragilidade ao atacante.",
     "combatTags": ["base:construct"],
     "combatTag": {
       "id": "race:doll-artificial-body",
       "category": "behavior",
       "name": "Ser Artificial",
-      "description": "O corpo artificial do Boneco impede Confusão e Charme.",
+      "description": "O corpo artificial do Boneco impede Confusão e Charme; seus acertos acumulam fios de controle.",
       "origin": "Notion: Sistemas originais do RP — Bonecos, Ser Artificial (2026-11-08)",
-      "activationConditions": ["efeito de status recebido"],
-      "eventsObserved": ["status.incoming"],
+      "activationConditions": [
+        "efeito de status recebido",
+        "acerto físico ou mágico",
+        "dano recebido"
+      ],
+      "eventsObserved": ["status.incoming", "damage.dealt", "damage.received"],
       "modifiers": [
         {
           "id": "artificial-body-confusion-immunity",
@@ -1496,20 +1500,20 @@
           }
         },
         {
-          "id": "puppeteer-control-stack",
+          "id": "puppeteer-strings-stack",
           "event": "damage.dealt",
           "conditions": [],
-          "interactionId": "race:doll:puppeteer-control",
+          "interactionId": "race:doll:puppeteer-strings",
           "potency": 1,
           "priority": 20,
           "effect": {
             "type": "on_target_effect",
             "value": {
               "status": {
-                "id": "core:taunt",
+                "id": "race:doll-puppet-strings",
                 "category": "control",
                 "potency": 1,
-                "counter": 2
+                "counter": 1
               },
               "potencyPerApplication": 1
             }
@@ -1543,10 +1547,50 @@
         {
           "id": "status-immunity",
           "counterplay": "Aplicar efeitos de status que não sejam Confusão ou Charme."
+        },
+        {
+          "id": "race:doll:puppeteer-strings",
+          "counterplay": "Fios do Titeleiro perdem duração se o Boneco não acertar novamente antes do próximo turno do alvo."
         }
       ],
       "requirements": [],
       "properties": ["racial", "status-immunity"]
+    },
+    "combatActions": [
+      {
+        "id": "race:doll-puppeteer-toy",
+        "name": "Titeleiro: Brinquedo",
+        "origin": { "kind": "race", "id": "doll" },
+        "kind": "magic",
+        "target": "lowest_enemy_hp",
+        "intervalMs": 1000,
+        "accuracy": 1,
+        "properties": ["racial", "puppeteering", "control"],
+        "requirements": [
+          {
+            "path": "target.effects.race:doll-puppet-strings.potency",
+            "operator": "gte",
+            "value": 10
+          }
+        ],
+        "effects": [{ "id": "race:doll-toy", "category": "control", "potency": 1, "counter": 3 }]
+      }
+    ],
+    "combatPolicy": {
+      "id": "race:doll-automatic-puppeteering",
+      "rules": [
+        {
+          "actionId": "race:doll-puppeteer-toy",
+          "priority": 200,
+          "conditions": [
+            {
+              "path": "target.effects.race:doll-puppet-strings.potency",
+              "operator": "gte",
+              "value": 10
+            }
+          ]
+        }
+      ]
     },
     "racialMechanics": {
       "features": [
@@ -1558,7 +1602,7 @@
         {
           "id": "advantage-2",
           "name": "Vantagem",
-          "description": "Titeleiro acumula controle no alvo"
+          "description": "Cada acerto físico ou mágico acumula Fios do Titeleiro, reduzindo a Velocidade do alvo em 10% por Potência; ao chegar a dez, o Boneco automatiza Brinquedo 1/3 e controla a facção do alvo por três turnos."
         },
         {
           "id": "advantage-3",

@@ -814,6 +814,24 @@ describe('extensible tag condition and precedence contracts', () => {
     expect(matches({ path: 'a.b', op: 'eq', value: undefined }, { a: null })).toBe(true);
   });
 
+  it('reads named status values from arrays by stable effect id', () => {
+    const condition: TagCondition = {
+      path: 'target.effects.race:doll-puppet-strings.potency',
+      op: 'gte',
+      value: 10,
+    };
+    expect(
+      matches(condition, {
+        target: { effects: [{ id: 'race:doll-puppet-strings', potency: 10 }] },
+      }),
+    ).toBe(true);
+    expect(
+      matches(condition, {
+        target: { effects: [{ id: 'race:doll-puppet-strings', potency: 9 }] },
+      }),
+    ).toBe(false);
+  });
+
   it('selects duplicate interactions by potency, then priority, then stable id order', () => {
     const competing = (
       id: string,
