@@ -55,3 +55,7 @@ Regras de tags podem declarar `everyHits` para limitar a execução de um efeito
 ## Absorção sem restauração de recurso
 
 A operação `resource_absorption` aceita omitir `resource` quando o conteúdo só precisa absorver ou anular dano. Quando o campo está presente, a quantidade absorvida ainda é restaurada no recurso nomeado. Essa forma cobre escudos de energia sem inventar um recurso a restaurar e conserva a mesma operação declarativa para o conteúdo oficial e os mods.
+
+## Modificação declarativa de status já aplicado
+
+Tags de `status.applied` e `status.incoming` podem usar `status_modify` para localizar um status ativo pelo ID, opcionalmente consumir outro status como custo e alterar Potência, Duração ou mecânicas executáveis. Mudanças em mecânicas de duração por turnos removem o vencimento baseado em relógio; mudanças para duração em segundos recalculam o vencimento a partir da Duração restante. Valores alterados são arredondados para baixo, respeitam somente máximos declarados pela mecânica e normalizam zero para um, como as demais aplicações de status. O Vampiro usa essa operação para gastar quatro Cargas ao aplicar Sangramento e substituir sua mecânica por dano periódico com decaimento. A reação falha sem modificar o alvo quando não há status ou custo suficiente; a Carga não é consumida em falha. A operação é genérica para conteúdo oficial e modificado e preserva o ID do status para efeitos visuais, remoção, imunidades e persistência.

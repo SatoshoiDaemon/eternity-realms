@@ -28,7 +28,10 @@
       "No nível 700, a oitava cauda limita Carga da Kitsune à Potência 20 e à Duração 10, como no registro canônico.",
       "A segunda cauda concede voo no nível 100; a tag universal de voo impede ataques sem alcance de atingir a Kitsune.",
       "Fantasmas voam e permanecem invisíveis por tags compartilhadas, recebem o dobro de dano sagrado e sofrem críticos espirituais de 1,75× configuráveis.",
-      "Vampiros não podem usar Corações Demoníacos ou Âncoras Espirituais para voltar da morte; a regra sem alma usa um evento genérico de tentativa de ressurreição."
+      "Vampiros não podem usar Corações Demoníacos ou Âncoras Espirituais para voltar da morte; a regra sem alma usa um evento genérico de tentativa de ressurreição.",
+      "Operação universal declarativa status_modify para ajustar status já aplicados, consumir um status como custo e substituir mecânicas com duração por turnos ou por relógio.",
+      "Magia de Sangue do Vampiro converte Sangramento em dano físico periódico ao consumir quatro Cargas; testes cobrem o tique, o decaimento, a falta de recurso e as alterações genéricas de status.",
+      "Cobertura validada em 827 testes e 55 arquivos: 100% de statements, branches, functions e lines nos 56 arquivos instrumentados; build web, APK Gradle 8.14.3 e lintDebug passaram. APK local com SHA-256 c8563987cea4187c8ef7be1a098ee4545e0a9199a6b7df5881e1e218c7dd92a7."
     ],
     "improved": [
       "Interface adaptada para telas Android e áreas seguras do sistema.",

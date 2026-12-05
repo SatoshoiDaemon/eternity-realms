@@ -794,7 +794,7 @@ const statusDecayOperationSchema = z
       .optional(),
   })
   .passthrough();
-const statusMechanicsSchema = z
+export const statusMechanicsSchema = z
   .object({
     durationUnit: z.enum(['seconds', 'turns']).optional(),
     maxPotency: z.number().finite().positive().optional(),

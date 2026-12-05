@@ -3188,20 +3188,21 @@
       "necessidade de sangue condiciona a sobrevivência."
     ],
     "source": "Notion: Eternity Realms — Sistemas originais do RP (2026-11-08; atualização de Kitsune/2026-11-08)",
-    "adaptationNotes": "Texto canônico resumido; os efeitos marcados como incompletos ou ambíguos permanecem sem valores inventados. A adaptação mecânica aparece em combatTags e activityBonuses. A regeneração documentada foi implementada: dois níveis como 2 HP por turno do ator, conforme a adaptação de níveis de regeneração já usada pelo motor, e 1% do HP máximo por turno enquanto houver oponente vivo com Sangramento adjacente. 'Próximo' é interpretado como distância Manhattan até 1 na simulação automática. A tag sem alma impede ressurreição racial e pela Âncora Espiritual; as demais proibições de magia anímica e transformação de terceiros permanecem pendentes.",
+    "adaptationNotes": "A regeneração documentada executa dois HP por turno do ator e 1% do HP máximo por turno com oponente vivo sangrando adjacente (distância Manhattan 1). Ao aplicar Sangramento, o Vampiro pode gastar 4 Carga para convertê-lo em dano periódico físico de 1% do HP máximo por Potência no fim de cada turno, reduzindo Potência e Duração em 1 após cada aplicação. A tag sem alma bloqueia ressurreição racial e pela Âncora Espiritual. Hipnose e ilusões, fraquezas a alho/símbolos sagrados, fome e restrições de magia anímica ou transformação de terceiros ainda precisam de integração.",
     "combatTags": ["base:vampiric", "base:nocturnal", "base:cursed", "base:soulless"],
     "combatTag": {
       "id": "race:vampire-blood-regeneration",
       "category": "behavior",
       "name": "Magia de Sangue — Regeneração Vampírica",
-      "description": "Recupera dois níveis de regeneração por turno, mais 1% do HP máximo quando um adversário próximo está sangrando; sob luz solar, sofre Queimadura 99/99.",
+      "description": "Converte Sangramento em dano periódico ao gastar 4 Carga; regenera dois HP por turno e mais 1% do HP máximo perto de adversário sangrando; sob luz solar, sofre Queimadura 99/99.",
       "origin": "Notion: Eternity Realms — Sistemas originais do RP, 16. Vampiros (2026-11-08)",
       "activationConditions": [
         "cada turno do Vampiro",
         "oponente vivo com Sangramento a distância Manhattan 1 para a regeneração sanguínea",
+        "ao aplicar Sangramento, 4 Carga disponíveis para converter o status em dano periódico",
         "luz solar no ambiente, representada por período diurno na simulação"
       ],
-      "eventsObserved": ["environment.tick"],
+      "eventsObserved": ["environment.tick", "status.applied"],
       "modifiers": [
         {
           "id": "vampire-base-regeneration-levels",
@@ -3213,6 +3214,56 @@
           "effect": {
             "type": "regeneration",
             "value": 2
+          }
+        },
+        {
+          "id": "vampire-blood-magic-bleeding-conversion",
+          "event": "status.applied",
+          "conditions": [
+            {
+              "path": "status.id",
+              "op": "eq",
+              "value": "core:bleeding"
+            }
+          ],
+          "interactionId": "race:vampire:blood-magic-bleeding",
+          "potency": 1,
+          "priority": 100,
+          "effect": {
+            "type": "status_modify",
+            "value": {
+              "statusId": "core:bleeding",
+              "cost": {
+                "statusId": "core:charge",
+                "amount": 4
+              },
+              "changes": {
+                "mechanics": {
+                  "durationUnit": "turns",
+                  "operations": [
+                    {
+                      "trigger": "turn_end",
+                      "operation": "damage",
+                      "formula": "max_hp_percent_per_potency",
+                      "percentage": 1,
+                      "channel": "physical"
+                    },
+                    {
+                      "trigger": "turn_end",
+                      "operation": "decay",
+                      "potency": {
+                        "mode": "subtract",
+                        "amount": 1
+                      },
+                      "counter": {
+                        "mode": "subtract",
+                        "amount": 1
+                      }
+                    }
+                  ]
+                }
+              }
+            }
           }
         },
         {
@@ -3268,6 +3319,10 @@
           "counterplay": "Dano supera a recuperação fixa, aplicada apenas nos turnos do Vampiro."
         },
         {
+          "id": "race:vampire:blood-magic-bleeding",
+          "counterplay": "Impeça o Vampiro de aplicar Sangramento ou remova Carga antes da aplicação."
+        },
+        {
           "id": "race:vampire:blood-regeneration",
           "counterplay": "Evite Sangramento ou mantenha distância do Vampiro."
         },
@@ -3294,7 +3349,7 @@
         {
           "id": "advantage-3",
           "name": "Vantagem",
-          "description": "pode rastrear vítimas e explorar ferimentos."
+          "description": "converte Sangramento em dano periódico com Carga e regenera perto de vítimas feridas."
         },
         {
           "id": "disadvantage-1",

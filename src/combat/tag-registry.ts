@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import baseTagData from '../../content/core/enemy-tags.json';
+import { statusMechanicsSchema } from '../content/schema';
 
 const conditionOperator = z.enum([
   'eq',
@@ -68,7 +69,25 @@ const effectType = z.enum([
   'resource_absorption',
   'forced_evasion',
   'status_duration_refresh',
+  'status_modify',
 ]);
+
+const statusModifyValueSchema = z.object({
+  statusId: z.string().trim().min(1),
+  cost: z
+    .object({
+      statusId: z.string().trim().min(1),
+      amount: z.number().finite().positive(),
+    })
+    .optional(),
+  changes: z
+    .object({
+      potency: z.number().finite().nonnegative().optional(),
+      counter: z.number().finite().nonnegative().optional(),
+      mechanics: statusMechanicsSchema.optional(),
+    })
+    .refine((changes) => Object.keys(changes).length > 0),
+});
 
 const supportStatusSchema = z
   .object({
@@ -251,6 +270,15 @@ const tagEffectSchema = z
       context.addIssue({
         code: 'custom',
         message: 'Status duration refresh must name an active status and a positive duration.',
+      });
+    }
+    if (
+      effect.type === 'status_modify' &&
+      !statusModifyValueSchema.safeParse(effect.value).success
+    ) {
+      context.addIssue({
+        code: 'custom',
+        message: 'Status modification must name an active status and at least one valid change.',
       });
     }
   });

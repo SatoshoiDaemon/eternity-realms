@@ -256,6 +256,53 @@ describe('data driven enemy tags', () => {
     expect(() => loadTagRegistry([revivalRule(false)])).toThrow('Invalid enemy tag rule');
   });
 
+  it('validates declarative status modifications and their resource costs', () => {
+    const statusModification = (value: unknown) => ({
+      ...registry[0]!,
+      id: 'test:status-modification',
+      modifiers: [
+        {
+          ...registry[0]!.modifiers[0]!,
+          id: 'test:status-modification:rule',
+          event: 'status.applied',
+          interactionId: 'test:status-modification',
+          effect: { type: 'status_modify', value },
+        },
+      ],
+    });
+    const valid = {
+      statusId: 'core:bleeding',
+      cost: { statusId: 'core:charge', amount: 4 },
+      changes: {
+        mechanics: {
+          durationUnit: 'turns',
+          operations: [
+            {
+              trigger: 'turn_end',
+              operation: 'damage',
+              formula: 'max_hp_percent_per_potency',
+              percentage: 1,
+              channel: 'physical',
+            },
+          ],
+        },
+      },
+    };
+
+    expect(loadTagRegistry([statusModification(valid)])).toHaveLength(1);
+    for (const invalid of [
+      undefined,
+      { ...valid, statusId: '' },
+      { ...valid, cost: { statusId: 'core:charge', amount: 0 } },
+      { ...valid, changes: {} },
+      { ...valid, changes: { mechanics: { durationUnit: 'days', operations: [] } } },
+    ]) {
+      expect(() => loadTagRegistry([statusModification(invalid)])).toThrow(
+        'Invalid enemy tag rule',
+      );
+    }
+  });
+
   it('validates hit cadence as a positive interval on damage dealt rules', () => {
     const template = registry[0]!;
     const cadenceTag = (everyHits: number, event = 'damage.dealt') => ({

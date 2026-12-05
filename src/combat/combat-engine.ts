@@ -2306,7 +2306,7 @@ function runStatusAppliedReactions(
     ...onlyAvailableTagEffects(
       source,
       evaluateTagEffects(source.tags, 'status.applied', context, state.tagRegistry),
-    ).map((rule) => ({ rule, owner: source, counterpart: target })),
+    ).map((rule) => ({ rule, owner: source, counterpart: target, statusHolder: target })),
     ...onlyAvailableTagEffects(
       target,
       evaluateTagEffects(
@@ -2315,11 +2315,72 @@ function runStatusAppliedReactions(
         { ...context, actor: target, source, attacker: source },
         state.tagRegistry,
       ),
-    ).map((rule) => ({ rule, owner: target, counterpart: source })),
+    ).map((rule) => ({ rule, owner: target, counterpart: source, statusHolder: target })),
   ];
   const applied: string[] = [];
   const used: TagEffect[] = [];
-  for (const { rule, owner, counterpart } of rules) {
+  for (const { rule, owner, counterpart, statusHolder } of rules) {
+    if (rule.type === 'status_modify' && typeof rule.value === 'object' && rule.value !== null) {
+      const value = rule.value as {
+        statusId: string;
+        cost?: { statusId: string; amount: number };
+        changes: {
+          potency?: number;
+          counter?: number;
+          mechanics?: CombatStatusMechanics;
+        };
+      };
+      const activeStatus = statusHolder.effects.find((effect) => effect.id === value.statusId);
+      if (!activeStatus) continue;
+      const costStatus = value.cost
+        ? owner.effects.find((effect) => effect.id === value.cost!.statusId)
+        : undefined;
+      const availableCost = costStatus ? Math.max(1, costStatus.potency ?? 1) : 0;
+      if (value.cost && (!costStatus || availableCost < value.cost.amount)) continue;
+      if (value.cost && costStatus) {
+        const remaining = Math.floor(availableCost - value.cost.amount);
+        if (remaining <= 0) {
+          owner.effects = owner.effects.filter((effect) => effect !== costStatus);
+        } else {
+          costStatus.potency = remaining;
+        }
+        applied.push(`status-consumed:${value.cost.statusId}`);
+        if (value.cost.statusId === 'core:charge') {
+          applied.push(`charge-consumed:${value.cost.statusId}`);
+        }
+      }
+      if (value.changes.mechanics) {
+        activeStatus.mechanics = structuredClone(value.changes.mechanics);
+      }
+      const maxPotency = activeStatus.mechanics?.maxPotency ?? Number.MAX_SAFE_INTEGER;
+      const maxDuration = activeStatus.mechanics?.maxDuration ?? Number.MAX_SAFE_INTEGER;
+      if (value.changes.potency !== undefined) {
+        const potency = Math.floor(Math.min(value.changes.potency, maxPotency));
+        activeStatus.potency = potency === 0 ? 1 : potency;
+      }
+      if (value.changes.counter !== undefined) {
+        const counter = Math.floor(Math.min(value.changes.counter, maxDuration));
+        activeStatus.counter = counter === 0 ? 1 : counter;
+      }
+      if (activeStatus.potency !== undefined && activeStatus.potency > maxPotency) {
+        activeStatus.potency = maxPotency;
+      }
+      if (activeStatus.counter !== undefined && activeStatus.counter > maxDuration) {
+        activeStatus.counter = maxDuration;
+      }
+      if (value.changes.mechanics || value.changes.counter !== undefined) {
+        if (activeStatus.mechanics?.durationUnit === 'turns') {
+          delete activeStatus.expiresAt;
+        } else if (!activeStatus.persistent) {
+          activeStatus.expiresAt =
+            state.nowMs + Math.max(1, Math.floor(activeStatus.counter!)) * 1_000;
+        }
+      }
+      applied.push(`status-modified:${statusHolder.id}:${activeStatus.id}`);
+      if (hasTagUsageConstraint(rule)) recordTagEffectUse(owner, rule);
+      used.push(rule);
+      continue;
+    }
     if (hasTagUsageConstraint(rule)) recordTagEffectUse(owner, rule);
     const sourceEffect = rule.type === 'on_self_effect' || rule.type === 'on_hit_effect';
     const targetEffect = rule.type === 'on_target_effect';

@@ -2467,6 +2467,336 @@ describe('deterministic event combat', () => {
     ).not.toContain('max_hp_regeneration:0');
   });
 
+  it('converts Vampire-applied Bleeding into a charge-funded decaying damage status', () => {
+    const content = loadOfficialContent();
+    const race = content.races.get('vampire')!;
+    const vampire = actor('a-vampire', 'party', {
+      tags: [...(race.combatTags ?? []), race.combatTag!.id],
+      effects: [{ id: 'core:charge', category: 'buff', potency: 4, counter: 99 }],
+      actions: [
+        {
+          ...strike,
+          effects: [{ id: 'core:bleeding', category: 'dot', potency: 2, counter: 3 }],
+        },
+      ],
+    });
+    const target = actor('z-target', 'enemy', {
+      hp: { current: 1_000, maximum: 1_000 },
+      actions: [strike],
+    });
+    const initial = advanceCombat(
+      createCombatState('vampire-blood-magic-conversion', [vampire, target], 109, {}, [
+        ...content.enemyTags.values(),
+      ]),
+      0,
+    );
+    const appliedBleeding = initial.actors
+      .find((entry) => entry.id === 'z-target')
+      ?.effects.find((effect) => effect.id === 'core:bleeding');
+
+    expect(appliedBleeding?.mechanics).toMatchObject({
+      durationUnit: 'turns',
+      operations: [
+        {
+          trigger: 'turn_end',
+          operation: 'damage',
+          formula: 'max_hp_percent_per_potency',
+          percentage: 1,
+          channel: 'physical',
+        },
+        {
+          trigger: 'turn_end',
+          operation: 'decay',
+          potency: { mode: 'subtract', amount: 1 },
+          counter: { mode: 'subtract', amount: 1 },
+        },
+      ],
+    });
+    expect(initial.actors.find((entry) => entry.id === 'a-vampire')?.effects).not.toContainEqual(
+      expect.objectContaining({ id: 'core:charge' }),
+    );
+    expect(
+      initial.log.some(
+        (entry) =>
+          entry.effectsApplied.includes('status-modified:z-target:core:bleeding') &&
+          entry.effectsApplied.includes('charge-consumed:core:charge'),
+      ),
+    ).toBe(true);
+
+    const ticked = advanceCombat(initial, 1_000);
+    expect(
+      ticked.log.some(
+        (entry) => entry.actionId === 'status:core:bleeding' && entry.damageFinal === 20,
+      ),
+    ).toBe(true);
+  });
+
+  it('lets any declarative status-applied reaction change active Potency and Duration', () => {
+    const content = loadOfficialContent();
+    const modifierTag: EnemyTagDefinition = {
+      id: 'mod:status-modifier',
+      category: 'behavior',
+      name: 'Status modifier',
+      description: 'Adjusts an active status after application.',
+      origin: 'test',
+      activationConditions: ['a status is applied'],
+      eventsObserved: ['status.applied'],
+      modifiers: [
+        {
+          id: 'mod:status-modifier:rule',
+          event: 'status.applied',
+          conditions: [{ path: 'status.id', op: 'eq', value: 'core:fragile' }],
+          interactionId: 'mod:status-modifier',
+          potency: 1,
+          priority: 1,
+          effect: {
+            type: 'status_modify',
+            value: {
+              statusId: 'core:fragile',
+              changes: { potency: 5, counter: 2 },
+            },
+          },
+        },
+      ],
+      interactions: [{ id: 'mod:status-modifier', counterplay: 'Remove the status.' }],
+      requirements: [],
+      properties: ['modded'],
+    };
+    const source = actor('a-source', 'party', {
+      tags: [modifierTag.id],
+      actions: [
+        {
+          ...strike,
+          effects: [{ id: 'core:fragile', category: 'debuff', potency: 1, counter: 3 }],
+        },
+      ],
+    });
+    const result = advanceCombat(
+      createCombatState(
+        'generic-status-modification',
+        [source, actor('z-target', 'enemy', { actions: [], nextEventAt: 1_000 })],
+        109,
+        {},
+        [...content.enemyTags.values(), modifierTag],
+      ),
+      0,
+    );
+
+    expect(result.actors.find((entry) => entry.id === 'z-target')?.effects).toContainEqual(
+      expect.objectContaining({ id: 'core:fragile', potency: 5, counter: 2 }),
+    );
+    expect(
+      result.log.some((entry) =>
+        entry.effectsApplied.includes('status-modified:z-target:core:fragile'),
+      ),
+    ).toBe(true);
+  });
+
+  it('handles generic status costs, declared caps, second timers, persistence, and missing targets', () => {
+    const content = loadOfficialContent();
+    const definitions = [
+      {
+        id: 'bleeding-cap',
+        statusId: 'core:bleeding',
+        changes: {
+          mechanics: {
+            durationUnit: 'seconds' as const,
+            maxPotency: 4,
+            maxDuration: 3,
+            operations: [],
+          },
+        },
+        maxUsesPerCombat: 1,
+      },
+      {
+        id: 'fragile-token-cost',
+        statusId: 'core:fragile',
+        cost: { statusId: 'mod:token', amount: 2.5 },
+        changes: {
+          mechanics: { durationUnit: 'seconds' as const, operations: [] },
+          potency: 0,
+          counter: 0,
+        },
+      },
+      {
+        id: 'persistent-poison-timer',
+        statusId: 'core:poison',
+        changes: { mechanics: { durationUnit: 'seconds' as const, operations: [] } },
+      },
+      {
+        id: 'missing-status-target',
+        statusId: 'mod:missing-status',
+        changes: { potency: 1 },
+      },
+      {
+        id: 'potency-only',
+        statusId: 'core:confusion',
+        changes: { potency: 3 },
+      },
+      {
+        id: 'default-charge-cost',
+        statusId: 'core:haste',
+        cost: { statusId: 'core:charge', amount: 1 },
+        changes: { counter: 1 },
+      },
+    ];
+    const modifierTag: EnemyTagDefinition = {
+      id: 'mod:universal-status-rules',
+      category: 'behavior',
+      name: 'Universal status rules',
+      description: 'Modifies statuses using shared operations.',
+      origin: 'test',
+      activationConditions: ['a status is applied'],
+      eventsObserved: ['status.applied'],
+      modifiers: definitions.map((definition) => ({
+        id: `mod:universal-status-rules:${definition.id}`,
+        event: 'status.applied',
+        conditions: [
+          {
+            path: 'status.id',
+            op: 'eq' as const,
+            value: definition.id === 'missing-status-target' ? 'core:burn' : definition.statusId,
+          },
+        ],
+        interactionId: `mod:universal-status-rules:${definition.id}`,
+        potency: 1,
+        priority: 1,
+        maxUsesPerCombat: definition.maxUsesPerCombat,
+        effect: {
+          type: 'status_modify',
+          value: {
+            statusId: definition.statusId,
+            cost: definition.cost,
+            changes: definition.changes,
+          },
+        },
+      })),
+      interactions: definitions.map((definition) => ({
+        id: `mod:universal-status-rules:${definition.id}`,
+        counterplay: 'Remove the status or prevent its application.',
+      })),
+      requirements: [],
+      properties: ['modded'],
+    };
+    const source = actor('a-source', 'party', {
+      tags: [modifierTag.id],
+      effects: [
+        { id: 'mod:token', category: 'buff', potency: 5, counter: 5 },
+        { id: 'core:charge', category: 'buff', potency: 4, counter: 5 },
+      ],
+      actions: [
+        {
+          ...strike,
+          effects: [
+            { id: 'core:bleeding', category: 'dot', potency: 8, counter: 5 },
+            { id: 'core:fragile', category: 'debuff', potency: 2, counter: 2 },
+            { id: 'core:poison', category: 'dot', potency: 1, counter: 3 },
+            { id: 'core:burn', category: 'dot', potency: 1, counter: 3 },
+            { id: 'core:haste', category: 'buff', potency: 1, counter: 3 },
+            { id: 'core:confusion', category: 'debuff', potency: 1, counter: 3 },
+          ],
+        },
+      ],
+    });
+    const target = actor('z-target', 'enemy', {
+      statusPersistenceIds: ['core:poison'],
+      actions: [],
+      nextEventAt: 1_000,
+    });
+    const state = createCombatState(
+      'universal-status-modification-cases',
+      [source, target],
+      109,
+      {},
+      [...content.enemyTags.values(), modifierTag],
+    );
+    const mutableSource = state.actors.find((entry) => entry.id === 'a-source')!;
+    mutableSource.effects.find((effect) => effect.id === 'core:charge')!.potency = undefined;
+    const result = advanceCombat(state, 0);
+    const effects = result.actors.find((entry) => entry.id === 'z-target')!.effects;
+
+    expect(effects).toContainEqual(
+      expect.objectContaining({
+        id: 'core:bleeding',
+        potency: 4,
+        counter: 3,
+        expiresAt: 3_000,
+      }),
+    );
+    expect(effects).toContainEqual(
+      expect.objectContaining({ id: 'core:fragile', potency: 1, counter: 1, expiresAt: 1_000 }),
+    );
+    expect(effects).toContainEqual(
+      expect.objectContaining({ id: 'core:poison', persistent: true, expiresAt: undefined }),
+    );
+    expect(effects).toContainEqual(expect.objectContaining({ id: 'core:burn' }));
+    expect(effects).toContainEqual(expect.objectContaining({ id: 'core:confusion', potency: 3 }));
+    expect(result.actors.find((entry) => entry.id === 'a-source')?.effects).toContainEqual(
+      expect.objectContaining({ id: 'mod:token', potency: 2 }),
+    );
+    expect(result.actors.find((entry) => entry.id === 'a-source')?.effects).not.toContainEqual(
+      expect.objectContaining({ id: 'core:charge' }),
+    );
+    expect(
+      result.log.some((entry) =>
+        entry.effectsApplied.includes('status-modified:z-target:core:burn'),
+      ),
+    ).toBe(false);
+  });
+
+  it.each([undefined, 3])(
+    'does not convert Bleeding when a Vampire has less than four Carga (%s)',
+    (charge) => {
+      const content = loadOfficialContent();
+      const race = content.races.get('vampire')!;
+      const vampire = actor('a-vampire', 'party', {
+        tags: [...(race.combatTags ?? []), race.combatTag!.id],
+        effects:
+          charge === undefined
+            ? []
+            : [{ id: 'core:charge', category: 'buff', potency: charge, counter: 99 }],
+        actions: [
+          {
+            ...strike,
+            effects: [{ id: 'core:bleeding', category: 'dot', potency: 2, counter: 3 }],
+          },
+        ],
+      });
+      const result = advanceCombat(
+        createCombatState(
+          `vampire-blood-magic-insufficient-charge:${charge ?? 'none'}`,
+          [vampire, actor('z-target', 'enemy', { actions: [] })],
+          109,
+          {},
+          [...content.enemyTags.values()],
+        ),
+        0,
+      );
+      const bleeding = result.actors
+        .find((entry) => entry.id === 'z-target')
+        ?.effects.find((effect) => effect.id === 'core:bleeding');
+
+      expect(bleeding?.mechanics?.operations[0]).toMatchObject({
+        trigger: 'action_start',
+        formula: 'max_hp_percent_per_potency',
+      });
+      if (charge === undefined) {
+        expect(result.actors.find((entry) => entry.id === 'a-vampire')?.effects).not.toContainEqual(
+          expect.objectContaining({ id: 'core:charge' }),
+        );
+      } else {
+        expect(result.actors.find((entry) => entry.id === 'a-vampire')?.effects).toContainEqual(
+          expect.objectContaining({ id: 'core:charge', potency: charge }),
+        );
+      }
+      expect(
+        result.log.some((entry) =>
+          entry.effectsApplied.includes('status-modified:z-target:core:bleeding'),
+        ),
+      ).toBe(false);
+    },
+  );
+
   it.each([
     {
       label: 'a nearby foe without bleeding',
