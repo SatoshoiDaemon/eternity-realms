@@ -22,7 +22,6 @@ describe('declarative Prodigy archetypes', () => {
       trainingGainMultiplier: 1.2,
       requirementMultiplier: 0.5,
       perceptionSpeedMultiplier: 2,
-      perceptionEvasionChance: 0.05,
       skillExperienceMultiplier: 1.5,
     });
   });
@@ -69,6 +68,22 @@ describe('declarative Prodigy archetypes', () => {
       trainingSpeedMultiplier: 1,
       physicalAttributeMultiplier: 1,
     });
+    const zeroTrainingSpeedSystems = new Map([
+      [
+        'system:prodigies',
+        {
+          id: 'system:prodigies',
+          entries: [
+            {
+              id: 'archetypes',
+              archetypes: [{ id: 'physical', benefits: {} }],
+              commonBenefits: { trainingSpeedMultiplier: 0 },
+            },
+          ],
+        },
+      ],
+    ]) as never;
+    expect(getProdigyBenefits(claimed, zeroTrainingSpeedSystems).trainingSpeedMultiplier).toBe(1);
 
     const invalidPoints = { ...character(20), extensions: { attributePoints: -1 } };
     expect(() => claimProdigy(invalidPoints, 'physical', prodigySystem)).toThrow(

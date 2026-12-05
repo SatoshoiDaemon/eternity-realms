@@ -89,6 +89,8 @@ export type SessionStatus = 'queued' | 'active' | 'completed' | 'cancelled';
 export interface Session {
   id: string;
   activityId: string;
+  /** User-selected duration before activity-specific speed modifiers; absent in legacy saves. */
+  requestedDurationMs?: number;
   durationMs: number;
   status: SessionStatus;
   createdAt: number;

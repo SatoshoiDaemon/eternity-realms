@@ -661,6 +661,101 @@ describe('universal timed session engine', () => {
     expect(reopened.events).toEqual(completed.events);
   });
 
+  it('shortens Prodigy training sessions and preserves the requested duration while editing', () => {
+    const content = loadOfficialContent();
+    const activity = content.activities.get('train-physical')!;
+    const trainingContent = {
+      ...content,
+      activities: new Map(content.activities).set(activity.id, {
+        ...activity,
+        trainingEffect: { attributeId: 'physical:strength' as const, amount: 5 },
+      }),
+    };
+    const initial = createTestState();
+    initial.character!.level = 20;
+    initial.character!.prodigy = { archetype: 'intellectual', unlockedAtLevel: 20 };
+    const started = enqueueSession(
+      initial,
+      { id: 'prodigy-training', activityId: activity.id, durationMs: 60_000 },
+      trainingContent,
+      0,
+    );
+
+    expect(started.sessions[0]).toMatchObject({
+      durationMs: 30_000,
+      requestedDurationMs: 60_000,
+    });
+    const completed = reconcileSessions(started, 30_000, trainingContent);
+    expect(completed.character!.attributes.physical.strength).toBe(
+      initial.character!.attributes.physical.strength + 6,
+    );
+    expect(completed.character!.skills['physical-training']?.experience).toBe(30);
+
+    const queued = enqueueSession(
+      started,
+      { id: 'prodigy-training-queued', activityId: activity.id, durationMs: 60_000 },
+      trainingContent,
+      1,
+    );
+    const edited = editQueuedSession(
+      queued,
+      'prodigy-training-queued',
+      { durationMs: 120_000 },
+      trainingContent,
+    );
+    expect(edited.sessions.find(({ id }) => id === 'prodigy-training-queued')).toMatchObject({
+      durationMs: 60_000,
+      requestedDurationMs: 120_000,
+    });
+
+    const nonTrainingContent = {
+      ...trainingContent,
+      activities: new Map(trainingContent.activities).set(activity.id, {
+        ...activity,
+        trainingEffect: undefined,
+      }),
+    };
+    const nonTrainingSession = enqueueSession(
+      initial,
+      { id: 'prodigy-non-training', activityId: activity.id, durationMs: 60_000 },
+      nonTrainingContent,
+      0,
+    );
+    expect(nonTrainingSession.sessions[0]).toMatchObject({ durationMs: 60_000 });
+    expect(nonTrainingSession.sessions[0]?.requestedDurationMs).toBeUndefined();
+  });
+
+  it('rejects Prodigy training accelerations that exceed the safe duration range', () => {
+    const content = loadOfficialContent();
+    const prodigySystem = content.systems.get('system:prodigies')!;
+    const systems = new Map(content.systems).set('system:prodigies', {
+      ...prodigySystem,
+      entries: prodigySystem.entries.map((entry) =>
+        entry.id === 'archetypes'
+          ? {
+              ...entry,
+              commonBenefits: {
+                trainingSpeedMultiplier: Number.MIN_VALUE,
+              },
+            }
+          : entry,
+      ),
+    });
+    const invalidContent = { ...content, systems };
+    const state = createTestState();
+    state.character!.level = 20;
+    state.character!.prodigy = { archetype: 'physical', unlockedAtLevel: 20 };
+
+    expect(() =>
+      enqueueSession(
+        state,
+        { id: 'overflowed-prodigy-training', activityId: 'train-physical', durationMs: 60_000 },
+        invalidContent,
+        0,
+      ),
+    ).toThrow('Effective session duration exceeds the safe integer range.');
+  });
+
   it('cancels an offline Aura session when the character awakens Mana before settlement', () => {
     const content = loadOfficialContent();
     const initial = createTestState();

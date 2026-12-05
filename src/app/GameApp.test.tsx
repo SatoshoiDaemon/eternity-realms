@@ -913,6 +913,33 @@ describe('Eternity Realms navigation and play flow', () => {
     expect(screen.getByText('250')).toBeInTheDocument();
   });
 
+  it('shows Prodigy-reduced level requirements for available energy techniques', async () => {
+    const state = gameWithCharacter('Lia');
+    state.character!.level = 20;
+    state.character!.prodigy = { archetype: 'intellectual', unlockedAtLevel: 20 };
+    state.character!.energy.affinity = 'mana';
+    state.character!.energy.affinities = ['fire'];
+    const content = loadOfficialContent();
+    const mana = content.energies.get('energy:mana')!;
+    const fireBasic = mana.techniques!.find(({ id }) => id === 'mana:fire-basic')!;
+    content.energies.set('energy:mana', {
+      ...mana,
+      techniques: [
+        {
+          ...fireBasic,
+          action: { ...fireBasic.action, requiredLevel: 40 },
+        },
+      ],
+    });
+    await mountApp({ state, content });
+    tab('Personagem');
+
+    fireEvent.click(screen.getByText(/Técnicas automáticas:/));
+
+    expect(screen.getByText(/Nível exigido: 20/)).toBeInTheDocument();
+    expect(screen.getByText(/Desbloqueada · usada automaticamente em combate/)).toBeInTheDocument();
+  });
+
   it('lets an unawakened character choose an energy path from the game interface', async () => {
     const state = gameWithCharacter('Sol');
     state.character!.energy.affinity = 'unawakened';
@@ -1001,6 +1028,7 @@ describe('Eternity Realms navigation and play flow', () => {
       expect(prodigyRepository.state?.character?.prodigy?.archetype).toBe('emitter'),
     );
     expect(screen.getByText('custos de energia pela metade')).toBeInTheDocument();
+    expect(screen.getByText(/não concede reação nem esquiva automática/)).toBeInTheDocument();
     expect(prodigyRepository.state?.character?.extensions.attributePoints).toBe(100);
   });
 

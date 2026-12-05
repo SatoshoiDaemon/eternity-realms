@@ -1,6 +1,7 @@
 import type { CombatState } from '../combat/types';
-import type { EnergyDefinition } from '../content/schema';
+import type { EnergyDefinition, SystemDefinition } from '../content/schema';
 import type { Character } from './types';
+import { getProdigyBenefits } from './prodigies';
 
 export type AuraEgoStyle = NonNullable<Character['energy']['auraEgoStyle']>;
 export type EnergyTechnique = NonNullable<EnergyDefinition['techniques']>[number];
@@ -108,6 +109,7 @@ export function getAuraBenefits(
 export function getAvailableEnergyTechniques(
   character: Character,
   definition: EnergyDefinition,
+  systems: Map<string, SystemDefinition> = new Map(),
 ): EnergyTechnique[] {
   if (!definition.id.startsWith('energy:')) return [];
   const path = definition.id.slice('energy:'.length);
@@ -117,6 +119,8 @@ export function getAvailableEnergyTechniques(
   const realmRank = (realmId: string | undefined) =>
     definition.realms?.findIndex((candidate) => candidate.id === realmId) ?? -1;
   const mastery = character.energy.mastery ?? {};
+  const requirementMultiplier = getProdigyBenefits(character, systems).requirementMultiplier;
+  const requiredAmount = (value: number) => Math.max(1, Math.floor(value * requirementMultiplier));
   const available = (definition.techniques ?? []).filter((technique) => {
     if (!technique.requiredAffinities.every((affinity) => selected.has(affinity))) return false;
     if (
@@ -128,8 +132,14 @@ export function getAvailableEnergyTechniques(
     if (
       technique.requiredMastery &&
       !Object.entries(technique.requiredMastery).every(
-        ([key, required]) => finiteInteger(mastery[key]) >= required,
+        ([key, required]) => finiteInteger(mastery[key]) >= requiredAmount(required),
       )
+    ) {
+      return false;
+    }
+    if (
+      technique.action.requiredLevel !== undefined &&
+      character.level < requiredAmount(technique.action.requiredLevel)
     ) {
       return false;
     }

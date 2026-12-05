@@ -9081,17 +9081,34 @@ describe('deterministic event combat', () => {
         'prodigy-perceives-fast-attack',
         evadable,
         { attributes: { ...actor('a-fast', 'party').attributes, speed: 20 } },
-        { perceptionSpeedMultiplier: 2, perceptionEvasionChance: 1 },
-      )?.evaded,
-    ).toBe(true);
+        { perceptionSpeedMultiplier: 2 },
+      ),
+    ).toMatchObject({
+      perceived: true,
+      evaded: false,
+      message: expect.stringContaining('percebe'),
+    });
     expect(
       run(
-        'prodigy-too-fast-to-perceive',
-        evadable,
-        { attributes: { ...actor('a-fast', 'party').attributes, speed: 21 } },
-        { perceptionSpeedMultiplier: 2, perceptionEvasionChance: 1 },
-      )?.evaded,
-    ).toBe(false);
+        'prodigy-perceives-fast-miss',
+        { ...evadable, accuracy: 0 },
+        { attributes: { ...actor('a-fast', 'party').attributes, speed: 20 } },
+        { perceptionSpeedMultiplier: 2 },
+      ),
+    ).toMatchObject({
+      perceived: true,
+      hit: false,
+      evaded: false,
+      message: expect.stringContaining('percebe'),
+    });
+    const tooFastToPerceive = run(
+      'prodigy-too-fast-to-perceive',
+      evadable,
+      { attributes: { ...actor('a-fast', 'party').attributes, speed: 21 } },
+      { perceptionSpeedMultiplier: 2 },
+    );
+    expect(tooFastToPerceive?.perceived).toBeUndefined();
+    expect(tooFastToPerceive?.evaded).toBe(false);
   });
 
   it('selects policy actions by conditions, player priority, tag behavior, target mode, and available resources', () => {

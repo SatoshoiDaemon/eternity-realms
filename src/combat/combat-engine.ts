@@ -1354,16 +1354,21 @@ function rollAttack(
   attacker: CombatActor,
   defender: CombatActor,
   action: DamagingCombatAction,
-): { hit: boolean; evaded: boolean } {
+): { hit: boolean; evaded: boolean; perceived: boolean } {
   const properties = [...new Set([...(action.properties ?? []), ...action.damage.properties])];
   const inevitable = properties.includes('inevitable');
+  const attackerSpeed = effectiveAttribute(attacker, 'speed');
+  const defenderSpeed = Math.max(1, effectiveAttribute(defender, 'speed'));
+  const perceived =
+    attackerSpeed > defenderSpeed &&
+    attackerSpeed <= defenderSpeed * (defender.perceptionSpeedMultiplier ?? 1);
   const guarantees = attacker.guarantees ?? { hits: 0, semiHits: 0, evasions: 0 };
   if (inevitable) {
-    return { hit: true, evaded: false };
+    return { hit: true, evaded: false, perceived };
   }
   if (guarantees.hits > 0) {
     attacker.guarantees = { ...guarantees, hits: guarantees.hits - 1 };
-    return { hit: true, evaded: false };
+    return { hit: true, evaded: false, perceived };
   }
   const precision = effectiveAttribute(attacker, 'precision');
   const basePrecision = attacker.attributes.precision;
@@ -1372,35 +1377,29 @@ function rollAttack(
     Math.max(0, action.accuracy * (basePrecision > 0 ? precision / basePrecision : 1)),
   );
   if (nextRandom(state) >= accuracy) {
-    return { hit: false, evaded: false };
+    return { hit: false, evaded: false, perceived };
   }
   const defenderGuarantees = defender.guarantees ?? { hits: 0, semiHits: 0, evasions: 0 };
   if (defenderGuarantees.evasions > 0) {
     defender.guarantees = { ...defenderGuarantees, evasions: defenderGuarantees.evasions - 1 };
-    return { hit: true, evaded: true };
+    return { hit: true, evaded: true, perceived };
   }
   if (guarantees.semiHits > 0) {
     attacker.guarantees = { ...guarantees, semiHits: guarantees.semiHits - 1 };
-    return { hit: true, evaded: false };
+    return { hit: true, evaded: false, perceived };
   }
   const baseDexterity = defender.attributes.dexterity;
   const dexterity = effectiveAttribute(defender, 'dexterity');
-  const attackerSpeed = effectiveAttribute(attacker, 'speed');
-  const defenderSpeed = Math.max(1, effectiveAttribute(defender, 'speed'));
-  const perceivesFastAttack =
-    attackerSpeed > defenderSpeed &&
-    attackerSpeed <= defenderSpeed * (defender.perceptionSpeedMultiplier ?? 1);
-  const perceptionEvasion = perceivesFastAttack ? (defender.perceptionEvasionChance ?? 0) : 0;
-  const statusEvasion = statusModifiedValue(
-    defender,
-    'evasion',
-    (defender.evasion?.chance ?? 0) + perceptionEvasion,
-  );
+  const statusEvasion = statusModifiedValue(defender, 'evasion', defender.evasion?.chance ?? 0);
   const evasionChance = Math.min(
     1,
     Math.max(0, statusEvasion * (baseDexterity > 0 ? dexterity / baseDexterity : 1)),
   );
-  return { hit: true, evaded: evasionChance > 0 && nextRandom(state) < evasionChance };
+  return {
+    hit: true,
+    evaded: evasionChance > 0 && nextRandom(state) < evasionChance,
+    perceived,
+  };
 }
 
 function applyStatus(
@@ -3840,9 +3839,13 @@ function resolveDamageAction(
   const result = rollAttack(state, actor, target, action);
   if (!result.hit || result.evaded) {
     if (result.evaded) processStatusMechanics(state, target, 'action_start', action);
+    const outcomeMessage = result.evaded
+      ? `${target.name} desvia de ${action.name}.`
+      : `${action.name} erra ${target.name}.`;
     return {
       hit: result.hit,
       evaded: result.evaded,
+      ...(result.perceived ? { perceived: true } : {}),
       blocked: false,
       damageInitial: action.damage.amount,
       damageFinal: 0,
@@ -3851,9 +3854,9 @@ function resolveDamageAction(
       resourceChanges,
       effectsApplied: environmentalTags,
       killed: false,
-      message: result.evaded
-        ? `${target.name} desvia de ${action.name}.`
-        : `${action.name} erra ${target.name}.`,
+      message: result.perceived
+        ? `${outcomeMessage} ${target.name} percebe o ataque acelerado.`
+        : outcomeMessage,
     };
   }
   const reactiveEvasion = reactToIncomingHit(state, actor, target, action);
@@ -3918,6 +3921,10 @@ function resolveDamageAction(
     };
   }
   const entry = applyDamage(state, actor, target, resolvingAction);
+  if (result.perceived) {
+    entry.perceived = true;
+    entry.message = `${entry.message} ${target.name} percebe o ataque acelerado.`;
+  }
   if (criticalMultiplier > 1) {
     entry.modifiers.push({
       id: 'status-critical',

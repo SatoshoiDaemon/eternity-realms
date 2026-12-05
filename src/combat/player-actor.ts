@@ -277,7 +277,9 @@ export function createCharacterCombatActor(
     ...manaAffinityElements,
   ].filter((element, index, elements) => elements.indexOf(element) === index);
   const energyActions = energyDefinitions.flatMap((definition) =>
-    getAvailableEnergyTechniques(character, definition).map((technique) => technique.action),
+    getAvailableEnergyTechniques(character, definition, systems ?? new Map()).map(
+      (technique) => technique.action,
+    ),
   );
   const actions = [
     ...energyActions,
@@ -466,7 +468,6 @@ export function createCharacterCombatActor(
             (character.attributes.energetic.spirit ?? 0) +
             Object.values(character.energy.mastery ?? {}).reduce((total, value) => total + value, 0)
           : 0,
-    perceptionEvasionChance: prodigyBenefits.perceptionEvasionChance,
     equipment: equippedRecords,
     actions,
     effects: [

@@ -102,6 +102,25 @@ function startQueuedSession(state: GameState, sessionId: string, startedAt: numb
   ]);
 }
 
+function sessionDurationFields(
+  requestedDurationMs: number,
+  activity: NonNullable<ReturnType<ContentCatalog['activities']['get']>>,
+  character: Character,
+  content: ContentCatalog,
+): Pick<Session, 'durationMs' | 'requestedDurationMs'> {
+  const trainingSpeed = activity.trainingEffect
+    ? getProdigyBenefits(character, content.systems).trainingSpeedMultiplier
+    : 1;
+  const durationMs = Math.max(1, Math.floor(requestedDurationMs / trainingSpeed));
+  if (!Number.isSafeInteger(durationMs)) {
+    throw new Error('Effective session duration exceeds the safe integer range.');
+  }
+  return {
+    durationMs,
+    ...(durationMs !== requestedDurationMs ? { requestedDurationMs } : {}),
+  };
+}
+
 function cancelHeadSession(state: GameState, session: Session, now: number): GameState {
   const cancelledAt = Math.max(now, session.startedAt ?? now, session.lastObservedAt ?? now);
   const cancelled = updateSession(
@@ -222,7 +241,6 @@ function activityTrainingEffect(
           skillMultiplier *
           trainingMultiplier *
           auraTrainingMultiplier *
-          prodigy.trainingSpeedMultiplier *
           prodigy.trainingGainMultiplier,
       ),
     ),
@@ -294,7 +312,7 @@ export function enqueueSession(
   const session: Session = {
     id: input.id,
     activityId: input.activityId,
-    durationMs: input.durationMs,
+    ...sessionDurationFields(input.durationMs, selectedActivity, state.character, content),
     status: 'queued',
     createdAt: now,
   };
@@ -320,7 +338,10 @@ export function editQueuedSession(
     throw new Error('Only queued sessions can be edited.');
   }
   const activityId = changes.activityId ?? session.activityId;
-  const durationMs = changes.durationMs ?? session.durationMs;
+  const { requestedDurationMs: existingRequestedDurationMs, ...sessionWithoutRequestedDuration } =
+    session;
+  const requestedDurationMs =
+    changes.durationMs ?? existingRequestedDurationMs ?? session.durationMs;
   if (!content.activities.has(activityId)) {
     throw new Error(`Unknown activity: ${activityId}`);
   }
@@ -331,10 +352,15 @@ export function editQueuedSession(
     content,
   );
   if (accessError) throw new Error(accessError);
-  if (!Number.isSafeInteger(durationMs) || durationMs <= 0) {
+  if (!Number.isSafeInteger(requestedDurationMs) || requestedDurationMs <= 0) {
     throw new Error('Session duration must be a positive safe integer.');
   }
-  return updateSession(state, { ...session, activityId, durationMs });
+  const activity = content.activities.get(activityId)!;
+  return updateSession(state, {
+    ...sessionWithoutRequestedDuration,
+    activityId,
+    ...sessionDurationFields(requestedDurationMs, activity, state.character, content),
+  });
 }
 
 export function reorderQueuedSession(

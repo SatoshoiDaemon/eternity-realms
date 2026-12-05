@@ -492,6 +492,25 @@ describe('shared character combat contract', () => {
       resource: 'mana',
       amount: 50,
     });
+
+    const physicalProdigy = createCharacterCombatActor(
+      {
+        ...character(),
+        level: 20,
+        attributes: {
+          ...character().attributes,
+          physical: { ...character().attributes.physical, strength: 10 },
+        },
+        prodigy: { archetype: 'physical', unlockedAtLevel: 20 },
+      },
+      content.items,
+      defaults,
+      [],
+      content.races.get('human'),
+      content.systems,
+      [...content.energies.values()],
+    );
+    expect(physicalProdigy.attributes.strength).toBe(12);
   });
 
   it('applies racial immunity, equipment restrictions, and elemental selection to actors', () => {

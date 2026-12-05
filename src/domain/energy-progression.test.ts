@@ -3,6 +3,7 @@ import { loadOfficialContent } from '../content/registry';
 import type { CombatState } from '../combat/types';
 import { createCharacter } from './model';
 import { selectManaAffinities } from './mana-affinities';
+import { claimProdigy } from './prodigies';
 import {
   getAuraBenefits,
   getAuraRealm,
@@ -150,6 +151,49 @@ describe('playable energy progression', () => {
     expect(plasma?.action.cost).toEqual({ resource: 'mana', amount: 1_500 });
     expect(plasma?.stage).toBe('awakened');
     expect(getManaMasteryStage(300, mana)).toBe('awakened');
+  });
+
+  it('halves numeric mastery requirements for Prodigy energy techniques', () => {
+    const selected = selectManaAffinities(
+      character('mana'),
+      ['fire', 'air'],
+      mana.affinities ?? [],
+    );
+    const practiced = {
+      ...selected,
+      level: 20,
+      energy: { ...selected.energy, mastery: { 'mana:fire': 50, 'mana:air': 50 } },
+    };
+    const normalTechniqueIds = getAvailableEnergyTechniques(practiced, mana).map(({ id }) => id);
+    const prodigy = claimProdigy(practiced, 'emitter', content.systems);
+    const prodigyTechniqueIds = getAvailableEnergyTechniques(prodigy, mana, content.systems).map(
+      ({ id }) => id,
+    );
+
+    expect(normalTechniqueIds).not.toContain('mana:fire-air-combustion');
+    expect(prodigyTechniqueIds).toContain('mana:fire-air-combustion');
+  });
+
+  it('halves explicit action level requirements for Prodigy techniques', () => {
+    const selected = {
+      ...selectManaAffinities(character('mana'), ['fire'], mana.affinities ?? []),
+      level: 20,
+    };
+    const fireTechnique = mana.techniques!.find(({ id }) => id === 'mana:fire-basic')!;
+    const levelGatedDefinition = {
+      ...mana,
+      techniques: [{ ...fireTechnique, action: { ...fireTechnique.action, requiredLevel: 40 } }],
+    };
+    const prodigy = claimProdigy(selected, 'intellectual', content.systems);
+
+    expect(getAvailableEnergyTechniques(selected, levelGatedDefinition, content.systems)).toEqual(
+      [],
+    );
+    expect(
+      getAvailableEnergyTechniques(prodigy, levelGatedDefinition, content.systems).map(
+        ({ id }) => id,
+      ),
+    ).toEqual(['mana:fire-basic']);
   });
 
   it('keeps both documented interpretations of conflicting Mana combinations as separate unlocks', () => {

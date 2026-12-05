@@ -9,6 +9,7 @@ const SessionSchema = z
   .object({
     id: z.string().min(1),
     activityId: z.string().min(1),
+    requestedDurationMs: z.number().int().positive().safe().optional(),
     durationMs: z.number().int().positive().safe(),
     status: z.enum(['queued', 'active', 'completed', 'cancelled']),
     createdAt: safeEpoch,

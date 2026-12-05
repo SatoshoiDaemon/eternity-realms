@@ -8,7 +8,6 @@ export interface ProdigyBenefits {
   trainingGainMultiplier: number;
   requirementMultiplier: number;
   perceptionSpeedMultiplier: number;
-  perceptionEvasionChance: number;
   skillExperienceMultiplier: number;
   energyCostMultiplier: number;
   physicalAttributeMultiplier: number;
@@ -19,7 +18,6 @@ const EMPTY_BENEFITS: ProdigyBenefits = {
   trainingGainMultiplier: 1,
   requirementMultiplier: 1,
   perceptionSpeedMultiplier: 1,
-  perceptionEvasionChance: 0,
   skillExperienceMultiplier: 1,
   energyCostMultiplier: 1,
   physicalAttributeMultiplier: 1,
@@ -32,6 +30,15 @@ function record(value: unknown): Record<string, unknown> {
 function configuredNumber(source: Record<string, unknown>, key: string, fallback: number): number {
   const value = source[key];
   return typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : fallback;
+}
+
+function configuredPositiveNumber(
+  source: Record<string, unknown>,
+  key: string,
+  fallback: number,
+): number {
+  const value = source[key];
+  return typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : fallback;
 }
 
 function selectionEntry(
@@ -63,11 +70,10 @@ export function getProdigyBenefits(
   const common = record(selection.commonBenefits);
   const specialized = record(archetype.benefits);
   return {
-    trainingSpeedMultiplier: configuredNumber(common, 'trainingSpeedMultiplier', 1),
+    trainingSpeedMultiplier: configuredPositiveNumber(common, 'trainingSpeedMultiplier', 1),
     trainingGainMultiplier: configuredNumber(common, 'trainingGainMultiplier', 1),
     requirementMultiplier: configuredNumber(common, 'requirementMultiplier', 1),
     perceptionSpeedMultiplier: configuredNumber(common, 'perceptionSpeedMultiplier', 1),
-    perceptionEvasionChance: configuredNumber(common, 'perceptionEvasionChance', 0),
     skillExperienceMultiplier: configuredNumber(specialized, 'skillExperienceMultiplier', 1),
     energyCostMultiplier: configuredNumber(specialized, 'energyCostMultiplier', 1),
     physicalAttributeMultiplier: configuredNumber(specialized, 'physicalAttributeMultiplier', 1),

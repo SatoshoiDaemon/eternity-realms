@@ -1242,7 +1242,7 @@ export function GameApp({
             <li key={session.id} className="queue-item">
               <div>
                 <strong>{getSessionName(session, activeContent)}</strong>
-                <span>{Math.ceil(session.durationMs / 60_000)} min</span>
+                <span>{Math.ceil(session.durationMs / 60_000)} min efetivos</span>
               </div>
               <div className="queue-actions">
                 <label className="sr-only" htmlFor={`duration-${session.id}`}>
@@ -1252,7 +1252,10 @@ export function GameApp({
                   id={`duration-${session.id}`}
                   type="number"
                   min="1"
-                  value={durationDrafts[session.id] ?? String(session.durationMs / 60_000)}
+                  value={
+                    durationDrafts[session.id] ??
+                    String((session.requestedDurationMs ?? session.durationMs) / 60_000)
+                  }
                   onChange={(event) =>
                     setDurationDrafts((drafts) => ({ ...drafts, [session.id]: event.target.value }))
                   }
@@ -1971,7 +1974,7 @@ export function GameApp({
       .map((tagId) => activeContent.enemyTags.get(tagId))
       .filter((tag): tag is NonNullable<typeof tag> => Boolean(tag));
     const availableEnergyTechniques = activeEnergyDefinition
-      ? getAvailableEnergyTechniques(character, activeEnergyDefinition)
+      ? getAvailableEnergyTechniques(character, activeEnergyDefinition, activeContent.systems)
       : [];
     const availableTechniqueIds = new Set(availableEnergyTechniques.map(({ id }) => id));
     const auraRealm = auraDefinition ? getAuraRealm(character, auraDefinition) : undefined;
@@ -2570,9 +2573,10 @@ export function GameApp({
                       }
                     </p>
                     <p className="muted">
-                      Benefícios comuns: 100 pontos ao despertar; treinamento 2× mais rápido e +20%;
-                      requisitos pela metade; percepção de ataques até 2× mais rápidos com esquiva
-                      reativa.
+                      Benefícios comuns: 100 pontos ao despertar; duração de treinos ÷
+                      {prodigyBenefits.trainingSpeedMultiplier}, +20% de ganho, requisitos numéricos
+                      pela metade e percepção de ataques até 2× mais rápidos; isso não concede
+                      reação nem esquiva automática.
                     </p>
                   </>
                 ) : (
@@ -2602,7 +2606,7 @@ export function GameApp({
                       ))}
                     </div>
                     <small className="muted">
-                      Treinamento ×{prodigyBenefits.trainingSpeedMultiplier} e requisitos ×
+                      Duração do treino ÷{prodigyBenefits.trainingSpeedMultiplier} e requisitos ×
                       {prodigyBenefits.requirementMultiplier} após despertar.
                     </small>
                   </>
@@ -2811,6 +2815,17 @@ export function GameApp({
                             {availableTechniqueIds.has(technique.id)
                               ? 'Desbloqueada · usada automaticamente em combate'
                               : 'Bloqueada · afinidade, maestria ou reino pendente'}
+                            {technique.requiredMastery
+                              ? ` · Maestria exigida: ${Object.entries(technique.requiredMastery)
+                                  .map(
+                                    ([affinity, amount]) =>
+                                      `${affinity} ${Math.max(1, Math.floor(amount * prodigyBenefits.requirementMultiplier))}`,
+                                  )
+                                  .join(', ')}`
+                              : ''}
+                            {technique.action.requiredLevel
+                              ? ` · Nível exigido: ${Math.max(1, Math.floor(technique.action.requiredLevel * prodigyBenefits.requirementMultiplier))}`
+                              : ''}
                             {technique.action.cost
                               ? ` · ${technique.action.cost.amount} ${localizedStatLabel(technique.action.cost.resource)}`
                               : ''}

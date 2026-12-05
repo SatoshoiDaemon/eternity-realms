@@ -44,6 +44,34 @@ describe('versioned save files', () => {
     });
   });
 
+  it('persists a Prodigy training session duration adjustment without changing its requested time', () => {
+    const state = createTestState();
+    state.character!.prodigy = { archetype: 'physical', unlockedAtLevel: 20 };
+    state.sessions = [
+      {
+        id: 'prodigy-training-save',
+        activityId: 'train-physical',
+        requestedDurationMs: 60_000,
+        durationMs: 30_000,
+        status: 'active',
+        createdAt: 1,
+        startedAt: 1,
+      },
+    ];
+    state.queue = ['prodigy-training-save'];
+
+    const parsed = parseSaveFile(createSaveFile(state, metadata));
+
+    expect(parsed.gameState.character?.prodigy).toEqual({
+      archetype: 'physical',
+      unlockedAtLevel: 20,
+    });
+    expect(parsed.gameState.sessions[0]).toMatchObject({
+      requestedDurationMs: 60_000,
+      durationMs: 30_000,
+    });
+  });
+
   it('preserves selected racial attribute milestones through save export and import', () => {
     const state = createTestState();
     state.character!.raceId = 'warforged';

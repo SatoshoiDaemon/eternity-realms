@@ -335,10 +335,8 @@ export interface CombatActor {
   energyPower?: number;
   /** Declarative racial interactions temporarily disabled by a persistent need. */
   disabledInteractionIds?: string[];
-  /** Maximum attack speed ratio this actor can perceive for reactive mechanics. */
+  /** Maximum attack speed ratio this actor can perceive; perception does not evade attacks. */
   perceptionSpeedMultiplier?: number;
-  /** Reactive evasion chance when the actor can perceive a faster incoming attack. */
-  perceptionEvasionChance?: number;
   statusImmunities?: string[];
   statusPersistenceIds?: string[];
   statusImmunityCategories?: string[];
@@ -419,6 +417,8 @@ export interface CombatLogEntry {
   actionId?: string;
   hit: boolean;
   evaded: boolean;
+  /** The target recognized an attack within its configured perception speed multiplier. */
+  perceived?: boolean;
   blocked: boolean;
   damageInitial: number;
   damageFinal: number;
