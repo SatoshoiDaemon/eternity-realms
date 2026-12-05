@@ -24,7 +24,8 @@
       "Ações de combate podem declarar condições de disponibilidade sobre ator, alvo e estado do encontro; o Karatê dos Homens-Peixe exige uma afinidade Água ativa.",
       "Elementais acumulam Carga em acertos energizados e, com quatro unidades, executam automaticamente o efeito canônico de seu elemento escolhido.",
       "Ferais acumulam Carga em acertos físicos e usam Impulso Selvagem com quatro unidades; novos acertos físicos renovam a duração de Pressa e Aumento de Ataque, e a cada cinco acertos recebem o pulso de Pressa e Proteção documentado.",
-      "Kitsunes geram duas Cargas e Pressa por acerto; Fogo-fátuo aplica Queimadura 6/3 e Confusão 6/3, enquanto Kage usa Benção, teleporte, Charme, Temor e até três evasões ilusórias por combate. Paranoia, contato metálico e marcos Kurama têm consequências automáticas."
+      "Kitsunes geram duas Cargas e Pressa por acerto; Fogo-fátuo aplica Queimadura 6/3 e Confusão 6/3, enquanto Kage usa Benção, teleporte, Charme, Temor e até três evasões ilusórias por combate. Paranoia, contato metálico e marcos Kurama têm consequências automáticas.",
+      "No nível 700, a oitava cauda limita Carga da Kitsune à Potência 20 e à Duração 10, como no registro canônico."
     ],
     "improved": [
       "Interface adaptada para telas Android e áreas seguras do sistema.",
@@ -56,13 +57,14 @@
       "Operações de combate declarativas aceitam limite por alvo e condições de uso por combate; Penetração de Resistência converte pontos de Tenacidade em dano direto ao HP conforme decisão registrada em docs/phase-4/implementation-decisions.md.",
       "docs/phase-4/content-matrix.md diferencia documentação, registro, runtime, interface, obtenção e testes por sistema e mantém pendências explícitas.",
       "A rotação de lojas usa períodos UTC e identificadores estáveis por item, preservando a leitura de contadores de compra legados por índice.",
-      "O checkpoint automatizado atual executa 807 testes em 55 arquivos e mede 100% de statements, branches, functions e linhas nos arquivos instrumentados.",
+      "O checkpoint automatizado atual executa 809 testes em 55 arquivos e mede 100% de statements, branches, functions e linhas nos arquivos instrumentados.",
       "Gatilhos de tags aceitam cadência `everyHits` com contadores por ator e regra; absorção de dano pode ser declarada sem associar uma restauração de recurso.",
       "Build de produção web e APK Android debug validados com Gradle 8.14.3; o workflow do GitHub Actions publicou o artifact eternity-realms-debug-apk.",
       "A Forma Pequena da Fada reduz HP e Tenacidade a 20%, concede Pressa e dois desvios garantidos; a Forma Completa do Dragão dobra os seis atributos físicos e permanece ativa durante o combate.",
       "Fortalecimento controlado de Aura não aplica mais o teto artificial de Potência 99; reservas maiores produzem valores maiores, arredondados para baixo.",
       "Kitsune usa condições de nível, comparações numéricas/listas, reações status.applied/status.incoming/attack.hit, evasão reativa, escolha automática e movimento de teleporte compartilhados pelo motor; níveis 300 a 800 liberam os marcos Kurama configurados.",
-      "A suíte atual cobre 807 testes em 55 arquivos com 100% de statements, branches, functions e lines. O build local validou o APK debug Gradle 8.14.3 de 15.258.999 bytes; SHA-256 c81f4e36ed6cd7b2409192a8c49d7a48f5bf49ba2c8cd001ecdde082dfdc1584."
+      "Marcos raciais reutilizáveis aplicam limites declarativos de Potência e/ou Duração a status ao desbloquear, tanto na normalização dos efeitos existentes quanto em novas aplicações.",
+      "A suíte atual cobre 809 testes em 55 arquivos com 100% de statements, branches, functions e lines. O build local validou o APK debug Gradle 8.14.3 de 15.258.999 bytes; SHA-256 975130ed8dd7d499052df5e8b3822d5e5b12ac4137bdb60a43487a28662cce31."
     ]
   },
   "fixed": [

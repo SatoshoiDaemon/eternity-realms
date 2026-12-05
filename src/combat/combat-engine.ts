@@ -166,8 +166,12 @@ function normalizeInitialStatusEffects(
   const normalized = new Map<string, AppliedCombatEffect>();
   for (const effect of actor.effects) {
     const mechanics = resolveStatusMechanics(effect, statusRegistry);
-    const potency = Math.min(
+    const maxPotency = Math.min(
       mechanics?.maxPotency ?? MAX_STATUS_VALUE,
+      actor.statusPotencyCaps?.[effect.id] ?? MAX_STATUS_VALUE,
+    );
+    const potency = Math.min(
+      maxPotency,
       effect.potency === undefined || effect.potency === 0 ? 1 : effect.potency,
     );
     const persistent =
@@ -180,10 +184,11 @@ function normalizeInitialStatusEffects(
         ),
       );
     const rawCounter = effect.counter ?? 1;
-    const counter = Math.min(
+    const maxDuration = Math.min(
       mechanics?.maxDuration ?? MAX_STATUS_VALUE,
-      rawCounter === 0 && !persistent ? 1 : rawCounter,
+      actor.statusDurationCaps?.[effect.id] ?? MAX_STATUS_VALUE,
     );
+    const counter = Math.min(maxDuration, rawCounter === 0 && !persistent ? 1 : rawCounter);
     const candidate: AppliedCombatEffect = {
       ...effect,
       potency,
@@ -198,7 +203,7 @@ function normalizeInitialStatusEffects(
       expiresAt:
         persistent || mechanics?.durationUnit === 'turns'
           ? undefined
-          : (effect.expiresAt ?? counter * 1_000),
+          : Math.min(effect.expiresAt ?? counter * 1_000, maxDuration * 1_000),
       nextTickAt:
         effect.tickDamage && effect.tickIntervalMs
           ? (effect.nextTickAt ?? effect.tickIntervalMs)
@@ -1335,12 +1340,20 @@ function applyStatus(
     effect.persistent === true ||
     (target.statusPersistenceIds ?? []).includes(effect.id);
   const mechanics = resolveStatusMechanics(effect, statusRegistry);
-  const potency = Math.min(
+  const maxPotency = Math.min(
     mechanics?.maxPotency ?? MAX_STATUS_VALUE,
+    target.statusPotencyCaps?.[effect.id] ?? MAX_STATUS_VALUE,
+  );
+  const potency = Math.min(
+    maxPotency,
     effect.potency === undefined || effect.potency === 0 ? 1 : effect.potency,
   );
   const rawCounter = effect.counter ?? 1;
   const counter = rawCounter === 0 && !persistent ? 1 : rawCounter;
+  const maxDuration = Math.min(
+    mechanics?.maxDuration ?? MAX_STATUS_VALUE,
+    target.statusDurationCaps?.[effect.id] ?? MAX_STATUS_VALUE,
+  );
   const statusPotencyTarget =
     effect.category === 'buff' ? 'positive_status_potency' : 'negative_status_potency';
   const adjustedPotencyMultiplier = statusModifiedValue(
@@ -1353,13 +1366,13 @@ function applyStatus(
     effect.expiresAt === undefined ? counter * 1_000 : effect.expiresAt - nowMs;
   const adjustedDurationMs = originalDurationMs * durationMultiplier;
   const adjustedDurationSeconds = Math.min(
-    mechanics?.maxDuration ?? MAX_STATUS_VALUE,
+    maxDuration,
     Math.max(1, Math.floor(adjustedDurationMs / 1_000)),
   );
   const incoming = {
     ...effect,
     potency: Math.min(
-      mechanics?.maxPotency ?? MAX_STATUS_VALUE,
+      maxPotency,
       Math.max(1, Math.floor(potency * adjustedPotencyMultiplier) || 1),
     ),
     mechanics,
@@ -1371,7 +1384,7 @@ function applyStatus(
               'shield_strength',
               mechanics.shieldPerPotency *
                 Math.min(
-                  mechanics.maxPotency ?? MAX_STATUS_VALUE,
+                  maxPotency,
                   Math.max(1, Math.floor(potency * adjustedPotencyMultiplier) || 1),
                 ),
             ),
@@ -1383,9 +1396,7 @@ function applyStatus(
       resolvingActorId === target.id
         ? (target.actionsTaken ?? 0) + 1
         : effect.skipTurnAtActionCount,
-    counter: persistent
-      ? 0
-      : Math.min(mechanics?.maxDuration ?? MAX_STATUS_VALUE, adjustedDurationSeconds),
+    counter: persistent ? 0 : Math.min(maxDuration, adjustedDurationSeconds),
     sourceActorId: effect.sourceActorId ?? sourceActor.id,
     nextTickAt:
       effect.tickDamage && effect.tickIntervalMs

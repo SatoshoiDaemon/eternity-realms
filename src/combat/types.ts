@@ -313,6 +313,8 @@ export interface CombatActor {
   statusImmunityCategories?: string[];
   statusImmunityExemptions?: string[];
   statusPotencyMultipliers?: Record<string, number>;
+  statusPotencyCaps?: Record<string, number>;
+  statusDurationCaps?: Record<string, number>;
   statusDurationMultipliers?: Record<string, number>;
   statusCategoryPotencyMultipliers?: Record<string, number>;
   statusCategoryDurationMultipliers?: Record<string, number>;

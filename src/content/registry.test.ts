@@ -141,6 +141,50 @@ describe('declarative content registry', () => {
     expect(result.success).toBe(true);
   });
 
+  it('validates level-gated racial caps for status Potency', () => {
+    const kitsune = loadOfficialContent().races.get('kitsune')!;
+    const milestone = {
+      id: 'kitsune:kurama-eighth-tail-charge-cap',
+      requiredLevel: 700,
+      statusId: 'core:charge',
+      maxPotency: 20,
+      maxDuration: 10,
+    };
+
+    expect(kitsune.racialMechanics?.statusCapMilestones).toContainEqual(milestone);
+    const durationOnly = RaceSchema.safeParse({
+      ...kitsune,
+      racialMechanics: {
+        ...kitsune.racialMechanics,
+        statusCapMilestones: [
+          {
+            id: 'mod:charge-decay-cap',
+            requiredLevel: 10,
+            statusId: 'core:charge',
+            maxDuration: 5,
+          },
+        ],
+      },
+    });
+    expect(durationOnly.success).toBe(true);
+    for (const invalidMilestone of [
+      { ...milestone, requiredLevel: 0 },
+      { ...milestone, maxPotency: 1.5 },
+      { ...milestone, maxDuration: 1.5 },
+      { ...milestone, maxPotency: undefined, maxDuration: undefined },
+      { ...milestone, statusId: '' },
+    ]) {
+      const result = RaceSchema.safeParse({
+        ...kitsune,
+        racialMechanics: {
+          ...kitsune.racialMechanics,
+          statusCapMilestones: [invalidMilestone],
+        },
+      });
+      expect(result.success).toBe(false);
+    }
+  });
+
   it('loads regions, shops, and energy systems from mod packs and validates their references', () => {
     const region = {
       id: 'mod:tidal-coast',

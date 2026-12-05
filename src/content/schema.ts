@@ -502,6 +502,15 @@ const racialAttributeMilestoneSchema = z.object({
   multiplierPerChoice: z.number().finite().positive(),
   attributes: z.array(id).min(1),
 });
+const racialStatusCapMilestoneSchema = z
+  .object({
+    id,
+    requiredLevel: z.number().int().positive().safe(),
+    statusId: id,
+    maxPotency: z.number().int().positive().safe().optional(),
+    maxDuration: z.number().int().positive().safe().optional(),
+  })
+  .refine((milestone) => milestone.maxPotency !== undefined || milestone.maxDuration !== undefined);
 const racialMechanicsSchema = z.object({
   features: z
     .array(z.object({ id, name: z.string().trim().min(1), description: z.string() }))
@@ -546,6 +555,7 @@ const racialMechanicsSchema = z.object({
       }),
     )
     .default([]),
+  statusCapMilestones: z.array(racialStatusCapMilestoneSchema).default([]),
   forms: z.array(racialFormSchema).default([]),
   elementChoices: z
     .array(z.object({ id, name: z.string().trim().min(1), description: z.string() }))

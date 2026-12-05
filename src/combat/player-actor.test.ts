@@ -666,6 +666,99 @@ describe('shared character combat contract', () => {
     );
   });
 
+  it('caps Kurama Chakra at twenty only from the eighth tail milestone', () => {
+    const makeChargeAtLevel = (level: number) => {
+      const kitsune = {
+        ...createCharacterCombatActor(
+          { ...character(), id: `kitsune-charge-cap-${level}`, raceId: 'kitsune', level },
+          content.items,
+          defaults,
+          [],
+          content.races.get('kitsune'),
+        ),
+        effects: [{ id: 'core:charge', category: 'buff' as const, potency: 25, counter: 99 }],
+      };
+      const state = createCombatState(
+        `kitsune-charge-cap:${level}`,
+        [kitsune, targetDummy()],
+        917,
+        {},
+        [...content.enemyTags.values()],
+      );
+      const effect = state.actors.find(({ id }) => id === kitsune.id)?.effects[0];
+      return effect && { potency: effect.potency, counter: effect.counter };
+    };
+
+    expect(makeChargeAtLevel(699)).toEqual({ potency: 25, counter: 99 });
+    expect(makeChargeAtLevel(700)).toEqual({ potency: 20, counter: 10 });
+
+    const kitsuneDefinition = content.races.get('kitsune')!;
+    const singleCaps = createCharacterCombatActor(
+      { ...character(), id: 'kitsune-single-status-caps', raceId: 'kitsune', level: 700 },
+      content.items,
+      defaults,
+      [],
+      {
+        ...kitsuneDefinition,
+        racialMechanics: {
+          ...kitsuneDefinition.racialMechanics!,
+          statusCapMilestones: [
+            {
+              id: 'test:potency-cap-only',
+              requiredLevel: 100,
+              statusId: 'core:charge',
+              maxPotency: 12,
+            },
+            {
+              id: 'test:duration-cap-only',
+              requiredLevel: 100,
+              statusId: 'core:burn',
+              maxDuration: 4,
+            },
+          ],
+        },
+      },
+    );
+    expect(singleCaps.statusPotencyCaps).toEqual({ 'core:charge': 12 });
+    expect(singleCaps.statusDurationCaps).toEqual({ 'core:burn': 4 });
+
+    const chargeStatus = {
+      id: 'core:charge',
+      category: 'buff' as const,
+      potency: 25,
+      counter: 99,
+    };
+    const charger: CombatAction = {
+      id: 'test:apply-charge',
+      name: 'Apply charge',
+      kind: 'magic',
+      target: 'enemy',
+      intervalMs: 1_000,
+      accuracy: 1,
+      effects: [chargeStatus],
+    };
+    const kitsune = createCharacterCombatActor(
+      { ...character(), id: 'kitsune-charge-cap-application', raceId: 'kitsune', level: 700 },
+      content.items,
+      defaults,
+      [],
+      content.races.get('kitsune'),
+    );
+    const applied = advanceCombat(
+      createCombatState(
+        'kitsune-charge-cap-application',
+        [targetDummy('a-charger', charger), { ...kitsune, nextEventAt: 10_000 }],
+        918,
+        {},
+        [...content.enemyTags.values()],
+      ),
+      0,
+    );
+    expect(applied.actors.find(({ id }) => id === kitsune.id)?.effects).toContainEqual(
+      expect.objectContaining({ id: 'core:charge', potency: 20, counter: 10 }),
+    );
+  });
+
   it('applies sixth and seventh tail status interactions to a Fogo-fátuo target', () => {
     const kitsune = createCharacterCombatActor(
       { ...character(), id: 'kitsune', raceId: 'kitsune', level: 600 },

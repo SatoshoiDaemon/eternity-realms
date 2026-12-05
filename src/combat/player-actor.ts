@@ -180,6 +180,17 @@ export function createCharacterCombatActor(
   const auraBenefits = getAuraBenefits(character, auraDefinition);
   const prodigyBenefits = getProdigyBenefits(character, systems ?? new Map());
   const racialMechanics = race?.racialMechanics;
+  const statusPotencyCaps: Record<string, number> = {};
+  const statusDurationCaps: Record<string, number> = {};
+  for (const milestone of racialMechanics?.statusCapMilestones ?? []) {
+    if (character.level < milestone.requiredLevel) continue;
+    if (milestone.maxPotency !== undefined) {
+      statusPotencyCaps[milestone.statusId] = milestone.maxPotency;
+    }
+    if (milestone.maxDuration !== undefined) {
+      statusDurationCaps[milestone.statusId] = milestone.maxDuration;
+    }
+  }
   const racialAttributeMultipliers = race ? getRacialAttributeMultipliers(character, race) : {};
   const racialForm = racialMechanics?.forms.find(
     (form) => form.id === character.racialForm && character.level >= form.requiredLevel,
@@ -446,6 +457,8 @@ export function createCharacterCombatActor(
     statusImmunityCategories: [...(racialMechanics?.statusImmunityCategories ?? [])],
     statusImmunityExemptions: [...(racialMechanics?.statusImmunityExemptions ?? [])],
     statusPotencyMultipliers: { ...(racialMechanics?.statusPotencyMultipliers ?? {}) },
+    statusPotencyCaps,
+    statusDurationCaps,
     statusDurationMultipliers: { ...(racialMechanics?.statusDurationMultipliers ?? {}) },
     statusCategoryPotencyMultipliers: {
       ...(racialMechanics?.statusCategoryPotencyMultipliers ?? {}),
