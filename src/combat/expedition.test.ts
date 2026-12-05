@@ -10,6 +10,7 @@ import {
 } from './expedition';
 import { createCombatState } from './combat-engine';
 import { createCharacterCombatActor } from './player-actor';
+import { loadTagRegistry } from './tag-registry';
 import type { CombatActor, CombatAction } from './types';
 import type { LootTable } from './loot';
 
@@ -84,6 +85,154 @@ const lootTables: LootTable[] = [
 const officialContent = loadOfficialContent();
 
 describe('expedition combat integration', () => {
+  it('lets a surviving Oni devour defeated human prey for its strongest attribute and hunger', () => {
+    const oniRace = officialContent.races.get('oni')!;
+    const oni = createCharacterCombatActor(
+      createCharacter({
+        id: 'oni-devourer',
+        name: 'Oni',
+        raceId: 'oni',
+        classId: 'wanderer',
+      }),
+      officialContent.items,
+      { accuracy: 1, intervalMs: 1_000 },
+      [],
+      oniRace,
+      officialContent.systems,
+      [...officialContent.energies.values()],
+    );
+    const human: EnemyDefinition = {
+      ...enemy,
+      id: 'test:human-prey',
+      name: 'Human Prey',
+      tags: ['base:human'],
+      attributes: {
+        vigor: 10,
+        resistance: 14,
+        speed: 41,
+        dexterity: 20,
+        precision: 24,
+        strength: 41,
+      },
+      hp: { current: 10, maximum: 10 },
+      actions: [],
+      lootTableId: undefined,
+    };
+    const result = simulateExpedition({
+      sessionId: 'oni-devours-human',
+      player: { ...oni, actions: [strike], actionPriority: [strike.id] },
+      expedition: {
+        ...expedition,
+        id: 'test:human-prey-expedition',
+        encounters: [{ id: 'human-prey', enemyId: human.id, weight: 1 }],
+      },
+      enemies: [human],
+      lootTables: [],
+      durationMs: 1,
+      seed: 31,
+      tagRegistry: [...officialContent.enemyTags.values()],
+      statusRegistry: [...officialContent.effects.values()],
+    });
+
+    expect(result.harvestedAttributes).toEqual([
+      { attributeId: 'physical:speed', amount: 2, sourceEnemyId: human.id },
+    ]);
+    expect(result.satisfiedRacialNeeds).toEqual(['human-flesh']);
+  });
+
+  it('executes generic harvest rules only for configured attributes and skips missing gains', () => {
+    const harvestTag = loadTagRegistry([
+      {
+        id: 'test:harvester',
+        category: 'behavior',
+        name: 'Harvester',
+        description: 'A configurable post-combat harvest.',
+        origin: 'test',
+        activationConditions: [],
+        eventsObserved: ['entity.devoured'],
+        modifiers: [
+          {
+            id: 'other-operation',
+            event: 'entity.devoured',
+            conditions: [],
+            interactionId: 'test:other-operation',
+            potency: 1,
+            priority: 1,
+            effect: { type: 'environment_modifier', value: { healingBlocked: false } },
+          },
+          {
+            id: 'missing-attribute',
+            event: 'entity.devoured',
+            conditions: [],
+            interactionId: 'test:missing-attribute',
+            potency: 1,
+            priority: 1,
+            effect: {
+              type: 'attribute_harvest',
+              value: {
+                attributes: ['unregistered'],
+                selection: 'highest',
+                group: 'physical',
+                percentage: 5,
+              },
+            },
+          },
+          {
+            id: 'non-positive-attribute',
+            event: 'entity.devoured',
+            conditions: [],
+            interactionId: 'test:non-positive-attribute',
+            potency: 1,
+            priority: 1,
+            effect: {
+              type: 'attribute_harvest',
+              value: {
+                attributes: ['wisdom', 'focus', 'strength'],
+                selection: 'highest',
+                group: 'physical',
+                percentage: 5,
+              },
+            },
+          },
+        ],
+        interactions: [],
+        requirements: [],
+        properties: ['racial'],
+      },
+    ]);
+    const human: EnemyDefinition = {
+      ...enemy,
+      id: 'test:human-without-attributes',
+      tags: ['base:human'],
+      attributes: { ...enemy.attributes, wisdom: Infinity, focus: -1, strength: 0 },
+      hp: { current: 10, maximum: 10 },
+      actions: [],
+      lootTableId: undefined,
+    };
+    const result = simulateExpedition({
+      sessionId: 'generic-attribute-harvest',
+      player: {
+        ...player,
+        tags: ['test:harvester'],
+        actions: [strike],
+        actionPriority: [strike.id],
+      },
+      expedition: {
+        ...expedition,
+        encounters: [{ id: 'human', enemyId: human.id, weight: 1 }],
+      },
+      enemies: [human],
+      lootTables: [],
+      durationMs: 1,
+      seed: 31,
+      tagRegistry: [...officialContent.enemyTags.values(), ...harvestTag],
+      statusRegistry: [...officialContent.effects.values()],
+    });
+
+    expect(result.harvestedAttributes).toEqual([]);
+    expect(result.satisfiedRacialNeeds).toEqual([]);
+  });
+
   it('gives unlevelled enemies a configurable combat level and preserves declared levels', () => {
     const simulateAgainst = (target: EnemyDefinition) =>
       simulateExpedition({

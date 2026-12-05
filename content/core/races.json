@@ -1181,6 +1181,7 @@
     "lore": "Humanos amaldiçoados, predadores noturnos que dependem de carne humana e temem o sol.",
     "advantages": [
       "Predador fareja seres vivos e vê no escuro",
+      "devorar uma vítima humana concede 5% de seu maior atributo físico",
       "ataques acertados concedem Pressa",
       "Fome Eterna cura 10 HP por ataque",
       "Kekkijutsu é uma técnica inata exclusiva."
@@ -1191,7 +1192,7 @@
       "presença perturba animais e pessoas."
     ],
     "source": "Notion: Eternity Realms — Sistemas originais do RP (2026-11-08; atualização de Kitsune/2026-11-08)",
-    "adaptationNotes": "O ciclo solar do combate usa o relógio mundial UTC, com dia das 06:00 às 17:59 e noite das 18:00 às 05:59 como valor inicial configurável; um timeOfDay definido pelo ambiente tem precedência. Enquanto houver luz diurna, o Oni recebe Queimadura 10/10 e toda cura e regeneração de combate é bloqueada. Após sete dias sem carne humana, recebe Feridas Dolorosas 1/1 permanente até alimentar-se; a carne está disponível na Loja de Fragmentos por valor inicial configurável. Sentidos Predatórios permitem adquirir como alvo seres vivos camuflados ou invisíveis e agir em perigos ambientais declarados como darkness. Presença Pesada faz humanos e bestas priorizarem o Oni como alvo; perseguição por ordens e igrejas permanece pendente.",
+    "adaptationNotes": "O ciclo solar do combate usa o relógio mundial UTC, com dia das 06:00 às 17:59 e noite das 18:00 às 05:59 como valor inicial configurável; um timeOfDay definido pelo ambiente tem precedência. Enquanto houver luz diurna, o Oni recebe Queimadura 10/10 e toda cura e regeneração de combate é bloqueada. Após sete dias sem carne humana, recebe Feridas Dolorosas 1/1 persistente até alimentar-se; a carne está disponível na Loja de Fragmentos por valor inicial configurável. Sobrevivendo ao combate, ele devora automaticamente uma vítima humana derrotada, ganha 5% de seu maior atributo físico (arredondado para baixo) e satisfaz a necessidade de carne humana. Sentidos Predatórios permitem adquirir como alvo seres vivos camuflados ou invisíveis e agir em perigos ambientais declarados como darkness. Presença Pesada faz humanos e bestas priorizarem o Oni como alvo; perseguição por ordens e igrejas permanece pendente.",
     "combatTags": ["base:nocturnal"],
     "combatTag": {
       "id": "race:oni",
@@ -1201,7 +1202,7 @@
       "origin": "Notion: Sistemas originais do RP — Onis, Fome Eterna (2026-11-08)",
       "adaptationNotes": "O original aumenta a cura para 200% contra alvo sangrando, 400% após perder 25% do HP, 500% após perder 50% e 800% com 10% de HP restante, mas não define acúmulo ou prioridade. A adaptação aplica somente o maior patamar elegível.",
       "activationConditions": ["ataque acertado", "exposição à luz do dia"],
-      "eventsObserved": ["damage.dealt", "environment.tick"],
+      "eventsObserved": ["damage.dealt", "environment.tick", "entity.devoured"],
       "modifiers": [
         {
           "id": "fome-eterna",
@@ -1429,6 +1430,24 @@
           "potency": 100,
           "priority": 100,
           "effect": { "type": "targeting_modifier", "value": "forced_target" }
+        },
+        {
+          "id": "oni-devour-human-growth",
+          "event": "entity.devoured",
+          "conditions": [{ "path": "target.tags", "op": "includes", "value": "base:human" }],
+          "interactionId": "race:oni:devour-human-growth",
+          "potency": 1,
+          "priority": 100,
+          "effect": {
+            "type": "attribute_harvest",
+            "value": {
+              "attributes": ["vigor", "resistance", "speed", "dexterity", "precision", "strength"],
+              "selection": "highest",
+              "group": "physical",
+              "percentage": 5,
+              "satisfyNeedId": "human-flesh"
+            }
+          }
         }
       ],
       "interactions": [
@@ -1455,6 +1474,10 @@
         {
           "id": "presence-heavy",
           "counterplay": "animais e pessoas sob presença Oni priorizam atacá-lo"
+        },
+        {
+          "id": "devour-human-growth",
+          "counterplay": "sem uma vítima humana derrotada, o Oni não obtém alimento ou atributo"
         }
       ],
       "requirements": [],
@@ -1541,6 +1564,11 @@
           "id": "disadvantage-3",
           "name": "Presença Pesada",
           "description": "Animais e pessoas priorizam o Oni como alvo durante o combate."
+        },
+        {
+          "id": "devour-human-growth",
+          "name": "Predação Humana",
+          "description": "Após vencer um combate, devora uma vítima humana e recebe 5% de seu maior atributo físico, arredondado para baixo; também satisfaz a necessidade de carne humana."
         }
       ],
       "attributeBonuses": {},

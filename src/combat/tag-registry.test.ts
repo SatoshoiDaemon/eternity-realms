@@ -97,6 +97,47 @@ describe('data driven enemy tags', () => {
     expect(evaluateTagEffects([marker.id], 'damage.incoming', {}, [tag!])).toEqual([]);
   });
 
+  it('validates data-driven attribute harvest selectors and percentages', () => {
+    const harvestTag = (value: unknown) => ({
+      id: 'test:harvest',
+      category: 'behavior',
+      name: 'Harvest',
+      description: 'Harvest one attribute from a defeated target.',
+      origin: 'test',
+      activationConditions: [],
+      eventsObserved: ['entity.devoured'],
+      modifiers: [
+        {
+          id: 'test-harvest',
+          event: 'entity.devoured',
+          conditions: [],
+          interactionId: 'test:harvest',
+          potency: 1,
+          priority: 1,
+          effect: { type: 'attribute_harvest', value },
+        },
+      ],
+      interactions: [],
+      requirements: [],
+      properties: ['racial'],
+    });
+    const valid = {
+      attributes: ['strength'],
+      selection: 'highest',
+      group: 'physical',
+      percentage: 5,
+      satisfyNeedId: 'human-flesh',
+    };
+
+    expect(loadTagRegistry([harvestTag(valid)])).toHaveLength(1);
+    expect(() => loadTagRegistry([harvestTag({ ...valid, percentage: -1 })])).toThrow(
+      'Invalid enemy tag rule or definition: test:harvest',
+    );
+    expect(() => loadTagRegistry([harvestTag({ ...valid, selection: 'random' })])).toThrow(
+      'Invalid enemy tag rule or definition: test:harvest',
+    );
+  });
+
   it('does not multiply an equivalent shadow resistance from two tags twice', () => {
     const result = evaluateTagEffects(['base:undead', 'base:cursed'], 'damage.incoming', {
       damage: { element: 'shadow', channel: 'magical', properties: [] },

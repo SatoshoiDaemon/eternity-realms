@@ -86,6 +86,7 @@ const effectType = z.enum([
   'copy_status',
   'provoke_source',
   'banish_target',
+  'attribute_harvest',
 ]);
 
 const statusCostSchema = z.object({
@@ -138,11 +139,28 @@ const environmentStatusSchema = supportStatusSchema
       });
     }
   });
+const attributeHarvestValueSchema = z.object({
+  attributes: z.array(z.string().trim().min(1)).min(1),
+  selection: z.literal('highest'),
+  group: z.enum(['physical', 'energetic']),
+  percentage: z.number().finite().nonnegative(),
+  satisfyNeedId: z.string().trim().min(1).optional(),
+});
 
 const tagEffectSchema = z
   .object({ type: effectType })
   .passthrough()
   .superRefine((effect, context) => {
+    if (
+      effect.type === 'attribute_harvest' &&
+      !attributeHarvestValueSchema.safeParse(effect.value).success
+    ) {
+      context.addIssue({
+        code: 'custom',
+        message:
+          'Attribute harvests need a selection, attribute group and non-negative percentage.',
+      });
+    }
     if (
       (effect.type === 'status_duration_multiplier' ||
         effect.type === 'status_potency_multiplier') &&

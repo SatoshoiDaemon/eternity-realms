@@ -1,6 +1,6 @@
 import { advanceCombat, createCombatState } from './combat-engine';
 import { rollLoot, type LootContext, type LootDrop, type LootTable } from './loot';
-import type { EnemyTagDefinition } from './tag-registry';
+import { evaluateTagEffects, type EnemyTagDefinition, type TagEffect } from './tag-registry';
 import { loadControlledCombatants } from '../domain/controlled-entities';
 import type { CombatActor, CombatEnvironment, CombatState, CombatStatusDefinition } from './types';
 
@@ -62,6 +62,53 @@ export interface ExpeditionSimulationResult {
   controlledEntities: CombatActor[];
   virtualDurationMs: number;
   enemyBanishments: Record<string, number>;
+  harvestedAttributes: Array<{
+    attributeId: string;
+    amount: number;
+    sourceEnemyId: string;
+  }>;
+  satisfiedRacialNeeds: string[];
+}
+
+interface AttributeHarvestValue {
+  attributes: string[];
+  selection: 'highest';
+  group: 'physical' | 'energetic';
+  percentage: number;
+  satisfyNeedId?: string;
+}
+
+function applyAttributeHarvest(
+  effect: TagEffect,
+  target: CombatActor,
+  harvestedAttributes: ExpeditionSimulationResult['harvestedAttributes'],
+  satisfiedRacialNeeds: Set<string>,
+): void {
+  if (effect.type !== 'attribute_harvest') return;
+  const value = effect.value as AttributeHarvestValue;
+  const selected = value.attributes
+    .flatMap((attribute) => {
+      const amount = target.attributes[attribute];
+      return typeof amount === 'number' && Number.isFinite(amount) && amount >= 0
+        ? [{ attribute, amount }]
+        : [];
+    })
+    .sort(
+      (left, right) => right.amount - left.amount || left.attribute.localeCompare(right.attribute),
+    )[0];
+  if (selected) {
+    const amount = Math.floor((selected.amount * value.percentage) / 100);
+    if (amount > 0) {
+      harvestedAttributes.push({
+        attributeId: `${value.group}:${selected.attribute}`,
+        amount,
+        sourceEnemyId: target.speciesId,
+      });
+    }
+  }
+  if (value.satisfyNeedId?.trim()) {
+    satisfiedRacialNeeds.add(value.satisfyNeedId);
+  }
 }
 
 function validateInput(input: ExpeditionSimulationInput): void {
@@ -233,6 +280,8 @@ export function simulateExpedition(input: ExpeditionSimulationInput): Expedition
   let experience = 0;
   let killNumber = 0;
   const drops: LootDrop[] = [];
+  const harvestedAttributes: ExpeditionSimulationResult['harvestedAttributes'] = [];
+  const satisfiedRacialNeeds = new Set<string>();
   const unlockedNodeIds = new Set(
     input.expedition.activityKind === 'dungeon' || input.expedition.activityKind === 'raid'
       ? (input.expedition.nodeUnlocks ?? [])
@@ -315,6 +364,17 @@ export function simulateExpedition(input: ExpeditionSimulationInput): Expedition
     );
     for (const dead of deadEnemies) {
       const definition = enemies.get(dead.speciesId)!;
+      if (playerAfterFight.state !== 'dead' && input.tagRegistry) {
+        const devouringEffects = evaluateTagEffects(
+          playerAfterFight.tags,
+          'entity.devoured',
+          { actor: playerAfterFight, target: dead },
+          input.tagRegistry,
+        );
+        for (const effect of devouringEffects) {
+          applyAttributeHarvest(effect, dead, harvestedAttributes, satisfiedRacialNeeds);
+        }
+      }
       kills += 1;
       experience += definition.experience;
       if (!Number.isSafeInteger(experience)) {
@@ -364,6 +424,8 @@ export function simulateExpedition(input: ExpeditionSimulationInput): Expedition
     nextPlayer: player,
     controlledEntities,
     virtualDurationMs: elapsed,
+    harvestedAttributes,
+    satisfiedRacialNeeds: [...satisfiedRacialNeeds].sort(),
     enemyBanishments: Object.fromEntries(
       Object.entries(enemyBanishments).filter(([, expiresAt]) => expiresAt > worldTimeEndMs),
     ),

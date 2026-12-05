@@ -261,6 +261,24 @@ export function loadContentPacks(inputs: unknown[]): ContentCatalog {
         }
       }
     }
+    for (const tagId of [
+      ...(race.combatTags ?? []),
+      ...(race.combatTag ? [race.combatTag.id] : []),
+    ]) {
+      const modifiers = enemyTags.get(tagId)!.modifiers;
+      for (const modifier of modifiers) {
+        if (modifier.effect.type !== 'attribute_harvest') continue;
+        const satisfyNeedId = (modifier.effect.value as Record<string, unknown>).satisfyNeedId;
+        if (
+          typeof satisfyNeedId === 'string' &&
+          !race.racialMechanics?.needs.some((need) => need.id === satisfyNeedId)
+        ) {
+          throw new Error(
+            `Race "${race.id}" combat tag "${tagId}" harvest references missing racial need "${satisfyNeedId}".`,
+          );
+        }
+      }
+    }
     for (const bonus of race.activityBonuses ?? []) {
       if (!skillRecords.has(bonus.skillId)) {
         throw new Error(`Race "${race.id}" references missing skill "${bonus.skillId}".`);

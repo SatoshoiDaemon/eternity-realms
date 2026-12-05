@@ -12,7 +12,7 @@ import { createCharacterCombatActor } from '../combat/player-actor';
 import { simulateExpedition } from '../combat/expedition';
 import { getAuraBenefits, recordAuraCombat } from './energy-progression';
 import { getProdigyBenefits } from './prodigies';
-import { reconcileRacialNeeds } from './racial-needs';
+import { reconcileRacialNeeds, satisfyRacialNeed } from './racial-needs';
 import { loadControlledCombatants } from './controlled-entities';
 import type { CombatAction, CombatStatusDefinition } from '../combat/types';
 import { compileConstruction } from '../nodes/graph';
@@ -501,9 +501,41 @@ export function reconcileSessions(
           },
         }
       : withLoot.character;
+    let afterDevouring = withCombatVitals;
+    const devouringEvents: DomainEvent[] = [];
+    for (const [index, harvest] of (simulation?.harvestedAttributes ?? []).entries()) {
+      const update = applyTrainingEffect(
+        afterDevouring,
+        { attributeId: harvest.attributeId, amount: harvest.amount },
+        `${session.id}:devoured:${index}`,
+      );
+      afterDevouring = update.character;
+      devouringEvents.push(...update.events);
+    }
+    const devouringNeedsEvents: DomainEvent[] = [];
+    const devouringRace = content.races.get(afterDevouring.raceId);
+    for (const needId of simulation?.satisfiedRacialNeeds ?? []) {
+      // Registry validation binds each harvest need ID to the actor's race definition.
+      const need = devouringRace!.racialMechanics!.needs.find(
+        (candidate) => candidate.id === needId,
+      )!;
+      afterDevouring = satisfyRacialNeed(
+        afterDevouring,
+        devouringRace!,
+        needId,
+        need.itemId,
+        completedAt,
+      );
+      devouringNeedsEvents.push({
+        id: `${session.id}:racial.need.satisfied:${needId}`,
+        type: 'racial.need.satisfied',
+        occurredAt: completedAt,
+        needId,
+      });
+    }
     const characterWithUnlocks = simulation
-      ? unlockNodes(withCombatVitals, simulation.unlockedNodeIds)
-      : withCombatVitals;
+      ? unlockNodes(afterDevouring, simulation.unlockedNodeIds)
+      : afterDevouring;
     const trainingUpdate = applyTrainingEffect(
       characterWithUnlocks,
       activityTrainingEffect(characterWithUnlocks, activity, content),
@@ -606,6 +638,8 @@ export function reconcileSessions(
       },
       ...eventTime(withItems.events, completedAt),
       ...eventTime(withLoot.events, completedAt),
+      ...eventTime(devouringEvents, completedAt),
+      ...devouringNeedsEvents,
       ...eventTime(skillUpdate.events, completedAt),
       ...eventTime(trainingUpdate.events, completedAt),
       ...eventTime(withExperience.events, completedAt),

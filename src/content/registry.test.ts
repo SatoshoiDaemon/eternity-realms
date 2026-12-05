@@ -917,6 +917,50 @@ describe('declarative content registry', () => {
           'Race "human" combat tag milestone "test:bad-flight" references missing combat tag "base:missing-race-tag".',
       },
       {
+        id: 'bad-race-harvest-need',
+        records: testPack.records.map((record) =>
+          record.id === 'human'
+            ? {
+                ...baseRace,
+                combatTag: {
+                  id: 'mod:human-harvest',
+                  category: 'behavior',
+                  name: 'Harvest',
+                  description: 'Harvest a victim attribute.',
+                  origin: 'test',
+                  activationConditions: [],
+                  eventsObserved: ['entity.devoured'],
+                  modifiers: [
+                    {
+                      id: 'harvest',
+                      event: 'entity.devoured',
+                      conditions: [],
+                      interactionId: 'mod:human-harvest',
+                      potency: 1,
+                      priority: 1,
+                      effect: {
+                        type: 'attribute_harvest',
+                        value: {
+                          attributes: ['strength'],
+                          selection: 'highest',
+                          group: 'physical',
+                          percentage: 5,
+                          satisfyNeedId: 'missing-need',
+                        },
+                      },
+                    },
+                  ],
+                  interactions: [],
+                  requirements: [],
+                  properties: ['racial'],
+                },
+              }
+            : record,
+        ),
+        message:
+          'Race "human" combat tag "mod:human-harvest" harvest references missing racial need "missing-need".',
+      },
+      {
         id: 'bad-race-skill',
         records: testPack.records.map((record) =>
           record.id === 'human'
@@ -1010,5 +1054,53 @@ describe('declarative content registry', () => {
         loadContentPacks([{ manifest: manifest(invalid.id), records: invalid.records }]),
       ).toThrow(invalid.message);
     }
+  });
+
+  it('allows a data-driven attribute harvest that does not satisfy a racial need', () => {
+    const baseRace = testPack.records.find((record) => record.id === 'human')!;
+    const humanWithHarvest = {
+      ...baseRace,
+      combatTag: {
+        id: 'mod:harvest-without-need',
+        category: 'behavior',
+        name: 'Harvest',
+        description: 'Harvest one victim attribute.',
+        origin: 'test',
+        activationConditions: [],
+        eventsObserved: ['entity.devoured'],
+        modifiers: [
+          {
+            id: 'harvest',
+            event: 'entity.devoured',
+            conditions: [],
+            interactionId: 'mod:harvest-without-need',
+            potency: 1,
+            priority: 1,
+            effect: {
+              type: 'attribute_harvest',
+              value: {
+                attributes: ['strength'],
+                selection: 'highest',
+                group: 'physical',
+                percentage: 5,
+              },
+            },
+          },
+        ],
+        interactions: [],
+        requirements: [],
+        properties: ['racial'],
+      },
+    };
+    const catalog = loadContentPacks([
+      {
+        manifest: { id: 'test.harvest-without-need', name: 'Harvest', version: '1.0.0' },
+        records: testPack.records.map((record) =>
+          record.id === 'human' ? humanWithHarvest : record,
+        ),
+      },
+    ]);
+
+    expect(catalog.races.get('human')?.combatTag?.id).toBe('mod:harvest-without-need');
   });
 });

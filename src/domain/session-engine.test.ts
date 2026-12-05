@@ -17,6 +17,75 @@ import { selectEnergyPath } from './mana-affinities';
 import { getRacialNeedPenalties, getRacialNeedStatusEffects } from './racial-needs';
 
 describe('universal timed session engine', () => {
+  it('persists Oni devouring rewards and resets its need during an offline expedition', () => {
+    const content = loadOfficialContent();
+    const activityId = 'expedition:apexia:quest:1';
+    const activity = content.activities.get(activityId)!;
+    const baseExpedition = content.expeditions.get(activity.expeditionId!)!;
+    const human = content.enemies.get('core:p4-vaeloria-2')!;
+    const devouringExpedition = {
+      ...baseExpedition,
+      id: 'test:oni-devouring',
+      spawnIntervalMs: 1,
+      encounters: [{ id: 'human-prey', enemyId: human.id, weight: 1 }],
+    };
+    const devouringHuman = {
+      ...human,
+      tags: ['base:human'],
+      attributes: { ...human.attributes, speed: 101, strength: 60 },
+      hp: { current: 1, maximum: 1 },
+      actions: [],
+      actionPriority: [],
+    };
+    const devouringContent = {
+      ...content,
+      activities: new Map(content.activities).set(activityId, {
+        ...activity,
+        expeditionId: devouringExpedition.id,
+      }),
+      expeditions: new Map(content.expeditions).set(devouringExpedition.id, devouringExpedition),
+      enemies: new Map(content.enemies).set(devouringHuman.id, devouringHuman),
+    };
+    const initial = createTestState();
+    initial.character!.raceId = 'oni';
+    initial.character!.attributes.physical = {
+      vigor: 100,
+      resistance: 100,
+      speed: 100,
+      dexterity: 100,
+      precision: 100,
+      strength: 100,
+    };
+    const started = enqueueSession(
+      initial,
+      { id: 'oni-devouring-session', activityId, durationMs: 1 },
+      devouringContent,
+      1_000,
+    );
+    const completed = reconcileSessions(started, 1_001, devouringContent);
+
+    expect(completed.character!.attributes.physical.speed).toBe(105);
+    expect(completed.character!.extensions.racialNeeds).toMatchObject({
+      'human-flesh': { fedAt: 1_001, missedIntervals: 0 },
+    });
+    expect(completed.events).toContainEqual(
+      expect.objectContaining({ type: 'racial.need.satisfied', needId: 'human-flesh' }),
+    );
+    expect(completed.events).toContainEqual(
+      expect.objectContaining({
+        type: 'attribute.increased',
+        attributeId: 'physical:speed',
+        amount: 5,
+      }),
+    );
+    expect(reconcileSessions(completed, 86_401_001, devouringContent).character).toMatchObject({
+      attributes: { physical: { speed: 105 } },
+      extensions: {
+        racialNeeds: { 'human-flesh': { fedAt: 1_001, missedIntervals: 0 } },
+      },
+    });
+  });
+
   it('saves Angel banishment outcomes and excludes the enemy from later offline sessions', () => {
     const content = loadOfficialContent();
     const activityId = 'expedition:apexia:quest:1';
