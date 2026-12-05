@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { createCharacter } from '../domain/model';
 import type {
   CombatActor,
   CombatAction,
@@ -7,6 +8,7 @@ import type {
   AppliedCombatEffect,
 } from './types';
 import { advanceCombat, comparePolicyCondition, createCombatState } from './combat-engine';
+import { createCharacterCombatActor } from './player-actor';
 import {
   BASE_ENEMY_TAGS,
   evaluateTagEffects,
@@ -4748,6 +4750,96 @@ describe('deterministic event combat', () => {
     );
     expect(result.log[0]?.effectsApplied).toContain('status-consumed:mod:token');
     expect(result.log[0]?.effectsApplied).not.toContain('charge-consumed:core:charge');
+  });
+
+  it('builds Angel Charge from weapon hits and spends it automatically on a Light strike', () => {
+    const content = loadOfficialContent();
+    const angelRace = content.races.get('angel')!;
+    const lightStrike: CombatAction = {
+      id: 'test:angel-charge-funded-light-strike',
+      name: 'Charge-funded Light strike',
+      kind: 'magic',
+      target: 'enemy',
+      intervalMs: 1_000,
+      accuracy: 1,
+      requirements: [{ path: 'actor.statusPotencies.core:charge', operator: 'gte', value: 8 }],
+      properties: ['holy'],
+      damage: {
+        amount: 1,
+        channel: 'magical',
+        element: 'light',
+        properties: ['holy'],
+        origin: { kind: 'ability', id: 'test:angel-charge-funded-light-strike' },
+      },
+    };
+    const angelCharacter = createCharacter({
+      id: 'angel-halo-player',
+      name: 'Angel Halo',
+      raceId: 'angel',
+      classId: 'wanderer',
+    });
+    angelCharacter.attributes.physical = {
+      vigor: 10,
+      resistance: 1,
+      speed: 10,
+      dexterity: 10,
+      precision: 10,
+      strength: 10,
+    };
+    angelCharacter.equipment.primary = 'gear:iron-maul';
+    const angelPlayer = createCharacterCombatActor(
+      angelCharacter,
+      content.items,
+      { accuracy: 1, intervalMs: 1_000 },
+      [lightStrike],
+      angelRace,
+    );
+    const weaponAction = angelPlayer.actions.find(
+      ({ damage }) => damage?.origin?.kind === 'weapon',
+    )!;
+    weaponAction.maxUsesPerCombat = 4;
+    angelPlayer.actionPriority = [weaponAction.id, lightStrike.id];
+    expect(angelPlayer.tags).toContain('race:angel-halo-genesi');
+    expect(weaponAction.damage?.origin?.kind).toBe('weapon');
+
+    const state = createCombatState(
+      'angel-charge-build-and-spend',
+      [
+        angelPlayer,
+        actor('target', 'enemy', {
+          hp: { current: 10_000, maximum: 10_000 },
+          actions: [],
+          nextEventAt: 1_000_000,
+        }),
+      ],
+      908,
+      {},
+      [...content.enemyTags.values()],
+      [...content.effects.values()] as unknown as CombatStatusDefinition[],
+    );
+    const charged = advanceCombat(state, 3_000);
+    const chargedAngel = charged.actors.find(({ id }) => id === angelPlayer.id)!;
+    expect(
+      charged.log.filter(
+        ({ actorId, actionId }) => actorId === angelPlayer.id && actionId === weaponAction.id,
+      ),
+    ).toHaveLength(4);
+    expect(chargedAngel.effects).toContainEqual(
+      expect.objectContaining({ id: 'core:charge', potency: 8 }),
+    );
+
+    const spent = advanceCombat(charged, 4_000);
+    expect(
+      spent.log.find(
+        ({ actorId, actionId }) => actorId === angelPlayer.id && actionId === lightStrike.id,
+      )?.effectsApplied,
+    ).toEqual(expect.arrayContaining(['charge-consumed:core:charge', 'target:core:rupture']));
+    expect(spent.actors.find(({ id }) => id === 'target')?.effects).toContainEqual(
+      expect.objectContaining({ id: 'core:rupture', potency: 1 }),
+    );
+    expect(spent.actors.find(({ id }) => id === angelPlayer.id)?.effects).not.toContainEqual(
+      expect.objectContaining({ id: 'core:charge' }),
+    );
   });
 
   it('forbids Angel necromancy and uses the default duration for Halo provocation', () => {
