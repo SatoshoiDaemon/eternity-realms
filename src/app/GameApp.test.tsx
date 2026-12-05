@@ -334,6 +334,49 @@ describe('Eternity Realms navigation and play flow', () => {
     const state = gameWithCharacter('Vampire mesmerist');
     state.character!.raceId = 'vampire';
     state.character!.level = 49;
+    state.character!.extensions.controlledEntities = [
+      {
+        id: 'subverted-npc',
+        level: 3,
+        name: 'Nocturno I',
+        speciesId: 'vampire',
+        tags: ['base:vampiric'],
+        side: 'party',
+        attributes: { vigor: 5, resistance: 5, speed: 5, dexterity: 5, precision: 5, strength: 5 },
+        hp: { current: 20, maximum: 20 },
+        tenacity: { current: 0, maximum: 0 },
+        energy: {},
+        equipment: [],
+        actions: [],
+        effects: [{ id: 'core:vampire-subverted', category: 'racial', persistent: true }],
+        policy: { id: 'base:default', rules: [] },
+        actionPriority: [],
+        mitigation: { physical: 0, magical: 0 },
+        position: { x: 0, y: 0 },
+        state: 'alive',
+        nextEventAt: 0,
+      },
+      {
+        id: 'subverted-without-level',
+        name: 'Sem nível',
+        speciesId: 'vampire',
+        tags: ['base:vampiric'],
+        side: 'party',
+        attributes: { vigor: 5, resistance: 5, speed: 5, dexterity: 5, precision: 5, strength: 5 },
+        hp: { current: 20, maximum: 20 },
+        tenacity: { current: 0, maximum: 0 },
+        energy: {},
+        equipment: [],
+        actions: [],
+        effects: [{ id: 'core:vampire-subverted', category: 'racial', persistent: true }],
+        policy: { id: 'base:default', rules: [] },
+        actionPriority: [],
+        mitigation: { physical: 0, magical: 0 },
+        position: { x: 0, y: 0 },
+        state: 'alive',
+        nextEventAt: 0,
+      },
+    ];
     await mountApp({ state, content: loadOfficialContent() });
     tab('Personagem');
 
@@ -347,6 +390,12 @@ describe('Eternity Realms navigation and play flow', () => {
       'disponível no combate automático',
     );
     expect(screen.getByText(/pelo menos 50 níveis abaixo/)).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: 'Aliados — Vampiros subvertidos' }),
+    ).toBeInTheDocument();
+    expect(screen.getByText('Nocturno I')).toBeInTheDocument();
+    expect(screen.getByText(/nível 3/)).toBeInTheDocument();
+    expect(screen.getByText('Sem nível').parentElement).not.toHaveTextContent(/· nível/);
   });
 
   it('shows racial and energy fallbacks for legacy identifiers and missing reserves', async () => {

@@ -496,6 +496,40 @@
     "adaptationNotes": "Usa o seletor universal de alvos forçados; Potência e Duração podem ser configuradas sem alterar o motor."
   },
   {
+    "id": "core:vampire-subverted",
+    "kind": "effect",
+    "name": "Vampiro Subvertido",
+    "description": "Transformação permanente: o alvo se torna Vampiro e passa a lutar no lado de seu criador.",
+    "payload": {
+      "system": "status-effect",
+      "family": "racial",
+      "canonicalRule": "Uma mordida transforma alvos consentindo ou muito debilitados em Vampiros Subvertidos, sujeitos às ordens de quem os transformou.",
+      "engineSupport": "implemented: reusable on-apply actor transformation, side conversion, persistent controlled-entity roster, and automated combat integration",
+      "source": "Notion: Eternity Realms — Sistemas originais do RP, 16. Vampiros (2026-11-08).",
+      "adaptationNotes": "Consentimento não é estado modelado no combate idle; a condição configurável de HP máximo de 10% representa alvos muito debilitados. A transformação substitui a identidade racial e as tags anteriores, preserva atributos, equipamento e ações do alvo, e integra o alvo como aliado persistente em encontros subsequentes.",
+      "mechanics": {
+        "operations": [
+          {
+            "trigger": "on_apply",
+            "operation": "transform_actor",
+            "speciesId": "vampire",
+            "side": "source",
+            "tags": [
+              "base:vampiric",
+              "base:nocturnal",
+              "base:cursed",
+              "base:soulless",
+              "race:vampire-blood-regeneration"
+            ],
+            "replaceTags": true
+          }
+        ]
+      }
+    },
+    "source": "Notion: Eternity Realms — Sistemas originais do RP, 16. Vampiros (2026-11-08).",
+    "adaptationNotes": "A transformação sobrevive a encontros e sessões no roster universal de entidades controladas; valores raciais originais do alvo são preservados como atributos-base."
+  },
+  {
     "id": "core:terror",
     "kind": "effect",
     "name": "Terror",

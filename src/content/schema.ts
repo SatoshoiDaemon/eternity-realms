@@ -78,10 +78,12 @@ const appliedEffectSchema = z
     tickIntervalMs: z.number().int().positive().safe().optional(),
     nextTickAt: z.number().finite().nonnegative().optional(),
     sourceActorId: id.optional(),
+    persistent: z.boolean().optional(),
   })
   .passthrough();
 const combatActionSchema = z.object({
   id,
+  powerId: id.optional(),
   name: z.string().trim().min(1),
   origin: originSchema.optional(),
   kind: z.enum([
@@ -810,6 +812,16 @@ const statusDecayOperationSchema = z
       .optional(),
   })
   .passthrough();
+const statusTransformActorOperationSchema = z
+  .object({
+    trigger: z.literal('on_apply'),
+    operation: z.literal('transform_actor'),
+    speciesId: id,
+    side: z.enum(['source', 'unchanged']),
+    tags: z.array(id).optional(),
+    replaceTags: z.boolean().optional(),
+  })
+  .passthrough();
 export const statusMechanicsSchema = z
   .object({
     durationUnit: z.enum(['seconds', 'turns']).optional(),
@@ -877,6 +889,7 @@ export const statusMechanicsSchema = z
         statusResourceTransferOperationSchema,
         statusApplyOperationSchema,
         statusDecayOperationSchema,
+        statusTransformActorOperationSchema,
       ]),
     ),
   })

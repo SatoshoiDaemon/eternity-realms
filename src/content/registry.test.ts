@@ -82,6 +82,44 @@ describe('declarative content registry', () => {
         payload: {
           ...valid.payload,
           mechanics: {
+            operations: [
+              {
+                trigger: 'on_apply',
+                operation: 'transform_actor',
+                speciesId: 'vampire',
+                side: 'source',
+                tags: ['base:vampiric'],
+                replaceTags: true,
+              },
+            ],
+          },
+        },
+      }).success,
+    ).toBe(true);
+    expect(
+      EffectSchema.safeParse({
+        ...valid,
+        payload: {
+          ...valid.payload,
+          mechanics: {
+            operations: [
+              {
+                trigger: 'on_apply',
+                operation: 'transform_actor',
+                speciesId: '',
+                side: 'source',
+              },
+            ],
+          },
+        },
+      }).success,
+    ).toBe(false);
+    expect(
+      EffectSchema.safeParse({
+        ...valid,
+        payload: {
+          ...valid.payload,
+          mechanics: {
             durationUnit: 'turns',
             operations: [{ trigger: 'turn_end', operation: 'explode' }],
           },
@@ -106,6 +144,14 @@ describe('declarative content registry', () => {
     expect(official.missions.get('first-steps')?.cadence).toBe('main');
     expect(official.missions.get('daily-routine')?.target).toBe(3);
     expect(official.effects.has('focused-work')).toBe(true);
+    expect(official.effects.get('core:vampire-subverted')?.payload.mechanics).toMatchObject({
+      operations: [
+        { trigger: 'on_apply', operation: 'transform_actor', speciesId: 'vampire', side: 'source' },
+      ],
+    });
+    expect(official.races.get('vampire')?.combatActions?.map(({ id }) => id)).toContain(
+      'race:vampire-subversion-bite',
+    );
     expect(official.enemies.has('core:iron-sentinel')).toBe(true);
     expect(official.expeditions.get('core:lost-foundry')?.encounters.length).toBeGreaterThan(4);
     expect(official.expeditions.get('core:ashen-raid')?.activityKind).toBe('raid');

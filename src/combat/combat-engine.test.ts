@@ -205,6 +205,146 @@ describe('deterministic event combat', () => {
     simulate(50, 1);
   });
 
+  it('turns a very weakened foe into a persistent ally using the universal actor transform', () => {
+    const content = loadOfficialContent();
+    const race = content.races.get('vampire')!;
+    const actions = race.combatActions!;
+    const bite = actions.find(({ id }) => id === 'race:vampire-subversion-bite')!;
+    const enemy = actor('weakened-foe', 'enemy', {
+      hp: { current: 10, maximum: 100 },
+      tags: ['base:construct'],
+      actions: [],
+    });
+    const state = advanceCombat(
+      createCombatState(
+        'vampire-subversion',
+        [
+          actor('vampire', 'party', {
+            level: 20,
+            tags: [...race.combatTags!, race.combatTag!.id],
+            actions,
+            actionPriority: actions.map(({ id }) => id),
+            policy: race.combatPolicy!,
+          }),
+          enemy,
+        ],
+        224,
+        {},
+        [...content.enemyTags.values()],
+        [...content.effects.values()] as unknown as CombatStatusDefinition[],
+      ),
+      0,
+    );
+    const converted = state.actors.find(({ id }) => id === enemy.id)!;
+
+    expect(state.log[0]?.actionId).toBe(bite.id);
+    expect(converted).toMatchObject({ speciesId: 'vampire', side: 'party', state: 'alive' });
+    expect(converted.tags).toEqual([...race.combatTags!, race.combatTag!.id]);
+    expect(converted.effects).toContainEqual(
+      expect.objectContaining({ id: 'core:vampire-subverted', persistent: true, counter: 0 }),
+    );
+    expect(state.winner).toBe('party');
+  });
+
+  it('supports generic transforms that keep allegiance and add tags without replacing existing tags', () => {
+    const transformAction: CombatAction = {
+      id: 'test:transform-actor',
+      name: 'Transform',
+      kind: 'guard',
+      target: 'enemy',
+      intervalMs: 1_000,
+      accuracy: 1,
+      effects: [{ id: 'test:actor-transform', category: 'racial', potency: 1, counter: 1 }],
+    };
+    const status: CombatStatusDefinition = {
+      id: 'test:actor-transform',
+      payload: {
+        system: 'status-effect',
+        mechanics: {
+          operations: [
+            {
+              trigger: 'on_apply',
+              operation: 'transform_actor',
+              speciesId: 'converted',
+              side: 'unchanged',
+            },
+            {
+              trigger: 'on_apply',
+              operation: 'transform_actor',
+              speciesId: 'converted',
+              side: 'unchanged',
+              tags: ['base:undead'],
+              replaceTags: false,
+            },
+          ],
+        },
+      },
+    };
+    const target = actor('target-to-transform', 'enemy', { tags: ['base:construct'] });
+    const result = advanceCombat(
+      createCombatState(
+        'generic-actor-transform',
+        [actor('transformer', 'party', { actions: [transformAction] }), target],
+        226,
+        {},
+        undefined,
+        [status],
+      ),
+      0,
+    );
+
+    expect(result.actors.find(({ id }) => id === target.id)).toMatchObject({
+      speciesId: 'converted',
+      side: 'enemy',
+      tags: ['base:construct', 'base:undead'],
+    });
+  });
+
+  it('leaves stronger targets and immune targets unchanged by the automatic subversion bite', () => {
+    const content = loadOfficialContent();
+    const race = content.races.get('vampire')!;
+    const actions = race.combatActions!;
+    const run = (hp: number, immunities: string[] = []) =>
+      advanceCombat(
+        createCombatState(
+          `vampire-subversion-gates:${hp}:${immunities.join(',')}`,
+          [
+            actor('vampire', 'party', {
+              tags: [...race.combatTags!, race.combatTag!.id],
+              actions,
+              actionPriority: actions.map(({ id }) => id),
+              policy: race.combatPolicy!,
+            }),
+            actor('target', 'enemy', {
+              hp: { current: hp, maximum: 100 },
+              actions: [],
+              statusImmunities: immunities,
+            }),
+          ],
+          225 + hp,
+          {},
+          [...content.enemyTags.values()],
+          [...content.effects.values()] as unknown as CombatStatusDefinition[],
+        ),
+        0,
+      );
+
+    const healthy = run(11);
+    expect(healthy.actors.find(({ id }) => id === 'target')).toMatchObject({
+      speciesId: 'enemy:test',
+      side: 'enemy',
+    });
+    expect(healthy.log[0]?.actionId).not.toBe('race:vampire-subversion-bite');
+    const immune = run(10, ['core:vampire-subverted']);
+    expect(immune.actors.find(({ id }) => id === 'target')).toMatchObject({
+      speciesId: 'enemy:test',
+      side: 'enemy',
+    });
+    expect(immune.actors.find(({ id }) => id === 'target')?.effects).not.toContainEqual(
+      expect.objectContaining({ id: 'core:vampire-subverted' }),
+    );
+  });
+
   it('keeps teleport movement stable when mover and target share a position', () => {
     const teleport: CombatAction = {
       id: 'test:stationary-teleport',

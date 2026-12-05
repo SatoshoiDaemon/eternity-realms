@@ -3476,7 +3476,37 @@
     },
     "combatActions": [
       {
+        "id": "race:vampire-subversion-bite",
+        "powerId": "race:vampire:blood-magic-bleeding",
+        "name": "Mordida de subversão",
+        "origin": { "kind": "race", "id": "vampire" },
+        "kind": "guard",
+        "target": "enemy",
+        "intervalMs": 1000,
+        "accuracy": 1,
+        "maxUsesPerTarget": 1,
+        "properties": ["racial", "bite", "transformation"],
+        "requirements": [
+          { "path": "target.hpRatio", "operator": "lte", "value": 0.1 },
+          {
+            "path": "target.effects",
+            "operator": "not_includes_id",
+            "value": "core:vampire-subverted"
+          }
+        ],
+        "effects": [
+          {
+            "id": "core:vampire-subverted",
+            "category": "racial",
+            "potency": 1,
+            "counter": 0,
+            "persistent": true
+          }
+        ]
+      },
+      {
         "id": "race:vampire-mental-domination",
+        "powerId": "race:vampire:blood-magic-bleeding",
         "name": "Domínio mental",
         "origin": { "kind": "race", "id": "vampire" },
         "kind": "magic",
@@ -3504,6 +3534,7 @@
       },
       {
         "id": "race:vampire-hypnosis",
+        "powerId": "race:vampire:blood-magic-bleeding",
         "name": "Hipnose vampírica",
         "origin": { "kind": "race", "id": "vampire" },
         "kind": "magic",
@@ -3524,6 +3555,7 @@
       },
       {
         "id": "race:vampire-illusion",
+        "powerId": "race:vampire:blood-magic-bleeding",
         "name": "Ilusão vampírica",
         "origin": { "kind": "race", "id": "vampire" },
         "kind": "magic",
@@ -3550,6 +3582,18 @@
     "combatPolicy": {
       "id": "race:vampire-automatic-control",
       "rules": [
+        {
+          "actionId": "race:vampire-subversion-bite",
+          "priority": 300,
+          "conditions": [
+            { "path": "target.hpRatio", "operator": "lte", "value": 0.1 },
+            {
+              "path": "target.effects",
+              "operator": "not_includes_id",
+              "value": "core:vampire-subverted"
+            }
+          ]
+        },
         {
           "actionId": "race:vampire-mental-domination",
           "priority": 200,

@@ -13,6 +13,7 @@ import { simulateExpedition } from '../combat/expedition';
 import { getAuraBenefits, recordAuraCombat } from './energy-progression';
 import { getProdigyBenefits } from './prodigies';
 import { reconcileRacialNeeds } from './racial-needs';
+import { loadControlledCombatants } from './controlled-entities';
 import type { CombatAction, CombatStatusDefinition } from '../combat/types';
 import { compileConstruction } from '../nodes/graph';
 import { constructionPriority, unlockNodes } from '../nodes/library';
@@ -469,6 +470,7 @@ export function reconcileSessions(
           lootTables: [...content.lootTables.values()],
           durationMs: session.durationMs,
           seed: seedFromSessionId(session.id),
+          controlledEntities: loadControlledCombatants(character.extensions.controlledEntities),
           tagRegistry: [...content.enemyTags.values()],
           statusRegistry: [...content.effects.values()] as unknown as CombatStatusDefinition[],
         })
@@ -493,6 +495,7 @@ export function reconcileSessions(
           extensions: {
             ...afterImplants.extensions,
             combatHp: simulation.nextPlayer.hp.current,
+            controlledEntities: simulation.controlledEntities,
           },
         }
       : withLoot.character;

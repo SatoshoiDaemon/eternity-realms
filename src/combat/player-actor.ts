@@ -278,7 +278,11 @@ export function createCharacterCombatActor(
     ),
     ...additionalActions,
     ...(race?.combatActions ?? [])
-      .filter((action) => !suppressedRacialPowers.has(action.id))
+      .filter(
+        (action) =>
+          !suppressedRacialPowers.has(action.id) &&
+          !suppressedRacialPowers.has(action.powerId ?? ''),
+      )
       .map((action) =>
         action.properties?.includes('racial-element') && action.damage
           ? {

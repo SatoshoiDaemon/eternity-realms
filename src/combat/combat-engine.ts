@@ -14,6 +14,7 @@ import type {
   CombatStatusModifier,
   CombatState,
   DamageModifier,
+  StatusMechanicOperation,
 } from './types';
 
 const REFERENCE_SPEED = 10;
@@ -1431,6 +1432,7 @@ function applyStatus(
   };
   if (currentIndex < 0) {
     target.effects.push(incoming);
+    applyStatusTransformations(target, sourceActor, mechanics);
     reconcileStatusDerivedBars(target);
     return true;
   }
@@ -1441,10 +1443,28 @@ function applyStatus(
       statusSourcePriority(incoming) > statusSourcePriority(current))
   ) {
     target.effects[currentIndex] = incoming;
+    applyStatusTransformations(target, sourceActor, mechanics);
     reconcileStatusDerivedBars(target);
     return true;
   }
   return false;
+}
+
+function applyStatusTransformations(
+  target: CombatActor,
+  source: CombatActor,
+  mechanics: CombatStatusMechanics | undefined,
+): void {
+  for (const operation of mechanics?.operations ?? []) {
+    if (operation.trigger !== 'on_apply' || operation.operation !== 'transform_actor') continue;
+    target.speciesId = operation.speciesId;
+    if (operation.side === 'source') target.side = source.side;
+    if (operation.tags) {
+      target.tags = operation.replaceTags
+        ? [...new Set(operation.tags)]
+        : [...new Set([...target.tags, ...operation.tags])];
+    }
+  }
 }
 
 function statusIsImmune(
@@ -3203,22 +3223,27 @@ function processStatusMechanics(
           });
         }
       } else {
+        const decayOperation = operation as Extract<
+          StatusMechanicOperation,
+          { operation: 'decay' }
+        >;
         if (effect.persistent) continue;
-        if (!effect.persistent && operation.counter) {
+        if (!effect.persistent && decayOperation.counter) {
           effect.counter =
-            operation.counter.mode === 'half'
+            decayOperation.counter.mode === 'half'
               ? Math.floor((effect.counter ?? 1) / 2)
-              : (effect.counter ?? 1) - (operation.counter.amount ?? 1);
+              : (effect.counter ?? 1) - (decayOperation.counter.amount ?? 1);
         }
-        if (operation.potency) {
+        if (decayOperation.potency) {
           const potency = effect.potency ?? 1;
           const raw =
-            operation.potency.mode === 'subtract'
-              ? potency - operation.potency.amount
-              : operation.potency.mode === 'multiply'
-                ? potency * operation.potency.amount
-                : potency / operation.potency.amount;
-          effect.potency = operation.potency.rounding === 'ceil' ? Math.ceil(raw) : Math.floor(raw);
+            decayOperation.potency.mode === 'subtract'
+              ? potency - decayOperation.potency.amount
+              : decayOperation.potency.mode === 'multiply'
+                ? potency * decayOperation.potency.amount
+                : potency / decayOperation.potency.amount;
+          effect.potency =
+            decayOperation.potency.rounding === 'ceil' ? Math.ceil(raw) : Math.floor(raw);
         }
       }
     }

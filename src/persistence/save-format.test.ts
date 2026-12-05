@@ -74,6 +74,27 @@ describe('versioned save files', () => {
     );
   });
 
+  it('preserves persistent transformed allies in save exports without a schema-version bump', () => {
+    const state = createTestState();
+    state.character!.extensions.controlledEntities = [
+      {
+        id: 'vampire-thrall-1',
+        name: 'Subvertido',
+        speciesId: 'vampire',
+        side: 'party',
+        state: 'alive',
+        effects: [{ id: 'core:vampire-subverted', persistent: true }],
+      },
+    ];
+
+    const parsed = parseSaveFile(createSaveFile(state, metadata));
+
+    expect(parsed.gameState.character?.extensions.controlledEntities).toEqual(
+      state.character!.extensions.controlledEntities,
+    );
+    expect(parsed.gameState.schemaVersion).toBe(state.schemaVersion);
+  });
+
   it('migrates legacy raw saves and fills new optional fields without changing the game state version', () => {
     const legacy = { ...createTestState() } as Record<string, unknown>;
     delete legacy.combatRecords;

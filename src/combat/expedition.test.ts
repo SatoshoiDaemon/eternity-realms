@@ -140,15 +140,64 @@ describe('expedition combat integration', () => {
       statusRegistry: [...content.effects.values()],
     });
 
-    expect(result.combats[0]?.actors.find(({ speciesId }) => speciesId === target.id)?.level).toBe(
-      1,
-    );
+    expect(result.combats[0]?.actors.find(({ id }) => id.endsWith(':enemy:1'))?.level).toBe(1);
     expect(result.combats[0]?.log).toContainEqual(
       expect.objectContaining({
         actorId: actor.id,
         actionId: 'race:vampire-mental-domination',
         effectsApplied: expect.arrayContaining(['core:mental-control']),
       }),
+    );
+  });
+
+  it('keeps Vampires Subvertidos alive as allies across encounters and saved expeditions', () => {
+    const content = loadOfficialContent();
+    const vampire = createCharacterCombatActor(
+      createCharacter({
+        id: 'persistent-vampire',
+        name: 'Vampire',
+        raceId: 'vampire',
+        classId: 'wanderer',
+      }),
+      content.items,
+      { accuracy: 1, intervalMs: 1_000 },
+      [],
+      content.races.get('vampire'),
+      content.systems,
+      [...content.energies.values()],
+    );
+    const weakenedTarget = { ...enemy, hp: { current: 10, maximum: 100 } };
+    const firstSession = simulateExpedition({
+      sessionId: 'vampire-thrall-first-session',
+      player: vampire,
+      expedition: { ...expedition, spawnIntervalMs: 1 },
+      enemies: [weakenedTarget],
+      lootTables,
+      durationMs: 2,
+      seed: 326,
+      tagRegistry: [...content.enemyTags.values()],
+      statusRegistry: [...content.effects.values()],
+    });
+    const firstThrall = firstSession.controlledEntities[0];
+    const secondSession = simulateExpedition({
+      sessionId: 'vampire-thrall-second-session',
+      player: vampire,
+      expedition,
+      enemies: [weakenedTarget],
+      lootTables,
+      durationMs: 1,
+      seed: 327,
+      controlledEntities: firstSession.controlledEntities,
+      tagRegistry: [...content.enemyTags.values()],
+      statusRegistry: [...content.effects.values()],
+    });
+
+    expect(firstSession.controlledEntities).toHaveLength(2);
+    expect(firstSession.combats[1]?.actors).toContainEqual(
+      expect.objectContaining({ id: firstThrall?.id, speciesId: 'vampire', side: 'party' }),
+    );
+    expect(secondSession.combats[0]?.actors).toContainEqual(
+      expect.objectContaining({ id: firstThrall?.id, speciesId: 'vampire', side: 'party' }),
     );
   });
 

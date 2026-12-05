@@ -62,6 +62,71 @@ describe('universal timed session engine', () => {
     ).toHaveLength(1);
   });
 
+  it('persists transformed Vampire allies through a completed offline expedition session', () => {
+    const content = loadOfficialContent();
+    const state = createTestState();
+    state.character!.raceId = 'vampire';
+    const activityId = 'expedition:apexia:quest:1';
+    const activity = {
+      ...content.activities.get(activityId)!,
+      expeditionId: 'test:vampire-turning',
+    };
+    const enemy = {
+      ...content.enemies.get('core:quarry-stalker')!,
+      id: 'test:weak-enemy',
+      name: 'Alvo debilitado',
+      description: 'Alvo fraco para validar conversão persistente.',
+      tags: [],
+      level: 1,
+      attributes: { vigor: 1, resistance: 0, speed: 1, dexterity: 1, precision: 1, strength: 1 },
+      hp: { current: 1, maximum: 100 },
+      tenacity: { current: 0, maximum: 0 },
+      energy: {},
+      equipment: [],
+      actions: [],
+      effects: [],
+      policy: { id: 'base:idle', rules: [] },
+      actionPriority: [],
+      mitigation: { physical: 0, magical: 0 },
+      position: { x: 1, y: 0 },
+      experience: 0,
+    };
+    const expedition = {
+      ...content.expeditions.get('expedition:apexia:quest:1')!,
+      id: 'test:vampire-turning',
+      name: 'Conversão vampírica',
+      description: 'Expedição reduzida de teste.',
+      activityKind: 'quest' as const,
+      spawnIntervalMs: 1,
+      deathRewardRetention: 1,
+      environment: {},
+      encounters: [{ id: 'weak-target', enemyId: enemy.id, weight: 1 }],
+    };
+    const quickContent = {
+      ...content,
+      activities: new Map(content.activities).set(activityId, activity),
+      expeditions: new Map(content.expeditions).set(expedition.id, expedition),
+      enemies: new Map(content.enemies).set(enemy.id, enemy),
+    };
+    const started = enqueueSession(
+      state,
+      { id: 'offline-thrall-session', activityId, durationMs: 1 },
+      quickContent,
+      0,
+    );
+
+    const completed = reconcileSessions(started, 1, quickContent);
+
+    expect(completed.sessions[0]?.status).toBe('completed');
+    expect(completed.combatRecords?.[0]?.combats[0]?.actors).toContainEqual(
+      expect.objectContaining({ speciesId: 'vampire', side: 'party', state: 'alive' }),
+    );
+    expect(completed.character?.extensions.controlledEntities).toHaveLength(1);
+    expect(completed.character?.extensions.controlledEntities).toEqual([
+      expect.objectContaining({ speciesId: 'vampire', side: 'party', state: 'ready' }),
+    ]);
+  });
+
   it('applies racial yields, skill progression, and Fragment earnings once per completed activity', () => {
     const content = loadContentPacks([
       testPack,

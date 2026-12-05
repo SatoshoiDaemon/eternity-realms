@@ -1,6 +1,7 @@
 import { advanceCombat, createCombatState } from './combat-engine';
 import { rollLoot, type LootContext, type LootDrop, type LootTable } from './loot';
 import type { EnemyTagDefinition } from './tag-registry';
+import { loadControlledCombatants } from '../domain/controlled-entities';
 import type { CombatActor, CombatEnvironment, CombatState, CombatStatusDefinition } from './types';
 
 export interface EnemyDefinition extends Omit<
@@ -41,6 +42,7 @@ export interface ExpeditionSimulationInput {
   lootTables: LootTable[];
   durationMs: number;
   seed: number;
+  controlledEntities?: CombatActor[];
   tagRegistry?: EnemyTagDefinition[];
   statusRegistry?: CombatStatusDefinition[];
 }
@@ -53,6 +55,7 @@ export interface ExpeditionSimulationResult {
   unlockedNodeIds: string[];
   combats: CombatState[];
   nextPlayer: CombatActor;
+  controlledEntities: CombatActor[];
   virtualDurationMs: number;
 }
 
@@ -194,6 +197,7 @@ export function simulateExpedition(input: ExpeditionSimulationInput): Expedition
     tenacity: { ...input.player.tenacity },
     energy: { ...input.player.energy },
   };
+  let controlledEntities = loadControlledCombatants(input.controlledEntities);
   let player: CombatActor = { ...playerTemplate, side: 'party', state: 'ready', nextEventAt: 0 };
   let elapsed = 0;
   let kills = 0;
@@ -215,6 +219,13 @@ export function simulateExpedition(input: ExpeditionSimulationInput): Expedition
     const encounterId = `${input.sessionId}:combat:${combats.length + 1}`;
     const actors = [
       player,
+      ...controlledEntities.map((ally, index) => ({
+        ...structuredClone(ally),
+        side: 'party',
+        state: 'ready' as const,
+        nextEventAt: 0,
+        position: { x: player.position.x - 1, y: player.position.y + index },
+      })),
       ...Array.from({ length: count }, (_, index) =>
         toEnemyActor(enemy, encounterId, index + 1, entry.variantId ?? enemy.variantId),
       ),
@@ -230,6 +241,18 @@ export function simulateExpedition(input: ExpeditionSimulationInput): Expedition
       ),
     );
     combats.push(combat);
+    controlledEntities = loadControlledCombatants(
+      combat.actors.filter((actor) =>
+        actor.effects.some(
+          (effect) =>
+            effect.persistent &&
+            effect.mechanics?.operations.some(
+              (operation) =>
+                operation.trigger === 'on_apply' && operation.operation === 'transform_actor',
+            ),
+        ),
+      ),
+    );
     const playerAfterFight = combat.actors.find((actor) => actor.id === player.id)!;
     if (playerAfterFight.state === 'dead') {
       deaths += 1;
@@ -290,6 +313,7 @@ export function simulateExpedition(input: ExpeditionSimulationInput): Expedition
     unlockedNodeIds: [...unlockedNodeIds].sort(),
     combats,
     nextPlayer: player,
+    controlledEntities,
     virtualDurationMs: elapsed,
   };
 }

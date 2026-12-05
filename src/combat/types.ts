@@ -79,6 +79,14 @@ export type StatusMechanicOperation =
         rounding?: 'floor' | 'ceil';
       };
       counter?: { mode: 'subtract' | 'half'; amount?: number };
+    }
+  | {
+      trigger: 'on_apply';
+      operation: 'transform_actor';
+      speciesId: string;
+      side: 'source' | 'unchanged';
+      tags?: string[];
+      replaceTags?: boolean;
     };
 
 export interface CombatStatusDefinition {
@@ -229,6 +237,8 @@ export type CombatActionKind =
 
 export interface CombatAction {
   id: string;
+  /** Optional racial or system power group that can be suppressed as one capability. */
+  powerId?: string;
   name: string;
   origin?: CombatOrigin;
   kind: CombatActionKind;

@@ -1172,7 +1172,7 @@ describe('shared character combat contract', () => {
     );
   });
 
-  it('removes the vampire regeneration interaction from real combat after every blood power is lost', () => {
+  it('suppresses base regeneration but retains generic vampirism after every blood power is lost', () => {
     const vampireRace = content.races.get('vampire')!;
     const createVampire = (id: string, missedIntervals: number) =>
       createCharacterCombatActor(
@@ -1213,8 +1213,6 @@ describe('shared character combat contract', () => {
     const starving = runTurn(createVampire('starving-vampire', 10));
     const fedActor = fed.actors.find(({ id }) => id === 'player:fed-vampire')!;
     const starvingActor = starving.actors.find(({ id }) => id === 'player:starving-vampire')!;
-
-    expect(fedActor.hp.current - starvingActor.hp.current).toBe(2);
     expect(
       fed.log.some(
         ({ actorId, effectsApplied }) =>
@@ -1227,6 +1225,14 @@ describe('shared character combat contract', () => {
           actorId === 'player:starving-vampire' && effectsApplied.includes('regeneration:2'),
       ),
     ).toBe(false);
+    expect(
+      starving.log.some(
+        ({ actorId, effectsApplied }) =>
+          actorId === 'player:starving-vampire' && effectsApplied.includes('vampirism:8'),
+      ),
+    ).toBe(true);
+    expect(fedActor.hp.current).toBe(3);
+    expect(starvingActor.hp.current).toBe(9);
   });
 
   it('automates Demon gaze and Dragonborn charge spending under declared policies', () => {

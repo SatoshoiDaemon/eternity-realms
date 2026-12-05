@@ -35,6 +35,7 @@ import {
   selectRacialForm,
 } from '../domain/racial-progression';
 import { getRacialNeedMissedIntervals, getRacialNeedPenalties } from '../domain/racial-needs';
+import { loadControlledCombatants } from '../domain/controlled-entities';
 import { awardExperience, grantItems, spendAttributePoint } from '../domain/progression';
 import {
   selectEnergyPath,
@@ -1927,6 +1928,9 @@ export function GameApp({
       `energy:${character.energy.affinity}`,
     );
     const activeRace = activeContent.races.get(character.raceId);
+    const controlledVampires = loadControlledCombatants(
+      character.extensions.controlledEntities,
+    ).filter(({ speciesId }) => speciesId === 'vampire');
     const racialForms = activeRace ? getAvailableRacialForms(character, activeRace) : [];
     const racialNeedPenalties = activeRace
       ? getRacialNeedPenalties(character, activeRace)
@@ -2243,6 +2247,27 @@ export function GameApp({
                         </li>
                       ))}
                     </ul>
+                  </div>
+                )}
+                {activeRace?.id === 'vampire' && (
+                  <div className="racial-trait-group">
+                    <h3>Aliados — Vampiros subvertidos</h3>
+                    {controlledVampires.length ? (
+                      <ul>
+                        {controlledVampires.map((ally) => (
+                          <li key={ally.id}>
+                            <strong>{ally.name}</strong>
+                            {ally.level === undefined ? '' : ` · nível ${ally.level}`}
+                          </li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <p className="muted">Nenhum Vampiro subvertido acompanha este personagem.</p>
+                    )}
+                    <p className="muted">
+                      Aliados vinculados entram automaticamente nas próximas expedições e combatem
+                      os inimigos do criador.
+                    </p>
                   </div>
                 )}
                 {!!activeRace?.racialMechanics?.forms.length && (
