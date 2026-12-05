@@ -34,7 +34,11 @@ import {
   selectRacialElement,
   selectRacialForm,
 } from '../domain/racial-progression';
-import { getRacialNeedMissedIntervals, getRacialNeedPenalties } from '../domain/racial-needs';
+import {
+  getRacialNeedMissedIntervals,
+  getRacialNeedPenalties,
+  getRacialNeedStatusEffects,
+} from '../domain/racial-needs';
 import {
   getRacialCombatActionPriority,
   moveRacialCombatActionPriority,
@@ -1947,6 +1951,9 @@ export function GameApp({
     const racialNeedPenalties = activeRace
       ? getRacialNeedPenalties(character, activeRace)
       : { suppressedPowerIds: [], attributeMultiplier: 1 };
+    const racialNeedStatusEffects = activeRace
+      ? getRacialNeedStatusEffects(character, activeRace)
+      : [];
     const racialAttributeChoices = activeRace
       ? getRacialAttributeChoices(character, activeRace)
       : [];
@@ -2232,15 +2239,36 @@ export function GameApp({
                       const suppressedCount = need.powerIds.filter((powerId) =>
                         racialNeedPenalties.suppressedPowerIds.includes(powerId),
                       ).length;
+                      const intervalDays = need.intervalMs / 86_400_000;
+                      const intervalLabel = `${intervalDays} ${intervalDays === 1 ? 'dia' : 'dias'}`;
+                      const needStatus = need.penaltyEffect
+                        ? racialNeedStatusEffects.find(({ id }) => id === need.penaltyEffect?.id)
+                        : undefined;
+                      const penaltyName = need.penaltyEffect
+                        ? (activeContent.effects.get(need.penaltyEffect.id)?.name ??
+                          need.penaltyEffect.id)
+                        : undefined;
+                      const penaltyThreshold = need.graceIntervals + 1;
                       return (
                         <p key={need.id}>
                           <strong>
                             {activeContent.items.get(need.itemId)?.name ?? need.itemId}:
                           </strong>{' '}
-                          {missedIntervals} dia(s) sem alimento; {suppressedCount}/
-                          {need.powerIds.length} poderes suprimidos; atributos físicos ×
-                          {racialNeedPenalties.attributeMultiplier.toFixed(2)}. Consuma este item no
-                          inventário para restaurar os benefícios.
+                          {missedIntervals} {missedIntervals === 1 ? 'período' : 'períodos'} de{' '}
+                          {intervalLabel} sem alimento
+                          {need.powerIds.length > 0 && (
+                            <>
+                              ; {suppressedCount}/{need.powerIds.length} poderes suprimidos;
+                              atributos físicos ×
+                              {racialNeedPenalties.attributeMultiplier.toFixed(2)}
+                            </>
+                          )}
+                          {needStatus
+                            ? `; penalidade ativa: ${penaltyName}, Potência ${needStatus.potency ?? 1}`
+                            : need.penaltyEffect
+                              ? `; após ${penaltyThreshold} ${penaltyThreshold === 1 ? 'período' : 'períodos'}, aplica ${penaltyName} Potência ${need.penaltyEffect.potency ?? 1}`
+                              : ''}
+                          . Consuma este item no inventário para satisfazer a necessidade.
                         </p>
                       );
                     })}

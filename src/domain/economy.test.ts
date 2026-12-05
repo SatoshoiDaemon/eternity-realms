@@ -135,6 +135,18 @@ describe('offline economy', () => {
     expect((purchase.extensions.wallet as Record<string, number>).fragments).toBe(0);
   });
 
+  it('keeps the Oni human-meat ration permanently obtainable', () => {
+    const buyer = {
+      ...createTestState().character!,
+      raceId: 'oni',
+      extensions: { wallet: { fragments: 30 } },
+    };
+    const purchase = buyFromShop(buyer, content, 'shop:fragments', 'human-meat', 1, 0);
+
+    expect(purchase.inventory['human-meat']).toBe(1);
+    expect((purchase.extensions.wallet as Record<string, number>).fragments).toBe(0);
+  });
+
   it('reports current stock, unlimited stock, and period boundaries', () => {
     const character = {
       ...createTestState().character!,

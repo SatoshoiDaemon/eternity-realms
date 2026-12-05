@@ -181,6 +181,13 @@
         "price": 20,
         "stock": -1,
         "sellPrice": 0
+      },
+      {
+        "itemId": "human-meat",
+        "currency": "fragments",
+        "price": 30,
+        "stock": -1,
+        "sellPrice": 0
       }
     ]
   },

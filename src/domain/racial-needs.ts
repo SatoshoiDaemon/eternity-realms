@@ -1,6 +1,11 @@
 import type { RaceDefinition } from '../content/schema';
 import type { Character } from './types';
 
+type RacialNeed = NonNullable<RaceDefinition['racialMechanics']>['needs'][number];
+export type RacialNeedStatusEffect = NonNullable<RacialNeed['penaltyEffect']> & {
+  source: NonNullable<NonNullable<RacialNeed['penaltyEffect']>['source']>;
+};
+
 interface SavedNeedState {
   fedAt: number;
   observedAt: number;
@@ -131,6 +136,24 @@ function orderedPowers(characterId: string, needId: string, powerIds: string[]):
 
 export function getRacialNeedMissedIntervals(character: Character, needId: string): number {
   return readNeedState(savedNeeds(character)[needId]).missedIntervals ?? 0;
+}
+
+export function getRacialNeedStatusEffects(
+  character: Character,
+  race: RaceDefinition,
+): RacialNeedStatusEffect[] {
+  if (character.raceId !== race.id) return [];
+  const saved = savedNeeds(character);
+  return (race.racialMechanics?.needs ?? []).flatMap((need) => {
+    const missedIntervals = readNeedState(saved[need.id]).missedIntervals ?? 0;
+    if (missedIntervals <= need.graceIntervals || !need.penaltyEffect) return [];
+    return [
+      {
+        ...need.penaltyEffect,
+        source: need.penaltyEffect.source ?? { kind: 'race', id: race.id },
+      },
+    ];
+  });
 }
 
 export function getRacialNeedPenalties(

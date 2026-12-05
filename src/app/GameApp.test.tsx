@@ -279,15 +279,97 @@ describe('Eternity Realms navigation and play flow', () => {
     const { repository } = await mountApp({ state, clock: () => now });
 
     tab('Personagem');
-    await waitFor(() => expect(screen.getByText(/4 dia\(s\) sem alimento/)).toBeInTheDocument());
+    await waitFor(() =>
+      expect(screen.getByText(/4 períodos de 1 dia sem alimento/)).toBeInTheDocument(),
+    );
     expect(screen.getByText(/1\/7 poderes suprimidos/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('tab', { name: 'Inventário' }));
     fireEvent.click(screen.getByRole('button', { name: 'Usar Frasco de sangue' }));
     await waitFor(() => expect(repository.state?.character?.inventory['blood-vial']).toBe(0));
 
     fireEvent.click(screen.getByRole('tab', { name: 'Visão geral' }));
-    await waitFor(() => expect(screen.getByText(/0 dia\(s\) sem alimento/)).toBeInTheDocument());
+    await waitFor(() =>
+      expect(screen.getByText(/0 períodos de 1 dia sem alimento/)).toBeInTheDocument(),
+    );
     expect(screen.getByText(/0\/7 poderes suprimidos/)).toBeInTheDocument();
+  });
+
+  it('shows Oni hunger and clears persistent Painful Wounds when human meat is consumed', async () => {
+    const state = gameWithCharacter('Hungry Oni');
+    const week = 7 * 86_400_000;
+    state.character!.raceId = 'oni';
+    state.character!.inventory['human-meat'] = 1;
+    state.character!.extensions.racialNeeds = {
+      'human-flesh': { fedAt: 1_000, observedAt: 1_000, missedIntervals: 0 },
+    };
+    const { repository } = await mountApp({ state, clock: () => 1_000 + week });
+
+    tab('Personagem');
+    await waitFor(() =>
+      expect(screen.getByText(/1 período de 7 dias sem alimento/)).toBeInTheDocument(),
+    );
+    expect(screen.getByText(/penalidade ativa: Feridas Dolorosas, Potência 1/)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Inventário' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Usar Carne humana' }));
+    await waitFor(() => expect(repository.state?.character?.inventory['human-meat']).toBe(0));
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Visão geral' }));
+    await waitFor(() =>
+      expect(screen.getByText(/0 períodos de 7 dias sem alimento/)).toBeInTheDocument(),
+    );
+    expect(
+      screen.getByText(/após 1 período, aplica Feridas Dolorosas Potência 1/),
+    ).toBeInTheDocument();
+  });
+
+  it('shows configurable hunger thresholds and fallbacks for modded need status labels', async () => {
+    const state = gameWithCharacter('Modded Oni Need');
+    const week = 7 * 86_400_000;
+    state.character!.raceId = 'oni';
+    state.character!.inventory['human-meat'] = 1;
+    state.character!.extensions.racialNeeds = {
+      'human-flesh': { fedAt: 1_000, observedAt: 1_000, missedIntervals: 0 },
+    };
+    const content = loadOfficialContent();
+    const oni = content.races.get('oni')!;
+    const need = oni.racialMechanics!.needs.find(({ id }) => id === 'human-flesh')!;
+    const penaltyEffect = {
+      id: 'core:painful-wounds',
+      category: 'debuff',
+      counter: 0,
+      persistent: true,
+    } as NonNullable<typeof need.penaltyEffect>;
+    content.races.set('oni', {
+      ...oni,
+      racialMechanics: {
+        ...oni.racialMechanics!,
+        needs: oni.racialMechanics!.needs.map((entry) =>
+          entry.id === need.id ? { ...entry, graceIntervals: 1, penaltyEffect } : entry,
+        ),
+      },
+    });
+    content.effects.delete('core:painful-wounds');
+    const { repository } = await mountApp({ state, clock: () => 1_000 + 2 * week, content });
+
+    tab('Personagem');
+    await waitFor(() =>
+      expect(screen.getByText(/2 períodos de 7 dias sem alimento/)).toBeInTheDocument(),
+    );
+    expect(
+      screen.getByText(/penalidade ativa: core:painful-wounds, Potência 1/),
+    ).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Inventário' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Usar Carne humana' }));
+    await waitFor(() => expect(repository.state?.character?.inventory['human-meat']).toBe(0));
+    fireEvent.click(screen.getByRole('tab', { name: 'Visão geral' }));
+    await waitFor(() =>
+      expect(screen.getByText(/0 períodos de 7 dias sem alimento/)).toBeInTheDocument(),
+    );
+    expect(
+      screen.getByText(/após 2 períodos, aplica core:painful-wounds Potência 1/),
+    ).toBeInTheDocument();
   });
 
   it('shows the configured racial need id when its optional item definition is unavailable', async () => {

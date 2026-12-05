@@ -589,6 +589,7 @@ const racialMechanicsSchema = z.object({
         graceIntervals: z.number().int().nonnegative().safe().default(0),
         powerIds: z.array(id).default([]),
         attributeMultiplierAfterPowers: z.number().finite().positive().max(1).optional(),
+        penaltyEffect: appliedEffectSchema.optional(),
       }),
     )
     .default([]),

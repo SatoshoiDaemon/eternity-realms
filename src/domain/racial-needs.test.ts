@@ -5,6 +5,7 @@ import type { Character } from './types';
 import {
   getRacialNeedMissedIntervals,
   getRacialNeedPenalties,
+  getRacialNeedStatusEffects,
   reconcileRacialNeeds,
   satisfyRacialNeed,
 } from './racial-needs';
@@ -34,6 +35,52 @@ const character = (extensions: Record<string, unknown> = {}): Character => ({
 });
 
 describe('declarative racial needs', () => {
+  it('declares the Oni human-meat need and its week-long deprivation status', () => {
+    const oni = content.races.get('oni')!;
+
+    expect(oni.racialMechanics?.needs).toContainEqual(
+      expect.objectContaining({
+        id: 'human-flesh',
+        itemId: 'human-meat',
+        intervalMs: 7 * 86_400_000,
+        graceIntervals: 0,
+        penaltyEffect: {
+          id: 'core:painful-wounds',
+          category: 'debuff',
+          potency: 1,
+          counter: 0,
+          persistent: true,
+        },
+      }),
+    );
+  });
+
+  it('activates the configured Oni status after one week and clears it when fed', () => {
+    const oni = content.races.get('oni')!;
+    const need = oni.racialMechanics!.needs.find(({ id }) => id === 'human-flesh')!;
+    const hero = {
+      ...createCharacter({ id: 'oni-hero', name: 'Oni', raceId: 'oni', classId: 'wanderer' }),
+    };
+    const start = reconcileRacialNeeds(hero, oni, 1_000);
+
+    expect(getRacialNeedStatusEffects(start, oni)).toEqual([]);
+    const starved = reconcileRacialNeeds(start, oni, 1_000 + need.intervalMs);
+    expect(getRacialNeedStatusEffects(starved, oni)).toEqual([
+      expect.objectContaining({
+        id: 'core:painful-wounds',
+        category: 'debuff',
+        potency: 1,
+        counter: 0,
+        persistent: true,
+        source: { kind: 'race', id: 'oni' },
+      }),
+    ]);
+
+    const fed = satisfyRacialNeed(starved, oni, need.id, need.itemId, 1_000 + need.intervalMs);
+    expect(getRacialNeedStatusEffects(fed, oni)).toEqual([]);
+    expect(getRacialNeedStatusEffects(starved, content.races.get('vampire')!)).toEqual([]);
+  });
+
   it('keeps Slimes free from food and sleep needs', () => {
     const slimeRace = content.races.get('slime')!;
     const slime = { ...character(), raceId: 'slime' };

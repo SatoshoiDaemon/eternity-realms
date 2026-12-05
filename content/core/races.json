@@ -1191,7 +1191,7 @@
       "presença perturba animais e pessoas."
     ],
     "source": "Notion: Eternity Realms — Sistemas originais do RP (2026-11-08; atualização de Kitsune/2026-11-08)",
-    "adaptationNotes": "O ciclo solar do combate usa o relógio mundial UTC, com dia das 06:00 às 17:59 e noite das 18:00 às 05:59 como valor inicial configurável; um timeOfDay definido pelo ambiente tem precedência. Enquanto houver luz diurna, o Oni recebe Queimadura 10/10 e toda cura e regeneração de combate é bloqueada. A necessidade de carne humana, o farejamento de seres vivos e os efeitos sociais seguem pendentes.",
+    "adaptationNotes": "O ciclo solar do combate usa o relógio mundial UTC, com dia das 06:00 às 17:59 e noite das 18:00 às 05:59 como valor inicial configurável; um timeOfDay definido pelo ambiente tem precedência. Enquanto houver luz diurna, o Oni recebe Queimadura 10/10 e toda cura e regeneração de combate é bloqueada. Após sete dias sem carne humana, recebe Feridas Dolorosas 1/1 permanente até alimentar-se; a carne está disponível na Loja de Fragmentos por valor inicial configurável. Farejamento de seres vivos e efeitos sociais seguem pendentes.",
     "combatTags": ["base:nocturnal"],
     "combatTag": {
       "id": "race:oni",
@@ -1462,7 +1462,7 @@
         {
           "id": "disadvantage-1",
           "name": "Desvantagem",
-          "description": "Coerção Infinita exige carne humana"
+          "description": "Após uma semana sem carne humana, recebe Feridas Dolorosas 1/1 até alimentar-se."
         },
         {
           "id": "disadvantage-2",
@@ -1477,6 +1477,21 @@
       ],
       "attributeBonuses": {},
       "attributeMultipliers": {},
+      "needs": [
+        {
+          "id": "human-flesh",
+          "itemId": "human-meat",
+          "intervalMs": 604800000,
+          "graceIntervals": 0,
+          "penaltyEffect": {
+            "id": "core:painful-wounds",
+            "category": "debuff",
+            "potency": 1,
+            "counter": 0,
+            "persistent": true
+          }
+        }
+      ],
       "mitigation": {},
       "damageReduction": 0,
       "regenerationPerAction": 0,

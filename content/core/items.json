@@ -783,6 +783,18 @@
     }
   },
   {
+    "id": "human-meat",
+    "kind": "item",
+    "name": "Carne humana",
+    "description": "Alimento da necessidade fisiológica dos Onis. Satisfaz Coerção Infinita e remove Feridas Dolorosas causadas pela fome.",
+    "stackable": true,
+    "source": "Adaptação jogável da necessidade de carne humana dos Onis (Fase 4.1)",
+    "consumable": {
+      "effect": "satisfy-racial-need",
+      "needId": "human-flesh"
+    }
+  },
+  {
     "id": "healing-potion",
     "kind": "item",
     "name": "Poção de cura",

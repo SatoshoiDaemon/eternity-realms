@@ -669,6 +669,65 @@ describe('shared character combat contract', () => {
     ).toBe(true);
   });
 
+  it('carries the Oni hunger penalty into combat and reduces healing until fed', () => {
+    const humanMeatNeed = content.races
+      .get('oni')!
+      .racialMechanics!.needs.find(({ id }) => id === 'human-flesh')!;
+    const oniCharacter = {
+      ...character(),
+      raceId: 'oni',
+      extensions: {
+        ...character().extensions,
+        racialNeeds: {
+          'human-flesh': {
+            fedAt: 1_000,
+            observedAt: 1_000 + humanMeatNeed.intervalMs,
+            missedIntervals: 1,
+          },
+        },
+      },
+    };
+    const oni = createCharacterCombatActor(
+      oniCharacter,
+      content.items,
+      { accuracy: 1, intervalMs: 1_000 },
+      [],
+      content.races.get('oni'),
+    );
+    oni.hp = { current: 50, maximum: 100 };
+    oni.actions = [];
+    const healing: CombatAction = {
+      id: 'test:heal-starved-oni',
+      name: 'Heal starving Oni',
+      kind: 'heal',
+      target: 'lowest_ally_hp',
+      intervalMs: 1_000,
+      accuracy: 1,
+      healing: 25,
+    };
+    const healer = {
+      ...targetDummy('a-healer'),
+      side: 'party' as const,
+      hp: { current: 100, maximum: 100 },
+      actions: [healing],
+      actionPriority: [healing.id],
+    };
+    const result = advanceCombat(
+      createCombatState('oni-hunger-combat', [healer, oni, targetDummy()], 319, {}, [
+        ...content.enemyTags.values(),
+      ]),
+      0,
+    );
+
+    expect(oni.effects).toContainEqual(
+      expect.objectContaining({ id: 'core:painful-wounds', potency: 1, persistent: true }),
+    );
+    expect(result.log.find(({ actionId }) => actionId === healing.id)?.hpChange).toEqual({
+      before: 50,
+      after: 72,
+    });
+  });
+
   it('grants two Chakra charges per hit and automatically burns and confuses with a will-o-wisp', () => {
     const kitsune = createCharacterCombatActor(
       { ...character(), raceId: 'kitsune' },

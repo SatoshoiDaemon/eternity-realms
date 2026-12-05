@@ -15,7 +15,7 @@ import { isEnergyResourceAvailable } from '../domain/energy-rules';
 import { getUnaffiliatedEffects } from '../domain/unaffiliated';
 import { getAuraBenefits, getAvailableEnergyTechniques } from '../domain/energy-progression';
 import { getProdigyBenefits } from '../domain/prodigies';
-import { getRacialNeedPenalties } from '../domain/racial-needs';
+import { getRacialNeedPenalties, getRacialNeedStatusEffects } from '../domain/racial-needs';
 import { getRacialCombatActionPriority } from '../domain/racial-action-priority';
 import {
   getRacialAttributeMultipliers,
@@ -442,6 +442,7 @@ export function createCharacterCombatActor(
     actions,
     effects: [
       ...(race?.combatStartEffects ?? []),
+      ...(race ? getRacialNeedStatusEffects(character, race) : []),
       ...(race
         ? getRacialPermanentEffects(character, race).filter(
             (effect) => !suppressedRacialPowers.has(effect.id),

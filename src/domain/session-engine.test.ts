@@ -14,7 +14,7 @@ import { testPack } from '../test/fixtures';
 import { equipConstruction, saveConstruction, unlockNodes } from '../nodes/library';
 import type { NodeGraph } from '../nodes/graph';
 import { selectEnergyPath } from './mana-affinities';
-import { getRacialNeedPenalties } from './racial-needs';
+import { getRacialNeedPenalties, getRacialNeedStatusEffects } from './racial-needs';
 
 describe('universal timed session engine', () => {
   it('saves Angel banishment outcomes and excludes the enemy from later offline sessions', () => {
@@ -138,6 +138,25 @@ describe('universal timed session engine', () => {
       getRacialNeedPenalties(reconciled.character!, loadOfficialContent().races.get('vampire')!)
         .suppressedPowerIds,
     ).toHaveLength(1);
+  });
+
+  it('activates the Oni hunger status after an offline week', () => {
+    const state = createTestState();
+    state.character!.raceId = 'oni';
+    state.character!.extensions.racialNeeds = {
+      'human-flesh': { fedAt: 0, observedAt: 0, missedIntervals: 0 },
+    };
+    const content = loadOfficialContent();
+    const oni = content.races.get('oni')!;
+
+    const reconciled = reconcileSessions(state, 7 * 86_400_000, content);
+
+    expect(reconciled.character?.extensions.racialNeeds).toMatchObject({
+      'human-flesh': { fedAt: 0, missedIntervals: 1 },
+    });
+    expect(getRacialNeedStatusEffects(reconciled.character!, oni)).toContainEqual(
+      expect.objectContaining({ id: 'core:painful-wounds', potency: 1, persistent: true }),
+    );
   });
 
   it('persists transformed Vampire allies through a completed offline expedition session', () => {
