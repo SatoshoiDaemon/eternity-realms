@@ -1098,6 +1098,9 @@ describe('Eternity Realms navigation and play flow', () => {
     );
     expect(screen.getByRole('status')).toHaveTextContent('Restrição Celestial ativa');
     expect(screen.getByRole('status')).toHaveTextContent('visão de usuários de Mana/Aura');
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'imunidade a ilusão/subordinação/intimidação/sedução',
+    );
     expect(screen.queryByRole('button', { name: 'Despertar Restrição Celestial' })).toBeNull();
 
     cleanup();

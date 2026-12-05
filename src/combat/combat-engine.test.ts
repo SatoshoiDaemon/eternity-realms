@@ -7191,6 +7191,78 @@ describe('deterministic event combat', () => {
     expect(celestial.target.revealed).toBe(true);
   });
 
+  it('gives Restrição Celestial immunity to illusion, subordination, intimidation and seduction', () => {
+    const content = loadOfficialContent();
+    const statusIds = [
+      'core:confusion',
+      'core:illusion-dot',
+      'core:illusion-cc',
+      'core:mental-control',
+      'core:terror',
+      'core:charm',
+    ];
+    const incoming: CombatAction = {
+      id: 'test:unaffiliated-mental-effects',
+      name: 'Mental effects',
+      kind: 'support',
+      target: 'enemy',
+      intervalMs: 1_000,
+      accuracy: 1,
+      effects: statusIds.map((id) => ({
+        id,
+        category: id === 'core:illusion-dot' ? 'dot' : 'control',
+        potency: 1,
+        counter: 2,
+      })),
+    };
+    const attackSource = actor('a-mental-attacker', 'enemy', {
+      actions: [incoming],
+      actionPriority: [incoming.id],
+    });
+    const targetFor = (stage: 'incomplete' | 'celestial-restriction') => {
+      const base = createCharacter({
+        id: `unaffiliated-${stage}`,
+        name: 'Sem Afinidade',
+        raceId: 'human',
+        classId: 'wanderer',
+      });
+      return createCharacterCombatActor(
+        {
+          ...base,
+          energy: {
+            affinity: 'unaffiliated',
+            ...(stage === 'celestial-restriction' ? { unaffiliatedStage: stage } : {}),
+            reserves: {},
+          },
+        },
+        content.items,
+        { accuracy: 1, intervalMs: 1_000 },
+        [],
+        content.races.get('human'),
+        undefined,
+        [...content.energies.values()],
+      );
+    };
+    const run = (stage: 'incomplete' | 'celestial-restriction') => {
+      const target = targetFor(stage);
+      const result = advanceCombat(
+        createCombatState(
+          `unaffiliated-will:${stage}`,
+          [attackSource, target],
+          901,
+          {},
+          [...content.enemyTags.values()],
+          [...content.effects.values()] as unknown as CombatStatusDefinition[],
+        ),
+        0,
+      );
+      return result.actors.find(({ id }) => id === target.id)!.effects;
+    };
+
+    expect(run('incomplete').map(({ id }) => id)).toEqual(statusIds);
+    expect(run('celestial-restriction')).toEqual([]);
+  });
+
   it('stacks a persistent Elven loss penalty against profane sources up to its configured cap', () => {
     const content = loadOfficialContent();
     const race = content.races.get('elf')!;

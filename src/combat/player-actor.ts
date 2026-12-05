@@ -525,7 +525,9 @@ export function createCharacterCombatActor(
     directEnergyEffectMultiplier: unaffiliated.directEnergyEffectMultiplier,
     evasion: readEvasion(character),
     guarantees: { hits: 0, semiHits: 0, evasions: racialForm?.guaranteedEvasions ?? 0 },
-    statusImmunities: [...(racialMechanics?.statusImmunities ?? [])],
+    statusImmunities: [
+      ...new Set([...(racialMechanics?.statusImmunities ?? []), ...unaffiliated.statusImmunities]),
+    ],
     statusPersistenceIds: [...(racialMechanics?.statusPersistenceIds ?? [])],
     statusImmunityCategories: [...(racialMechanics?.statusImmunityCategories ?? [])],
     statusImmunityExemptions: [...(racialMechanics?.statusImmunityExemptions ?? [])],

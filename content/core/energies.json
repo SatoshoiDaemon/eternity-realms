@@ -2667,7 +2667,15 @@
           "detectsEnergyUsers": true,
           "perceivesEthereal": true,
           "visuallyReveals": true
-        }
+        },
+        "statusImmunities": [
+          "core:confusion",
+          "core:illusion-dot",
+          "core:illusion-cc",
+          "core:mental-control",
+          "core:terror",
+          "core:charm"
+        ]
       },
       {
         "stage": "traits",

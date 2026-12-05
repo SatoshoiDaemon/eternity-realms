@@ -7,6 +7,7 @@ export interface UnaffiliatedEffects {
   trainingGainMultiplier: number;
   directEnergyEffectMultiplier: number;
   forbiddenAttributes: string[];
+  statusImmunities: string[];
   canSenseEnergy: boolean;
   canSenseSupernatural: boolean;
   canSeeEnergy: boolean;
@@ -18,6 +19,7 @@ const NO_UNAFFILIATED_EFFECTS: UnaffiliatedEffects = {
   trainingGainMultiplier: 1,
   directEnergyEffectMultiplier: 1,
   forbiddenAttributes: [],
+  statusImmunities: [],
   canSenseEnergy: false,
   canSenseSupernatural: false,
   canSeeEnergy: false,
@@ -43,6 +45,9 @@ export function getUnaffiliatedEffects(
         (attribute): attribute is string => typeof attribute === 'string',
       )
     : [];
+  const statusImmunities = Array.isArray(stage.statusImmunities)
+    ? stage.statusImmunities.filter((statusId): statusId is string => typeof statusId === 'string')
+    : [];
   const energySense =
     typeof stage.energySense === 'object' && stage.energySense !== null
       ? (stage.energySense as Record<string, unknown>)
@@ -53,6 +58,7 @@ export function getUnaffiliatedEffects(
     trainingGainMultiplier: finiteNumber(stage, 'trainingGainMultiplier', 1),
     directEnergyEffectMultiplier: finiteNumber(stage, 'directEnergyEffectMultiplier', 1),
     forbiddenAttributes,
+    statusImmunities,
     canSenseEnergy: energySense.detectsEnergyUsers === true,
     canSenseSupernatural: energySense.perceivesEthereal === true,
     canSeeEnergy: energySense.visuallyReveals === true,
