@@ -1098,6 +1098,7 @@ describe('shared character combat contract', () => {
     const state = createCombatState('vampire-demonic-form', [combatant, opponent], 21, {}, [
       ...content.enemyTags.values(),
     ]);
+    expect(combatant.tags).toContain('base:soulless');
     expect(state.actors.find(({ id }) => id === combatant.id)?.hp.maximum).toBe(255);
     expect(state.actors.find(({ id }) => id === combatant.id)?.effects).toEqual(
       expect.arrayContaining([expect.objectContaining({ id: 'core:vampire-demonic-form' })]),

@@ -35,6 +35,7 @@ const effectType = z.enum([
   'elemental_relation',
   'target_gate',
   'forced_critical',
+  'revival_forbidden',
   'status_immunity',
   'action_interval_multiplier',
   'regeneration',
@@ -226,6 +227,12 @@ const tagEffectSchema = z
       context.addIssue({
         code: 'custom',
         message: 'Forced criticals must declare a finite multiplier greater than one.',
+      });
+    }
+    if (effect.type === 'revival_forbidden' && effect.value !== true) {
+      context.addIssue({
+        code: 'custom',
+        message: 'Revival prevention must explicitly be enabled.',
       });
     }
     if (

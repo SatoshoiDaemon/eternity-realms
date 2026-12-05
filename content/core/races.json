@@ -3188,8 +3188,8 @@
       "necessidade de sangue condiciona a sobrevivência."
     ],
     "source": "Notion: Eternity Realms — Sistemas originais do RP (2026-11-08; atualização de Kitsune/2026-11-08)",
-    "adaptationNotes": "Texto canônico resumido; os efeitos marcados como incompletos ou ambíguos permanecem sem valores inventados. A adaptação mecânica aparece em combatTags e activityBonuses. A regeneração documentada foi implementada: dois níveis como 2 HP por turno do ator, conforme a adaptação de níveis de regeneração já usada pelo motor, e 1% do HP máximo por turno enquanto houver oponente vivo com Sangramento adjacente. 'Próximo' é interpretado como distância Manhattan até 1 na simulação automática. Ficha da raça exposta no perfil e mecânicas quantitativas implementadas em racialMechanics, combatTag e efeitos universais.",
-    "combatTags": ["base:vampiric", "base:nocturnal", "base:cursed"],
+    "adaptationNotes": "Texto canônico resumido; os efeitos marcados como incompletos ou ambíguos permanecem sem valores inventados. A adaptação mecânica aparece em combatTags e activityBonuses. A regeneração documentada foi implementada: dois níveis como 2 HP por turno do ator, conforme a adaptação de níveis de regeneração já usada pelo motor, e 1% do HP máximo por turno enquanto houver oponente vivo com Sangramento adjacente. 'Próximo' é interpretado como distância Manhattan até 1 na simulação automática. A tag sem alma impede ressurreição racial e pela Âncora Espiritual; as demais proibições de magia anímica e transformação de terceiros permanecem pendentes.",
+    "combatTags": ["base:vampiric", "base:nocturnal", "base:cursed", "base:soulless"],
     "combatTag": {
       "id": "race:vampire-blood-regeneration",
       "category": "behavior",
@@ -3305,6 +3305,11 @@
           "id": "disadvantage-2",
           "name": "Desvantagem",
           "description": "necessidade de sangue condiciona a sobrevivência."
+        },
+        {
+          "id": "disadvantage-3",
+          "name": "Desvantagem — Sem Almas",
+          "description": "Não pode ser revivido; ataques à alma atingem o corpo com Ruptura 25/2, e magia dependente da alma não funciona."
         }
       ],
       "attributeBonuses": {},

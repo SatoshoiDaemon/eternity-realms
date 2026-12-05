@@ -1463,12 +1463,14 @@ function damageToBars(
   tenacityMultiplier = 1,
   resistancePenetration = 0,
   trueDamage = false,
+  tagRegistry?: EnemyTagDefinition[],
 ): {
   hpLoss: number;
   tenacityLoss: number;
   killed: boolean;
   resurrected: boolean;
   revivalKind?: 'racial' | 'soul-anchor';
+  revivalRules: TagEffect[];
 } {
   let hpLoss = damage;
   let tenacityLoss = 0;
@@ -1486,9 +1488,25 @@ function damageToBars(
   let killed = target.hp.current <= 0 && (target.tenacity.current <= 0 || trueDamage);
   let resurrected = false;
   let revivalKind: 'racial' | 'soul-anchor' | undefined;
+  const revivalRules = killed
+    ? onlyAvailableTagEffects(
+        target,
+        evaluateTagEffects(
+          target.tags,
+          'revival.attempt',
+          { actor: target, target, defender: target, damage: { amount: damage } },
+          tagRegistry,
+        ),
+      ).filter((effect) => effect.type === 'revival_forbidden' && effect.value === true)
+    : [];
   if (killed) {
     const revivalCharges = target.revivalCharges ?? 0;
-    if (revivalCharges > 0 && hpBefore / target.hp.maximum > (target.revivalThresholdRatio ?? 0)) {
+    if (revivalRules.length > 0) {
+      target.state = 'dead';
+    } else if (
+      revivalCharges > 0 &&
+      hpBefore / target.hp.maximum > (target.revivalThresholdRatio ?? 0)
+    ) {
       target.hp.current = 1;
       target.tenacity.current = 0;
       target.revivalCharges = revivalCharges - 1;
@@ -1513,6 +1531,7 @@ function damageToBars(
     killed,
     resurrected,
     revivalKind,
+    revivalRules,
   };
 }
 
@@ -1987,6 +2006,7 @@ function applyDamage(
     tenacityMultiplier,
     penetration,
     damage.channel === 'true',
+    state.tagRegistry,
   );
   const resourceChanges: CombatLogEntry['resourceChanges'] = [];
   const absorptionEffects: string[] = [];
@@ -2058,6 +2078,7 @@ function applyDamage(
     modifiers: modifierLogs,
     tagInteractions: interactionLogs(
       interactions.concat(
+        barDamage.revivalRules,
         incomingEffects.filter(
           (effect) => !tagMultipliers.some((entry) => entry.effect === effect),
         ),

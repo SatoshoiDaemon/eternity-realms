@@ -1889,6 +1889,56 @@ describe('deterministic event combat', () => {
     });
   });
 
+  it.each([
+    {
+      label: 'racial revival charge',
+      overrides: { revivalCharges: 1, revivalThresholdRatio: 0.5 },
+      expectedField: 'revivalCharges',
+      expectedValue: 1,
+    },
+    {
+      label: 'soul anchor',
+      overrides: { soulAnchorAvailable: true },
+      expectedField: 'soulAnchorAvailable',
+      expectedValue: true,
+    },
+  ])(
+    'blocks $label for a soulless target',
+    ({ label, overrides, expectedField, expectedValue }) => {
+      const content = loadOfficialContent();
+      const lethalStrike: CombatAction = {
+        ...strike,
+        damage: { ...strike.damage!, amount: 200 },
+      };
+      const attacker = actor('a-attacker', 'party', { actions: [lethalStrike] });
+      const vampire = actor('z-vampire', 'enemy', {
+        tags: ['base:soulless'],
+        actions: [],
+        hp: { current: 80, maximum: 100 },
+        ...overrides,
+      });
+      const result = advanceCombat(
+        createCombatState(`soulless-${label.replaceAll(' ', '-')}`, [attacker, vampire], 701, {}, [
+          ...content.enemyTags.values(),
+        ]),
+        0,
+      );
+      const target = result.actors.find((entry) => entry.id === 'z-vampire')!;
+
+      expect(target).toMatchObject({
+        state: 'dead',
+        hp: { current: 0 },
+        [expectedField]: expectedValue,
+      });
+      expect(result.log[0]?.tagInteractions).toContainEqual(
+        expect.objectContaining({
+          tagId: 'base:soulless',
+          interactionId: 'revival:forbidden',
+        }),
+      );
+    },
+  );
+
   it('defaults omitted and zero status counters and potency to one', () => {
     const state = createCombatState(
       'status-defaults',

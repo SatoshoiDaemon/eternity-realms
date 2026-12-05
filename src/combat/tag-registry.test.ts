@@ -65,11 +65,11 @@ function matchingContext(conditions: TagCondition[]): Record<string, unknown> {
 const registry = loadTagRegistry(BASE_ENEMY_TAGS);
 
 describe('data driven enemy tags', () => {
-  it('loads the complete namespaced 53 tag base registry as executable rules', () => {
-    expect(registry).toHaveLength(53);
+  it('loads the complete namespaced 54 tag base registry as executable rules', () => {
+    expect(registry).toHaveLength(54);
     expect(registry.every((tag) => tag.id.startsWith('base:'))).toBe(true);
     expect(registry.every((tag) => tag.modifiers.length > 0)).toBe(true);
-    expect(new Set(registry.map((tag) => tag.id)).size).toBe(53);
+    expect(new Set(registry.map((tag) => tag.id)).size).toBe(54);
   });
 
   it('does not multiply an equivalent shadow resistance from two tags twice', () => {
@@ -234,6 +234,26 @@ describe('data driven enemy tags', () => {
         'Invalid enemy tag rule',
       );
     }
+  });
+
+  it('requires revival prevention effects to be explicitly enabled', () => {
+    const template = registry[0]!;
+    const revivalRule = (value: unknown) => ({
+      ...template,
+      id: 'test:revival-prevention',
+      modifiers: [
+        {
+          ...template.modifiers[0]!,
+          id: 'test:revival-prevention:rule',
+          event: 'revival.attempt',
+          conditions: [],
+          effect: { type: 'revival_forbidden', value },
+        },
+      ],
+    });
+
+    expect(loadTagRegistry([revivalRule(true)])).toHaveLength(1);
+    expect(() => loadTagRegistry([revivalRule(false)])).toThrow('Invalid enemy tag rule');
   });
 
   it('validates hit cadence as a positive interval on damage dealt rules', () => {

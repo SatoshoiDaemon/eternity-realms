@@ -117,6 +117,37 @@
     "properties": ["spiritual"]
   },
   {
+    "id": "base:soulless",
+    "category": "nature",
+    "name": "Sem alma",
+    "description": "Bloqueia qualquer ressurreição declarada pelo motor.",
+    "origin": "base",
+    "activationConditions": ["an attempt would revive this entity"],
+    "eventsObserved": ["revival.attempt"],
+    "modifiers": [
+      {
+        "id": "no-revival",
+        "event": "revival.attempt",
+        "conditions": [],
+        "interactionId": "revival:forbidden",
+        "potency": 100,
+        "priority": 100,
+        "effect": {
+          "type": "revival_forbidden",
+          "value": true
+        }
+      }
+    ],
+    "interactions": [
+      {
+        "id": "soul",
+        "counterplay": "a entidade não pode ser revivida"
+      }
+    ],
+    "requirements": [],
+    "properties": ["soulless"]
+  },
+  {
     "id": "base:construct",
     "category": "nature",
     "name": "Construto",
