@@ -5866,6 +5866,224 @@ describe('deterministic event combat', () => {
     expect(result.actors.find((entry) => entry.id === 'a-slime')?.hp.current).toBe(84);
   });
 
+  it('shares a nearby Slime target focus chosen by the highest-level hive member', () => {
+    const content = loadOfficialContent();
+    const race = content.races.get('slime')!;
+    const slimeTags = [...(race.combatTags ?? []), race.combatTag!.id];
+    const highSlime = actor('a-high-slime', 'party', {
+      level: 50,
+      tags: slimeTags,
+      actions: [{ ...strike, id: 'test:lowest-hp', target: 'lowest_enemy_hp' }],
+      actionPriority: ['test:lowest-hp'],
+      position: { x: 0, y: 0 },
+    });
+    const lowSlime = actor('b-low-slime', 'party', {
+      level: 5,
+      tags: slimeTags,
+      actions: [{ ...strike, id: 'test:first-enemy', target: 'enemy' }],
+      actionPriority: ['test:first-enemy'],
+      position: { x: 0, y: 1 },
+    });
+    const firstEnemy = actor('c-first-enemy', 'enemy', { actions: [] });
+    const weakerEnemy = actor('d-weaker-enemy', 'enemy', {
+      actions: [],
+      hp: { current: 90, maximum: 100 },
+    });
+
+    const result = advanceCombat(
+      createCombatState(
+        'slime-shared-target-focus',
+        [highSlime, lowSlime, firstEnemy, weakerEnemy],
+        92,
+        {},
+        [...content.enemyTags.values()],
+      ),
+      0,
+    );
+
+    expect(
+      result.log.filter((entry) => entry.kind === 'attack').map((entry) => entry.targetId),
+    ).toEqual(['d-weaker-enemy', 'd-weaker-enemy']);
+    expect(result.actors.find((entry) => entry.id === 'a-high-slime')?.lastTargetId).toBe(
+      'd-weaker-enemy',
+    );
+  });
+
+  it.each([
+    ['a distant hive member', { x: 5, y: 5 }, ['base:gelatinous', 'race:slime-acidic-body']],
+    ['a non-Slime ally', { x: 0, y: 1 }, []],
+  ])('does not share a target focus with %s', (_, followerPosition, followerTags) => {
+    const content = loadOfficialContent();
+    const race = content.races.get('slime')!;
+    const leader = actor('a-high-slime', 'party', {
+      level: 50,
+      tags: [...(race.combatTags ?? []), race.combatTag!.id],
+      actions: [{ ...strike, id: 'test:lowest-hp', target: 'lowest_enemy_hp' }],
+      actionPriority: ['test:lowest-hp'],
+    });
+    const follower = actor('b-follower', 'party', {
+      level: 5,
+      tags: followerTags,
+      actions: [{ ...strike, id: 'test:first-enemy', target: 'enemy' }],
+      actionPriority: ['test:first-enemy'],
+      position: followerPosition,
+    });
+    const result = advanceCombat(
+      createCombatState(
+        'slime-no-shared-target-focus',
+        [
+          leader,
+          follower,
+          actor('c-first-enemy', 'enemy', { actions: [] }),
+          actor('d-weaker-enemy', 'enemy', {
+            actions: [],
+            hp: { current: 90, maximum: 100 },
+          }),
+        ],
+        93,
+        {},
+        [...content.enemyTags.values()],
+      ),
+      0,
+    );
+
+    expect(
+      result.log.find((entry) => entry.actorId === 'b-follower' && entry.kind === 'attack')
+        ?.targetId,
+    ).toBe('c-first-enemy');
+  });
+
+  it('follows the target chosen by the highest-level nearby Slime', () => {
+    const content = loadOfficialContent();
+    const race = content.races.get('slime')!;
+    const slimeTags = [...(race.combatTags ?? []), race.combatTag!.id];
+    const middleSlime = actor('a-middle-slime', 'party', {
+      level: 20,
+      tags: slimeTags,
+      lastTargetId: 'c-first-enemy',
+      nextEventAt: 1_000,
+      position: { x: 0, y: 1 },
+    });
+    const highestSlime = actor('b-highest-slime', 'party', {
+      level: 50,
+      tags: slimeTags,
+      lastTargetId: 'd-weaker-enemy',
+      nextEventAt: 1_000,
+      position: { x: 1, y: 0 },
+    });
+    const follower = actor('z-follower', 'party', {
+      level: 5,
+      tags: slimeTags,
+      actions: [{ ...strike, id: 'test:first-enemy', target: 'enemy' }],
+      actionPriority: ['test:first-enemy'],
+      position: { x: 0, y: 0 },
+    });
+    const result = advanceCombat(
+      createCombatState(
+        'slime-level-hierarchy',
+        [
+          middleSlime,
+          highestSlime,
+          follower,
+          actor('c-first-enemy', 'enemy', { actions: [] }),
+          actor('d-weaker-enemy', 'enemy', { actions: [] }),
+        ],
+        94,
+        {},
+        [...content.enemyTags.values()],
+      ),
+      0,
+    );
+
+    expect(
+      result.log.find((entry) => entry.actorId === 'z-follower' && entry.kind === 'attack')
+        ?.targetId,
+    ).toBe('d-weaker-enemy');
+  });
+
+  it('breaks equal or missing Slime levels by stable ally id', () => {
+    const content = loadOfficialContent();
+    const race = content.races.get('slime')!;
+    const slimeTags = [...(race.combatTags ?? []), race.combatTag!.id];
+    const firstPeer = actor('a-peer', 'party', {
+      tags: slimeTags,
+      lastTargetId: 'c-first-enemy',
+      nextEventAt: 1_000,
+      position: { x: 0, y: 1 },
+    });
+    const secondPeer = actor('b-peer', 'party', {
+      tags: slimeTags,
+      lastTargetId: 'd-second-enemy',
+      nextEventAt: 1_000,
+      position: { x: 1, y: 0 },
+    });
+    const follower = actor('z-follower', 'party', {
+      level: 5,
+      tags: slimeTags,
+      actions: [{ ...strike, id: 'test:first-enemy', target: 'enemy' }],
+      actionPriority: ['test:first-enemy'],
+      position: { x: 0, y: 0 },
+    });
+    const result = advanceCombat(
+      createCombatState(
+        'slime-level-tie',
+        [
+          firstPeer,
+          secondPeer,
+          follower,
+          actor('c-first-enemy', 'enemy', { actions: [] }),
+          actor('d-second-enemy', 'enemy', { actions: [] }),
+        ],
+        95,
+        {},
+        [...content.enemyTags.values()],
+      ),
+      0,
+    );
+
+    expect(
+      result.log.find((entry) => entry.actorId === 'z-follower' && entry.kind === 'attack')
+        ?.targetId,
+    ).toBe('c-first-enemy');
+  });
+
+  it('falls back to ordinary targeting when a mod has malformed focus data', () => {
+    const content = loadOfficialContent();
+    const race = content.races.get('slime')!;
+    const targetTag = structuredClone(content.enemyTags.get(race.combatTag!.id)!);
+    const focusRule = targetTag.modifiers.find(
+      (rule) => rule.interactionId === 'race:slime:hive-mind-focus',
+    )!;
+    focusRule.effect.value = { shareTargetFocus: {} };
+    const tagRegistry = [...content.enemyTags.values()].map((tag) =>
+      tag.id === targetTag.id ? targetTag : tag,
+    );
+    const slime = actor('a-slime', 'party', {
+      level: 5,
+      tags: [...(race.combatTags ?? []), race.combatTag!.id],
+      actions: [{ ...strike, id: 'test:first-enemy', target: 'enemy' }],
+      actionPriority: ['test:first-enemy'],
+    });
+    const result = advanceCombat(
+      createCombatState(
+        'slime-malformed-focus-config',
+        [
+          slime,
+          actor('c-first-enemy', 'enemy', { actions: [] }),
+          actor('d-second-enemy', 'enemy', { actions: [] }),
+        ],
+        96,
+        {},
+        tagRegistry,
+      ),
+      0,
+    );
+
+    expect(
+      result.log.find((entry) => entry.actorId === 'a-slime' && entry.kind === 'attack')?.targetId,
+    ).toBe('c-first-enemy');
+  });
+
   it('keeps a Slime permanently Fragile and attracts beginner Iron and Silver attacks', () => {
     const content = loadOfficialContent();
     const race = content.races.get('slime')!;

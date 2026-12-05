@@ -379,6 +379,8 @@ export interface CombatActor {
   lastDamageChannel?: DamageChannel;
   /** Actors that have successfully provoked this actor during the current combat. */
   provokedBy?: string[];
+  /** Most recent selected target, used by declarative ally-focus coordination. */
+  lastTargetId?: string;
   actionsTaken?: number;
   revealed?: boolean;
   summonCount?: number;

@@ -76,7 +76,9 @@
       "Progresso de sessões preservado após alterações no relógio do dispositivo.",
       "A escolha de Mana, Aura ou Sem Afinidade agora limita atributos, reservas e consumíveis ao caminho ativo; Chi só cresce por cultivo de Aura. Sessões incompatíveis são canceladas sem recompensa durante a reconciliação offline.",
       "Necessidades raciais são configuráveis em racialMechanics.needs e persistem via extensions para saves offline; períodos, carência, poderes afetados e perdas de atributos são declarativos.",
-      "Conteúdos de inimigo aceitam nível configurável; NPCs legados recebem nível 1 em expedições e na Arena para satisfazer requisitos relativos de combate."
+      "Conteúdos de inimigo aceitam nível configurável; NPCs legados recebem nível 1 em expedições e na Arena para satisfazer requisitos relativos de combate.",
+      "Mente Colmeia do Slime coordena automaticamente o foco entre Slimes adjacentes: o alvo elegível já escolhido pelo membro de maior nível orienta os demais, com desempate determinístico e precedência de alvos forçados.",
+      "Checkpoint Mente Colmeia do Slime: 1.061 testes em 62 arquivos; 100% de statements (6.580/6.580), branches (6.962/6.962), functions (1.551/1.551) e lines (5.952/5.952), com 65 arquivos cobertos e três vazios. Typecheck, ESLint, Prettier, validação de conteúdo/changelog, build web, APK debug e lintDebug passaram com Gradle 8.14.3. APK local de 15.258.999 bytes, SHA-256 603f99ec55ced9eaa1ed8343beae081fa5d715ff7bbf5eed47329e4670f3b5c0."
     ],
     "changed": [],
     "fixed": [

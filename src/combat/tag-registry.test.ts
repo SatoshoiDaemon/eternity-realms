@@ -407,6 +407,42 @@ describe('data driven enemy tags', () => {
     }
   });
 
+  it('validates shared target-focus configuration for group intelligence', () => {
+    const template = registry[0]!;
+    const hiveRule = (value: unknown) =>
+      loadTagRegistry([
+        {
+          ...template,
+          id: 'test:hive-focus',
+          modifiers: [
+            {
+              ...template.modifiers[0]!,
+              id: 'test:hive-focus:rule',
+              event: 'targeting.check',
+              conditions: [],
+              effect: { type: 'targeting_modifier', value },
+            },
+          ],
+        },
+      ]);
+    const valid = {
+      shareTargetFocus: {
+        allyTag: 'base:gelatinous',
+        range: 1,
+        leader: 'highest_level',
+      },
+    };
+
+    expect(hiveRule(valid)).toHaveLength(1);
+    for (const invalid of [
+      { shareTargetFocus: { allyTag: '', range: 1, leader: 'highest_level' } },
+      { shareTargetFocus: { allyTag: 'base:gelatinous', range: -1, leader: 'highest_level' } },
+      { shareTargetFocus: { allyTag: 'base:gelatinous', range: 1, leader: 'first' } },
+    ]) {
+      expect(() => hiveRule(invalid)).toThrow('Invalid enemy tag rule');
+    }
+  });
+
   it('requires forced critical effects to declare a finite multiplier greater than one', () => {
     const template = registry[0]!;
     const forcedCritical = (value: unknown) => ({

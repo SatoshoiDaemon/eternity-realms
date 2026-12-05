@@ -5076,26 +5076,28 @@
       "manter propriedades da composição escolhida."
     ],
     "source": "Notion: Eternity Realms — Sistemas originais do RP (2026-11-08; atualização de Kitsune/2026-11-08)",
-    "adaptationNotes": "Metamorfose oferece formas humanoide, de objeto e aparência testemunhada; o nome/descrição imitada persiste na ficha. A Redução de Dano 2/1 foi adaptada a 20% no golpe desarmado correspondente. Como o cânone não define o nível de iniciante, o bônus de Ferro/Prata usa nível até 20, ajustável no modificador declarativo. A raça não declara necessidades biológicas. Passagem por aberturas, digestão de matéria orgânica, Mente Colmeia e interações da composição dependem de sistemas de terreno, consumo e comunicação ainda pendentes.",
+    "adaptationNotes": "Metamorfose oferece formas humanoide, de objeto e aparência testemunhada; o nome/descrição imitada persiste na ficha. A Redução de Dano 2/1 foi adaptada a 20% no golpe desarmado correspondente. Como o cânone não define o nível de iniciante, o bônus de Ferro/Prata usa nível até 20, ajustável no modificador declarativo. A raça não declara necessidades biológicas. Mente Colmeia compartilha foco de alvo entre Slimes adjacentes e respeita a voz do mais alto nível como uma política automática de combate. Passagem por aberturas, digestão de matéria orgânica, percepção emocional e interações da composição dependem de geometria, consumo ou comunicação ainda pendentes.",
     "combatTags": ["base:gelatinous", "base:regenerative", "base:corrosive"],
     "combatTag": {
       "id": "race:slime-acidic-body",
       "name": "Corpo Ácido",
-      "description": "A fisiologia do Slime rejeita veneno e sangramento, perpetua queimadura/congelamento, contamina quem toca seu gel e responde a ataques desarmados e armas de iniciantes.",
+      "description": "A fisiologia do Slime rejeita veneno e sangramento, perpetua queimadura/congelamento, contamina quem toca seu gel e responde a ataques desarmados, armas de iniciantes e à Mente Colmeia.",
       "category": "anatomy",
       "origin": "Notion: Eternity Realms — Sistemas originais do RP",
       "activationConditions": [
         "Receber Veneno ou Sangramento",
         "Receber Queimadura ou Congelamento",
         "Receber dano físico corpo a corpo",
-        "Resolver um turno de combate"
+        "Resolver um turno de combate",
+        "Selecionar um alvo perto de outro Slime"
       ],
       "eventsObserved": [
         "combat.start",
         "status.incoming",
         "damage.received",
         "damage.incoming",
-        "environment.tick"
+        "environment.tick",
+        "targeting.check"
       ],
       "modifiers": [
         {
@@ -5311,6 +5313,30 @@
             "type": "regeneration",
             "value": 3
           }
+        },
+        {
+          "id": "race:slime-acidic-body:hive-mind-focus",
+          "event": "targeting.check",
+          "conditions": [
+            {
+              "path": "actor.tags",
+              "op": "includes",
+              "value": "base:gelatinous"
+            }
+          ],
+          "interactionId": "race:slime:hive-mind-focus",
+          "potency": 1,
+          "priority": 0,
+          "effect": {
+            "type": "targeting_modifier",
+            "value": {
+              "shareTargetFocus": {
+                "allyTag": "base:gelatinous",
+                "range": 1,
+                "leader": "highest_level"
+              }
+            }
+          }
         }
       ],
       "interactions": [
@@ -5357,6 +5383,10 @@
         {
           "id": "race:slime:regeneration",
           "counterplay": "A regeneração base e três níveis adicionais rendem quatro HP por turno resolvido."
+        },
+        {
+          "id": "race:slime:hive-mind-focus",
+          "counterplay": "Slimes adjacentes compartilham o alvo conhecido pelo membro de maior nível que já escolheu um foco; separar o grupo ou remover esse líder encerra a influência."
         }
       ],
       "requirements": [],
@@ -5408,6 +5438,11 @@
           "id": "novice-magnet",
           "name": "Ímã de novatos",
           "description": "Recebe 25% a mais de dano de armas de Ferro/Prata empunhadas por personagens até o nível 20."
+        },
+        {
+          "id": "hive-mind",
+          "name": "Mente Colmeia",
+          "description": "Slimes a uma unidade Manhattan compartilham foco de alvo; a decisão do membro mais alto nível que já escolheu um alvo orienta os demais."
         }
       ],
       "attributeBonuses": {},

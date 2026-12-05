@@ -181,11 +181,31 @@ const attackStatModifierValueSchema = z
     resistancePenetration: z.number().finite().nonnegative().optional(),
   })
   .refine((value) => Object.keys(value).length > 0);
+const sharedTargetFocusSchema = z.object({
+  allyTag: z.string().trim().min(1),
+  range: z.number().finite().nonnegative(),
+  leader: z.literal('highest_level'),
+});
 
 const tagEffectSchema = z
   .object({ type: effectType })
   .passthrough()
   .superRefine((effect, context) => {
+    if (
+      effect.type === 'targeting_modifier' &&
+      typeof effect.value === 'object' &&
+      effect.value !== null &&
+      !Array.isArray(effect.value) &&
+      'shareTargetFocus' in effect.value &&
+      !sharedTargetFocusSchema.safeParse(
+        (effect.value as { shareTargetFocus?: unknown }).shareTargetFocus,
+      ).success
+    ) {
+      context.addIssue({
+        code: 'custom',
+        message: 'Shared target focus needs an ally tag, a non-negative range, and a leader rule.',
+      });
+    }
     if (
       effect.type === 'attack_stat_modifier' &&
       !attackStatModifierValueSchema.safeParse(effect.value).success
