@@ -2100,6 +2100,37 @@ describe('shared character combat contract', () => {
     expect(celestial.tags).toContain('energy:unaffiliated-vitality-drain');
   });
 
+  it('halves numeric level requirements on Sem Afinidade combat techniques', () => {
+    const technique: CombatAction = {
+      id: 'test:required-level-technique',
+      name: 'Required level technique',
+      kind: 'support',
+      target: 'self',
+      intervalMs: 1_000,
+      accuracy: 1,
+      requiredLevel: 40,
+    };
+    const actor = createCharacterCombatActor(
+      {
+        ...character(),
+        level: 20,
+        energy: {
+          affinity: 'unaffiliated',
+          unaffiliatedStage: 'incomplete',
+          reserves: {},
+        },
+      },
+      content.items,
+      defaults,
+      [technique],
+      undefined,
+      undefined,
+      [...content.energies.values()],
+    );
+
+    expect(actor.actions.find(({ id }) => id === technique.id)?.requiredLevel).toBe(20);
+  });
+
   it('applies installed alchemical attribute bonuses before deriving combat bars and weapon damage', () => {
     const actor = createCharacterCombatActor(
       {

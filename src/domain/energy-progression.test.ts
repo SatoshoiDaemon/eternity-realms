@@ -196,6 +196,36 @@ describe('playable energy progression', () => {
     ).toEqual(['mana:fire-basic']);
   });
 
+  it('halves numeric action level requirements for Sem Afinidade techniques', () => {
+    const basicTechnique = mana.techniques!.find(({ id }) => id === 'mana:fire-basic')!;
+    const unaffiliatedTechnique = {
+      ...basicTechnique,
+      id: 'unaffiliated:weapon-technique',
+      requiredAffinities: [],
+      requiredMastery: undefined,
+      action: { ...basicTechnique.action, requiredLevel: 40, cost: undefined },
+    };
+    const definition = { ...unaffiliated, techniques: [unaffiliatedTechnique] };
+    const hero = {
+      ...character('unaffiliated'),
+      level: 20,
+      energy: {
+        affinity: 'unaffiliated',
+        unaffiliatedStage: 'incomplete' as const,
+        reserves: {},
+      },
+    };
+
+    expect(
+      getAvailableEnergyTechniques(hero, definition, content.systems, unaffiliated).map(
+        ({ id }) => id,
+      ),
+    ).toEqual(['unaffiliated:weapon-technique']);
+    expect(
+      getAvailableEnergyTechniques(hero, definition, content.systems).map(({ id }) => id),
+    ).toEqual(['unaffiliated:weapon-technique']);
+  });
+
   it('keeps both documented interpretations of conflicting Mana combinations as separate unlocks', () => {
     const selected = selectManaAffinities(
       character('mana'),

@@ -3,6 +3,7 @@ import { forgeItem } from './forge';
 import { awardSkillExperience } from './progression';
 import { getProdigyBenefits } from './prodigies';
 import { getRacialTalentBonuses } from './racial-talents';
+import { getSkillAndTechniqueRequirementMultiplier } from './character-requirements';
 import type { DomainEvent, GameState } from './types';
 
 export function craftRecipe(
@@ -36,8 +37,18 @@ export function craftRecipe(
   }
   const skillId = recipe.skillId;
   const currentSkillLevel = skillId ? (state.character.skills[skillId]?.level ?? 1) : 1;
-  if (skillId && recipe.requiredSkillLevel && currentSkillLevel < recipe.requiredSkillLevel) {
-    throw new Error(`Recipe requires ${skillId} level ${recipe.requiredSkillLevel}.`);
+  const requiredSkillLevel = recipe.requiredSkillLevel
+    ? Math.floor(
+        recipe.requiredSkillLevel *
+          getSkillAndTechniqueRequirementMultiplier(
+            state.character,
+            content.systems,
+            content.energies.get('energy:unaffiliated'),
+          ),
+      )
+    : undefined;
+  if (skillId && requiredSkillLevel && currentSkillLevel < requiredSkillLevel) {
+    throw new Error(`Recipe requires ${skillId} level ${requiredSkillLevel}.`);
   }
 
   const activityBonus = skillId

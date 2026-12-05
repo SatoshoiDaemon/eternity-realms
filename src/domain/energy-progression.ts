@@ -1,7 +1,7 @@
 import type { CombatState } from '../combat/types';
 import type { EnergyDefinition, SystemDefinition } from '../content/schema';
 import type { Character } from './types';
-import { getProdigyBenefits } from './prodigies';
+import { getSkillAndTechniqueRequirementMultiplier } from './character-requirements';
 
 export type AuraEgoStyle = NonNullable<Character['energy']['auraEgoStyle']>;
 export type EnergyTechnique = NonNullable<EnergyDefinition['techniques']>[number];
@@ -110,6 +110,7 @@ export function getAvailableEnergyTechniques(
   character: Character,
   definition: EnergyDefinition,
   systems: Map<string, SystemDefinition> = new Map(),
+  unaffiliatedDefinition?: EnergyDefinition,
 ): EnergyTechnique[] {
   if (!definition.id.startsWith('energy:')) return [];
   const path = definition.id.slice('energy:'.length);
@@ -119,8 +120,12 @@ export function getAvailableEnergyTechniques(
   const realmRank = (realmId: string | undefined) =>
     definition.realms?.findIndex((candidate) => candidate.id === realmId) ?? -1;
   const mastery = character.energy.mastery ?? {};
-  const requirementMultiplier = getProdigyBenefits(character, systems).requirementMultiplier;
-  const requiredAmount = (value: number) => Math.max(1, Math.floor(value * requirementMultiplier));
+  const requirementMultiplier = getSkillAndTechniqueRequirementMultiplier(
+    character,
+    systems,
+    unaffiliatedDefinition ?? (path === 'unaffiliated' ? definition : undefined),
+  );
+  const requiredAmount = (value: number) => Math.floor(value * requirementMultiplier);
   const available = (definition.techniques ?? []).filter((technique) => {
     if (!technique.requiredAffinities.every((affinity) => selected.has(affinity))) return false;
     if (

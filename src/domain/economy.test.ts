@@ -101,6 +101,73 @@ describe('offline economy', () => {
     ).toThrow('Item is not in the current shop rotation: shop:daily: healing-potion.');
   });
 
+  it('applies Sem Afinidade skill requirements to shop purchases', () => {
+    const source = content.shops.get('shop:daily')!;
+    const entry = {
+      ...source.entries[0]!,
+      price: 0,
+      stock: undefined,
+      requiredSkill: 'mining-skill',
+      requiredSkillLevel: 6,
+    };
+    const entryWithoutLevel = { ...entry, itemId: 'wild-herb', requiredSkillLevel: undefined };
+    const shops = new Map(content.shops).set('test:skill-shop', {
+      ...source,
+      id: 'test:skill-shop',
+      cadence: 'permanent' as const,
+      rotation: undefined,
+      entries: [entry, entryWithoutLevel],
+    });
+    const shopContent = { ...content, shops };
+    const base = createTestState().character!;
+    const incomplete = {
+      ...base,
+      skills: { ...base.skills, 'mining-skill': { level: 3, experience: 0, extensions: {} } },
+      energy: {
+        affinity: 'unaffiliated' as const,
+        unaffiliatedStage: 'incomplete' as const,
+        reserves: {},
+      },
+      extensions: { wallet: { fragments: 0 } },
+    };
+    const ordinary = {
+      ...incomplete,
+      energy: { affinity: 'mana' as const, reserves: {} },
+    };
+
+    expect(
+      buyFromShop(incomplete, shopContent, 'test:skill-shop', entry.itemId, 1, 0).inventory[
+        entry.itemId
+      ],
+    ).toBe(1);
+    const prodigyUnaffiliated = {
+      ...incomplete,
+      skills: {
+        ...incomplete.skills,
+        'mining-skill': { level: 1, experience: 0, extensions: {} },
+      },
+      prodigy: { archetype: 'intellectual' as const, unlockedAtLevel: 20 },
+    };
+    const prodigyMana = {
+      ...prodigyUnaffiliated,
+      energy: { affinity: 'mana' as const, reserves: {} },
+    };
+    expect(() =>
+      buyFromShop(prodigyMana, shopContent, 'test:skill-shop', entry.itemId, 1, 0),
+    ).toThrow('Shop item requires mining-skill level 3.');
+    expect(
+      buyFromShop(prodigyUnaffiliated, shopContent, 'test:skill-shop', entry.itemId, 1, 0)
+        .inventory[entry.itemId],
+    ).toBe(1);
+    expect(
+      buyFromShop(incomplete, shopContent, 'test:skill-shop', entryWithoutLevel.itemId, 1, 0)
+        .inventory[entryWithoutLevel.itemId],
+    ).toBe(1);
+    expect(() => buyFromShop(ordinary, shopContent, 'test:skill-shop', entry.itemId, 1, 0)).toThrow(
+      'Shop item requires mining-skill level 6.',
+    );
+  });
+
   it('makes the heart stake obtainable from the permanent fragments shop', () => {
     const buyer = {
       ...createTestState().character!,

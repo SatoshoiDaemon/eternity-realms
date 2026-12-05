@@ -13,6 +13,7 @@ import { getManaSpiritDamageBonus } from '../domain/mana-progression';
 import { getCombatSkillAction } from '../domain/combat-skill-effects';
 import { isEnergyResourceAvailable } from '../domain/energy-rules';
 import { getUnaffiliatedEffects } from '../domain/unaffiliated';
+import { getSkillAndTechniqueRequirementMultiplier } from '../domain/character-requirements';
 import { getAuraBenefits, getAvailableEnergyTechniques } from '../domain/energy-progression';
 import { getProdigyBenefits } from '../domain/prodigies';
 import { getRacialNeedPenalties, getRacialNeedStatusEffects } from '../domain/racial-needs';
@@ -280,9 +281,12 @@ export function createCharacterCombatActor(
     ...manaAffinityElements,
   ].filter((element, index, elements) => elements.indexOf(element) === index);
   const energyActions = energyDefinitions.flatMap((definition) =>
-    getAvailableEnergyTechniques(character, definition, systems ?? new Map()).map(
-      (technique) => technique.action,
-    ),
+    getAvailableEnergyTechniques(
+      character,
+      definition,
+      systems ?? new Map(),
+      energyDefinitions.find((entry) => entry.id === 'energy:unaffiliated'),
+    ).map((technique) => technique.action),
   );
   const actions = [
     ...energyActions,
@@ -298,16 +302,28 @@ export function createCharacterCombatActor(
         !suppressedRacialPowers.has(action.id) && !suppressedRacialPowers.has(action.powerId ?? ''),
     ),
   ].map((action) => {
+    const requiredLevel =
+      action.requiredLevel === undefined
+        ? undefined
+        : Math.floor(
+            action.requiredLevel *
+              getSkillAndTechniqueRequirementMultiplier(
+                character,
+                systems ?? new Map(),
+                energyDefinitions.find((entry) => entry.id === 'energy:unaffiliated'),
+              ),
+          );
+    const withRequirements = requiredLevel === undefined ? action : { ...action, requiredLevel };
     const withRacialElement =
-      action.properties?.includes('racial-element') && action.damage
+      withRequirements.properties?.includes('racial-element') && withRequirements.damage
         ? {
-            ...action,
+            ...withRequirements,
             damage: {
-              ...action.damage,
-              element: character.racialElement ?? action.damage.element,
+              ...withRequirements.damage,
+              element: character.racialElement ?? withRequirements.damage.element,
             },
           }
-        : action;
+        : withRequirements;
     const withPrimaryAffinity = withRacialElement.damage?.includePrimaryAffinity
       ? {
           ...withRacialElement,

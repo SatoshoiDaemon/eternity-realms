@@ -3,6 +3,7 @@ import type { ActivityDefinition, EnergyDefinition, RegionDefinition } from '../
 import type { Character } from './types';
 import { getEnergyAttributeAccessError } from './energy-rules';
 import { getUnaffiliatedEffects } from './unaffiliated';
+import { getSkillAndTechniqueRequirementMultiplier } from './character-requirements';
 import { getProdigyBenefits } from './prodigies';
 import { isCharacterDead } from './sacrificial-wishes';
 
@@ -50,10 +51,16 @@ export function getActivityAccessError(
     ? getEnergyAttributeAccessError(character, activity.trainingEffect.attributeId, 'train')
     : undefined;
   if (trainingAttributeError) return trainingAttributeError;
+  const unaffiliatedDefinition = content.energies.get('energy:unaffiliated');
   const requirementMultiplier = getProdigyBenefits(
     character,
     content.systems,
   ).requirementMultiplier;
+  const skillRequirementMultiplier = getSkillAndTechniqueRequirementMultiplier(
+    character,
+    content.systems,
+    unaffiliatedDefinition,
+  );
   const requiredLevel = activity.requiredLevel
     ? Math.max(1, Math.floor(activity.requiredLevel * requirementMultiplier))
     : undefined;
@@ -64,10 +71,7 @@ export function getActivityAccessError(
     const skillId = activity.skillId;
     if (!skillId) return 'Activity has a skill requirement but no associated skill.';
     const level = character.skills[skillId]?.level ?? 1;
-    const requiredSkillLevel = Math.max(
-      1,
-      Math.floor(activity.requiredSkillLevel * requirementMultiplier),
-    );
+    const requiredSkillLevel = Math.floor(activity.requiredSkillLevel * skillRequirementMultiplier);
     if (level < requiredSkillLevel) {
       return `Activity requires ${skillId} level ${requiredSkillLevel}.`;
     }
@@ -76,11 +80,7 @@ export function getActivityAccessError(
     const region = content.regions.get(activity.regionId);
     if (!region) return `Activity references unknown region ${activity.regionId}.`;
     if (
-      !getUnlockedRegionIds(
-        character,
-        content.regions,
-        content.energies.get('energy:unaffiliated'),
-      ).includes(region.id)
+      !getUnlockedRegionIds(character, content.regions, unaffiliatedDefinition).includes(region.id)
     ) {
       return `Region ${region.name} is locked.`;
     }

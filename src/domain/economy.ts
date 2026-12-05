@@ -3,6 +3,7 @@ import type { ShopDefinition } from '../content/schema';
 import type { Character } from './types';
 import { getUnlockedRegionIds } from './activity-access';
 import { grantItems } from './progression';
+import { getSkillAndTechniqueRequirementMultiplier } from './character-requirements';
 
 const ORB_TIERS = ['green-orb', 'blue-orb', 'orange-orb', 'red-orb', 'black-orb', 'gold-orb'];
 const DAY_MS = 86_400_000;
@@ -194,10 +195,18 @@ export function buyFromShop(
   }
   if (entry.requiredSkill) {
     const level = character.skills[entry.requiredSkill]?.level ?? 1;
-    if (entry.requiredSkillLevel && level < entry.requiredSkillLevel) {
-      throw new Error(
-        `Shop item requires ${entry.requiredSkill} level ${entry.requiredSkillLevel}.`,
-      );
+    const requiredSkillLevel = entry.requiredSkillLevel
+      ? Math.floor(
+          entry.requiredSkillLevel *
+            getSkillAndTechniqueRequirementMultiplier(
+              character,
+              content.systems,
+              content.energies.get('energy:unaffiliated'),
+            ),
+        )
+      : undefined;
+    if (requiredSkillLevel && level < requiredSkillLevel) {
+      throw new Error(`Shop item requires ${entry.requiredSkill} level ${requiredSkillLevel}.`);
     }
   }
   const totalPrice = getShopPrices(character, content, entry).purchase * quantity;

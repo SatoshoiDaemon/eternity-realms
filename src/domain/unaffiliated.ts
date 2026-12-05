@@ -5,6 +5,7 @@ export interface UnaffiliatedEffects {
   damageReduction: number;
   physicalAttributeBonus: number;
   trainingGainMultiplier: number;
+  requirementMultiplier: number;
   directEnergyEffectMultiplier: number;
   forbiddenAttributes: string[];
   statusImmunities: string[];
@@ -20,6 +21,7 @@ const NO_UNAFFILIATED_EFFECTS: UnaffiliatedEffects = {
   damageReduction: 0,
   physicalAttributeBonus: 0,
   trainingGainMultiplier: 1,
+  requirementMultiplier: 1,
   directEnergyEffectMultiplier: 1,
   forbiddenAttributes: [],
   statusImmunities: [],
@@ -68,6 +70,7 @@ export function getUnaffiliatedEffects(
     damageReduction: finiteNumber(stage, 'damageReduction', 0),
     physicalAttributeBonus: finiteNumber(stage, 'physicalAttributeBonus', 0),
     trainingGainMultiplier: finiteNumber(stage, 'trainingGainMultiplier', 1),
+    requirementMultiplier: finiteNumber(stage, 'requirementMultiplier', 1),
     directEnergyEffectMultiplier: finiteNumber(stage, 'directEnergyEffectMultiplier', 1),
     forbiddenAttributes,
     statusImmunities,

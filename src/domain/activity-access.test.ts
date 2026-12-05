@@ -88,6 +88,35 @@ describe('activity and region progression access', () => {
     ).toBeUndefined();
   });
 
+  it('halves numeric skill prerequisites for both Sem Afinidade stages', () => {
+    const base = createTestState().character!;
+    const activity = {
+      ...content.activities.get('mine-adamantite')!,
+      requiredLevel: undefined,
+      requiredSkillLevel: 10,
+      skillId: 'mining-skill',
+      regionId: undefined,
+    };
+    const skilled = {
+      ...base,
+      skills: { ...base.skills, 'mining-skill': { level: 5, experience: 0, extensions: {} } },
+      energy: {
+        affinity: 'unaffiliated' as const,
+        unaffiliatedStage: 'incomplete' as const,
+        reserves: {},
+      },
+    };
+    const ordinary = {
+      ...skilled,
+      energy: { affinity: 'mana' as const, reserves: {} },
+    };
+
+    expect(getActivityAccessError(skilled, activity, content)).toBeUndefined();
+    expect(getActivityAccessError(ordinary, activity, content)).toBe(
+      'Activity requires mining-skill level 10.',
+    );
+  });
+
   it('blocks activities after a character has died', () => {
     const character = createTestState().character!;
     expect(

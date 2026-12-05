@@ -95,6 +95,46 @@ describe('crafting progression', () => {
     );
   });
 
+  it('applies Sem Afinidade numeric skill requirement reductions to forge recipes', () => {
+    const recipe = content.recipes.get('forge:iron-weapon')!;
+    const recipes = new Map(content.recipes).set('test:intuitive-forging', {
+      ...recipe,
+      id: 'test:intuitive-forging',
+      requiredLevel: undefined,
+      requiredSkillLevel: 6,
+    });
+    const gatedContent = { ...content, recipes };
+    const base = createTestState();
+    const incomplete = {
+      ...base,
+      character: {
+        ...base.character!,
+        inventory: { 'material-iron': 4 },
+        skills: { 'forging-skill': { level: 3, experience: 0, extensions: {} } },
+        energy: {
+          affinity: 'unaffiliated' as const,
+          unaffiliatedStage: 'incomplete' as const,
+          reserves: {},
+        },
+      },
+    };
+    const ordinary = {
+      ...incomplete,
+      character: {
+        ...incomplete.character!,
+        energy: { affinity: 'mana' as const, reserves: {} },
+      },
+    };
+
+    expect(
+      craftRecipe(incomplete, gatedContent, 'test:intuitive-forging', 'intuitive-craft', 123)
+        .character?.inventory['gear:iron-weapon'],
+    ).toBe(3);
+    expect(() =>
+      craftRecipe(ordinary, gatedContent, 'test:intuitive-forging', 'ordinary-craft', 123),
+    ).toThrow('Recipe requires forging-skill level 6.');
+  });
+
   it('validates operation identity, time, character, recipe and character-level gates', () => {
     const state = createTestState();
     expect(() => craftRecipe(state, content, 'forge:iron-weapon', ' ', 123)).toThrow(
