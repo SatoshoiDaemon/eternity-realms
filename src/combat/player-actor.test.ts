@@ -948,6 +948,7 @@ describe('shared character combat contract', () => {
       target: 'enemy',
       intervalMs: 1_000,
       accuracy: 1,
+      properties: ['ranged'],
       effects: [chargeStatus],
     };
     const kitsune = createCharacterCombatActor(

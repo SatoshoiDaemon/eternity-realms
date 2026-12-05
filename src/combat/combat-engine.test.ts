@@ -570,6 +570,80 @@ describe('deterministic event combat', () => {
     });
   });
 
+  it('applies Fairy target gates before bestial actions without direct damage', () => {
+    const content = loadOfficialContent();
+    const race = content.races.get('fairy')!;
+    const mentalAction: CombatAction = {
+      id: 'test:beast-mental-attack',
+      name: 'Mind lunge',
+      kind: 'magic',
+      target: 'enemy',
+      intervalMs: 1_000,
+      accuracy: 1,
+      properties: ['ranged'],
+      effects: [{ id: 'core:charm', category: 'control', potency: 1, counter: 2 }],
+    };
+    const simulate = (beastProvokedBy: string[], action = mentalAction) => {
+      const fairy = actor('a-fairy', 'party', {
+        tags: [...race.combatTags!, race.combatTag!.id],
+        actions: [],
+        nextEventAt: 1_000,
+      });
+      const beast = actor('z-beast', 'enemy', {
+        tags: ['base:beast'],
+        actions: [action],
+        actionPriority: [action.id],
+        provokedBy: beastProvokedBy,
+        nextEventAt: 0,
+      });
+      return advanceCombat(
+        createCombatState(
+          `fairy-nondamaging-gate:${beastProvokedBy.join(',')}`,
+          [fairy, beast],
+          329,
+          {},
+          [...content.enemyTags.values()],
+          [...content.effects.values()] as unknown as CombatStatusDefinition[],
+        ),
+        0,
+      );
+    };
+
+    expect(simulate([]).actors.find(({ id }) => id === 'a-fairy')?.effects).not.toContainEqual(
+      expect.objectContaining({ id: 'core:charm' }),
+    );
+    const provoked = simulate(['a-fairy']);
+    expect(provoked.log.find(({ actorId }) => actorId === 'z-beast')).toMatchObject({
+      targetId: 'a-fairy',
+      actionId: mentalAction.id,
+    });
+    expect(provoked.actors.find(({ id }) => id === 'a-fairy')?.effects).toContainEqual(
+      expect.objectContaining({ id: 'core:charm', sourceActorId: 'z-beast' }),
+    );
+    const supportAction = {
+      ...mentalAction,
+      id: 'test:beast-support-control',
+      kind: 'support' as const,
+    };
+    expect(
+      simulate(['a-fairy'], supportAction).log.find(({ actorId }) => actorId === 'z-beast'),
+    ).toMatchObject({
+      targetId: 'a-fairy',
+      actionId: supportAction.id,
+    });
+    const rangedAction = {
+      ...mentalAction,
+      id: 'test:beast-ranged-control',
+      kind: 'ranged' as const,
+    };
+    expect(
+      simulate(['a-fairy'], rangedAction).log.find(({ actorId }) => actorId === 'z-beast'),
+    ).toMatchObject({
+      targetId: 'a-fairy',
+      actionId: rangedAction.id,
+    });
+  });
+
   it('executes Vampire hypnosis and only dominates targets at least fifty levels below', () => {
     const race = loadOfficialContent().races.get('vampire')!;
     const actions = race.combatActions ?? [];

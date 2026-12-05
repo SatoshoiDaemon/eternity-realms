@@ -882,6 +882,9 @@ function targetFor(
         (allies ? candidate.side === actor.side : candidate.side !== actor.side) &&
         (allies || !forbiddenSourceIds.has(candidate.id)) &&
         (allies || canTrackFleeingTarget(actor, candidate, actors, action, tagRegistry)) &&
+        (allies ||
+          action.damage ||
+          isTargetBlocked(candidate, action, actor, tagRegistry).length === 0) &&
         (action.target !== 'ally' || candidate.id !== actor.id),
     )
     .sort((left, right) => left.id.localeCompare(right.id));
@@ -1903,12 +1906,21 @@ function actionProperties(action: CombatAction): string[] {
 
 function isTargetBlocked(
   target: CombatActor,
-  action: DamagingCombatAction,
+  action: CombatAction,
   attacker: CombatActor,
   tagRegistry?: EnemyTagDefinition[],
 ): TagEffect[] {
   const context = () => ({
-    attack: { channel: action.damage.channel, properties: actionProperties(action) },
+    attack: {
+      channel:
+        action.damage?.channel ??
+        (action.kind === 'magic'
+          ? 'magical'
+          : ['attack', 'ranged', 'area', 'combo'].includes(action.kind)
+            ? 'physical'
+            : undefined),
+      properties: actionProperties(action),
+    },
     attacker: actorView(attacker, [attacker, target]),
     defender: { ...actorView(target, [attacker, target]), side: target.side },
     target: { ...actorView(target, [attacker, target]), side: target.side },

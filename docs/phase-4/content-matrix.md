@@ -245,7 +245,7 @@ Passaram 885 testes em 57 arquivos. Cobertura V8: statements 5.604/5.604, branch
 
 ### Fase 4.1 — vulnerabilidades urbanas e tecnológicas da Fada (05/12/2026)
 
-Atividades nas regiões urbanas de Apexia e Dross e na Cidade Imperial expõem a Fada a Confusão 12/1 a cada ação própria. Ataques marcados com a propriedade `technological` aplicam Frágil 7/3 quando acertam. Clockwork Saboteur, Cão Hextech, Executor de Fábrica e Núcleo Ferros usam a propriedade comum; a habilidade de área do Núcleo também tem alcance para atingir alvos voadores. A regra usa `environment.tick` e `damage.received` do registry universal, aparece na ficha racial e tem teste de combate com atividade urbana, ataque oficial e controle negativo de ataque comum. Comunicação, efeitos mentais compartilhados por proximidade e animais/monstros que não atacam naturalmente continuam pendentes.
+Atividades nas regiões urbanas de Apexia e Dross e na Cidade Imperial expõem a Fada a Confusão 12/1 a cada ação própria. Ataques marcados com a propriedade `technological` aplicam Frágil 7/3 quando acertam. Clockwork Saboteur, Cão Hextech, Executor de Fábrica e Núcleo Ferros usam a propriedade comum; a habilidade de área do Núcleo também tem alcance para atingir alvos voadores. A regra usa `environment.tick` e `damage.received` do registry universal, aparece na ficha racial e tem teste de combate com atividade urbana, ataque oficial e controle negativo de ataque comum. Comunicação e interações sociais com seres vivos ainda não existem no jogo.
 
 ### Fase 4.1 — Mentes Perturbadas da Fada (05/12/2026)
 
@@ -261,8 +261,12 @@ Passaram 909 testes em 58 arquivos. Cobertura V8: statements 5.686/5.686, branch
 
 ### Fase 4.1 — reação de animais bestiais à Fada (05/12/2026)
 
-Inimigos com a tag reutilizável `base:beast` não acertam a Fada antes de serem provocados: um acerto que cause dano registra seu autor em `provokedBy`, liberando a reação do animal contra essa Fada. A proteção não se estende a aliados nem a inimigos sem a tag bestial; tentativas que erram ou causam zero dano não provocam. O registro integra o estado do ator de combate e sobrevive à continuação offline. A ficha mostra a consequência racial; comunicação com seres vivos ainda depende de interações sociais, ausentes do jogo.
+Inimigos com a tag reutilizável `base:beast` não podem afetar a Fada antes de serem provocados: um acerto que cause dano registra seu autor em `provokedBy`; ataques com dano são bloqueados antes do acerto e ações sem dano excluem a Fada da seleção de alvo. Depois da provocação, ambas as formas de ação podem afetá-la. A seleção continua aplicando requisitos universais como alcance contra alvos voadores. A proteção não se estende a aliados nem a inimigos sem a tag bestial; tentativas que erram ou causam zero dano não provocam. O registro integra o estado do ator de combate e sobrevive à continuação offline. Comunicação com seres vivos ainda depende de interações sociais, ausentes do jogo.
 
 ### Validação da reação de bestiais à Fada (05/12/2026)
 
 Passaram 912 testes em 58 arquivos. Cobertura V8: statements 5.694/5.694, branches 5.856/5.856, functions 1.359/1.359 e lines 5.152/5.152 (100%; 60 arquivos instrumentados cobertos e três vazios ignorados). Typecheck, ESLint, Prettier, validação de conteúdo e changelog, build web, `assembleDebug` via `npm run android:apk` e `lintDebug` passaram com Gradle 8.14.3. APK debug local: 15.258.999 bytes, SHA-256 `0913630e66aa654f35f946318e44d176d351de7ba78877a5f79fb0d2093c8b72`. A Fada e a Fase 4.1 continuam parciais.
+
+### Validação do gate universal para ações bestiais sem dano (05/12/2026)
+
+Passaram 913 testes em 58 arquivos. Cobertura V8: statements 5.694/5.694, branches 5.865/5.865, functions 1.359/1.359 e lines 5.152/5.152 (100%; 60 arquivos instrumentados cobertos e três vazios ignorados). Typecheck, ESLint, Prettier, validação de conteúdo e changelog, build web, `assembleDebug` via `npm run android:apk` e `lintDebug` passaram com Gradle 8.14.3. APK debug local: 15.258.999 bytes, SHA-256 `21f4d536b1c60244106d8982efa5f5969ed2f4fc705cd89ae7634f2bdc227ff9`. A Fada e a Fase 4.1 continuam parciais.
