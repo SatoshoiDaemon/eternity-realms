@@ -1191,7 +1191,7 @@
       "presença perturba animais e pessoas."
     ],
     "source": "Notion: Eternity Realms — Sistemas originais do RP (2026-11-08; atualização de Kitsune/2026-11-08)",
-    "adaptationNotes": "O ciclo solar do combate usa o relógio mundial UTC, com dia das 06:00 às 17:59 e noite das 18:00 às 05:59 como valor inicial configurável; um timeOfDay definido pelo ambiente tem precedência. Enquanto houver luz diurna, o Oni recebe Queimadura 10/10 e toda cura e regeneração de combate é bloqueada. Após sete dias sem carne humana, recebe Feridas Dolorosas 1/1 permanente até alimentar-se; a carne está disponível na Loja de Fragmentos por valor inicial configurável. Farejamento de seres vivos e efeitos sociais seguem pendentes.",
+    "adaptationNotes": "O ciclo solar do combate usa o relógio mundial UTC, com dia das 06:00 às 17:59 e noite das 18:00 às 05:59 como valor inicial configurável; um timeOfDay definido pelo ambiente tem precedência. Enquanto houver luz diurna, o Oni recebe Queimadura 10/10 e toda cura e regeneração de combate é bloqueada. Após sete dias sem carne humana, recebe Feridas Dolorosas 1/1 permanente até alimentar-se; a carne está disponível na Loja de Fragmentos por valor inicial configurável. Sentidos Predatórios permitem adquirir como alvo seres vivos camuflados ou invisíveis e agir em perigos ambientais declarados como darkness.",
     "combatTags": ["base:nocturnal"],
     "combatTag": {
       "id": "race:oni",
@@ -1373,6 +1373,47 @@
             "type": "environment_modifier",
             "value": { "healingBlocked": true }
           }
+        },
+        {
+          "id": "oni-living-scent-invisibility",
+          "event": "targeting.check",
+          "conditions": [
+            { "path": "target.state", "op": "eq", "value": "alive" },
+            {
+              "path": "target.tags",
+              "op": "not_includes_any",
+              "value": ["base:undead", "base:construct", "base:ghost"]
+            }
+          ],
+          "interactionId": "targeting:oni-living-scent-invisibility",
+          "potency": 100,
+          "priority": 100,
+          "effect": { "type": "target_gate_bypass", "value": "targeting:invisibility" }
+        },
+        {
+          "id": "oni-living-scent-camouflage",
+          "event": "targeting.check",
+          "conditions": [
+            { "path": "target.state", "op": "eq", "value": "alive" },
+            {
+              "path": "target.tags",
+              "op": "not_includes_any",
+              "value": ["base:undead", "base:construct", "base:ghost"]
+            }
+          ],
+          "interactionId": "targeting:oni-living-scent-camouflage",
+          "potency": 100,
+          "priority": 100,
+          "effect": { "type": "target_gate_bypass", "value": "targeting:camouflage" }
+        },
+        {
+          "id": "oni-dark-vision",
+          "event": "targeting.check",
+          "conditions": [],
+          "interactionId": "targeting:oni-dark-vision",
+          "potency": 100,
+          "priority": 100,
+          "effect": { "type": "target_gate_bypass", "value": "environment:darkness" }
         }
       ],
       "interactions": [
@@ -1387,6 +1428,14 @@
         {
           "id": "sunlight-healing-block",
           "counterplay": "evitar a luz diurna ou combater à noite"
+        },
+        {
+          "id": "living-scent",
+          "counterplay": "seres mortos-vivos, construtos e fantasmas não deixam um rastro vivo"
+        },
+        {
+          "id": "dark-vision",
+          "counterplay": "iluminação não é necessária para o Oni adquirir alvos"
         }
       ],
       "requirements": [],

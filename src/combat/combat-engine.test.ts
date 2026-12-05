@@ -5785,6 +5785,109 @@ describe('deterministic event combat', () => {
     expect(holyResult.log[0]?.damageFinal).toBe(80);
   });
 
+  it('lets Oni sense living hidden targets and see through combat darkness', () => {
+    const content = loadOfficialContent();
+    const oniRace = content.races.get('oni');
+    expect(oniRace?.combatTag?.modifiers.map((modifier) => modifier.id)).toEqual(
+      expect.arrayContaining([
+        'oni-living-scent-invisibility',
+        'oni-living-scent-camouflage',
+        'oni-dark-vision',
+      ]),
+    );
+    const oniTags = [
+      ...(oniRace?.combatTags ?? []),
+      ...(oniRace?.combatTag ? [oniRace.combatTag.id] : []),
+    ];
+    const tagRegistry = [...content.enemyTags.values()];
+
+    for (const concealment of ['base:invisible', 'base:camouflaged']) {
+      const sensed = advanceCombat(
+        createCombatState(
+          `oni-scent-${concealment}`,
+          [
+            actor('a-oni', 'party', { speciesId: 'oni', tags: oniTags }),
+            actor('z-hidden-living', 'enemy', { tags: [concealment], actions: [] }),
+          ],
+          51,
+          {},
+          tagRegistry,
+        ),
+        0,
+      );
+      expect(sensed.actors.find((entry) => entry.id === 'z-hidden-living')?.hp.current).toBe(60);
+    }
+
+    for (const nonLivingTags of [
+      ['base:ghost', 'base:invisible'],
+      ['base:construct', 'base:invisible'],
+      ['base:undead', 'base:invisible'],
+    ]) {
+      const unsensed = advanceCombat(
+        createCombatState(
+          `oni-scent-excluded-${nonLivingTags[0]}`,
+          [
+            actor('a-oni', 'party', { speciesId: 'oni', tags: oniTags }),
+            actor('z-hidden-nonliving', 'enemy', { tags: nonLivingTags, actions: [] }),
+          ],
+          53,
+          {},
+          tagRegistry,
+        ),
+        0,
+      );
+      expect(unsensed.actors.find((entry) => entry.id === 'z-hidden-nonliving')?.hp.current).toBe(
+        100,
+      );
+      expect(unsensed.log[0]?.blocked).toBe(true);
+    }
+
+    const unseen = actor('z-target-in-darkness', 'enemy', { actions: [] });
+    for (const [attacker, expectedHp, expectedBlocked] of [
+      [actor('a-human', 'party'), 100, true],
+      [actor('a-oni', 'party', { speciesId: 'oni', tags: oniTags }), 60, false],
+    ] as const) {
+      const result = advanceCombat(
+        createCombatState(
+          `dark-vision-${attacker.id}`,
+          [attacker, unseen],
+          59,
+          { hazards: ['darkness'] },
+          tagRegistry,
+        ),
+        0,
+      );
+      expect(result.actors.find((entry) => entry.id === unseen.id)?.hp.current).toBe(expectedHp);
+      expect(result.log[0]?.blocked).toBe(expectedBlocked);
+    }
+
+    for (const property of ['area', 'illuminated', 'revealing', 'tracking']) {
+      const counterplay = {
+        ...strike,
+        id: `test:dark-counterplay-${property}`,
+        properties: [property],
+      };
+      const result = advanceCombat(
+        createCombatState(
+          `dark-counterplay-${property}`,
+          [
+            actor('a-human', 'party', {
+              actions: [counterplay],
+              actionPriority: [counterplay.id],
+            }),
+            unseen,
+          ],
+          61,
+          { hazard: 'darkness' },
+          tagRegistry,
+        ),
+        0,
+      );
+      expect(result.actors.find((entry) => entry.id === unseen.id)?.hp.current).toBe(60);
+      expect(result.log[0]?.blocked).toBe(false);
+    }
+  });
+
   it.each(['core:confusion', 'core:exhaustion', 'core:haste'])(
     'applies the Dwarf racial immunity to %s without granting immunity to other statuses',
     (statusId) => {

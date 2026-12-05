@@ -923,6 +923,7 @@ function targetFor(
   actor: CombatActor,
   actors: CombatActor[],
   tagRegistry?: EnemyTagDefinition[],
+  environment: CombatEnvironment = {},
 ): CombatActor | undefined {
   if (action.target === 'self') {
     return actor;
@@ -945,7 +946,7 @@ function targetFor(
         (allies || canTrackFleeingTarget(actor, candidate, actors, action, tagRegistry)) &&
         (allies ||
           action.damage ||
-          isTargetBlocked(candidate, action, actor, tagRegistry).length === 0) &&
+          isTargetBlocked(candidate, action, actor, tagRegistry, environment).length === 0) &&
         (action.target !== 'ally' || candidate.id !== actor.id),
     )
     .sort((left, right) => left.id.localeCompare(right.id));
@@ -1165,9 +1166,10 @@ function chooseAction(
   actor: CombatActor,
   actors: CombatActor[],
   tagRegistry?: EnemyTagDefinition[],
+  environment: CombatEnvironment = {},
 ): { action: CombatAction; target: CombatActor } | undefined {
   const candidates = actor.actions.flatMap((action) => {
-    const target = targetFor(action, actor, actors, tagRegistry);
+    const target = targetFor(action, actor, actors, tagRegistry, environment);
     if (
       !target ||
       !actionAvailable(actor, target, action, actors) ||
@@ -1997,6 +1999,7 @@ function isTargetBlocked(
   action: CombatAction,
   attacker: CombatActor,
   tagRegistry?: EnemyTagDefinition[],
+  environment: CombatEnvironment = {},
 ): TagEffect[] {
   const context = () => ({
     attack: {
@@ -2013,7 +2016,7 @@ function isTargetBlocked(
     defender: { ...actorView(target, [attacker, target]), side: target.side },
     target: { ...actorView(target, [attacker, target]), side: target.side },
     action,
-    environment: {},
+    environment,
   });
   const tracking = evaluateTagEffects(attacker.tags, 'targeting.check', context(), tagRegistry);
   const bypassedTargetGates = new Set(
@@ -2024,10 +2027,34 @@ function isTargetBlocked(
   if (tracking.some((effect) => effect.type === 'reveal_target' && effect.value === true)) {
     target.revealed = true;
   }
-  let effects = evaluateTagEffects(target.tags, 'targeting.check', context(), tagRegistry);
+  const environmentalTargetEffects = (): TagEffect[] => {
+    const isDark =
+      environment.hazard === 'darkness' || environment.hazards?.includes('darkness') === true;
+    if (!isDark) return [];
+    return [
+      {
+        type: 'target_gate',
+        value: {
+          requiredProperties: ['area', 'illuminated', 'revealing', 'tracking'],
+        },
+        tagId: 'environment:darkness',
+        ruleId: 'darkness-visibility',
+        event: 'targeting.check',
+        interactionId: 'environment:darkness',
+        potency: 1,
+        priority: 100,
+        origin: 'core:environment',
+      },
+    ];
+  };
+  const evaluateTargetEffects = () => [
+    ...evaluateTagEffects(target.tags, 'targeting.check', context(), tagRegistry),
+    ...environmentalTargetEffects(),
+  ];
+  let effects = evaluateTargetEffects();
   if (effects.some((effect) => effect.type === 'reveal_target' && effect.value === true)) {
     target.revealed = true;
-    effects = evaluateTagEffects(target.tags, 'targeting.check', context(), tagRegistry);
+    effects = evaluateTargetEffects();
   }
   return effects.filter((effect) => {
     if (effect.type === 'reveal_target' && effect.value === true) {
@@ -3620,7 +3647,7 @@ function resolveDamageAction(
   resourceChanges: CombatLogEntry['resourceChanges'],
   environmentalTags: string[],
 ): Omit<CombatLogEntry, 'id' | 'timeMs' | 'actorId' | 'targetId' | 'actionId' | 'kind'> {
-  const blocked = isTargetBlocked(target, action, actor, state.tagRegistry);
+  const blocked = isTargetBlocked(target, action, actor, state.tagRegistry, state.environment);
   if (blocked.length > 0) {
     return {
       hit: false,
@@ -3773,7 +3800,7 @@ function reactToIncomingHit(
 
 function processAction(state: CombatState, actor: CombatActor): void {
   const environmentalTags = applyEnvironmentalEffects(state, actor);
-  const selected = chooseAction(actor, state.actors, state.tagRegistry);
+  const selected = chooseAction(actor, state.actors, state.tagRegistry, state.environment);
   if (!selected) {
     createLog(state, {
       timeMs: state.nowMs,
