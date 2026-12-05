@@ -63,3 +63,7 @@ Tags de `status.applied` e `status.incoming` podem usar `status_modify` para loc
 ## Fraquezas ambientais do Vampiro
 
 O combate idle não representa linha de visão ou contato com objetos do cenário. Para manter as consequências de alho e símbolo sagrado utilizáveis em atividades automáticas, encontros podem declarar os valores `garlic` e `sacred-symbol` em `CombatEnvironment.hazards`, junto do campo singular legado `hazard`. A tag racial converte essas exposições em Veneno 15/15 ou Atordoamento 1/1 durante `environment.tick`. A lista de perigos é local ao encontro, reaproveita o status registry e pode ser contrariada por imunidades ou pela remoção do perigo. Apexia: rota de risco e Xochitlan: masmorra regional exercitam os hazards pela simulação oficial de expedição.
+
+## Estaca no coração do Vampiro
+
+O combate atual não modela zonas anatômicas nem orientação do golpe. A propriedade de dano `stake-to-heart` representa uma estaca que alcança o coração e ativa, pela tag racial, um multiplicador 2× antes das defesas, reproduzindo dano super efetivo. Uma estaca de coração equipada declara essa propriedade e pode ser comprada por 80 Fragmentos na loja permanente; dano base e preço são valores configuráveis iniciais porque a ficha canônica não os define.

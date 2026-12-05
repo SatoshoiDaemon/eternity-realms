@@ -101,6 +101,17 @@ describe('offline economy', () => {
     ).toThrow('Item is not in the current shop rotation: shop:daily: healing-potion.');
   });
 
+  it('makes the heart stake obtainable from the permanent fragments shop', () => {
+    const buyer = {
+      ...createTestState().character!,
+      extensions: { wallet: { fragments: 100 } },
+    };
+    const purchase = buyFromShop(buyer, content, 'shop:fragments', 'gear:vampire-stake', 1, 0);
+
+    expect(purchase.inventory['gear:vampire-stake']).toBe(1);
+    expect((purchase.extensions.wallet as Record<string, number>).fragments).toBe(20);
+  });
+
   it('reports current stock, unlimited stock, and period boundaries', () => {
     const character = {
       ...createTestState().character!,

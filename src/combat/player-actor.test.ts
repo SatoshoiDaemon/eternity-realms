@@ -1476,6 +1476,19 @@ describe('shared character combat contract', () => {
     );
   });
 
+  it('carries the equipped heart stake property into the combat action', () => {
+    const equipped = {
+      ...character(),
+      equipment: { ...character().equipment, primary: 'gear:vampire-stake' },
+    };
+    const actor = createCharacterCombatActor(equipped, content.items, defaults);
+
+    expect(actor.actions[0]).toMatchObject({
+      id: 'gear:vampire-stake',
+      damage: { properties: expect.arrayContaining(['stake-to-heart']) },
+    });
+  });
+
   it('uses the declared slot weapon and rejects impossible combat profiles', () => {
     const mithril = {
       ...character(),

@@ -2853,6 +2853,44 @@ describe('deterministic event combat', () => {
   });
 
   it.each([
+    { property: 'stake-to-heart', expectedHp: 60 },
+    { property: 'ordinary', expectedHp: 80 },
+  ])('applies super-effective heart-stake damage for $property', ({ property, expectedHp }) => {
+    const content = loadOfficialContent();
+    const race = content.races.get('vampire')!;
+    const vampire = actor('a-vampire', 'party', {
+      tags: [...(race.combatTags ?? []), race.combatTag!.id],
+      hp: { current: 100, maximum: 100 },
+      actions: [],
+    });
+    const stakeAttack: CombatAction = {
+      ...strike,
+      id: 'test:heart-stake',
+      damage: {
+        ...strike.damage!,
+        amount: 20,
+        properties: property === 'stake-to-heart' ? ['stake-to-heart'] : [],
+      },
+    };
+    const attacker = actor('z-staker', 'enemy', {
+      actions: [stakeAttack],
+      actionPriority: [stakeAttack.id],
+    });
+    const result = advanceCombat(
+      createCombatState(
+        `vampire-stake-super-effectiveness:${property}`,
+        [vampire, attacker],
+        131,
+        { timeOfDay: 'night' },
+        [...content.enemyTags.values()],
+      ),
+      0,
+    );
+
+    expect(result.actors.find((entry) => entry.id === 'a-vampire')?.hp.current).toBe(expectedHp);
+  });
+
+  it.each([
     {
       label: 'a nearby foe without bleeding',
       foe: { effects: [] },

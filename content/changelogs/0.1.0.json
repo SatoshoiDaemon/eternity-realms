@@ -32,7 +32,8 @@
       "Operação universal declarativa status_modify para ajustar status já aplicados, consumir um status como custo e substituir mecânicas com duração por turnos ou por relógio.",
       "Magia de Sangue do Vampiro converte Sangramento em dano físico periódico ao consumir quatro Cargas; testes cobrem o tique, o decaimento, a falta de recurso e as alterações genéricas de status.",
       "Cobertura validada em 827 testes e 55 arquivos: 100% de statements, branches, functions e lines nos 56 arquivos instrumentados; build web, APK Gradle 8.14.3 e lintDebug passaram. APK local com SHA-256 c8563987cea4187c8ef7be1a098ee4545e0a9199a6b7df5881e1e218c7dd92a7.",
-      "Hazards declarativos garlic e sacred-symbol aplicam Veneno 15/15 e Atordoamento 1/1 ao Vampiro, testados também nas expedições oficiais de Apexia e Xochitlan."
+      "Hazards declarativos garlic e sacred-symbol aplicam Veneno 15/15 e Atordoamento 1/1 ao Vampiro, testados também nas expedições oficiais de Apexia e Xochitlan.",
+      "A Estaca de coração pode ser comprada por 80 Fragmentos, equipada como arma e, quando a propriedade stake-to-heart acerta um Vampiro, causa dano super efetivo 2×."
     ],
     "improved": [
       "Interface adaptada para telas Android e áreas seguras do sistema.",
@@ -73,7 +74,8 @@
       "Marcos raciais reutilizáveis aplicam limites declarativos de Potência e/ou Duração a status ao desbloquear, tanto na normalização dos efeitos existentes quanto em novas aplicações.",
       "Marcos raciais reutilizáveis concedem tags de combate por nível; tags declarativas existentes, como Voador, produzem efeitos reais de alcance no combate automático.",
       "A suíte atual cobre 811 testes em 55 arquivos com 100% de statements, branches, functions e lines. O build local validou o APK debug Gradle 8.14.3 de 15.258.999 bytes; SHA-256 0ada65e4b04100aed1337a92fd778700f5abeb08f0be97f02323e4dccc778ce3.",
-      "Checkpoint com 832 testes em 55 arquivos e 100% de statements (5455/5455), branches (5589/5589), functions (1306/1306) e lines (4943/4943) nos 56 arquivos instrumentados; build web, APK Gradle 8.14.3 e lintDebug passaram. APK local de 15.258.999 bytes, SHA-256 723a97f28008598b1efc2405feb12f3095cfe2e059a1b4da63eaaa002c26df91."
+      "Checkpoint com 832 testes em 55 arquivos e 100% de statements (5455/5455), branches (5589/5589), functions (1306/1306) e lines (4943/4943) nos 56 arquivos instrumentados; build web, APK Gradle 8.14.3 e lintDebug passaram. APK local de 15.258.999 bytes, SHA-256 723a97f28008598b1efc2405feb12f3095cfe2e059a1b4da63eaaa002c26df91.",
+      "Checkpoint da estaca vampírica: 836 testes em 55 arquivos; 100% de statements (5455/5455), branches (5589/5589), functions (1306/1306) e lines (4943/4943) nos 56 arquivos instrumentados. Build web, APK Gradle 8.14.3 e lintDebug passaram; APK local de 15.258.999 bytes, SHA-256 9a20d1a27fb28962e0e3ec03bee6e709811e52e365a884e09c782c9ff878139c."
     ]
   },
   "fixed": [

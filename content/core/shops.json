@@ -160,6 +160,13 @@
         "currency": "fragments",
         "price": 600000,
         "stock": -1
+      },
+      {
+        "itemId": "gear:vampire-stake",
+        "currency": "fragments",
+        "price": 80,
+        "stock": -1,
+        "sellPrice": 40
       }
     ]
   },

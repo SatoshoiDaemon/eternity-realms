@@ -1469,5 +1469,27 @@
     "stackable": true,
     "implantId": "implant-20",
     "rank": "special"
+  },
+  {
+    "id": "gear:vampire-stake",
+    "kind": "item",
+    "name": "Estaca de coração",
+    "description": "Arma perfurante simples. Um golpe declarado com stake-to-heart é super efetivo contra Vampiros.",
+    "stackable": false,
+    "slot": "primary",
+    "properties": ["wooden", "stake"],
+    "combat": {
+      "damage": {
+        "amount": 10,
+        "channel": "physical",
+        "subtype": "piercing",
+        "properties": ["stake-to-heart"],
+        "origin": {
+          "kind": "weapon",
+          "id": "gear:vampire-stake"
+        }
+      }
+    },
+    "source": "Adaptação jogável Fase 4.1"
   }
 ]
