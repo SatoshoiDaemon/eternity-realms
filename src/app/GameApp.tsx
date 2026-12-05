@@ -1940,6 +1940,10 @@ export function GameApp({
       character.extensions.controlledEntities,
     ).filter(({ speciesId }) => speciesId === 'vampire');
     const racialForms = activeRace ? getAvailableRacialForms(character, activeRace) : [];
+    const racialAppearance =
+      typeof character.extensions.racialAppearance === 'string'
+        ? character.extensions.racialAppearance
+        : '';
     const racialNeedPenalties = activeRace
       ? getRacialNeedPenalties(character, activeRace)
       : { suppressedPowerIds: [], attributeMultiplier: 1 };
@@ -2377,6 +2381,34 @@ export function GameApp({
                     {selectedRacialForm && (
                       <>
                         <p>{selectedRacialForm.description}</p>
+                        {activeRace?.id === 'slime' &&
+                          selectedRacialForm.id === 'witnessed-face' && (
+                            <label>
+                              Pessoa cuja aparência foi vista
+                              <input
+                                autoComplete="off"
+                                maxLength={120}
+                                value={racialAppearance}
+                                onChange={(event) => {
+                                  const appearance = event.currentTarget.value;
+                                  void runSafely(() =>
+                                    updateCharacterAction((current) => ({
+                                      ...current,
+                                      extensions: {
+                                        ...current.extensions,
+                                        racialAppearance: appearance,
+                                      },
+                                    })),
+                                  );
+                                }}
+                              />
+                            </label>
+                          )}
+                        {activeRace?.id === 'slime' &&
+                          selectedRacialForm.id === 'witnessed-face' &&
+                          racialAppearance.trim() && (
+                            <p className="muted">Aparência ativa: {racialAppearance.trim()}.</p>
+                          )}
                         {!!selectedRacialForm.effects.length && (
                           <p className="muted">
                             Efeitos ao entrar em combate:{' '}

@@ -45,7 +45,8 @@
       "Bonecos recusam buffs aplicados por outros atores e mantêm benefícios próprios; o motor universal compara a identidade da fonte e do alvo em status.incoming.",
       "Fadas podem selecionar Fogo, Água, Terra ou Ar; magias do elemento e de combinações declaradas causam 1,5×, acumulam Carga e liberam Ruptura automática uma vez por combate ao atingir oito.",
       "Fadas recebem Confusão 12/1 em ambientes urbanos e Frágil 7/3 de ataques tecnológicos; Apexia, Dross e o Núcleo Ferros trazem esses gatilhos ao combate real, com detalhes visíveis na ficha racial.",
-      "Fadas adjacentes copiam oito status mentais aplicados por terceiros via evento universal, respeitando imunidades e empilhamento sem propagar cópias recursivamente."
+      "Fadas adjacentes copiam oito status mentais aplicados por terceiros via evento universal, respeitando imunidades e empilhamento sem propagar cópias recursivamente.",
+      "Slimes começam com Frágil 1/1 permanente, reduzem em 20% o dano de golpes desarmados e recebem 25% a mais de Ferro/Prata de personagens até nível 20. A ficha permite assumir forma humanoide, de objeto ou aparência testemunhada e salva a identidade imitada."
     ],
     "improved": [
       "Interface adaptada para telas Android e áreas seguras do sistema.",
@@ -120,7 +121,8 @@
       "Checkpoint bestial da Fada: 912 testes em 58 arquivos e 100% de statements (5694/5694), branches (5856/5856), functions (1359/1359) e lines (5152/5152); build web, APK Gradle 8.14.3 e lint Android passaram. APK de 15.258.999 bytes, SHA-256 0913630e66aa654f35f946318e44d176d351de7ba78877a5f79fb0d2093c8b72.",
       "Validação do gate de alvo para ações bestiais sem dano: 913 testes em 58 arquivos; cobertura 100% de statements (5694/5694), branches (5865/5865), functions (1359/1359) e lines (5152/5152). Typecheck, lint, formatação, registries, changelog, build web, APK Gradle 8.14.3 e lintDebug passaram. APK de 15.258.999 bytes, SHA-256 21f4d536b1c60244106d8982efa5f5969ed2f4fc705cd89ae7634f2bdc227ff9.",
       "Checkpoint Expurgo e contato etéreo: 927 testes em 58 arquivos; 100% de statements (5748/5748), branches (5935/5935), functions (1369/1369) e lines (5204/5204). Typecheck, ESLint, Prettier, conteúdo/changelog, build web, geração do APK debug com Gradle 8.14.3 e lintDebug passaram.",
-      "Checkpoint Halo e Executor Divino do Anjo: 933 testes em 58 arquivos; 100% de statements (5777/5777), branches (5963/5963), functions (1371/1371) e lines (5230/5230), com 60 arquivos cobertos e três vazios ignorados. Um personagem Anjo criado pelo fluxo de combate equipado com arma acumula Carga em quatro acertos e usa automaticamente Luz para consumir oito e aplicar Ruptura."
+      "Checkpoint Halo e Executor Divino do Anjo: 933 testes em 58 arquivos; 100% de statements (5777/5777), branches (5963/5963), functions (1371/1371) e lines (5230/5230), com 60 arquivos cobertos e três vazios ignorados. Um personagem Anjo criado pelo fluxo de combate equipado com arma acumula Carga em quatro acertos e usa automaticamente Luz para consumir oito e aplicar Ruptura.",
+      "Checkpoint Slime: 937 testes em 58 arquivos; 100% de statements (5782/5782), branches (5972/5972), functions (1374/1374) e lines (5234/5234), com 60 arquivos cobertos e três vazios ignorados. Typecheck, ESLint, Prettier, validação de conteúdo/changelog, build web, APK Gradle 8.14.3 e lintDebug passaram."
     ]
   },
   "fixed": [

@@ -79,13 +79,14 @@ function weaponAction(
       name: 'Ataque desarmado',
       kind: 'attack',
       target: 'enemy',
+      properties: ['unarmed'],
       intervalMs: defaults.intervalMs,
       accuracy: defaults.accuracy,
       damage: {
         amount,
         channel: 'physical',
         subtype: 'crushing',
-        properties: [],
+        properties: ['unarmed'],
         origin: { kind: 'ability', id: 'base:unarmed-strike' },
         attributeScaling: {
           attribute: 'strength',

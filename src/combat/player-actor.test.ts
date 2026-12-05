@@ -95,7 +95,14 @@ describe('shared character combat contract', () => {
       hp: { current: 30, maximum: 30 },
       tenacity: { current: 80, maximum: 80 },
       energy: { mana: 30 },
-      actions: [{ damage: { amount: 35, subtype: 'crushing' }, accuracy: 0.9, intervalMs: 1_000 }],
+      actions: [
+        {
+          properties: ['unarmed'],
+          damage: { amount: 35, subtype: 'crushing', properties: ['unarmed'] },
+          accuracy: 0.9,
+          intervalMs: 1_000,
+        },
+      ],
     });
   });
 

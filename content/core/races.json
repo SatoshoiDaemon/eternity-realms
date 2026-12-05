@@ -4826,12 +4826,12 @@
       "manter propriedades da composição escolhida."
     ],
     "source": "Notion: Eternity Realms — Sistemas originais do RP (2026-11-08; atualização de Kitsune/2026-11-08)",
-    "adaptationNotes": "Texto canônico resumido; os efeitos marcados como incompletos ou ambíguos permanecem sem valores inventados. A adaptação mecânica aparece em combatTags e activityBonuses. Ficha da raça exposta no perfil e mecânicas quantitativas implementadas em racialMechanics, combatTag e efeitos universais.",
+    "adaptationNotes": "Metamorfose oferece formas humanoide, de objeto e aparência testemunhada; o nome/descrição imitada persiste na ficha. A Redução de Dano 2/1 foi adaptada a 20% no golpe desarmado correspondente. Como o cânone não define o nível de iniciante, o bônus de Ferro/Prata usa nível até 20, ajustável no modificador declarativo. A raça não declara necessidades biológicas. Passagem por aberturas, digestão de matéria orgânica, Mente Colmeia e interações da composição dependem de sistemas de terreno, consumo e comunicação ainda pendentes.",
     "combatTags": ["base:gelatinous", "base:regenerative", "base:corrosive"],
     "combatTag": {
       "id": "race:slime-acidic-body",
       "name": "Corpo Ácido",
-      "description": "A fisiologia do Slime rejeita veneno e sangramento, perpetua queimadura/congelamento e contamina quem toca seu gel.",
+      "description": "A fisiologia do Slime rejeita veneno e sangramento, perpetua queimadura/congelamento, contamina quem toca seu gel e responde a ataques desarmados e armas de iniciantes.",
       "category": "anatomy",
       "origin": "Notion: Eternity Realms — Sistemas originais do RP",
       "activationConditions": [
@@ -4840,8 +4840,35 @@
         "Receber dano físico corpo a corpo",
         "Resolver um turno de combate"
       ],
-      "eventsObserved": ["status.incoming", "damage.received", "environment.tick"],
+      "eventsObserved": [
+        "combat.start",
+        "status.incoming",
+        "damage.received",
+        "damage.incoming",
+        "environment.tick"
+      ],
       "modifiers": [
+        {
+          "id": "race:slime-acidic-body:permanent-fragile",
+          "event": "combat.start",
+          "conditions": [],
+          "interactionId": "race:slime:permanent-fragile",
+          "potency": 1,
+          "priority": 0,
+          "effect": {
+            "type": "on_combat_start_effect",
+            "value": {
+              "target": "self",
+              "status": {
+                "id": "core:fragile",
+                "category": "debuff",
+                "potency": 1,
+                "counter": 0,
+                "persistent": true
+              }
+            }
+          }
+        },
         {
           "id": "race:slime-acidic-body:poison-immunity",
           "event": "status.incoming",
@@ -4933,6 +4960,35 @@
           }
         },
         {
+          "id": "race:slime-acidic-body:unarmed-damage-reduction",
+          "event": "damage.incoming",
+          "conditions": [
+            { "path": "damage.channel", "op": "eq", "value": "physical" },
+            { "path": "action.properties", "op": "includes", "value": "unarmed" }
+          ],
+          "interactionId": "race:slime:unarmed-damage-reduction",
+          "potency": 1,
+          "priority": 0,
+          "effect": { "type": "damage_multiplier", "value": 0.8 }
+        },
+        {
+          "id": "race:slime-acidic-body:novice-metal-weapon",
+          "event": "damage.incoming",
+          "conditions": [
+            { "path": "damage.channel", "op": "eq", "value": "physical" },
+            { "path": "attacker.level", "op": "lte", "value": 20 },
+            {
+              "path": "action.damage.properties",
+              "op": "includes_any",
+              "value": ["iron", "silver"]
+            }
+          ],
+          "interactionId": "race:slime:novice-metal-weapon",
+          "potency": 1,
+          "priority": 0,
+          "effect": { "type": "damage_multiplier", "value": 1.25 }
+        },
+        {
           "id": "race:slime-acidic-body:acid-poison-contact",
           "event": "damage.received",
           "conditions": [
@@ -5009,6 +5065,10 @@
       ],
       "interactions": [
         {
+          "id": "race:slime:permanent-fragile",
+          "counterplay": "Frágil 1/1 é aplicado no início de cada combate e persiste até ser removido."
+        },
+        {
           "id": "race:slime:poison-immunity",
           "counterplay": "O Slime é imune a Veneno."
         },
@@ -5027,6 +5087,14 @@
         {
           "id": "race:slime:freeze-persistence",
           "counterplay": "Congelamento não expira naturalmente no Slime e permanece até ser removido."
+        },
+        {
+          "id": "race:slime:unarmed-damage-reduction",
+          "counterplay": "Golpes desarmados ativam a Redução de Dano 2/1: o golpe causa 20% menos dano, conforme a escala de Proteção de 10% por Potência."
+        },
+        {
+          "id": "race:slime:novice-metal-weapon",
+          "counterplay": "Armas de Ferro ou Prata causam 25% a mais de dano contra Slimes quando empunhadas por personagens de nível 1 a 20; o limiar inicial é uma adaptação configurável."
         },
         {
           "id": "race:slime:acid-poison-contact",
@@ -5070,6 +5138,26 @@
           "id": "disadvantage-2",
           "name": "Desvantagem",
           "description": "manter propriedades da composição escolhida."
+        },
+        {
+          "id": "amorphous-metamorphosis",
+          "name": "Metamorfose amorfa",
+          "description": "Assume forma humanoide, de objeto ou a aparência de uma pessoa testemunhada; a aparência imitada é registrada na ficha."
+        },
+        {
+          "id": "biological-independence",
+          "name": "Fisiologia única",
+          "description": "Não acumula necessidades de comida ou sono; Slimes não declaram necessidades biológicas no sistema de necessidades raciais."
+        },
+        {
+          "id": "physical-weakness",
+          "name": "Fraqueza física",
+          "description": "Frágil 1/1 permanente; golpes desarmados causam 20% menos dano pela Redução de Dano 2/1."
+        },
+        {
+          "id": "novice-magnet",
+          "name": "Ímã de novatos",
+          "description": "Recebe 25% a mais de dano de armas de Ferro/Prata empunhadas por personagens até o nível 20."
         }
       ],
       "attributeBonuses": {},
@@ -5086,7 +5174,23 @@
       "statusCategoryDurationMultipliers": {},
       "repeatStatusCategories": [],
       "forbiddenEquipmentProperties": [],
-      "forms": []
+      "forms": [
+        {
+          "id": "humanoid",
+          "name": "Forma humanoide",
+          "description": "O gel reorganiza sua anatomia para assumir uma silhueta humanoide, sem alterar atributos ou ataques."
+        },
+        {
+          "id": "object",
+          "name": "Forma de objeto",
+          "description": "O gel imita um objeto escolhido pelo jogador; a forma é apresentada na ficha e não concede bônus de combate não documentados."
+        },
+        {
+          "id": "witnessed-face",
+          "name": "Aparência testemunhada",
+          "description": "O gel reproduz a aparência de uma pessoa que o jogador tenha visto; registre a identidade ou descrição na ficha."
+        }
+      ]
     }
   },
   {

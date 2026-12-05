@@ -5372,6 +5372,106 @@ describe('deterministic event combat', () => {
     expect(result.actors.find((entry) => entry.id === 'a-slime')?.hp.current).toBe(84);
   });
 
+  it('keeps a Slime permanently Fragile and attracts beginner Iron and Silver attacks', () => {
+    const content = loadOfficialContent();
+    const race = content.races.get('slime')!;
+    const human = content.races.get('human')!;
+    const runMetalStrike = (level: number, weaponId: string) => {
+      const base = createCharacter({
+        id: 'a-beginner',
+        name: 'Iniciante',
+        raceId: 'human',
+        classId: 'wanderer',
+      });
+      const attacker = createCharacterCombatActor(
+        {
+          ...base,
+          level,
+          attributes: {
+            ...base.attributes,
+            physical: {
+              vigor: 10,
+              resistance: 10,
+              speed: 10,
+              dexterity: 10,
+              precision: 10,
+              strength: 10,
+            },
+          },
+          equipment: { ...base.equipment, primary: weaponId },
+        },
+        content.items,
+        { accuracy: 1, intervalMs: 1_000 },
+        [],
+        human,
+      );
+      const slime = actor('z-slime', 'enemy', {
+        tags: [...(race.combatTags ?? []), race.combatTag!.id],
+        actions: [],
+      });
+      return advanceCombat(
+        createCombatState(`slime-novice:${level}:${weaponId}`, [attacker, slime], 90, {}, [
+          ...content.enemyTags.values(),
+        ]),
+        0,
+      );
+    };
+    const iron = runMetalStrike(20, 'gear:iron-maul');
+    const silver = runMetalStrike(20, 'gear:silver-sabre');
+    const experienced = runMetalStrike(21, 'gear:iron-maul');
+    const experiencedSilver = runMetalStrike(21, 'gear:silver-sabre');
+    const unmarked = runMetalStrike(20, 'gear:mithril-spear');
+    const experiencedUnmarked = runMetalStrike(21, 'gear:mithril-spear');
+
+    const slime = iron.actors.find((entry) => entry.id === 'z-slime');
+    const damage = (state: typeof iron) =>
+      state.log.find((entry) => entry.kind === 'attack')?.damageFinal ?? 0;
+
+    expect(slime?.effects).toContainEqual(
+      expect.objectContaining({ id: 'core:fragile', potency: 1, counter: 0, persistent: true }),
+    );
+    expect(damage(iron)).toBe(Math.floor(damage(experienced) * 1.25));
+    expect(damage(silver)).toBe(Math.floor(damage(experiencedSilver) * 1.25));
+    expect(damage(unmarked)).toBe(damage(experiencedUnmarked));
+  });
+
+  it('forms a short Protection against an unarmed punch and uses it on the next hit', () => {
+    const content = loadOfficialContent();
+    const race = content.races.get('slime')!;
+    const human = content.races.get('human')!;
+    const base = createCharacter({
+      id: 'a-attacker',
+      name: 'Atacante desarmado',
+      raceId: 'human',
+      classId: 'wanderer',
+    });
+    const attacker = createCharacterCombatActor(
+      {
+        ...base,
+        attributes: {
+          ...base.attributes,
+          physical: { ...base.attributes.physical, vigor: 10, strength: 10 },
+        },
+      },
+      content.items,
+      { accuracy: 1, intervalMs: 1_000 },
+      [],
+      human,
+    );
+    const slime = actor('z-slime', 'enemy', {
+      tags: [...(race.combatTags ?? []), race.combatTag!.id],
+      actions: [],
+    });
+    const result = advanceCombat(
+      createCombatState('slime-unarmed-protection', [attacker, slime], 91, {}, [
+        ...content.enemyTags.values(),
+      ]),
+      0,
+    );
+
+    expect(result.log.find((entry) => entry.kind === 'attack')?.damageFinal).toBe(30);
+  });
+
   it('prevents Ghosts from choosing ordinary physical attacks but permits spiritual attacks', () => {
     const content = loadOfficialContent();
     const race = content.races.get('ghost')!;

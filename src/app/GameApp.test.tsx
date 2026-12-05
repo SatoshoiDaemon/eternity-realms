@@ -210,6 +210,28 @@ afterEach(() => {
 });
 
 describe('Eternity Realms navigation and play flow', () => {
+  it('lets a Slime select amorphous disguises and save a witnessed appearance', async () => {
+    const state = gameWithCharacter('Gel');
+    state.character!.raceId = 'slime';
+    const { repository } = await mountApp({ state, content: loadOfficialContent() });
+    tab('Personagem');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Forma humanoide' }));
+    await waitFor(() => expect(repository.state?.character?.racialForm).toBe('humanoid'));
+    fireEvent.click(screen.getByRole('button', { name: 'Forma de objeto' }));
+    await waitFor(() => expect(repository.state?.character?.racialForm).toBe('object'));
+    fireEvent.click(screen.getByRole('button', { name: 'Aparência testemunhada' }));
+    await waitFor(() => expect(repository.state?.character?.racialForm).toBe('witnessed-face'));
+    fireEvent.change(screen.getByLabelText('Pessoa cuja aparência foi vista'), {
+      target: { value: 'Capitã Íris' },
+    });
+
+    await waitFor(() =>
+      expect(repository.state?.character?.extensions.racialAppearance).toBe('Capitã Íris'),
+    );
+    expect(screen.getByText(/Aparência ativa: Capitã Íris/)).toBeInTheDocument();
+  });
+
   it('shows racial immunities, transformations, and element choices in the character sheet', async () => {
     const state = gameWithCharacter('Vera');
     state.character!.raceId = 'vampire';

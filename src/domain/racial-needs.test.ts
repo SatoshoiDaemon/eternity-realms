@@ -34,6 +34,18 @@ const character = (extensions: Record<string, unknown> = {}): Character => ({
 });
 
 describe('declarative racial needs', () => {
+  it('keeps Slimes free from food and sleep needs', () => {
+    const slimeRace = content.races.get('slime')!;
+    const slime = { ...character(), raceId: 'slime' };
+
+    expect(slimeRace.racialMechanics?.needs).toEqual([]);
+    expect(reconcileRacialNeeds(slime, slimeRace, 10_000)).toBe(slime);
+    expect(getRacialNeedPenalties(slime, slimeRace)).toEqual({
+      suppressedPowerIds: [],
+      attributeMultiplier: 1,
+    });
+  });
+
   it('initializes needs for legacy saves without retroactive starvation and ignores races without needs', () => {
     const legacy = character();
     const initialized = reconcileRacialNeeds(legacy, race, 10_000);
