@@ -5357,7 +5357,7 @@
       "armaduras pesadas ou materiais metálicos prejudicam o desempenho."
     ],
     "source": "Notion: Eternity Realms — Sistemas originais do RP (2026-11-08; atualização de Kitsune/2026-11-08)",
-    "adaptationNotes": "Texto canônico resumido; os efeitos marcados como incompletos ou ambíguos permanecem sem valores inventados. A adaptação mecânica aparece em combatTags e activityBonuses. Ficha da raça exposta no perfil e mecânicas quantitativas implementadas em racialMechanics, combatTag e efeitos universais.",
+    "adaptationNotes": "Texto canônico resumido; os efeitos marcados como incompletos ou ambíguos permanecem sem valores inventados. A adaptação mecânica aparece em combatTags e activityBonuses. Ficha da raça exposta no perfil e mecânicas quantitativas implementadas em racialMechanics, combatTag e efeitos universais. A fragilidade física e metálica é aplicada como Fragilidade permanente em combate, dano dobrado por propriedades de metais catalogadas, Feridas Dolorosas após feridas metálicas, Redução de Ataque contra golpes de força bruta e Atordoamento quando um golpe excede 10% do HP máximo; o limiar por golpe adapta a referência canônica por turno, que o evento atual não acumula.",
     "combatTags": ["base:light_attuned", "base:plant"],
     "racialMechanics": {
       "features": [
@@ -5369,7 +5369,7 @@
         {
           "id": "advantage-2",
           "name": "Vantagem",
-          "description": "ataques refinados favorecem precisão e acertos críticos"
+          "description": "ataques refinados favorecem precisão e acertos críticos."
         },
         {
           "id": "advantage-3",
@@ -5379,12 +5379,17 @@
         {
           "id": "disadvantage-1",
           "name": "Desvantagem",
-          "description": "Metal e força física são fraquezas"
+          "description": "Fragilidade permanente 1/1; golpes de força bruta que atingem o Elfo causam Redução de Ataque 6/1."
         },
         {
           "id": "disadvantage-2",
-          "name": "Desvantagem",
-          "description": "armaduras pesadas ou materiais metálicos prejudicam o desempenho."
+          "name": "Fragilidade a Metais",
+          "description": "Armas com propriedades de metais oficiais causam o dobro do dano e aplicam Feridas Dolorosas 7/3."
+        },
+        {
+          "id": "disadvantage-pride",
+          "name": "Soberba",
+          "description": "Receber em um único golpe mais de 10% do HP máximo causa Atordoamento 10/1; por enquanto, o combate avalia esse limiar por golpe."
         }
       ],
       "attributeBonuses": {},
@@ -5414,6 +5419,178 @@
           "description": "Natureza"
         }
       ]
+    },
+    "combatStartEffects": [
+      {
+        "id": "core:fragile",
+        "category": "debuff",
+        "potency": 1,
+        "counter": 0,
+        "persistent": true
+      }
+    ],
+    "combatTag": {
+      "id": "race:elf-physical-weaknesses",
+      "name": "Fragilidade Élfica",
+      "description": "Metais causam dano dobrado e feridas dolorosas; força bruta e golpes acima do limiar ativam as fraquezas físicas élficas.",
+      "category": "behavior",
+      "origin": "Notion: Sistemas originais do RP — Elfos",
+      "activationConditions": [
+        "receber dano de arma metálica",
+        "receber golpe de força bruta",
+        "receber mais de 10% do HP máximo em um golpe"
+      ],
+      "eventsObserved": ["damage.incoming", "damage.received"],
+      "modifiers": [
+        {
+          "id": "elf-metal-weapon-double-damage",
+          "event": "damage.incoming",
+          "conditions": [
+            {
+              "path": "action.damage.properties",
+              "op": "includes_any",
+              "value": [
+                "iron",
+                "silver",
+                "gold",
+                "orichalcum",
+                "adamantite",
+                "mithril",
+                "unobtanio",
+                "vibranium",
+                "dilthio",
+                "sacrite"
+              ]
+            }
+          ],
+          "interactionId": "race:elf:metal-weapon-damage",
+          "potency": 1,
+          "priority": 0,
+          "effect": {
+            "type": "damage_multiplier",
+            "value": 2
+          }
+        },
+        {
+          "id": "elf-metal-wound-painful",
+          "event": "damage.received",
+          "conditions": [
+            {
+              "path": "action.damage.properties",
+              "op": "includes_any",
+              "value": [
+                "iron",
+                "silver",
+                "gold",
+                "orichalcum",
+                "adamantite",
+                "mithril",
+                "unobtanio",
+                "vibranium",
+                "dilthio",
+                "sacrite"
+              ]
+            }
+          ],
+          "interactionId": "race:elf:metal-wounds",
+          "potency": 1,
+          "priority": 0,
+          "effect": {
+            "type": "on_self_effect",
+            "value": {
+              "id": "core:painful-wounds",
+              "category": "debuff",
+              "potency": 7,
+              "counter": 3
+            }
+          }
+        },
+        {
+          "id": "elf-crushing-attack-reduction",
+          "event": "damage.received",
+          "conditions": [
+            {
+              "path": "damage.subtype",
+              "op": "eq",
+              "value": "crushing"
+            }
+          ],
+          "interactionId": "race:elf:brute-force",
+          "potency": 1,
+          "priority": 0,
+          "effect": {
+            "type": "on_self_effect",
+            "value": {
+              "id": "core:attack-reduction",
+              "category": "debuff",
+              "potency": 6,
+              "counter": 1
+            }
+          }
+        },
+        {
+          "id": "elf-brute-force-attack-reduction",
+          "event": "damage.received",
+          "conditions": [
+            {
+              "path": "action.damage.properties",
+              "op": "includes_any",
+              "value": ["heavy", "impact", "brute-force"]
+            }
+          ],
+          "interactionId": "race:elf:brute-force",
+          "potency": 1,
+          "priority": 0,
+          "effect": {
+            "type": "on_self_effect",
+            "value": {
+              "id": "core:attack-reduction",
+              "category": "debuff",
+              "potency": 6,
+              "counter": 1
+            }
+          }
+        },
+        {
+          "id": "elf-pride-heavy-hit-stun",
+          "event": "damage.received",
+          "conditions": [
+            {
+              "path": "damageRatio",
+              "op": "gt",
+              "value": 0.1
+            }
+          ],
+          "interactionId": "race:elf:pride-heavy-hit",
+          "potency": 1,
+          "priority": 0,
+          "effect": {
+            "type": "on_self_effect",
+            "value": {
+              "id": "core:stun",
+              "category": "control",
+              "potency": 10,
+              "counter": 1
+            }
+          }
+        }
+      ],
+      "interactions": [
+        {
+          "id": "metal",
+          "counterplay": "Armas sem propriedades metálicas não ativam esta fraqueza."
+        },
+        {
+          "id": "brute-force",
+          "counterplay": "Golpes sem as propriedades heavy, impact ou brute-force não ativam Redução de Ataque."
+        },
+        {
+          "id": "pride",
+          "counterplay": "Cada golpe abaixo de 10% do HP máximo evita o Atordoamento."
+        }
+      ],
+      "requirements": [],
+      "properties": []
     }
   },
   {

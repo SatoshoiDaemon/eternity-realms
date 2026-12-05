@@ -141,3 +141,12 @@ O Oni sobrevivente devora automaticamente as vítimas humanas derrotadas ao fim 
 A regra usa o evento universal `entity.devoured` e a operação declarativa `attribute_harvest`, que seleciona o maior atributo físico declarado da vítima e aplica 5% ao Oni, arredondando para baixo. Empates selecionam o nome do atributo em ordem alfabética para manter o resultado determinístico. A documentação não escolhe qual atributo da vítima é transmitido, então usar seu maior atributo físico preserva a intenção de herdar uma característica marcante sem inventar um novo atributo. O ganho vira atributo permanente via progressão e emite `attribute.increased`; a necessidade é reconciliada no mesmo checkpoint offline e emite `racial.need.satisfied`.
 
 O gatilho está na ficha declarativa do Oni e exige o marcador reutilizável `base:human`; outras raças e mods podem declarar a mesma operação sem adicionar ramos ao motor. Não há teto ou redução de ganhos sucessivos. Se os atributos declarados da vítima não contiverem valores úteis, a alimentação ainda ocorre e o ganho numérico é zero conforme o arredondamento canônico.
+
+## Fragilidade física e metálica do Elfo
+
+A ficha canônica indica Frágil 1/1 permanente, Feridas Dolorosas 7/3 por feridas de armas metálicas, dano e impacto metálicos em dobro, Redução de Ataque 6/1 por força bruta e Atordoamento 10/1 quando o dano supera 10% do HP máximo por turno. O combate aplica Frágil persistente no início de cada batalha; a tag racial reconhece as propriedades de materiais metálicos listadas nos equipamentos oficiais e duplica o dano recebido, além de aplicar Feridas Dolorosas. `heavy`, `impact`, `brute-force` ou dano `crushing` representam força bruta e aplicam Redução de Ataque.
+
+O evento `damage.received` dispõe do dano do golpe, mas não acumula todo o dano de um turno. A Soberba compara cada golpe estritamente acima de 10% do HP máximo (não `>=`) e aplica Atordoamento 10/1. Essa aproximação mantém um gatilho automático verificável; a leitura de ataque massivamente mais forte e a agregação por turno ficam pendentes até haver um contexto de combate que represente esses conceitos sem inferência de atributos.
+
+
+A operação atual não possui um atributo de impacto separado do dano; dobrar o dano representa o impacto ampliado no golpe. Nenhum empurrão ou deslocamento extra foi inventado. Caso o cânone se refira a deslocamento além do dano, essa consequência física fica pendente de uma propriedade universal de impacto.

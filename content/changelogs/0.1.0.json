@@ -51,7 +51,8 @@
       "Após uma semana sem carne humana, Onis recebem Feridas Dolorosas 1/1 persistente até alimentar-se; Carne humana pode ser consumida pela ficha e comprada na Loja de Fragmentos por 30 Fragmentos.",
       "Sentidos Predatórios do Oni permitem farejar criaturas vivas camufladas ou invisíveis e adquirir alvos sob o perigo ambiental darkness; propriedades de área, iluminação, revelação e rastreamento mantêm o contra-jogo universal.",
       "Presença Pesada faz personagens bestiais e humanos priorizarem o Oni como alvo no combate automático; a tag base:human pode ser reutilizada por qualquer raça ou mod.",
-      "Após sobreviver a um combate contra humanos, o Oni devora automaticamente as vítimas derrotadas, recebe 5% do maior atributo físico de cada uma (arredondado para baixo) e satisfaz sua necessidade de carne humana. A operação declarativa attribute_harvest também pode ser usada por raças e mods."
+      "Após sobreviver a um combate contra humanos, o Oni devora automaticamente as vítimas derrotadas, recebe 5% do maior atributo físico de cada uma (arredondado para baixo) e satisfaz sua necessidade de carne humana. A operação declarativa attribute_harvest também pode ser usada por raças e mods.",
+      "Elfos começam combates com Frágil 1 persistente; armas dos metais catalogados causam dano dobrado e Feridas Dolorosas 7/3, golpes de força bruta aplicam Redução de Ataque 6/1 e golpes acima de 10% do HP máximo aplicam Atordoamento 10/1."
     ],
     "improved": [
       "Interface adaptada para telas Android e áreas seguras do sistema.",

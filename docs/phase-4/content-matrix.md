@@ -334,3 +334,11 @@ Ao sobreviver a um combate de expedição com vítimas humanas derrotadas, o Oni
 ### Validação do checkpoint da Predação Humana (05/12/2026)
 
 Passaram 959 testes em 58 arquivos. Cobertura V8: statements 5.875/5.875, branches 6.123/6.123, functions 1.391/1.391 e lines 5.320/5.320 (100%; 60 arquivos cobertos e três vazios ignorados). Typecheck, ESLint, Prettier, validação de conteúdo/changelog, build web, `assembleDebug` e `lintDebug` com Gradle 8.14.3 passaram. APK debug: 15.258.999 bytes, SHA-256 `f8425fd1d87e32888fbfa797d66811ef515b85e1ebf60d0e302075b94d59e736`. O Oni e a Fase 4.1 continuam parciais.
+
+### Fase 4.1 — fragilidade física e metálica do Elfo (05/12/2026)
+
+O Elfo começa cada combate com Frágil 1 persistente. Ataques com propriedades dos dez metais catalogados causam dano dobrado e, quando acertam, aplicam Feridas Dolorosas 7/3. Propriedades `heavy`, `impact` ou `brute-force`, além de dano `crushing`, aplicam Redução de Ataque 6/1; um golpe que excede estritamente 10% do HP máximo aplica Atordoamento 10/1. O teste cria um ator racial real e confirma o caso metálico e o contracaso de madeira. Como a engine não agrega dano por turno neste evento, o limiar canônico por turno foi adaptado a cada golpe e documentado em `implementation-decisions.md`. Vantagens élficas, progressões, transformações e as outras desvantagens permanecem pendentes; o Elfo segue parcial.
+
+### Validação do checkpoint de fragilidade do Elfo (05/12/2026)
+
+Passaram 960 testes em 58 arquivos. Cobertura V8: statements 5.875/5.875, branches 6.123/6.123, functions 1.391/1.391 e lines 5.320/5.320 (100%; 60 arquivos cobertos e três vazios ignorados). Typecheck, ESLint, Prettier, registry, changelog, build web, `assembleDebug` e `lintDebug` com Gradle 8.14.3 passaram. APK debug local: 15.258.999 bytes, SHA-256 `49dbf62606483fd204f0ed1b108a0712a3d84ab1ba29a31af177dd126b009fb5`. O Elfo e a Fase 4.1 continuam parciais.

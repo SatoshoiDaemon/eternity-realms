@@ -5888,6 +5888,162 @@ describe('deterministic event combat', () => {
     }
   });
 
+  it('makes Elf physical and metal weaknesses change real combat damage and statuses', () => {
+    const content = loadOfficialContent();
+    const race = content.races.get('elf')!;
+    const elf = createCharacterCombatActor(
+      {
+        ...createCharacter({ id: 'elf-defender', name: 'Elf', raceId: 'elf', classId: 'wanderer' }),
+        attributes: {
+          physical: {
+            vigor: 10,
+            resistance: 10,
+            speed: 10,
+            dexterity: 10,
+            precision: 10,
+            strength: 10,
+          },
+          energetic: {},
+        },
+      },
+      content.items,
+      { accuracy: 1, intervalMs: 1_000 },
+      [],
+      race,
+      content.systems,
+      [...content.energies.values()],
+    );
+    elf.actions = [];
+    elf.actionPriority = [];
+    elf.nextEventAt = 10_000;
+    expect(elf.effects).toContainEqual(
+      expect.objectContaining({ id: 'core:fragile', potency: 1, persistent: true }),
+    );
+
+    const simulateHit = (damage: NonNullable<CombatAction['damage']>) => {
+      const attack = { ...strike, id: `test:elf-hit-${damage.properties.join('-')}`, damage };
+      const combat = advanceCombat(
+        createCombatState(
+          `elf-weakness-${damage.properties.join('-')}`,
+          [
+            actor('a-elf-hunter', 'enemy', {
+              actions: [attack],
+              actionPriority: [attack.id],
+              nextEventAt: 0,
+            }),
+            { ...elf, effects: structuredClone(elf.effects) },
+          ],
+          77,
+          {},
+          [...content.enemyTags.values()],
+          [...content.effects.values()] as unknown as CombatStatusDefinition[],
+        ),
+        0,
+      );
+      return {
+        entry: combat.log.find(({ actorId }) => actorId === 'a-elf-hunter')!,
+        defender: combat.actors.find(({ id }) => id === elf.id)!,
+      };
+    };
+    const metalHit = simulateHit({
+      ...strike.damage!,
+      amount: 4,
+      subtype: 'crushing',
+      properties: ['iron', 'heavy'],
+    });
+    const nonmetalHit = simulateHit({
+      ...strike.damage!,
+      amount: 2,
+      subtype: 'other',
+      properties: ['wooden'],
+    });
+    const crushingHit = simulateHit({
+      ...strike.damage!,
+      amount: 2,
+      subtype: 'crushing',
+      properties: ['wooden'],
+    });
+    const thresholdHit = simulateHit({
+      ...strike.damage!,
+      amount: elf.hp.maximum / 10,
+      subtype: 'other',
+      properties: ['wooden'],
+    });
+
+    expect(metalHit.entry.damageFinal).toBe(8);
+    expect(metalHit.defender.effects).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: 'core:painful-wounds', potency: 7, counter: 3 }),
+        expect.objectContaining({ id: 'core:attack-reduction', potency: 6, counter: 1 }),
+        expect.objectContaining({ id: 'core:stun', potency: 10, counter: 1 }),
+      ]),
+    );
+    expect(nonmetalHit.entry.damageFinal).toBe(2);
+    expect(nonmetalHit.defender.effects).not.toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: 'core:painful-wounds' }),
+        expect.objectContaining({ id: 'core:attack-reduction' }),
+        expect.objectContaining({ id: 'core:stun' }),
+      ]),
+    );
+    expect(crushingHit.defender.effects).toContainEqual(
+      expect.objectContaining({ id: 'core:attack-reduction', potency: 6, counter: 1 }),
+    );
+    expect(thresholdHit.defender.effects).not.toContainEqual(
+      expect.objectContaining({ id: 'core:stun' }),
+    );
+
+    const human = createCharacter({
+      id: 'elf-metal-hunter',
+      name: 'Caçador',
+      raceId: 'human',
+      classId: 'wanderer',
+    });
+    const hunter = createCharacterCombatActor(
+      {
+        ...human,
+        attributes: {
+          ...human.attributes,
+          physical: {
+            vigor: 10,
+            resistance: 10,
+            speed: 10,
+            dexterity: 10,
+            precision: 10,
+            strength: 10,
+          },
+        },
+        equipment: { ...human.equipment, primary: 'gear:iron-maul' },
+      },
+      content.items,
+      { accuracy: 1, intervalMs: 1_000 },
+      [],
+      content.races.get('human')!,
+    );
+    const equippedMaul = hunter.actions.find(({ id }) => id === 'gear:iron-maul')!;
+    const equippedHit = advanceCombat(
+      createCombatState(
+        'elf-metal-equipment-hit',
+        [
+          { ...hunter, side: 'enemy', actions: [equippedMaul], actionPriority: [equippedMaul.id] },
+          { ...elf, effects: structuredClone(elf.effects) },
+        ],
+        78,
+        {},
+        [...content.enemyTags.values()],
+        [...content.effects.values()] as unknown as CombatStatusDefinition[],
+      ),
+      0,
+    );
+    expect(equippedMaul.damage?.properties).toContain('iron');
+    expect(equippedHit.log[0]?.damageFinal).toBe(
+      Math.floor((equippedMaul.damage?.amount ?? 0) * 2.2),
+    );
+    expect(equippedHit.actors.find(({ id }) => id === elf.id)?.effects).toContainEqual(
+      expect.objectContaining({ id: 'core:painful-wounds', potency: 7, counter: 3 }),
+    );
+  });
+
   it('draws animal and human aggression toward Oni without changing other target selection', () => {
     const content = loadOfficialContent();
     const oniRace = content.races.get('oni')!;
