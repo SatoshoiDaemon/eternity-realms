@@ -146,6 +146,118 @@ describe('deterministic event combat', () => {
     expect(unspecifiedLevel.log[0]?.actionId).toBe(strike.id);
   });
 
+  it('limits a declared action to one use across the whole combat', () => {
+    const limited = {
+      ...strike,
+      id: 'test:once-per-combat',
+      name: 'Once per combat',
+      target: 'lowest_enemy_hp' as const,
+      damage: { ...strike.damage!, amount: 10 },
+      maxUsesPerCombat: 1,
+    } as CombatAction;
+    const fallback = {
+      ...strike,
+      id: 'test:fallback-strike',
+      name: 'Fallback strike',
+      damage: { ...strike.damage!, amount: 1 },
+    };
+    const result = advanceCombat(
+      createCombatState(
+        'once-per-combat',
+        [
+          actor('a-limited', 'party', {
+            actions: [limited, fallback],
+            actionPriority: [limited.id, fallback.id],
+          }),
+          actor('b-first-target', 'enemy', {
+            hp: { current: 1, maximum: 100 },
+            actions: [],
+          }),
+          actor('z-second-target', 'enemy', { actions: [] }),
+        ],
+        322,
+      ),
+      2_000,
+    );
+
+    const actionIds = result.log
+      .filter(({ actorId }) => actorId === 'a-limited')
+      .map(({ actionId }) => actionId);
+    expect(actionIds[0]).toBe(limited.id);
+    expect(actionIds.filter((actionId) => actionId === limited.id)).toHaveLength(1);
+    expect(actionIds.slice(1).every((actionId) => actionId === fallback.id)).toBe(true);
+  });
+
+  it('builds Fairy spell charge into one automated Rupture per combat', () => {
+    const content = loadOfficialContent();
+    const race = content.races.get('fairy')!;
+    const rupture = race.combatActions!.find(({ id }) => id === 'race:fairy-rupture')!;
+    const spell: CombatAction = {
+      id: 'test:fairy-fire-spell',
+      name: 'Fairy fire spell',
+      kind: 'magic',
+      target: 'enemy',
+      intervalMs: 1_000,
+      accuracy: 1,
+      damage: {
+        amount: 20,
+        channel: 'magical',
+        element: 'fire',
+        properties: [],
+        origin: { kind: 'ability', id: 'test:fairy-fire-spell' },
+      },
+    };
+    const fairy = actor('a-fairy', 'party', {
+      tags: [...race.combatTags!, race.combatTag!.id],
+      affinityElement: 'fire',
+      actions: [spell, rupture, strike],
+      actionPriority: [spell.id, rupture.id, strike.id],
+      policy: race.combatPolicy!,
+    });
+    const target = actor('z-target', 'enemy', {
+      hp: { current: 10_000, maximum: 10_000 },
+      actions: [],
+      nextEventAt: 1_000_000,
+    });
+    const start = createCombatState(
+      'fairy-rupture-automated',
+      [fairy, target],
+      323,
+      {},
+      [...content.enemyTags.values()],
+      [...content.effects.values()] as unknown as CombatStatusDefinition[],
+    );
+    const firstSpell = advanceCombat(start, 0);
+    expect(firstSpell.actors.find(({ id }) => id === fairy.id)?.effects).toContainEqual(
+      expect.objectContaining({ id: 'core:charge', potency: 1 }),
+    );
+    const afterEightSpells = advanceCombat(firstSpell, 7_000);
+    expect(afterEightSpells.actors.find(({ id }) => id === fairy.id)?.effects).toContainEqual(
+      expect.objectContaining({ id: 'core:charge', potency: 8 }),
+    );
+    const ruptureState = advanceCombat(afterEightSpells, 8_000);
+    expect(ruptureState.actors.find(({ id }) => id === target.id)?.effects).toContainEqual(
+      expect.objectContaining({ id: 'core:rupture', potency: 1, counter: 3 }),
+    );
+    const result = advanceCombat(ruptureState, 17_000);
+    const fairyActions = result.log.filter(({ actorId }) => actorId === fairy.id);
+    const ruptureActions = fairyActions.filter(({ actionId }) => actionId === rupture.id);
+
+    expect(firstSpell.log.find(({ actorId }) => actorId === fairy.id)).toMatchObject({
+      actionId: spell.id,
+      damageInitial: 20,
+      damageFinal: 30,
+    });
+    expect(ruptureActions).toHaveLength(1);
+    expect(ruptureActions[0]?.effectsApplied).toContain('core:rupture');
+    expect(fairyActions.filter(({ actionId }) => actionId === spell.id).length).toBeGreaterThan(8);
+    expect(
+      result.actors
+        .find(({ id }) => id === fairy.id)
+        ?.effects.find(({ id }) => id === 'core:charge')?.potency,
+    ).toBeGreaterThan(8);
+  });
+
   it('executes Vampire hypnosis and only dominates targets at least fifty levels below', () => {
     const race = loadOfficialContent().races.get('vampire')!;
     const actions = race.combatActions ?? [];

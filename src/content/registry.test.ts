@@ -288,6 +288,42 @@ describe('declarative content registry', () => {
     expect(official.rules.experiencePerLevel).toBe(80);
   });
 
+  it('registers Fairy elemental branches and a charge-gated once-per-combat Rupture', () => {
+    const content = loadOfficialContent();
+    const fairy = content.races.get('fairy')!;
+    const modifiers = content.enemyTags.get('race:fairy-elemental-typing')!.modifiers;
+    const effectiveness = modifiers.filter(
+      ({ interactionId }) => interactionId === 'race:fairy:element-effective',
+    );
+    const chargeBuilders = modifiers.filter(
+      ({ interactionId }) => interactionId === 'race:fairy:spell-charge',
+    );
+    const rupture = fairy.combatActions!.find(({ id }) => id === 'race:fairy-rupture');
+
+    expect(effectiveness).toHaveLength(4);
+    expect(chargeBuilders).toHaveLength(4);
+    expect(
+      effectiveness.map(
+        (modifier) =>
+          modifier.conditions?.find(({ path }) => path === 'attacker.affinityElement')?.value,
+      ),
+    ).toEqual(['fire', 'water', 'earth', 'air']);
+    expect(effectiveness.every(({ effect }) => effect.type === 'damage_multiplier')).toBe(true);
+    expect(chargeBuilders.every(({ effect }) => effect.type === 'on_hit_effect')).toBe(true);
+    expect(rupture).toMatchObject({
+      maxUsesPerCombat: 1,
+      properties: expect.arrayContaining(['requires-charge-8']),
+      requirements: expect.arrayContaining([
+        {
+          path: 'actor.effects.core:charge.potency',
+          operator: 'gte',
+          value: 8,
+        },
+      ]),
+      effects: [{ id: 'core:rupture', potency: 0, counter: 3 }],
+    });
+  });
+
   it('accepts fractional status counters and expirations produced by exact racial multipliers', () => {
     const angel = loadOfficialContent().races.get('angel')!;
     const result = RaceSchema.safeParse({

@@ -42,7 +42,8 @@
       "Fantasmas possuem automaticamente inimigos com até 10% do HP por cinco turnos do alvo; o efeito restaura a facção original ao expirar ou ser removido, respeita imunidades e aparece na ficha racial.",
       "Poltergeist usa o Poder Energético para arremessar inimigos de até 1 kg por ponto, causa dano físico escalado e os desloca; símbolos sagrados aplicam Atordoamento 1/2 a Fantasmas.",
       "Bonecos acumulam Carga em ataques mágicos e imbuídos; o Encanto Mágico consome seis ou doze Cargas para aplicar controle, e a ficha permite configurar a prioridade das técnicas automáticas.",
-      "Bonecos recusam buffs aplicados por outros atores e mantêm benefícios próprios; o motor universal compara a identidade da fonte e do alvo em status.incoming."
+      "Bonecos recusam buffs aplicados por outros atores e mantêm benefícios próprios; o motor universal compara a identidade da fonte e do alvo em status.incoming.",
+      "Fadas podem selecionar Fogo, Água, Terra ou Ar; magias do elemento e de combinações declaradas causam 1,5×, acumulam Carga e liberam Ruptura automática uma vez por combate ao atingir oito."
     ],
     "improved": [
       "Interface adaptada para telas Android e áreas seguras do sistema.",
@@ -102,7 +103,9 @@
       "Condições universais de combate e de tags agora podem ler valores de efeitos em arrays por ID estável, como target.effects.race:doll-puppet-strings.potency.",
       "Checkpoint Titeleiro: 893 testes em 57 arquivos; 100% de statements (5616/5616), branches (5762/5762), functions (1345/1345) e lines (5084/5084), com 59 arquivos instrumentados e três vazios ignorados. Typecheck, ESLint, Prettier, validação de conteúdo/changelog, build web, APK Gradle 8.14.3 e lintDebug passaram. APK local de 15.258.999 bytes, SHA-256 4595a48e0d5033826b983578ffa20449572203e9d4979abcd3256606337c83ae.",
       "Checkpoint do Encanto Mágico e prioridade racial: 900 testes em 58 arquivos; 100% de statements (5661/5661), branches (5799/5799), functions (1356/1356) e lines (5123/5123) nos 60 arquivos cobertos; três arquivos vazios ignorados. Typecheck, ESLint, Prettier, validação de conteúdo/changelog, build web, APK Gradle 8.14.3 e lintDebug passaram. APK local de 15.258.999 bytes, SHA-256 1e0acc1dcef5395e354dd93e48830e1c5a3467a492d9f53a53cf7c50f7e0339f.",
-      "Checkpoint Sem Coração do Boneco: 901 testes em 58 arquivos; 100% de statements (5662/5662), branches (5802/5802), functions (1356/1356) e lines (5124/5124) nos 60 arquivos cobertos; três arquivos vazios ignorados. Typecheck, ESLint, Prettier, validação de conteúdo/changelog, build web, APK Gradle 8.14.3 e lintDebug passaram. APK local de 15.258.999 bytes, SHA-256 e3a24a146cd775c92eef1ba9942fb5387750cc384c43da434dfdd9bec160f7ec."
+      "Checkpoint Sem Coração do Boneco: 901 testes em 58 arquivos; 100% de statements (5662/5662), branches (5802/5802), functions (1356/1356) e lines (5124/5124) nos 60 arquivos cobertos; três arquivos vazios ignorados. Typecheck, ESLint, Prettier, validação de conteúdo/changelog, build web, APK Gradle 8.14.3 e lintDebug passaram. APK local de 15.258.999 bytes, SHA-256 e3a24a146cd775c92eef1ba9942fb5387750cc384c43da434dfdd9bec160f7ec.",
+      "O motor de combate aplica limites declarativos maxUsesPerCombat por ação; a Ruptura da Fada usa essa operação universal e Carga gerada por acertos tipados.",
+      "Checkpoint Fada: 906 testes em 58 arquivos; 100% de statements (5664/5664), branches (5808/5808), functions (1357/1357) e lines (5126/5126), com 60 arquivos cobertos e três vazios ignorados. APK Gradle 8.14.3 de 15.258.999 bytes, SHA-256 b7101098b6227a3dc2098bfab68d77e83e58709c0772bfed898db15bc8da64a9."
     ]
   },
   "fixed": [

@@ -462,7 +462,10 @@
       {
         "id": "race:ghost-poltergeist",
         "name": "Poltergeist: arremesso telecinético",
-        "origin": { "kind": "race", "id": "ghost" },
+        "origin": {
+          "kind": "race",
+          "id": "ghost"
+        },
         "kind": "attack",
         "target": "lowest_enemy_hp",
         "intervalMs": 1000,
@@ -480,15 +483,28 @@
           "channel": "physical",
           "subtype": "crushing",
           "properties": ["telekinetic"],
-          "origin": { "kind": "race", "id": "race:ghost-poltergeist" },
-          "attributeScaling": { "attribute": "energyPower", "perPoint": 1, "baseValue": 0 }
+          "origin": {
+            "kind": "race",
+            "id": "race:ghost-poltergeist"
+          },
+          "attributeScaling": {
+            "attribute": "energyPower",
+            "perPoint": 1,
+            "baseValue": 0
+          }
         },
-        "movement": { "kind": "push", "distance": 1 }
+        "movement": {
+          "kind": "push",
+          "distance": 1
+        }
       },
       {
         "id": "race:ghost-possession",
         "name": "Possessão espectral",
-        "origin": { "kind": "race", "id": "ghost" },
+        "origin": {
+          "kind": "race",
+          "id": "ghost"
+        },
         "kind": "magic",
         "target": "lowest_enemy_hp",
         "intervalMs": 1000,
@@ -496,7 +512,11 @@
         "maxUsesPerTarget": 1,
         "properties": ["racial", "spiritual", "possession"],
         "requirements": [
-          { "path": "target.hpRatio", "operator": "lte", "value": 0.1 },
+          {
+            "path": "target.hpRatio",
+            "operator": "lte",
+            "value": 0.1
+          },
           {
             "path": "target.effects",
             "operator": "not_includes_id",
@@ -531,7 +551,11 @@
           "actionId": "race:ghost-possession",
           "priority": 200,
           "conditions": [
-            { "path": "target.hpRatio", "operator": "lte", "value": 0.1 },
+            {
+              "path": "target.hpRatio",
+              "operator": "lte",
+              "value": 0.1
+            },
             {
               "path": "target.effects",
               "operator": "not_includes_id",
@@ -1468,32 +1492,61 @@
         {
           "id": "artificial-body-confusion-immunity",
           "event": "status.incoming",
-          "conditions": [{ "path": "status.id", "op": "eq", "value": "core:confusion" }],
+          "conditions": [
+            {
+              "path": "status.id",
+              "op": "eq",
+              "value": "core:confusion"
+            }
+          ],
           "interactionId": "race:doll:confusion-immunity",
           "potency": 100,
           "priority": 100,
-          "effect": { "type": "status_immunity", "value": "core:confusion" }
+          "effect": {
+            "type": "status_immunity",
+            "value": "core:confusion"
+          }
         },
         {
           "id": "artificial-body-charm-immunity",
           "event": "status.incoming",
-          "conditions": [{ "path": "status.id", "op": "eq", "value": "core:charm" }],
+          "conditions": [
+            {
+              "path": "status.id",
+              "op": "eq",
+              "value": "core:charm"
+            }
+          ],
           "interactionId": "race:doll:charm-immunity",
           "potency": 100,
           "priority": 100,
-          "effect": { "type": "status_immunity", "value": "core:charm" }
+          "effect": {
+            "type": "status_immunity",
+            "value": "core:charm"
+          }
         },
         {
           "id": "artificial-body-external-buff-immunity",
           "event": "status.incoming",
           "conditions": [
-            { "path": "status.category", "op": "eq", "value": "buff" },
-            { "path": "actor.id", "op": "neq_field", "value": "defender.id" }
+            {
+              "path": "status.category",
+              "op": "eq",
+              "value": "buff"
+            },
+            {
+              "path": "actor.id",
+              "op": "neq_field",
+              "value": "defender.id"
+            }
           ],
           "interactionId": "race:doll:external-buff-immunity",
           "potency": 100,
           "priority": 99,
-          "effect": { "type": "status_immunity", "value": "buff" }
+          "effect": {
+            "type": "status_immunity",
+            "value": "buff"
+          }
         },
         {
           "id": "puppeteer-strings-stack",
@@ -1518,19 +1571,36 @@
         {
           "id": "artificial-body-breakage",
           "event": "damage.received",
-          "conditions": [{ "path": "damageRatio", "op": "gte", "value": 0.1 }],
+          "conditions": [
+            {
+              "path": "damageRatio",
+              "op": "gte",
+              "value": 0.1
+            }
+          ],
           "interactionId": "race:doll:breakage",
           "potency": 1,
           "priority": 30,
           "effect": {
             "type": "on_hit_effect",
-            "value": { "id": "core:fragile", "category": "debuff", "potency": 6, "counter": 2 }
+            "value": {
+              "id": "core:fragile",
+              "category": "debuff",
+              "potency": 6,
+              "counter": 2
+            }
           }
         },
         {
           "id": "doll-enchantment-magic-charge",
           "event": "damage.dealt",
-          "conditions": [{ "path": "action.damage.channel", "op": "eq", "value": "magical" }],
+          "conditions": [
+            {
+              "path": "action.damage.channel",
+              "op": "eq",
+              "value": "magical"
+            }
+          ],
           "interactionId": "race:doll:magic-charge",
           "potency": 1,
           "priority": 21,
@@ -1549,8 +1619,16 @@
           "id": "doll-enchantment-imbued-charge",
           "event": "damage.dealt",
           "conditions": [
-            { "path": "action.damage.channel", "op": "neq", "value": "magical" },
-            { "path": "action.damage.properties", "op": "includes", "value": "imbued" }
+            {
+              "path": "action.damage.channel",
+              "op": "neq",
+              "value": "magical"
+            },
+            {
+              "path": "action.damage.properties",
+              "op": "includes",
+              "value": "imbued"
+            }
           ],
           "interactionId": "race:doll:imbued-charge",
           "potency": 1,
@@ -1592,7 +1670,10 @@
       {
         "id": "race:doll-puppeteer-toy",
         "name": "Titeleiro: Brinquedo",
-        "origin": { "kind": "race", "id": "doll" },
+        "origin": {
+          "kind": "race",
+          "id": "doll"
+        },
         "kind": "magic",
         "target": "lowest_enemy_hp",
         "intervalMs": 1000,
@@ -1605,187 +1686,410 @@
             "value": 10
           }
         ],
-        "effects": [{ "id": "race:doll-toy", "category": "control", "potency": 1, "counter": 3 }]
+        "effects": [
+          {
+            "id": "race:doll-toy",
+            "category": "control",
+            "potency": 1,
+            "counter": 3
+          }
+        ]
       },
       {
         "id": "race:doll-enchantment-terror-6",
         "name": "Encanto Mágico: Temor",
-        "origin": { "kind": "race", "id": "doll" },
+        "origin": {
+          "kind": "race",
+          "id": "doll"
+        },
         "kind": "magic",
         "target": "lowest_enemy_hp",
         "intervalMs": 1000,
         "accuracy": 1,
         "properties": ["racial", "magic", "enchantment", "requires-charge-6"],
         "requirements": [
-          { "path": "actor.effects.core:charge.potency", "operator": "gte", "value": 6 },
-          { "path": "target.effects", "operator": "not_includes_id", "value": "core:terror" }
+          {
+            "path": "actor.effects.core:charge.potency",
+            "operator": "gte",
+            "value": 6
+          },
+          {
+            "path": "target.effects",
+            "operator": "not_includes_id",
+            "value": "core:terror"
+          }
         ],
-        "effects": [{ "id": "core:terror", "category": "control", "potency": 8, "counter": 3 }]
+        "effects": [
+          {
+            "id": "core:terror",
+            "category": "control",
+            "potency": 8,
+            "counter": 3
+          }
+        ]
       },
       {
         "id": "race:doll-enchantment-terror-potency-12",
         "name": "Encanto Mágico: Temor (Potência dobrada)",
-        "origin": { "kind": "race", "id": "doll" },
+        "origin": {
+          "kind": "race",
+          "id": "doll"
+        },
         "kind": "magic",
         "target": "lowest_enemy_hp",
         "intervalMs": 1000,
         "accuracy": 1,
         "properties": ["racial", "magic", "enchantment", "requires-charge-12"],
         "requirements": [
-          { "path": "actor.effects.core:charge.potency", "operator": "gte", "value": 12 },
-          { "path": "target.effects", "operator": "not_includes_id", "value": "core:terror" }
+          {
+            "path": "actor.effects.core:charge.potency",
+            "operator": "gte",
+            "value": 12
+          },
+          {
+            "path": "target.effects",
+            "operator": "not_includes_id",
+            "value": "core:terror"
+          }
         ],
-        "effects": [{ "id": "core:terror", "category": "control", "potency": 16, "counter": 3 }]
+        "effects": [
+          {
+            "id": "core:terror",
+            "category": "control",
+            "potency": 16,
+            "counter": 3
+          }
+        ]
       },
       {
         "id": "race:doll-enchantment-terror-duration-12",
         "name": "Encanto Mágico: Temor (Duração dobrada)",
-        "origin": { "kind": "race", "id": "doll" },
+        "origin": {
+          "kind": "race",
+          "id": "doll"
+        },
         "kind": "magic",
         "target": "lowest_enemy_hp",
         "intervalMs": 1000,
         "accuracy": 1,
         "properties": ["racial", "magic", "enchantment", "requires-charge-12"],
         "requirements": [
-          { "path": "actor.effects.core:charge.potency", "operator": "gte", "value": 12 },
-          { "path": "target.effects", "operator": "not_includes_id", "value": "core:terror" }
+          {
+            "path": "actor.effects.core:charge.potency",
+            "operator": "gte",
+            "value": 12
+          },
+          {
+            "path": "target.effects",
+            "operator": "not_includes_id",
+            "value": "core:terror"
+          }
         ],
-        "effects": [{ "id": "core:terror", "category": "control", "potency": 8, "counter": 6 }]
+        "effects": [
+          {
+            "id": "core:terror",
+            "category": "control",
+            "potency": 8,
+            "counter": 6
+          }
+        ]
       },
       {
         "id": "race:doll-enchantment-taunt-6",
         "name": "Encanto Mágico: Provocar",
-        "origin": { "kind": "race", "id": "doll" },
+        "origin": {
+          "kind": "race",
+          "id": "doll"
+        },
         "kind": "magic",
         "target": "lowest_enemy_hp",
         "intervalMs": 1000,
         "accuracy": 1,
         "properties": ["racial", "magic", "enchantment", "requires-charge-6"],
         "requirements": [
-          { "path": "actor.effects.core:charge.potency", "operator": "gte", "value": 6 },
-          { "path": "target.effects", "operator": "not_includes_id", "value": "core:taunt" }
+          {
+            "path": "actor.effects.core:charge.potency",
+            "operator": "gte",
+            "value": 6
+          },
+          {
+            "path": "target.effects",
+            "operator": "not_includes_id",
+            "value": "core:taunt"
+          }
         ],
-        "effects": [{ "id": "core:taunt", "category": "control", "potency": 8, "counter": 3 }]
+        "effects": [
+          {
+            "id": "core:taunt",
+            "category": "control",
+            "potency": 8,
+            "counter": 3
+          }
+        ]
       },
       {
         "id": "race:doll-enchantment-taunt-potency-12",
         "name": "Encanto Mágico: Provocar (Potência dobrada)",
-        "origin": { "kind": "race", "id": "doll" },
+        "origin": {
+          "kind": "race",
+          "id": "doll"
+        },
         "kind": "magic",
         "target": "lowest_enemy_hp",
         "intervalMs": 1000,
         "accuracy": 1,
         "properties": ["racial", "magic", "enchantment", "requires-charge-12"],
         "requirements": [
-          { "path": "actor.effects.core:charge.potency", "operator": "gte", "value": 12 },
-          { "path": "target.effects", "operator": "not_includes_id", "value": "core:taunt" }
+          {
+            "path": "actor.effects.core:charge.potency",
+            "operator": "gte",
+            "value": 12
+          },
+          {
+            "path": "target.effects",
+            "operator": "not_includes_id",
+            "value": "core:taunt"
+          }
         ],
-        "effects": [{ "id": "core:taunt", "category": "control", "potency": 16, "counter": 3 }]
+        "effects": [
+          {
+            "id": "core:taunt",
+            "category": "control",
+            "potency": 16,
+            "counter": 3
+          }
+        ]
       },
       {
         "id": "race:doll-enchantment-taunt-duration-12",
         "name": "Encanto Mágico: Provocar (Duração dobrada)",
-        "origin": { "kind": "race", "id": "doll" },
+        "origin": {
+          "kind": "race",
+          "id": "doll"
+        },
         "kind": "magic",
         "target": "lowest_enemy_hp",
         "intervalMs": 1000,
         "accuracy": 1,
         "properties": ["racial", "magic", "enchantment", "requires-charge-12"],
         "requirements": [
-          { "path": "actor.effects.core:charge.potency", "operator": "gte", "value": 12 },
-          { "path": "target.effects", "operator": "not_includes_id", "value": "core:taunt" }
+          {
+            "path": "actor.effects.core:charge.potency",
+            "operator": "gte",
+            "value": 12
+          },
+          {
+            "path": "target.effects",
+            "operator": "not_includes_id",
+            "value": "core:taunt"
+          }
         ],
-        "effects": [{ "id": "core:taunt", "category": "control", "potency": 8, "counter": 6 }]
+        "effects": [
+          {
+            "id": "core:taunt",
+            "category": "control",
+            "potency": 8,
+            "counter": 6
+          }
+        ]
       },
       {
         "id": "race:doll-enchantment-confusion-6",
         "name": "Encanto Mágico: Confusão",
-        "origin": { "kind": "race", "id": "doll" },
+        "origin": {
+          "kind": "race",
+          "id": "doll"
+        },
         "kind": "magic",
         "target": "lowest_enemy_hp",
         "intervalMs": 1000,
         "accuracy": 1,
         "properties": ["racial", "magic", "enchantment", "requires-charge-6"],
         "requirements": [
-          { "path": "actor.effects.core:charge.potency", "operator": "gte", "value": 6 },
-          { "path": "target.effects", "operator": "not_includes_id", "value": "core:confusion" }
+          {
+            "path": "actor.effects.core:charge.potency",
+            "operator": "gte",
+            "value": 6
+          },
+          {
+            "path": "target.effects",
+            "operator": "not_includes_id",
+            "value": "core:confusion"
+          }
         ],
-        "effects": [{ "id": "core:confusion", "category": "control", "potency": 8, "counter": 3 }]
+        "effects": [
+          {
+            "id": "core:confusion",
+            "category": "control",
+            "potency": 8,
+            "counter": 3
+          }
+        ]
       },
       {
         "id": "race:doll-enchantment-confusion-potency-12",
         "name": "Encanto Mágico: Confusão (Potência dobrada)",
-        "origin": { "kind": "race", "id": "doll" },
+        "origin": {
+          "kind": "race",
+          "id": "doll"
+        },
         "kind": "magic",
         "target": "lowest_enemy_hp",
         "intervalMs": 1000,
         "accuracy": 1,
         "properties": ["racial", "magic", "enchantment", "requires-charge-12"],
         "requirements": [
-          { "path": "actor.effects.core:charge.potency", "operator": "gte", "value": 12 },
-          { "path": "target.effects", "operator": "not_includes_id", "value": "core:confusion" }
+          {
+            "path": "actor.effects.core:charge.potency",
+            "operator": "gte",
+            "value": 12
+          },
+          {
+            "path": "target.effects",
+            "operator": "not_includes_id",
+            "value": "core:confusion"
+          }
         ],
-        "effects": [{ "id": "core:confusion", "category": "control", "potency": 16, "counter": 3 }]
+        "effects": [
+          {
+            "id": "core:confusion",
+            "category": "control",
+            "potency": 16,
+            "counter": 3
+          }
+        ]
       },
       {
         "id": "race:doll-enchantment-confusion-duration-12",
         "name": "Encanto Mágico: Confusão (Duração dobrada)",
-        "origin": { "kind": "race", "id": "doll" },
+        "origin": {
+          "kind": "race",
+          "id": "doll"
+        },
         "kind": "magic",
         "target": "lowest_enemy_hp",
         "intervalMs": 1000,
         "accuracy": 1,
         "properties": ["racial", "magic", "enchantment", "requires-charge-12"],
         "requirements": [
-          { "path": "actor.effects.core:charge.potency", "operator": "gte", "value": 12 },
-          { "path": "target.effects", "operator": "not_includes_id", "value": "core:confusion" }
+          {
+            "path": "actor.effects.core:charge.potency",
+            "operator": "gte",
+            "value": 12
+          },
+          {
+            "path": "target.effects",
+            "operator": "not_includes_id",
+            "value": "core:confusion"
+          }
         ],
-        "effects": [{ "id": "core:confusion", "category": "control", "potency": 8, "counter": 6 }]
+        "effects": [
+          {
+            "id": "core:confusion",
+            "category": "control",
+            "potency": 8,
+            "counter": 6
+          }
+        ]
       },
       {
         "id": "race:doll-enchantment-charm-6",
         "name": "Encanto Mágico: Charme",
-        "origin": { "kind": "race", "id": "doll" },
+        "origin": {
+          "kind": "race",
+          "id": "doll"
+        },
         "kind": "magic",
         "target": "lowest_enemy_hp",
         "intervalMs": 1000,
         "accuracy": 1,
         "properties": ["racial", "magic", "enchantment", "requires-charge-6"],
         "requirements": [
-          { "path": "actor.effects.core:charge.potency", "operator": "gte", "value": 6 },
-          { "path": "target.effects", "operator": "not_includes_id", "value": "core:charm" }
+          {
+            "path": "actor.effects.core:charge.potency",
+            "operator": "gte",
+            "value": 6
+          },
+          {
+            "path": "target.effects",
+            "operator": "not_includes_id",
+            "value": "core:charm"
+          }
         ],
-        "effects": [{ "id": "core:charm", "category": "control", "potency": 8, "counter": 3 }]
+        "effects": [
+          {
+            "id": "core:charm",
+            "category": "control",
+            "potency": 8,
+            "counter": 3
+          }
+        ]
       },
       {
         "id": "race:doll-enchantment-charm-potency-12",
         "name": "Encanto Mágico: Charme (Potência dobrada)",
-        "origin": { "kind": "race", "id": "doll" },
+        "origin": {
+          "kind": "race",
+          "id": "doll"
+        },
         "kind": "magic",
         "target": "lowest_enemy_hp",
         "intervalMs": 1000,
         "accuracy": 1,
         "properties": ["racial", "magic", "enchantment", "requires-charge-12"],
         "requirements": [
-          { "path": "actor.effects.core:charge.potency", "operator": "gte", "value": 12 },
-          { "path": "target.effects", "operator": "not_includes_id", "value": "core:charm" }
+          {
+            "path": "actor.effects.core:charge.potency",
+            "operator": "gte",
+            "value": 12
+          },
+          {
+            "path": "target.effects",
+            "operator": "not_includes_id",
+            "value": "core:charm"
+          }
         ],
-        "effects": [{ "id": "core:charm", "category": "control", "potency": 16, "counter": 3 }]
+        "effects": [
+          {
+            "id": "core:charm",
+            "category": "control",
+            "potency": 16,
+            "counter": 3
+          }
+        ]
       },
       {
         "id": "race:doll-enchantment-charm-duration-12",
         "name": "Encanto Mágico: Charme (Duração dobrada)",
-        "origin": { "kind": "race", "id": "doll" },
+        "origin": {
+          "kind": "race",
+          "id": "doll"
+        },
         "kind": "magic",
         "target": "lowest_enemy_hp",
         "intervalMs": 1000,
         "accuracy": 1,
         "properties": ["racial", "magic", "enchantment", "requires-charge-12"],
         "requirements": [
-          { "path": "actor.effects.core:charge.potency", "operator": "gte", "value": 12 },
-          { "path": "target.effects", "operator": "not_includes_id", "value": "core:charm" }
+          {
+            "path": "actor.effects.core:charge.potency",
+            "operator": "gte",
+            "value": 12
+          },
+          {
+            "path": "target.effects",
+            "operator": "not_includes_id",
+            "value": "core:charm"
+          }
         ],
-        "effects": [{ "id": "core:charm", "category": "control", "potency": 8, "counter": 6 }]
+        "effects": [
+          {
+            "id": "core:charm",
+            "category": "control",
+            "potency": 8,
+            "counter": 6
+          }
+        ]
       }
     ],
     "combatPolicy": {
@@ -1806,84 +2110,132 @@
           "actionId": "race:doll-enchantment-terror-6",
           "priority": 300,
           "conditions": [
-            { "path": "actor.effects.core:charge.potency", "operator": "gte", "value": 6 }
+            {
+              "path": "actor.effects.core:charge.potency",
+              "operator": "gte",
+              "value": 6
+            }
           ]
         },
         {
           "actionId": "race:doll-enchantment-terror-potency-12",
           "priority": 400,
           "conditions": [
-            { "path": "actor.effects.core:charge.potency", "operator": "gte", "value": 12 }
+            {
+              "path": "actor.effects.core:charge.potency",
+              "operator": "gte",
+              "value": 12
+            }
           ]
         },
         {
           "actionId": "race:doll-enchantment-terror-duration-12",
           "priority": 400,
           "conditions": [
-            { "path": "actor.effects.core:charge.potency", "operator": "gte", "value": 12 }
+            {
+              "path": "actor.effects.core:charge.potency",
+              "operator": "gte",
+              "value": 12
+            }
           ]
         },
         {
           "actionId": "race:doll-enchantment-taunt-6",
           "priority": 300,
           "conditions": [
-            { "path": "actor.effects.core:charge.potency", "operator": "gte", "value": 6 }
+            {
+              "path": "actor.effects.core:charge.potency",
+              "operator": "gte",
+              "value": 6
+            }
           ]
         },
         {
           "actionId": "race:doll-enchantment-taunt-potency-12",
           "priority": 400,
           "conditions": [
-            { "path": "actor.effects.core:charge.potency", "operator": "gte", "value": 12 }
+            {
+              "path": "actor.effects.core:charge.potency",
+              "operator": "gte",
+              "value": 12
+            }
           ]
         },
         {
           "actionId": "race:doll-enchantment-taunt-duration-12",
           "priority": 400,
           "conditions": [
-            { "path": "actor.effects.core:charge.potency", "operator": "gte", "value": 12 }
+            {
+              "path": "actor.effects.core:charge.potency",
+              "operator": "gte",
+              "value": 12
+            }
           ]
         },
         {
           "actionId": "race:doll-enchantment-confusion-6",
           "priority": 300,
           "conditions": [
-            { "path": "actor.effects.core:charge.potency", "operator": "gte", "value": 6 }
+            {
+              "path": "actor.effects.core:charge.potency",
+              "operator": "gte",
+              "value": 6
+            }
           ]
         },
         {
           "actionId": "race:doll-enchantment-confusion-potency-12",
           "priority": 400,
           "conditions": [
-            { "path": "actor.effects.core:charge.potency", "operator": "gte", "value": 12 }
+            {
+              "path": "actor.effects.core:charge.potency",
+              "operator": "gte",
+              "value": 12
+            }
           ]
         },
         {
           "actionId": "race:doll-enchantment-confusion-duration-12",
           "priority": 400,
           "conditions": [
-            { "path": "actor.effects.core:charge.potency", "operator": "gte", "value": 12 }
+            {
+              "path": "actor.effects.core:charge.potency",
+              "operator": "gte",
+              "value": 12
+            }
           ]
         },
         {
           "actionId": "race:doll-enchantment-charm-6",
           "priority": 300,
           "conditions": [
-            { "path": "actor.effects.core:charge.potency", "operator": "gte", "value": 6 }
+            {
+              "path": "actor.effects.core:charge.potency",
+              "operator": "gte",
+              "value": 6
+            }
           ]
         },
         {
           "actionId": "race:doll-enchantment-charm-potency-12",
           "priority": 400,
           "conditions": [
-            { "path": "actor.effects.core:charge.potency", "operator": "gte", "value": 12 }
+            {
+              "path": "actor.effects.core:charge.potency",
+              "operator": "gte",
+              "value": 12
+            }
           ]
         },
         {
           "actionId": "race:doll-enchantment-charm-duration-12",
           "priority": 400,
           "conditions": [
-            { "path": "actor.effects.core:charge.potency", "operator": "gte", "value": 12 }
+            {
+              "path": "actor.effects.core:charge.potency",
+              "operator": "gte",
+              "value": 12
+            }
           ]
         }
       ]
@@ -1964,7 +2316,7 @@
       "centros urbanos e tecnologia causam Confusão e Fragilidade."
     ],
     "source": "Notion: Eternity Realms — Sistemas originais do RP (2026-11-08; atualização de Kitsune/2026-11-08)",
-    "adaptationNotes": "Texto canônico resumido; os efeitos marcados como incompletos ou ambíguos permanecem sem valores inventados. A adaptação mecânica aparece em combatTags e activityBonuses. Ficha da raça exposta no perfil e mecânicas quantitativas implementadas em racialMechanics, combatTag e efeitos universais.",
+    "adaptationNotes": "A tipagem permite escolher Fogo, Água, Terra ou Ar; magias do elemento escolhido e de suas combinações declaradas causam 50% de dano adicional. Cada acerto mágico tipado gera uma Carga 1/1, configurada para tornar alcançável a Ruptura 0/3 de uso único. A Forma Pequena, comunicação e os gatilhos de ambiente continuam registrados separadamente para integração completa.",
     "combatTags": ["base:elemental", "base:flying"],
     "racialMechanics": {
       "features": [
@@ -2068,6 +2420,486 @@
           "id": "air",
           "name": "Ar",
           "description": "Ar"
+        }
+      ]
+    },
+    "combatTag": {
+      "id": "race:fairy-elemental-typing",
+      "category": "affinity",
+      "name": "Tipagem Elemental",
+      "description": "As magias do elemento escolhido e de suas vertentes causam dano efetivo; acertos mágicos desse grupo acumulam Carga para Ruptura.",
+      "origin": "Notion: Eternity Realms — Sistemas originais do RP, 8. Fadas (2026-11-08)",
+      "activationConditions": [
+        "elemento racial escolhido",
+        "magia do elemento ou de uma vertente acerta"
+      ],
+      "eventsObserved": ["attack.outgoing", "damage.dealt"],
+      "modifiers": [
+        {
+          "id": "fairy-fire-element-effective",
+          "event": "attack.outgoing",
+          "conditions": [
+            {
+              "path": "attacker.affinityElement",
+              "op": "eq",
+              "value": "fire"
+            },
+            {
+              "path": "damage.element",
+              "op": "eq_any",
+              "value": [
+                "fire",
+                "fire-air-combustion",
+                "combustion",
+                "fire-water-blue-fire",
+                "blue-fire",
+                "fire-shadow-shadow-fire",
+                "shadow-fire",
+                "fire-earth-lava",
+                "lava",
+                "plasma",
+                "magma"
+              ]
+            },
+            {
+              "path": "damage.channel",
+              "op": "eq",
+              "value": "magical"
+            },
+            {
+              "path": "action.kind",
+              "op": "eq",
+              "value": "magic"
+            }
+          ],
+          "interactionId": "race:fairy:element-effective",
+          "potency": 50,
+          "priority": 100,
+          "effect": {
+            "type": "damage_multiplier",
+            "value": 1.5
+          }
+        },
+        {
+          "id": "fairy-fire-spell-charge",
+          "event": "damage.dealt",
+          "conditions": [
+            {
+              "path": "attacker.affinityElement",
+              "op": "eq",
+              "value": "fire"
+            },
+            {
+              "path": "damage.element",
+              "op": "eq_any",
+              "value": [
+                "fire",
+                "fire-air-combustion",
+                "combustion",
+                "fire-water-blue-fire",
+                "blue-fire",
+                "fire-shadow-shadow-fire",
+                "shadow-fire",
+                "fire-earth-lava",
+                "lava",
+                "plasma",
+                "magma"
+              ]
+            },
+            {
+              "path": "damage.channel",
+              "op": "eq",
+              "value": "magical"
+            },
+            {
+              "path": "action.kind",
+              "op": "eq",
+              "value": "magic"
+            }
+          ],
+          "interactionId": "race:fairy:spell-charge",
+          "potency": 1,
+          "priority": 30,
+          "effect": {
+            "type": "on_hit_effect",
+            "value": {
+              "id": "core:charge",
+              "category": "buff",
+              "potency": 1,
+              "counter": 1,
+              "potencyPerApplication": 1
+            }
+          }
+        },
+        {
+          "id": "fairy-water-element-effective",
+          "event": "attack.outgoing",
+          "conditions": [
+            {
+              "path": "attacker.affinityElement",
+              "op": "eq",
+              "value": "water"
+            },
+            {
+              "path": "damage.element",
+              "op": "eq_any",
+              "value": [
+                "water",
+                "fire-water-blue-fire",
+                "blue-fire",
+                "poison-water-acid",
+                "acid",
+                "earth-water-plants",
+                "plants",
+                "water-earth-ice",
+                "ice",
+                "water-air-vapor",
+                "vapor",
+                "light-water-aurora",
+                "aurora",
+                "absolute-zero"
+              ]
+            },
+            {
+              "path": "damage.channel",
+              "op": "eq",
+              "value": "magical"
+            },
+            {
+              "path": "action.kind",
+              "op": "eq",
+              "value": "magic"
+            }
+          ],
+          "interactionId": "race:fairy:element-effective",
+          "potency": 50,
+          "priority": 100,
+          "effect": {
+            "type": "damage_multiplier",
+            "value": 1.5
+          }
+        },
+        {
+          "id": "fairy-water-spell-charge",
+          "event": "damage.dealt",
+          "conditions": [
+            {
+              "path": "attacker.affinityElement",
+              "op": "eq",
+              "value": "water"
+            },
+            {
+              "path": "damage.element",
+              "op": "eq_any",
+              "value": [
+                "water",
+                "fire-water-blue-fire",
+                "blue-fire",
+                "poison-water-acid",
+                "acid",
+                "earth-water-plants",
+                "plants",
+                "water-earth-ice",
+                "ice",
+                "water-air-vapor",
+                "vapor",
+                "light-water-aurora",
+                "aurora",
+                "absolute-zero"
+              ]
+            },
+            {
+              "path": "damage.channel",
+              "op": "eq",
+              "value": "magical"
+            },
+            {
+              "path": "action.kind",
+              "op": "eq",
+              "value": "magic"
+            }
+          ],
+          "interactionId": "race:fairy:spell-charge",
+          "potency": 1,
+          "priority": 30,
+          "effect": {
+            "type": "on_hit_effect",
+            "value": {
+              "id": "core:charge",
+              "category": "buff",
+              "potency": 1,
+              "counter": 1,
+              "potencyPerApplication": 1
+            }
+          }
+        },
+        {
+          "id": "fairy-earth-element-effective",
+          "event": "attack.outgoing",
+          "conditions": [
+            {
+              "path": "attacker.affinityElement",
+              "op": "eq",
+              "value": "earth"
+            },
+            {
+              "path": "damage.element",
+              "op": "eq_any",
+              "value": [
+                "earth",
+                "fire-earth-lava",
+                "lava",
+                "earth-poison-metal",
+                "metal",
+                "earth-water-plants",
+                "plants",
+                "earth-air-sand",
+                "sand",
+                "water-earth-ice",
+                "ice",
+                "shadow-earth-solid-darkness",
+                "solid-darkness",
+                "matter"
+              ]
+            },
+            {
+              "path": "damage.channel",
+              "op": "eq",
+              "value": "magical"
+            },
+            {
+              "path": "action.kind",
+              "op": "eq",
+              "value": "magic"
+            }
+          ],
+          "interactionId": "race:fairy:element-effective",
+          "potency": 50,
+          "priority": 100,
+          "effect": {
+            "type": "damage_multiplier",
+            "value": 1.5
+          }
+        },
+        {
+          "id": "fairy-earth-spell-charge",
+          "event": "damage.dealt",
+          "conditions": [
+            {
+              "path": "attacker.affinityElement",
+              "op": "eq",
+              "value": "earth"
+            },
+            {
+              "path": "damage.element",
+              "op": "eq_any",
+              "value": [
+                "earth",
+                "fire-earth-lava",
+                "lava",
+                "earth-poison-metal",
+                "metal",
+                "earth-water-plants",
+                "plants",
+                "earth-air-sand",
+                "sand",
+                "water-earth-ice",
+                "ice",
+                "shadow-earth-solid-darkness",
+                "solid-darkness",
+                "matter"
+              ]
+            },
+            {
+              "path": "damage.channel",
+              "op": "eq",
+              "value": "magical"
+            },
+            {
+              "path": "action.kind",
+              "op": "eq",
+              "value": "magic"
+            }
+          ],
+          "interactionId": "race:fairy:spell-charge",
+          "potency": 1,
+          "priority": 30,
+          "effect": {
+            "type": "on_hit_effect",
+            "value": {
+              "id": "core:charge",
+              "category": "buff",
+              "potency": 1,
+              "counter": 1,
+              "potencyPerApplication": 1
+            }
+          }
+        },
+        {
+          "id": "fairy-air-element-effective",
+          "event": "attack.outgoing",
+          "conditions": [
+            {
+              "path": "attacker.affinityElement",
+              "op": "eq",
+              "value": "air"
+            },
+            {
+              "path": "damage.element",
+              "op": "eq_any",
+              "value": [
+                "air",
+                "fire-air-combustion",
+                "combustion",
+                "poison-air-rot",
+                "rot",
+                "earth-air-sand",
+                "sand",
+                "water-air-vapor",
+                "vapor",
+                "shadow-air-immaterial-darkness",
+                "immaterial-darkness",
+                "air-light-sound",
+                "sound",
+                "vector"
+              ]
+            },
+            {
+              "path": "damage.channel",
+              "op": "eq",
+              "value": "magical"
+            },
+            {
+              "path": "action.kind",
+              "op": "eq",
+              "value": "magic"
+            }
+          ],
+          "interactionId": "race:fairy:element-effective",
+          "potency": 50,
+          "priority": 100,
+          "effect": {
+            "type": "damage_multiplier",
+            "value": 1.5
+          }
+        },
+        {
+          "id": "fairy-air-spell-charge",
+          "event": "damage.dealt",
+          "conditions": [
+            {
+              "path": "attacker.affinityElement",
+              "op": "eq",
+              "value": "air"
+            },
+            {
+              "path": "damage.element",
+              "op": "eq_any",
+              "value": [
+                "air",
+                "fire-air-combustion",
+                "combustion",
+                "poison-air-rot",
+                "rot",
+                "earth-air-sand",
+                "sand",
+                "water-air-vapor",
+                "vapor",
+                "shadow-air-immaterial-darkness",
+                "immaterial-darkness",
+                "air-light-sound",
+                "sound",
+                "vector"
+              ]
+            },
+            {
+              "path": "damage.channel",
+              "op": "eq",
+              "value": "magical"
+            },
+            {
+              "path": "action.kind",
+              "op": "eq",
+              "value": "magic"
+            }
+          ],
+          "interactionId": "race:fairy:spell-charge",
+          "potency": 1,
+          "priority": 30,
+          "effect": {
+            "type": "on_hit_effect",
+            "value": {
+              "id": "core:charge",
+              "category": "buff",
+              "potency": 1,
+              "counter": 1,
+              "potencyPerApplication": 1
+            }
+          }
+        }
+      ],
+      "interactions": [
+        {
+          "id": "race:fairy:element-effective",
+          "counterplay": "Apenas magias do elemento escolhido e suas vertentes recebem efetividade."
+        },
+        {
+          "id": "race:fairy:spell-charge",
+          "counterplay": "Sem acertos mágicos tipados, a Carga 1/1 expira e Ruptura não pode ser usada."
+        }
+      ],
+      "requirements": [],
+      "properties": ["racial", "elemental"]
+    },
+    "combatActions": [
+      {
+        "id": "race:fairy-rupture",
+        "name": "Tipagem: Ruptura",
+        "origin": {
+          "kind": "race",
+          "id": "fairy"
+        },
+        "kind": "magic",
+        "target": "lowest_enemy_hp",
+        "intervalMs": 1000,
+        "accuracy": 1,
+        "maxUsesPerCombat": 1,
+        "properties": ["racial", "magic", "elemental", "requires-charge-8"],
+        "requirements": [
+          {
+            "path": "actor.effects.core:charge.potency",
+            "operator": "gte",
+            "value": 8
+          },
+          {
+            "path": "target.effects",
+            "operator": "not_includes_id",
+            "value": "core:rupture"
+          }
+        ],
+        "effects": [
+          {
+            "id": "core:rupture",
+            "category": "debuff",
+            "potency": 0,
+            "counter": 3
+          }
+        ]
+      }
+    ],
+    "combatPolicy": {
+      "id": "race:fairy-elemental-priority",
+      "rules": [
+        {
+          "actionId": "race:fairy-rupture",
+          "priority": 500,
+          "conditions": [
+            {
+              "path": "actor.effects.core:charge.potency",
+              "operator": "gte",
+              "value": 8
+            }
+          ]
         }
       ]
     }
@@ -3910,7 +4742,10 @@
         "id": "race:vampire-subversion-bite",
         "powerId": "race:vampire:blood-magic-bleeding",
         "name": "Mordida de subversão",
-        "origin": { "kind": "race", "id": "vampire" },
+        "origin": {
+          "kind": "race",
+          "id": "vampire"
+        },
         "kind": "guard",
         "target": "enemy",
         "intervalMs": 1000,
@@ -3918,7 +4753,11 @@
         "maxUsesPerTarget": 1,
         "properties": ["racial", "bite", "transformation"],
         "requirements": [
-          { "path": "target.hpRatio", "operator": "lte", "value": 0.1 },
+          {
+            "path": "target.hpRatio",
+            "operator": "lte",
+            "value": 0.1
+          },
           {
             "path": "target.effects",
             "operator": "not_includes_id",
@@ -3939,7 +4778,10 @@
         "id": "race:vampire-mental-domination",
         "powerId": "race:vampire:blood-magic-bleeding",
         "name": "Domínio mental",
-        "origin": { "kind": "race", "id": "vampire" },
+        "origin": {
+          "kind": "race",
+          "id": "vampire"
+        },
         "kind": "magic",
         "target": "enemy",
         "intervalMs": 1000,
@@ -3960,14 +4802,22 @@
           }
         ],
         "effects": [
-          { "id": "core:mental-control", "category": "control", "potency": 1, "counter": 2 }
+          {
+            "id": "core:mental-control",
+            "category": "control",
+            "potency": 1,
+            "counter": 2
+          }
         ]
       },
       {
         "id": "race:vampire-hypnosis",
         "powerId": "race:vampire:blood-magic-bleeding",
         "name": "Hipnose vampírica",
-        "origin": { "kind": "race", "id": "vampire" },
+        "origin": {
+          "kind": "race",
+          "id": "vampire"
+        },
         "kind": "magic",
         "target": "enemy",
         "intervalMs": 1000,
@@ -3980,15 +4830,29 @@
             "operator": "not_includes_id",
             "value": "core:mental-control"
           },
-          { "path": "target.effects", "operator": "not_includes_id", "value": "core:charm" }
+          {
+            "path": "target.effects",
+            "operator": "not_includes_id",
+            "value": "core:charm"
+          }
         ],
-        "effects": [{ "id": "core:charm", "category": "control", "potency": 1, "counter": 1 }]
+        "effects": [
+          {
+            "id": "core:charm",
+            "category": "control",
+            "potency": 1,
+            "counter": 1
+          }
+        ]
       },
       {
         "id": "race:vampire-illusion",
         "powerId": "race:vampire:blood-magic-bleeding",
         "name": "Ilusão vampírica",
-        "origin": { "kind": "race", "id": "vampire" },
+        "origin": {
+          "kind": "race",
+          "id": "vampire"
+        },
         "kind": "magic",
         "target": "enemy",
         "intervalMs": 1000,
@@ -4007,7 +4871,14 @@
             "value": "core:illusion-cc"
           }
         ],
-        "effects": [{ "id": "core:illusion-cc", "category": "control", "potency": 1, "counter": 1 }]
+        "effects": [
+          {
+            "id": "core:illusion-cc",
+            "category": "control",
+            "potency": 1,
+            "counter": 1
+          }
+        ]
       }
     ],
     "combatPolicy": {
@@ -4017,7 +4888,11 @@
           "actionId": "race:vampire-subversion-bite",
           "priority": 300,
           "conditions": [
-            { "path": "target.hpRatio", "operator": "lte", "value": 0.1 },
+            {
+              "path": "target.hpRatio",
+              "operator": "lte",
+              "value": 0.1
+            },
             {
               "path": "target.effects",
               "operator": "not_includes_id",
@@ -4051,7 +4926,11 @@
               "operator": "not_includes_id",
               "value": "core:mental-control"
             },
-            { "path": "target.effects", "operator": "not_includes_id", "value": "core:charm" }
+            {
+              "path": "target.effects",
+              "operator": "not_includes_id",
+              "value": "core:charm"
+            }
           ]
         },
         {

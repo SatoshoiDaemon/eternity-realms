@@ -1133,6 +1133,10 @@ function actionUseKey(action: CombatAction, target: CombatActor): string {
   return `${action.id}:${target.id}`;
 }
 
+function actionCombatUseKey(action: CombatAction): string {
+  return `combat:${action.id}`;
+}
+
 function actionAvailable(
   actor: CombatActor,
   target: CombatActor,
@@ -1141,6 +1145,8 @@ function actionAvailable(
 ): boolean {
   return (
     (action.requiredLevel === undefined || (actor.level ?? 1) >= action.requiredLevel) &&
+    (action.maxUsesPerCombat === undefined ||
+      (actor.actionUseCounts?.[actionCombatUseKey(action)] ?? 0) < action.maxUsesPerCombat) &&
     (action.maxUsesPerTarget === undefined ||
       (actor.actionUseCounts?.[actionUseKey(action, target)] ?? 0) < action.maxUsesPerTarget) &&
     (action.requirements ?? []).every((condition) =>
@@ -1151,9 +1157,11 @@ function actionAvailable(
 
 function recordActionUse(actor: CombatActor, target: CombatActor, action: CombatAction): void {
   const key = actionUseKey(action, target);
+  const combatKey = actionCombatUseKey(action);
   actor.actionUseCounts = {
     ...(actor.actionUseCounts ?? {}),
     [key]: (actor.actionUseCounts?.[key] ?? 0) + 1,
+    [combatKey]: (actor.actionUseCounts?.[combatKey] ?? 0) + 1,
   };
 }
 

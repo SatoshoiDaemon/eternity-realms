@@ -513,6 +513,46 @@ describe('shared character combat contract', () => {
     );
   });
 
+  it('makes a Fada’s chosen element and its combinations effective on magical attacks', () => {
+    const run = (chosenElement: string, attackElement: string) => {
+      const id = `test:fairy-${chosenElement}-${attackElement}`;
+      const spell: CombatAction = {
+        id,
+        name: 'Elemental spell',
+        kind: 'magic',
+        target: 'enemy',
+        intervalMs: 1_000,
+        accuracy: 1,
+        damage: {
+          amount: 20,
+          channel: 'magical',
+          element: attackElement,
+          properties: [],
+          origin: { kind: 'ability', id },
+        },
+      };
+      const fairy = {
+        ...targetDummy(`a-fairy-${chosenElement}-${attackElement}`),
+        side: 'party' as const,
+        tags: ['race:fairy-elemental-typing'],
+        affinityElement: chosenElement,
+        actions: [spell],
+        actionPriority: [spell.id],
+      };
+      const result = advanceCombat(
+        createCombatState(`fairy-element:${id}`, [fairy, targetDummy(`z-${id}`)], 322, {}, [
+          ...content.enemyTags.values(),
+        ]),
+        0,
+      );
+      return result.log.find(({ actorId }) => actorId === fairy.id)?.damageFinal;
+    };
+
+    expect(run('fire', 'fire')).toBe(30);
+    expect(run('fire', 'fire-air-combustion')).toBe(30);
+    expect(run('fire', 'water')).toBe(20);
+  });
+
   it('runs the Demon hearts and Hellblaze through the ordinary combat actor path', () => {
     const demonRace = content.races.get('demon')!;
     const demon = createCharacterCombatActor(
@@ -2369,7 +2409,9 @@ describe('shared character combat contract', () => {
     expect(fairy.effects).toContainEqual(
       expect.objectContaining({ id: 'core:haste', counter: 0, persistent: true }),
     );
-    const fairyState = createCombatState('fairy-small-form', [fairy, targetDummy()], 51);
+    const fairyState = createCombatState('fairy-small-form', [fairy, targetDummy()], 51, {}, [
+      ...content.enemyTags.values(),
+    ]);
     expect(fairyState.actors.find(({ id }) => id === fairy.id)?.hp).toEqual({
       current: 6,
       maximum: 6,

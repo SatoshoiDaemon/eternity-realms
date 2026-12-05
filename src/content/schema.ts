@@ -112,6 +112,7 @@ const combatActionSchema = z.object({
   target: z.enum(['enemy', 'ally', 'self', 'lowest_enemy_hp', 'lowest_ally_hp']),
   intervalMs: z.number().int().positive().safe(),
   accuracy: z.number().finite().min(0).max(1),
+  maxUsesPerCombat: z.number().int().positive().safe().optional(),
   maxUsesPerTarget: z.number().int().positive().safe().optional(),
   requiredLevel: z.number().int().positive().safe().optional(),
   requirements: z.array(combatConditionSchema).optional(),

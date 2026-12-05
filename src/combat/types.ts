@@ -248,6 +248,8 @@ export interface CombatAction {
   target: 'enemy' | 'ally' | 'self' | 'lowest_enemy_hp' | 'lowest_ally_hp';
   intervalMs: number;
   accuracy: number;
+  /** Optional limit shared across all targets for the current combat. */
+  maxUsesPerCombat?: number;
   maxUsesPerTarget?: number;
   /** Optional content unlock level, evaluated against the acting character. */
   requiredLevel?: number;

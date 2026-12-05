@@ -330,6 +330,20 @@ describe('Eternity Realms navigation and play flow', () => {
     await waitFor(() => expect(repository.state?.character?.racialElement).toBe('water'));
   });
 
+  it('shows the Fairy spell family and persists its selected element on the character sheet', async () => {
+    const state = gameWithCharacter('Fada elemental');
+    state.character!.raceId = 'fairy';
+    const { repository } = await mountApp({ state, content: loadOfficialContent() });
+    tab('Personagem');
+
+    expect(screen.getByRole('heading', { name: 'Fada' })).toBeInTheDocument();
+    expect(screen.getByText(/As magias do elemento escolhido/)).toBeInTheDocument();
+    expect(screen.getByText(/Tipagem: Ruptura/).closest('li')).toHaveTextContent('exige 8 Cargas');
+    fireEvent.click(screen.getByRole('button', { name: 'Fogo' }));
+    await waitFor(() => expect(repository.state?.character?.racialElement).toBe('fire'));
+    expect(screen.getByRole('button', { name: 'Fogo' })).toHaveAttribute('aria-pressed', 'true');
+  });
+
   it('shows Vampire hypnosis, illusions, and the level requirement on the race sheet', async () => {
     const state = gameWithCharacter('Vampire mesmerist');
     state.character!.raceId = 'vampire';
@@ -682,7 +696,9 @@ describe('Eternity Realms navigation and play flow', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Mana' }));
     await waitFor(() => expect(repository.state?.character?.energy.affinity).toBe('mana'));
-    expect(screen.getByRole('group', { name: 'Afinidades de Mana' })).toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.getByRole('group', { name: 'Afinidades de Mana' })).toBeInTheDocument(),
+    );
     expect(screen.getByRole('button', { name: 'Mana' })).toHaveAttribute('aria-pressed', 'true');
   });
 
