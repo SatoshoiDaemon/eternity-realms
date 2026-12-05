@@ -322,6 +322,32 @@ describe('Eternity Realms navigation and play flow', () => {
     ).toBeInTheDocument();
   });
 
+  it('shows the active Nephalem conviction and automatic gravity field on the character sheet', async () => {
+    const state = gameWithCharacter('Aster');
+    state.character!.raceId = 'nephalem';
+    state.character!.extensions.persistentCombatEffects = [
+      {
+        id: 'race:nephalem-conviction',
+        category: 'buff',
+        potency: 2,
+        counter: 0,
+        persistent: true,
+        sourcePotencies: { [`player:${state.character!.id}`]: 2 },
+      },
+    ];
+    await mountApp({ state, content: loadOfficialContent() });
+
+    tab('Personagem');
+
+    expect(
+      screen.getByText(/convicção acumulada por vitórias amplia sua força/),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/Síndrome da Oni-potência:/)).toBeInTheDocument();
+    expect(screen.getByText('Convicção Nephalem').closest('li')).toHaveTextContent(
+      `Potência 2 · permanente · Fontes: ${state.character!.name}`,
+    );
+  });
+
   it('lets a Nephalem confirm a persistent wish by sacrificing a valuable item and wing', async () => {
     const state = gameWithCharacter('Wishbound Nephalem');
     state.character!.raceId = 'nephalem';

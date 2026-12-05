@@ -12526,3 +12526,431 @@ describe('deterministic event combat', () => {
     expect(mainResolved.actors[0]?.effects).toEqual([]);
   });
 });
+
+describe('Nephalem Oni-potency in automatic combat', () => {
+  function nephalemActor(id: string, effects: AppliedCombatEffect[] = []): CombatActor {
+    const content = loadOfficialContent();
+    const race = content.races.get('nephalem')!;
+    const character = createCharacter({
+      id,
+      name: 'Nephalem',
+      raceId: 'nephalem',
+      classId: 'wanderer',
+    });
+    const player = createCharacterCombatActor(
+      character,
+      content.items,
+      { accuracy: 1, intervalMs: 1_000 },
+      [],
+      race,
+    );
+    return {
+      ...player,
+      actions: [],
+      actionPriority: [],
+      effects,
+      position: { x: 0, y: 0 },
+      nextEventAt: 0,
+    };
+  }
+
+  it('pulls, slows, and roots opposing actors in Manhattan range using conviction potency', () => {
+    const content = loadOfficialContent();
+    const conviction = content.effects.get('race:nephalem-conviction')!;
+    const nephalem = nephalemActor('nephalem-oni-field', [
+      {
+        id: conviction.id,
+        category: 'buff',
+        potency: 2,
+        counter: 0,
+        persistent: true,
+      },
+    ]);
+    const result = advanceCombat(
+      createCombatState(
+        'nephalem-oni-area-field',
+        [
+          nephalem,
+          actor('ally-nearby', 'party', {
+            actions: [],
+            position: { x: 0, y: 1 },
+            nextEventAt: 10_000,
+          }),
+          actor('enemy-nearby', 'enemy', {
+            actions: [],
+            position: { x: 2, y: 0 },
+            nextEventAt: 10_000,
+          }),
+          actor('enemy-immune-root', 'enemy', {
+            actions: [],
+            position: { x: 3, y: 0 },
+            statusImmunities: ['core:rooted'],
+            nextEventAt: 10_000,
+          }),
+          actor('enemy-anchored', 'enemy', {
+            actions: [],
+            tags: ['base:colossal'],
+            position: { x: 1, y: 0 },
+            nextEventAt: 10_000,
+          }),
+          actor('enemy-stronger-slow', 'enemy', {
+            actions: [],
+            effects: [{ id: 'core:slowness', category: 'debuff', potency: 9, counter: 9 }],
+            position: { x: 0, y: 2 },
+            nextEventAt: 10_000,
+          }),
+          actor('enemy-outside-range', 'enemy', {
+            actions: [],
+            position: { x: 4, y: 0 },
+            nextEventAt: 10_000,
+          }),
+          actor('enemy-dead-nearby', 'enemy', {
+            actions: [],
+            hp: { current: 0, maximum: 100 },
+            position: { x: 1, y: 2 },
+            nextEventAt: 10_000,
+          }),
+        ],
+        1,
+        {},
+        [...content.enemyTags.values()],
+        [...content.effects.values()] as unknown as CombatStatusDefinition[],
+      ),
+      0,
+    );
+    const find = (id: string) => result.actors.find((entry) => entry.id === id)!;
+
+    expect(find('enemy-nearby').position).toEqual({ x: -1, y: 0 });
+    expect(find('enemy-nearby').effects).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: 'core:slowness', potency: 3 }),
+        expect.objectContaining({ id: 'core:rooted', potency: 3 }),
+      ]),
+    );
+    expect(find('enemy-immune-root').position).toEqual({ x: 0, y: 0 });
+    expect(find('enemy-immune-root').effects).toContainEqual(
+      expect.objectContaining({ id: 'core:slowness', potency: 3 }),
+    );
+    expect(find('enemy-immune-root').effects).not.toContainEqual(
+      expect.objectContaining({ id: 'core:rooted' }),
+    );
+    expect(find('enemy-anchored').position).toEqual({ x: 1, y: 0 });
+    expect(find('enemy-anchored').effects).toContainEqual(
+      expect.objectContaining({ id: 'core:rooted', potency: 3 }),
+    );
+    expect(find('enemy-stronger-slow').effects).toContainEqual(
+      expect.objectContaining({ id: 'core:slowness', potency: 9 }),
+    );
+    expect(find('ally-nearby').effects).toEqual([]);
+    expect(find('enemy-outside-range').effects).toEqual([]);
+    expect(find('enemy-outside-range').position).toEqual({ x: 4, y: 0 });
+    expect(find('enemy-dead-nearby').state).toBe('dead');
+    expect(find('enemy-dead-nearby').effects).toEqual([]);
+  });
+
+  it('supports same-side and all-sides scopes with omitted area defaults', () => {
+    const content = loadOfficialContent();
+    const raceTag = content.enemyTags.get('race:nephalem-oni-potency')!;
+    const run = (scope: 'same_side' | 'all') => {
+      const configuredTag: EnemyTagDefinition = {
+        ...raceTag,
+        modifiers: raceTag.modifiers.map((modifier) => {
+          if (modifier.id !== 'race:nephalem-oni-potency:gravity-field') return modifier;
+          const value = structuredClone(modifier.effect.value) as Record<string, unknown>;
+          delete value.sourcePotencyStatusId;
+          delete value.potencyPerStack;
+          value.scope = scope;
+          value.statuses = [
+            { id: 'core:slowness', category: 'debuff', counter: 0 },
+            { id: 'core:rooted', category: 'debuff', potency: 0, counter: 1 },
+            { id: 'core:attack-increase', category: 'buff', potency: 1 },
+          ];
+          value.movement = { kind: 'pull' };
+          return { ...modifier, effect: { ...modifier.effect, value } };
+        }),
+      };
+      const tagRegistry = loadTagRegistry(
+        [...content.enemyTags.values()].map((tag) =>
+          tag.id === configuredTag.id ? configuredTag : tag,
+        ),
+      );
+      return advanceCombat(
+        createCombatState(
+          `nephalem-oni-scope-${scope}`,
+          [
+            nephalemActor(`nephalem-scope-${scope}`),
+            actor(`ally-scope-${scope}`, 'party', {
+              actions: [],
+              position: { x: 1, y: 0 },
+              nextEventAt: 10_000,
+            }),
+            actor(`enemy-scope-${scope}`, 'enemy', {
+              actions: [],
+              position: { x: 0, y: 1 },
+              nextEventAt: 10_000,
+            }),
+          ],
+          4,
+          {},
+          tagRegistry,
+          [...content.effects.values()] as unknown as CombatStatusDefinition[],
+        ),
+        0,
+      );
+    };
+
+    const sameSide = run('same_side');
+    expect(sameSide.actors.find(({ id }) => id === 'ally-scope-same_side')?.effects).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: 'core:slowness', potency: 1, counter: 1 }),
+        expect.objectContaining({ id: 'core:rooted', potency: 1 }),
+      ]),
+    );
+    expect(sameSide.actors.find(({ id }) => id === 'enemy-scope-same_side')?.effects).toEqual([]);
+    expect(sameSide.actors.find(({ id }) => id === 'ally-scope-same_side')?.position).toEqual({
+      x: 1,
+      y: 0,
+    });
+
+    const allSides = run('all');
+    expect(allSides.actors.find(({ id }) => id === 'enemy-scope-all')?.effects).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: 'core:slowness', potency: 1, counter: 1 }),
+        expect.objectContaining({ id: 'core:rooted', potency: 1 }),
+      ]),
+    );
+  });
+
+  it('rejects area calculations that exceed safe integer precision', () => {
+    const content = loadOfficialContent();
+    const raceTag = content.enemyTags.get('race:nephalem-oni-potency')!;
+    const run = (movement: unknown, potencyPerStack: number) => {
+      const configuredTag: EnemyTagDefinition = {
+        ...raceTag,
+        modifiers: raceTag.modifiers.map((modifier) => {
+          if (modifier.id !== 'race:nephalem-oni-potency:gravity-field') return modifier;
+          const value = structuredClone(modifier.effect.value) as Record<string, unknown>;
+          value.movement = movement;
+          value.potencyPerStack = potencyPerStack;
+          return { ...modifier, effect: { ...modifier.effect, value } };
+        }),
+      };
+      const tagRegistry = loadTagRegistry(
+        [...content.enemyTags.values()].map((tag) =>
+          tag.id === configuredTag.id ? configuredTag : tag,
+        ),
+      );
+      return advanceCombat(
+        createCombatState(
+          'nephalem-oni-safe-integer',
+          [
+            nephalemActor('nephalem-safe-integer', [
+              {
+                id: 'race:nephalem-conviction',
+                category: 'buff',
+                potency: 2,
+                counter: 0,
+                persistent: true,
+              },
+            ]),
+            actor('enemy-safe-integer', 'enemy', {
+              actions: [],
+              position: { x: 1, y: 0 },
+              nextEventAt: 10_000,
+            }),
+          ],
+          5,
+          {},
+          tagRegistry,
+          [...content.effects.values()] as unknown as CombatStatusDefinition[],
+        ),
+        0,
+      );
+    };
+
+    expect(() =>
+      run({ kind: 'pull', baseDistance: Number.MAX_SAFE_INTEGER, distancePerStack: 1 }, 1),
+    ).toThrow('Area movement distance exceeds the safe integer range.');
+    expect(() =>
+      run({ kind: 'pull', baseDistance: 0, distancePerStack: 0 }, Number.MAX_SAFE_INTEGER),
+    ).toThrow('Area status potency exceeds the safe integer range.');
+  });
+
+  it('uses the base field before a conviction stack exists', () => {
+    const content = loadOfficialContent();
+    const initial = createCombatState(
+      'nephalem-oni-base-field',
+      [
+        nephalemActor('nephalem-oni-base'),
+        actor('enemy-base-field', 'enemy', {
+          actions: [],
+          position: { x: 1, y: 0 },
+          nextEventAt: 10_000,
+        }),
+      ],
+      2,
+      {},
+      [...content.enemyTags.values()],
+    );
+    delete initial.statusRegistry;
+    const result = advanceCombat(initial, 0);
+    const target = result.actors.find(({ id }) => id === 'enemy-base-field')!;
+
+    expect(target.position).toEqual({ x: 0, y: 0 });
+    expect(target.effects).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: 'core:slowness', potency: 1 }),
+        expect.objectContaining({ id: 'core:rooted', potency: 1 }),
+      ]),
+    );
+  });
+
+  it('uses canonical Potency 1 for legacy conviction stacks missing the value', () => {
+    const content = loadOfficialContent();
+    const initial = createCombatState(
+      'nephalem-oni-legacy-conviction',
+      [
+        nephalemActor('nephalem-legacy-conviction', [
+          {
+            id: 'race:nephalem-conviction',
+            category: 'buff',
+            counter: 0,
+            persistent: true,
+          },
+        ]),
+        actor('enemy-legacy-conviction', 'enemy', {
+          actions: [],
+          position: { x: 2, y: 0 },
+          nextEventAt: 10_000,
+        }),
+      ],
+      6,
+      {},
+      [...content.enemyTags.values()],
+      [...content.effects.values()] as unknown as CombatStatusDefinition[],
+    );
+    const source = initial.actors.find(({ id }) => id === 'player:nephalem-legacy-conviction')!;
+    delete source.effects.find(({ id }) => id === 'race:nephalem-conviction')!.potency;
+    const result = advanceCombat(initial, 0);
+    const target = result.actors.find(({ id }) => id === 'enemy-legacy-conviction')!;
+
+    expect(target.position).toEqual({ x: 0, y: 0 });
+    expect(target.effects).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: 'core:slowness', potency: 2 }),
+        expect.objectContaining({ id: 'core:rooted', potency: 2 }),
+      ]),
+    );
+  });
+
+  it('gains one persistent conviction stack per victory without retriggering a finished fight', () => {
+    const content = loadOfficialContent();
+    const race = content.races.get('nephalem')!;
+    const oniTag = content.enemyTags.get('race:nephalem-oni-potency')!;
+    const tagRegistry = [...content.enemyTags.values()];
+    const statusRegistry = [...content.effects.values()] as unknown as CombatStatusDefinition[];
+    const battle = (
+      id: string,
+      effects: AppliedCombatEffect[] = [],
+      tags: EnemyTagDefinition[] = tagRegistry,
+    ) =>
+      createCombatState(
+        id,
+        [
+          {
+            ...nephalemActor('persistent-nephalem', effects),
+            actions: [strike],
+            actionPriority: [strike.id],
+          },
+          actor(`enemy-${id}`, 'enemy', {
+            hp: { current: 1, maximum: 1 },
+            actions: [],
+            nextEventAt: 10_000,
+          }),
+        ],
+        3,
+        {},
+        tags,
+        statusRegistry,
+      );
+
+    expect(race.combatTags).toContain('race:nephalem-oni-potency');
+    const first = advanceCombat(battle('victory-one'), 0);
+    const firstActor = first.actors.find(({ id }) => id === 'player:persistent-nephalem')!;
+    const firstConviction = firstActor.effects.find(({ id }) => id === 'race:nephalem-conviction')!;
+    expect(first.winner).toBe('party');
+    expect(firstConviction).toMatchObject({
+      potency: 1,
+      counter: 0,
+      persistent: true,
+      sourcePotencies: { 'player:persistent-nephalem': 1 },
+    });
+    const afterFinishedAdvance = advanceCombat(first, 10_000);
+    expect(
+      afterFinishedAdvance.actors
+        .find(({ id }) => id === 'player:persistent-nephalem')!
+        .effects.find(({ id }) => id === 'race:nephalem-conviction')?.potency,
+    ).toBe(1);
+
+    const second = advanceCombat(battle('victory-two', [firstConviction]), 0);
+    expect(
+      second.actors
+        .find(({ id }) => id === 'player:persistent-nephalem')!
+        .effects.find(({ id }) => id === 'race:nephalem-conviction'),
+    ).toMatchObject({
+      potency: 2,
+      counter: 0,
+      persistent: true,
+      sourcePotencies: { 'player:persistent-nephalem': 2 },
+    });
+
+    const missingSourceTag: EnemyTagDefinition = {
+      ...oniTag,
+      modifiers: oniTag.modifiers.map((modifier) => {
+        if (modifier.event !== 'combat.victory') return modifier;
+        const value = structuredClone(modifier.effect.value) as Record<string, unknown>;
+        value.sourcePath = 'actor.missing-id';
+        return { ...modifier, effect: { ...modifier.effect, value } };
+      }),
+    };
+    const missingSourceRegistry = loadTagRegistry(
+      tagRegistry.map((tag) => (tag.id === oniTag.id ? missingSourceTag : tag)),
+    );
+    const missingSourceVictory = advanceCombat(
+      battle('victory-missing-source', [], missingSourceRegistry),
+      0,
+    );
+    expect(
+      missingSourceVictory.actors
+        .find(({ id }) => id === 'player:persistent-nephalem')!
+        .effects.some(({ id }) => id === 'race:nephalem-conviction'),
+    ).toBe(false);
+
+    const unexpectedVictoryTag = {
+      ...oniTag,
+      modifiers: oniTag.modifiers.map((modifier) =>
+        modifier.event === 'combat.victory'
+          ? {
+              ...modifier,
+              effect: {
+                type: 'on_self_effect',
+                value: { id: 'core:attack-increase', category: 'buff', potency: 1, counter: 1 },
+              },
+            }
+          : modifier,
+      ),
+    } as unknown as EnemyTagDefinition;
+    const unexpectedVictoryRegistry = tagRegistry.map((tag) =>
+      tag.id === oniTag.id ? unexpectedVictoryTag : tag,
+    );
+    const unexpectedVictory = advanceCombat(
+      battle('victory-unexpected-reaction', [], unexpectedVictoryRegistry),
+      0,
+    );
+    expect(
+      unexpectedVictory.actors
+        .find(({ id }) => id === 'player:persistent-nephalem')!
+        .effects.some(({ id }) => id === 'race:nephalem-conviction'),
+    ).toBe(false);
+  });
+});

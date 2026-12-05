@@ -70,11 +70,11 @@ function matchingContext(conditions: TagCondition[]): Record<string, unknown> {
 const registry = loadTagRegistry(BASE_ENEMY_TAGS);
 
 describe('data driven enemy tags', () => {
-  it('loads the complete namespaced 56 tag base registry including declarative markers', () => {
-    expect(registry).toHaveLength(56);
-    expect(registry.every((tag) => tag.id.startsWith('base:'))).toBe(true);
+  it('loads the complete namespaced 57 tag core registry including declarative markers', () => {
+    expect(registry).toHaveLength(57);
+    expect(registry.every((tag) => tag.id.includes(':'))).toBe(true);
     expect(registry.find(({ id }) => id === 'base:malignant')?.modifiers).toEqual([]);
-    expect(new Set(registry.map((tag) => tag.id)).size).toBe(56);
+    expect(new Set(registry.map((tag) => tag.id)).size).toBe(57);
   });
 
   it('loads marker tags with no modifiers and they emit no tag effects', () => {
@@ -611,6 +611,85 @@ describe('data driven enemy tags', () => {
     ]) {
       expect(() => loadTagRegistry([copyStatus(invalidValue)])).toThrow('Invalid enemy tag rule');
     }
+  });
+
+  it('validates reusable area effects and confines them to environmental ticks', () => {
+    const areaEffect = (value: unknown, event = 'environment.tick') => ({
+      ...registry[0]!,
+      id: 'test:area-effect',
+      modifiers: [
+        {
+          ...registry[0]!.modifiers[0]!,
+          id: 'test:area-effect:rule',
+          event,
+          interactionId: 'test:area-effect',
+          effect: { type: 'area_effect', value },
+        },
+      ],
+    });
+    const valid = {
+      range: 3,
+      scope: 'opposing_side',
+      sourcePotencyStatusId: 'race:test-conviction',
+      potencyPerStack: 1,
+      statuses: [
+        { id: 'core:slowness', category: 'debuff', potency: 1, counter: 1 },
+        { id: 'core:rooted', category: 'debuff', potency: 1, counter: 1 },
+      ],
+      movement: { kind: 'pull', baseDistance: 1, distancePerStack: 1 },
+    };
+
+    expect(loadTagRegistry([areaEffect(valid)])).toHaveLength(1);
+    for (const invalid of [
+      undefined,
+      { ...valid, range: -1 },
+      { ...valid, scope: 'nearby' },
+      { ...valid, statuses: [] },
+      { ...valid, statuses: [{ id: '', category: 'debuff' }] },
+      { ...valid, movement: { kind: 'orbit' } },
+    ]) {
+      expect(() => loadTagRegistry([areaEffect(invalid)])).toThrow('Invalid enemy tag rule');
+    }
+    expect(() => loadTagRegistry([areaEffect(valid, 'action.used')])).toThrow(
+      'Invalid enemy tag rule',
+    );
+  });
+
+  it('allows persistent source-tracked stacks on combat victory only', () => {
+    const victoryStack = (event: string, effectType = 'status_stack') => ({
+      ...registry[0]!,
+      id: 'race:test-victory-conviction',
+      modifiers: [
+        {
+          ...registry[0]!.modifiers[0]!,
+          id: 'race:test-victory-conviction:rule',
+          event,
+          interactionId: 'race:test-victory-conviction',
+          effect: {
+            type: effectType,
+            value: {
+              status: {
+                id: 'race:test-conviction',
+                category: 'buff',
+                potency: 1,
+                counter: 0,
+                persistent: true,
+              },
+              potencyPerTrigger: 1,
+              sourcePath: 'actor.id',
+            },
+          },
+        },
+      ],
+    });
+
+    expect(loadTagRegistry([victoryStack('combat.victory')])).toHaveLength(1);
+    expect(() => loadTagRegistry([victoryStack('combat.loss', 'on_self_effect')])).toThrow(
+      'Invalid enemy tag rule',
+    );
+    expect(() => loadTagRegistry([victoryStack('combat.victory', 'on_self_effect')])).toThrow(
+      'Invalid enemy tag rule',
+    );
   });
 
   it('checks provocation against a dynamic actor id and validates the provoke-source operation', () => {

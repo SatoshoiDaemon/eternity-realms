@@ -2325,5 +2325,19 @@
         ]
       }
     }
+  },
+  {
+    "id": "race:nephalem-conviction",
+    "kind": "effect",
+    "name": "Convicção Nephalem",
+    "description": "Acumula Potência a cada vitória e intensifica a distorção gravitacional da Oni-potência.",
+    "payload": {
+      "system": "status-effect",
+      "family": "buff",
+      "canonicalRule": "Status persistente sem limite artificial; cada vitória do Nephalem acrescenta uma Potência.",
+      "engineSupport": "implemented: universal source-tracked persistent status stack used by declarative area effects",
+      "source": "Adaptação de combate idle para Notion: Eternity Realms — Sistemas originais do RP.",
+      "adaptationNotes": "A convicção é ganha ao vencer combates; cada stack aumenta em uma unidade a distância de atração e a Potência dos controles de área da Oni-potência. Sem limite configurado."
+    }
   }
 ]

@@ -89,6 +89,7 @@ const effectType = z.enum([
   'provoke_source',
   'banish_target',
   'attribute_harvest',
+  'area_effect',
 ]);
 
 const statusCostSchema = z.object({
@@ -125,6 +126,22 @@ const copyStatusOptionsSchema = z.object({
   scope: z.enum(['all', 'same_side', 'opposing_side']).optional(),
   recursive: z.boolean().optional(),
 });
+const areaEffectValueSchema = z
+  .object({
+    range: z.number().finite().nonnegative(),
+    scope: z.enum(['all', 'same_side', 'opposing_side']),
+    statuses: z.array(supportStatusSchema).min(1),
+    sourcePotencyStatusId: z.string().trim().min(1).optional(),
+    potencyPerStack: z.number().finite().nonnegative().optional(),
+    movement: z
+      .object({
+        kind: z.enum(['pull', 'push', 'teleport']),
+        baseDistance: z.number().finite().nonnegative().default(0),
+        distancePerStack: z.number().finite().nonnegative().default(0),
+      })
+      .optional(),
+  })
+  .passthrough();
 const targetStatusSchema = z.object({
   status: supportStatusSchema,
   potencyPerApplication: z.number().finite().nonnegative().optional(),
@@ -387,6 +404,12 @@ const tagEffectSchema = z
         message: 'Status copying must declare valid range, side scope, and recursion options.',
       });
     }
+    if (effect.type === 'area_effect' && !areaEffectValueSchema.safeParse(effect.value).success) {
+      context.addIssue({
+        code: 'custom',
+        message: 'Area effects need a range, target scope, and at least one status.',
+      });
+    }
     if (effect.type === 'provoke_source' && effect.value !== true) {
       context.addIssue({
         code: 'custom',
@@ -452,6 +475,18 @@ const tagRuleSchema = z
         message: 'Combat-loss reactions must use a source-tracked status stack.',
       });
     }
+    if (rule.event === 'combat.victory' && rule.effect.type !== 'status_stack') {
+      context.addIssue({
+        code: 'custom',
+        message: 'Combat-victory reactions must use a persistent status stack.',
+      });
+    }
+    if (rule.effect.type === 'area_effect' && rule.event !== 'environment.tick') {
+      context.addIssue({
+        code: 'custom',
+        message: 'Area effects must run on the environment.tick event.',
+      });
+    }
   });
 
 const enemyTagSchema = z.object({
@@ -490,6 +525,7 @@ export type TagEffect = TagRule['effect'] & {
   cooldownTurns?: number;
   everyHits?: number;
 };
+export type AreaEffectConfiguration = z.infer<typeof areaEffectValueSchema>;
 
 export const BASE_ENEMY_TAGS: unknown[] = baseTagData;
 

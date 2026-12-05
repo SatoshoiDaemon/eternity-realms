@@ -2141,7 +2141,10 @@ export function GameApp({
                       {persistentCombatEffects.map((effect) => {
                         const definition = activeContent.effects.get(effect.id);
                         const sourceLabels = Object.keys(effect.sourcePotencies ?? {}).map(
-                          (sourceId) => activeContent.enemies.get(sourceId)?.name ?? sourceId,
+                          (sourceId) =>
+                            sourceId === `player:${character.id}`
+                              ? character.name
+                              : (activeContent.enemies.get(sourceId)?.name ?? sourceId),
                         );
                         return (
                           <li key={effect.id}>

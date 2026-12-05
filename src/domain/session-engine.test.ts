@@ -114,6 +114,82 @@ describe('universal timed session engine', () => {
     );
   });
 
+  it('earns and persists Nephalem conviction through an offline expedition victory', () => {
+    const content = loadOfficialContent();
+    const activityId = 'expedition:apexia:quest:1';
+    const activity = content.activities.get(activityId)!;
+    const sourceExpedition = content.expeditions.get(activity.expeditionId!)!;
+    const sourceEnemy = content.enemies.values().next().value!;
+    const enemy = {
+      ...sourceEnemy,
+      id: 'test:nephalem-conviction-enemy',
+      name: 'Conviction Test Enemy',
+      tags: ['base:human'],
+      attributes: { ...sourceEnemy.attributes, speed: 1 },
+      hp: { current: 1, maximum: 1 },
+      tenacity: { current: 0, maximum: 0 },
+      actions: [],
+      actionPriority: [],
+      lootTableId: undefined,
+    };
+    const expedition = {
+      ...sourceExpedition,
+      id: 'test:nephalem-conviction-expedition',
+      spawnIntervalMs: 60_000,
+      encounters: [{ id: 'conviction-enemy', enemyId: enemy.id, weight: 1 }],
+    };
+    const sessionContent = {
+      ...content,
+      activities: new Map(content.activities).set(activityId, {
+        ...activity,
+        expeditionId: expedition.id,
+      }),
+      expeditions: new Map(content.expeditions).set(expedition.id, expedition),
+      enemies: new Map(content.enemies).set(enemy.id, enemy),
+    };
+    const initial = createTestState();
+    initial.character!.raceId = 'nephalem';
+    initial.character!.attributes.physical = {
+      vigor: 100,
+      resistance: 10,
+      speed: 100,
+      dexterity: 100,
+      precision: 100,
+      strength: 100,
+    };
+    const started = enqueueSession(
+      initial,
+      { id: 'nephalem-conviction-offline', activityId, durationMs: 1 },
+      sessionContent,
+      0,
+    );
+    const completed = reconcileSessions(started, 1, sessionContent);
+
+    expect(completed.sessions[0]?.status).toBe('completed');
+    expect(completed.character!.extensions.persistentCombatEffects).toContainEqual(
+      expect.objectContaining({
+        id: 'race:nephalem-conviction',
+        potency: 1,
+        counter: 0,
+        persistent: true,
+        sourcePotencies: { 'player:character-1': 1 },
+      }),
+    );
+    const nextCombatActor = createCharacterCombatActor(
+      completed.character!,
+      content.items,
+      content.rules.combat,
+      [],
+      content.races.get('nephalem'),
+      content.systems,
+      [...content.energies.values()],
+      [...content.skills.values()],
+    );
+    expect(nextCombatActor.effects).toContainEqual(
+      expect.objectContaining({ id: 'race:nephalem-conviction', potency: 1, persistent: true }),
+    );
+  });
+
   it('persists Oni devouring rewards and resets its need during an offline expedition', () => {
     const content = loadOfficialContent();
     const activityId = 'expedition:apexia:quest:1';

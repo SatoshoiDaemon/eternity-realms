@@ -1,4 +1,9 @@
-import { evaluateTagEffects, type EnemyTagDefinition, type TagEffect } from './tag-registry';
+import {
+  evaluateTagEffects,
+  type AreaEffectConfiguration,
+  type EnemyTagDefinition,
+  type TagEffect,
+} from './tag-registry';
 import { CombatSummonSpecSchema } from './schema';
 import coreEffects from '../../content/core/effects.json';
 import type {
@@ -1903,6 +1908,79 @@ function environmentBlocksHealing(state: CombatState, actor: CombatActor): boole
   );
 }
 
+function applyAreaEffect(state: CombatState, source: CombatActor, effect: TagEffect): string[] {
+  const configuration = effect.value as AreaEffectConfiguration;
+  const sourceStatus = configuration.sourcePotencyStatusId
+    ? source.effects.find(({ id }) => id === configuration.sourcePotencyStatusId)
+    : undefined;
+  const sourceStacks = sourceStatus ? Math.max(1, sourceStatus.potency ?? 1) : 0;
+  const potencyPerStack = configuration.potencyPerStack ?? 0;
+  const targets = state.actors
+    .filter((target) => {
+      if (target.state !== 'alive') return false;
+      if (configuration.scope === 'same_side' && target.side !== source.side) return false;
+      if (configuration.scope === 'opposing_side' && target.side === source.side) return false;
+      const distance =
+        Math.abs(target.position.x - source.position.x) +
+        Math.abs(target.position.y - source.position.y);
+      return distance <= configuration.range;
+    })
+    .sort((left, right) => left.id.localeCompare(right.id));
+  const applied: string[] = [];
+  for (const target of targets) {
+    if (target.id !== source.id && configuration.movement) {
+      const distance = Math.floor(
+        (configuration.movement.baseDistance ?? 0) +
+          sourceStacks * (configuration.movement.distancePerStack ?? 0),
+      );
+      if (!Number.isSafeInteger(distance)) {
+        throw new Error('Area movement distance exceeds the safe integer range.');
+      }
+      if (distance > 0) {
+        const movement = applyMovement(state, source, target, {
+          kind: configuration.movement.kind,
+          distance,
+        });
+        applied.push(`${target.id}:${movement.effect}`);
+      }
+    }
+    for (const definition of configuration.statuses) {
+      const basePotency =
+        definition.potency === undefined || definition.potency === 0 ? 1 : definition.potency;
+      const potency = Math.floor(basePotency + sourceStacks * potencyPerStack);
+      if (!Number.isSafeInteger(potency) || potency < 0) {
+        throw new Error('Area status potency exceeds the safe integer range.');
+      }
+      const status = sourcedStatus(
+        {
+          ...definition,
+          potency,
+          counter: definition.counter === 0 ? 1 : (definition.counter ?? 1),
+        },
+        { kind: 'race', id: effect.tagId },
+      );
+      if (
+        statusIsImmune(target, status, state.tagRegistry, source) ||
+        !applyStatus(
+          target,
+          status,
+          state.nowMs,
+          source,
+          state.tagRegistry,
+          state.statusRegistry ?? CORE_STATUS_REGISTRY,
+          state.resolvingActorId,
+          1,
+          state,
+        )
+      ) {
+        continue;
+      }
+      applied.push(`${target.id}:${status.id}`);
+    }
+  }
+  return applied;
+}
+
 function applyEnvironmentalEffects(state: CombatState, actor: CombatActor): string[] {
   const effects = evaluateTagEffects(
     actor.tags,
@@ -1925,6 +2003,10 @@ function applyEnvironmentalEffects(state: CombatState, actor: CombatActor): stri
     }
   }
   for (const effect of effects) {
+    if (effect.type === 'area_effect') {
+      applied.push(...applyAreaEffect(state, actor, effect));
+      continue;
+    }
     if (effect.type === 'hazard_awareness' && state.environment.hazard) {
       applied.push(`hazard-awareness:${state.environment.hazard}`);
       continue;
@@ -4397,6 +4479,37 @@ function triggerCombatLossReactions(state: CombatState & { winner: CombatSide })
   }
 }
 
+function triggerCombatVictoryReactions(state: CombatState & { winner: CombatSide }): void {
+  const winners = state.actors
+    .filter((actor) => actor.side === state.winner && actor.state === 'alive')
+    .sort((left, right) => left.id.localeCompare(right.id));
+  const defeated = state.actors
+    .filter((actor) => actor.side !== state.winner && actor.state !== 'alive')
+    .sort((left, right) => left.id.localeCompare(right.id));
+  for (const actor of winners) {
+    const context = {
+      actor,
+      source: actor,
+      target: defeated[0],
+      defeated,
+      winner: state.winner,
+      environment: state.environment,
+    };
+    const effects = onlyAvailableTagEffects(
+      actor,
+      evaluateTagEffects(actor.tags, 'combat.victory', context, state.tagRegistry),
+    );
+    for (const effect of effects) {
+      if (
+        effect.type === 'status_stack' &&
+        applyStatusStackReaction(state, actor, actor, effect, context)
+      ) {
+        recordTagEffectUse(actor, effect);
+      }
+    }
+  }
+}
+
 export function advanceCombat(state: CombatState, untilMs: number): CombatState {
   if (!Number.isSafeInteger(untilMs) || untilMs < state.nowMs) {
     throw new Error('Combat time cannot move backwards.');
@@ -4464,6 +4577,7 @@ export function advanceCombat(state: CombatState, untilMs: number): CombatState 
   }
   if (next.winner && !state.winner) {
     triggerCombatLossReactions({ ...next, winner: next.winner });
+    triggerCombatVictoryReactions({ ...next, winner: next.winner });
   }
   return next;
 }

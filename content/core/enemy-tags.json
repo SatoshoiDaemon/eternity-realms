@@ -2689,5 +2689,75 @@
     ],
     "requirements": [],
     "properties": ["adaptive"]
+  },
+  {
+    "id": "race:nephalem-oni-potency",
+    "category": "behavior",
+    "name": "Síndrome da Oni-potência",
+    "description": "A convicção distorce o espaço e a gravidade: um campo automático atrai, desacelera e enraíza oponentes próximos.",
+    "origin": "Notion: Eternity Realms — Sistemas originais do RP; adaptação de combate idle",
+    "activationConditions": [
+      "Ao iniciar o turno do Nephalem, aplica o campo a oponentes vivos a até três unidades Manhattan",
+      "Ao vencer um combate, acumula uma Potência de Convicção Nephalem"
+    ],
+    "eventsObserved": ["environment.tick", "combat.victory"],
+    "modifiers": [
+      {
+        "id": "race:nephalem-oni-potency:conviction-on-victory",
+        "event": "combat.victory",
+        "conditions": [],
+        "interactionId": "race:nephalem:conviction",
+        "potency": 1,
+        "priority": 0,
+        "effect": {
+          "type": "status_stack",
+          "value": {
+            "status": {
+              "id": "race:nephalem-conviction",
+              "category": "buff",
+              "potency": 1,
+              "counter": 0,
+              "persistent": true
+            },
+            "potencyPerTrigger": 1,
+            "sourcePath": "actor.id"
+          }
+        }
+      },
+      {
+        "id": "race:nephalem-oni-potency:gravity-field",
+        "event": "environment.tick",
+        "conditions": [],
+        "interactionId": "race:nephalem:gravity-field",
+        "potency": 1,
+        "priority": 0,
+        "effect": {
+          "type": "area_effect",
+          "value": {
+            "range": 3,
+            "scope": "opposing_side",
+            "sourcePotencyStatusId": "race:nephalem-conviction",
+            "potencyPerStack": 1,
+            "statuses": [
+              { "id": "core:slowness", "category": "debuff", "potency": 1, "counter": 1 },
+              { "id": "core:rooted", "category": "debuff", "potency": 1, "counter": 1 }
+            ],
+            "movement": { "kind": "pull", "baseDistance": 1, "distancePerStack": 1 }
+          }
+        }
+      }
+    ],
+    "interactions": [
+      {
+        "id": "race:nephalem:gravity-field",
+        "counterplay": "O campo alcança somente oponentes vivos a três unidades Manhattan; imunidades bloqueiam individualmente os estados e resistências a deslocamento reduzem ou impedem a atração."
+      },
+      {
+        "id": "race:nephalem:conviction",
+        "counterplay": "Convicção cresce uma Potência por vitória e não possui teto declarado; a Lentidão mantém o limite canônico do próprio status."
+      }
+    ],
+    "requirements": [],
+    "properties": ["racial", "gravity", "area-control"]
   }
 ]
