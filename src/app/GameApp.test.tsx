@@ -1097,6 +1097,7 @@ describe('Eternity Realms navigation and play flow', () => {
       expect(repository.state?.character?.energy.unaffiliatedStage).toBe('celestial-restriction'),
     );
     expect(screen.getByRole('status')).toHaveTextContent('Restrição Celestial ativa');
+    expect(screen.getByRole('status')).toHaveTextContent('visão de usuários de Mana/Aura');
     expect(screen.queryByRole('button', { name: 'Despertar Restrição Celestial' })).toBeNull();
 
     cleanup();
@@ -2881,6 +2882,7 @@ describe('Eternity Realms navigation and play flow', () => {
     const activeEffects = await screen.findByRole('status');
     expect(activeEffects).toHaveTextContent('+40 em cada atributo físico');
     expect(activeEffects).toHaveTextContent('20% menos dano recebido');
+    expect(activeEffects).toHaveTextContent('percepção de energia e alvos etéreos');
     const reserves = screen.getByLabelText('Reservas de energia');
     expect(within(reserves).queryByText('Aura')).not.toBeInTheDocument();
     expect(within(reserves).queryByText('Mana')).not.toBeInTheDocument();

@@ -438,6 +438,10 @@ export function createCharacterCombatActor(
         ...(race?.combatTags ?? []),
         ...(race?.combatTag ? [race.combatTag.id] : []),
         ...milestoneCombatTags,
+        ...(unaffiliated.canSenseEnergy || unaffiliated.canSenseSupernatural
+          ? ['energy:unaffiliated-sixth-sense']
+          : []),
+        ...(unaffiliated.canSeeEnergy ? ['energy:unaffiliated-energy-sight'] : []),
       ]),
     ],
     disabledInteractionIds: racialNeedPenalties.suppressedPowerIds,

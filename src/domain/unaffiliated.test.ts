@@ -24,6 +24,9 @@ describe('Sem Afinidade progression effects', () => {
       trainingGainMultiplier: 2,
       directEnergyEffectMultiplier: 1,
       forbiddenAttributes: ['energy:chi', 'energy:mana', 'energy:spirit'],
+      canSenseEnergy: true,
+      canSenseSupernatural: true,
+      canSeeEnergy: false,
     });
   });
 
@@ -45,6 +48,9 @@ describe('Sem Afinidade progression effects', () => {
       physicalAttributeBonus: 150,
       trainingGainMultiplier: 2,
       directEnergyEffectMultiplier: 0.2,
+      canSenseEnergy: true,
+      canSenseSupernatural: true,
+      canSeeEnergy: true,
     });
   });
 
@@ -89,6 +95,9 @@ describe('Sem Afinidade progression effects', () => {
       trainingGainMultiplier: 1,
       directEnergyEffectMultiplier: 0.5,
       forbiddenAttributes: [],
+      canSenseEnergy: false,
+      canSenseSupernatural: false,
+      canSeeEnergy: false,
     });
     expect(
       getUnaffiliatedEffects(character(), {
@@ -101,6 +110,9 @@ describe('Sem Afinidade progression effects', () => {
       trainingGainMultiplier: 1,
       directEnergyEffectMultiplier: 1,
       forbiddenAttributes: [],
+      canSenseEnergy: false,
+      canSenseSupernatural: false,
+      canSeeEnergy: false,
     });
   });
 });

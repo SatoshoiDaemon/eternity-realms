@@ -7147,6 +7147,50 @@ describe('deterministic event combat', () => {
     expect(ordinaryTarget.hp.current).toBe(100);
   });
 
+  it('senses hidden energy users without sight until Celestial Restriction', () => {
+    const content = loadOfficialContent();
+    const hiddenEnergyUser = actor('z-hidden-energy-user', 'enemy', {
+      tags: ['base:invisible', 'base:camouflaged'],
+      energy: { mana: 100, aura: 0 },
+      actions: [],
+      nextEventAt: 10_000,
+    });
+    const run = (senseTag: string | undefined, energy: CombatActor['energy']) => {
+      const attacker = actor('a-unaffiliated', 'party', {
+        ...(senseTag ? { tags: [senseTag] } : {}),
+        actions: [strike],
+        actionPriority: [strike.id],
+      });
+      const target = { ...structuredClone(hiddenEnergyUser), energy };
+      const result = advanceCombat(
+        createCombatState(
+          `unaffiliated-energy-sense:${senseTag ?? 'none'}:${JSON.stringify(energy)}`,
+          [attacker, target],
+          834,
+          {},
+          [...content.enemyTags.values()],
+        ),
+        0,
+      );
+      return {
+        attack: result.log.find((entry) => entry.actorId === attacker.id),
+        target: result.actors.find(({ id }) => id === target.id)!,
+      };
+    };
+
+    const incomplete = run('energy:unaffiliated-sixth-sense', { mana: 100, aura: 0 });
+    const ordinary = run(undefined, { mana: 100, aura: 0 });
+    const nonEnergetic = run('energy:unaffiliated-sixth-sense', { mana: 0, aura: 0 });
+    const celestial = run('energy:unaffiliated-energy-sight', { mana: 100, aura: 0 });
+
+    expect(incomplete.attack?.blocked).toBe(false);
+    expect(incomplete.target).not.toHaveProperty('revealed');
+    expect(ordinary.attack?.blocked).toBe(true);
+    expect(nonEnergetic.attack?.blocked).toBe(true);
+    expect(celestial.attack?.blocked).toBe(false);
+    expect(celestial.target.revealed).toBe(true);
+  });
+
   it('stacks a persistent Elven loss penalty against profane sources up to its configured cap', () => {
     const content = loadOfficialContent();
     const race = content.races.get('elf')!;

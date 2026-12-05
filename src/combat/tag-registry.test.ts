@@ -70,11 +70,11 @@ function matchingContext(conditions: TagCondition[]): Record<string, unknown> {
 const registry = loadTagRegistry(BASE_ENEMY_TAGS);
 
 describe('data driven enemy tags', () => {
-  it('loads the complete namespaced 57 tag core registry including declarative markers', () => {
-    expect(registry).toHaveLength(57);
+  it('loads the complete namespaced 59 tag core registry including declarative markers', () => {
+    expect(registry).toHaveLength(59);
     expect(registry.every((tag) => tag.id.includes(':'))).toBe(true);
     expect(registry.find(({ id }) => id === 'base:malignant')?.modifiers).toEqual([]);
-    expect(new Set(registry.map((tag) => tag.id)).size).toBe(57);
+    expect(new Set(registry.map((tag) => tag.id)).size).toBe(59);
   });
 
   it('loads marker tags with no modifiers and they emit no tag effects', () => {
@@ -1536,5 +1536,8 @@ describe('extensible tag condition and precedence contracts', () => {
       ),
     ).toEqual(['other-interaction', 'shared']);
     expect(() => loadTagRegistry([{}])).toThrow('Enemy tag id must include a namespace: <unknown>');
+    expect(() => loadTagRegistry([null])).toThrow(
+      'tag: Invalid input: expected object, received null',
+    );
   });
 });

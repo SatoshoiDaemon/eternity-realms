@@ -2821,8 +2821,8 @@ export function GameApp({
                     <legend>Sem Afinidade</legend>
                     <p className="muted" role="status">
                       {character.energy.unaffiliatedStage === 'celestial-restriction'
-                        ? 'Restrição Celestial ativa: +150 atributos físicos, 40% de redução de dano e efeitos energéticos diretos a 20% da potência.'
-                        : 'Forma Incompleta: +40 em cada atributo físico, 20% menos dano recebido e treinamento físico acelerado.'}
+                        ? 'Restrição Celestial ativa: +150 atributos físicos, 40% de redução de dano, efeitos energéticos diretos a 20% da potência e visão de usuários de Mana/Aura e alvos etéreos.'
+                        : 'Forma Incompleta: +40 em cada atributo físico, 20% menos dano recebido, treinamento físico acelerado e percepção de energia e alvos etéreos sem revelá-los visualmente.'}
                     </p>
                     {character.energy.unaffiliatedStage !== 'celestial-restriction' && (
                       <>

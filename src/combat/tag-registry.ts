@@ -582,10 +582,13 @@ export function loadTagRegistry(input: unknown[]): EnemyTagDefinition[] {
           ? String(candidate.id)
           : '<unknown>';
       const hasNamespace = id.includes(':');
+      const details = parsed.error.issues
+        .map((issue) => `${issue.path.join('.') || 'tag'}: ${issue.message}`)
+        .join('; ');
       throw new Error(
         hasNamespace
-          ? `Invalid enemy tag rule or definition: ${id}`
-          : `Enemy tag id must include a namespace: ${id}`,
+          ? `Invalid enemy tag rule or definition: ${id} (${details})`
+          : `Enemy tag id must include a namespace: ${id} (${details})`,
       );
     }
     const tag = parsed.data;

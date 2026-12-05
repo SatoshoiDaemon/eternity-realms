@@ -2739,10 +2739,24 @@
             "sourcePotencyStatusId": "race:nephalem-conviction",
             "potencyPerStack": 1,
             "statuses": [
-              { "id": "core:slowness", "category": "debuff", "potency": 1, "counter": 1 },
-              { "id": "core:rooted", "category": "debuff", "potency": 1, "counter": 1 }
+              {
+                "id": "core:slowness",
+                "category": "debuff",
+                "potency": 1,
+                "counter": 1
+              },
+              {
+                "id": "core:rooted",
+                "category": "debuff",
+                "potency": 1,
+                "counter": 1
+              }
             ],
-            "movement": { "kind": "pull", "baseDistance": 1, "distancePerStack": 1 }
+            "movement": {
+              "kind": "pull",
+              "baseDistance": 1,
+              "distancePerStack": 1
+            }
           }
         }
       }
@@ -2759,5 +2773,209 @@
     ],
     "requirements": [],
     "properties": ["racial", "gravity", "area-control"]
+  },
+  {
+    "id": "energy:unaffiliated-sixth-sense",
+    "category": "affinity",
+    "name": "Sexto Sentido — Sem Afinidade",
+    "description": "Detecta energia em usuários de Mana/Aura e a presença etérea sem revelar visualmente o alvo.",
+    "origin": "energy:unaffiliated",
+    "activationConditions": ["select a hidden target with Mana, Aura, or ethereal nature"],
+    "eventsObserved": ["targeting.check"],
+    "modifiers": [
+      {
+        "id": "sense-mana-invisibility",
+        "event": "targeting.check",
+        "conditions": [
+          {
+            "path": "defender.energy.mana",
+            "op": "gt",
+            "value": 0
+          }
+        ],
+        "interactionId": "targeting:invisibility",
+        "potency": 100,
+        "priority": 100,
+        "effect": {
+          "type": "target_gate_bypass",
+          "value": "targeting:invisibility"
+        }
+      },
+      {
+        "id": "sense-mana-camouflage",
+        "event": "targeting.check",
+        "conditions": [
+          {
+            "path": "defender.energy.mana",
+            "op": "gt",
+            "value": 0
+          }
+        ],
+        "interactionId": "targeting:camouflage",
+        "potency": 100,
+        "priority": 100,
+        "effect": {
+          "type": "target_gate_bypass",
+          "value": "targeting:camouflage"
+        }
+      },
+      {
+        "id": "sense-aura-invisibility",
+        "event": "targeting.check",
+        "conditions": [
+          {
+            "path": "defender.energy.aura",
+            "op": "gt",
+            "value": 0
+          }
+        ],
+        "interactionId": "targeting:invisibility",
+        "potency": 100,
+        "priority": 100,
+        "effect": {
+          "type": "target_gate_bypass",
+          "value": "targeting:invisibility"
+        }
+      },
+      {
+        "id": "sense-aura-camouflage",
+        "event": "targeting.check",
+        "conditions": [
+          {
+            "path": "defender.energy.aura",
+            "op": "gt",
+            "value": 0
+          }
+        ],
+        "interactionId": "targeting:camouflage",
+        "potency": 100,
+        "priority": 100,
+        "effect": {
+          "type": "target_gate_bypass",
+          "value": "targeting:camouflage"
+        }
+      },
+      {
+        "id": "sense-ethereal-invisibility",
+        "event": "targeting.check",
+        "conditions": [
+          {
+            "path": "defender.tags",
+            "op": "includes",
+            "value": "base:ethereal"
+          }
+        ],
+        "interactionId": "targeting:invisibility",
+        "potency": 100,
+        "priority": 100,
+        "effect": {
+          "type": "target_gate_bypass",
+          "value": "targeting:invisibility"
+        }
+      },
+      {
+        "id": "sense-ethereal-camouflage",
+        "event": "targeting.check",
+        "conditions": [
+          {
+            "path": "defender.tags",
+            "op": "includes",
+            "value": "base:ethereal"
+          }
+        ],
+        "interactionId": "targeting:camouflage",
+        "potency": 100,
+        "priority": 100,
+        "effect": {
+          "type": "target_gate_bypass",
+          "value": "targeting:camouflage"
+        }
+      }
+    ],
+    "interactions": [
+      {
+        "id": "targeting:invisibility",
+        "counterplay": "Incompleto sente a presença de alvos invisíveis com energia ou natureza etérea, mas não os revela visualmente."
+      },
+      {
+        "id": "targeting:camouflage",
+        "counterplay": "Incompleto detecta energia ou natureza etérea camuflada sem tornar o alvo visível."
+      }
+    ],
+    "requirements": [],
+    "properties": ["energy-sense", "unaffiliated"]
+  },
+  {
+    "id": "energy:unaffiliated-energy-sight",
+    "category": "affinity",
+    "name": "Visão de Energia — Restrição Celestial",
+    "description": "Vê usuários de Mana/Aura e entidades etéreas detectados pelo Sexto Sentido.",
+    "origin": "energy:unaffiliated",
+    "activationConditions": ["select an energy user or ethereal target"],
+    "eventsObserved": ["targeting.check"],
+    "modifiers": [
+      {
+        "id": "sight-mana",
+        "event": "targeting.check",
+        "conditions": [
+          {
+            "path": "defender.energy.mana",
+            "op": "gt",
+            "value": 0
+          }
+        ],
+        "interactionId": "energy:unaffiliated-energy-sight",
+        "potency": 100,
+        "priority": 100,
+        "effect": {
+          "type": "reveal_target",
+          "value": true
+        }
+      },
+      {
+        "id": "sight-aura",
+        "event": "targeting.check",
+        "conditions": [
+          {
+            "path": "defender.energy.aura",
+            "op": "gt",
+            "value": 0
+          }
+        ],
+        "interactionId": "energy:unaffiliated-energy-sight",
+        "potency": 100,
+        "priority": 100,
+        "effect": {
+          "type": "reveal_target",
+          "value": true
+        }
+      },
+      {
+        "id": "sight-ethereal",
+        "event": "targeting.check",
+        "conditions": [
+          {
+            "path": "defender.tags",
+            "op": "includes",
+            "value": "base:ethereal"
+          }
+        ],
+        "interactionId": "energy:unaffiliated-energy-sight",
+        "potency": 100,
+        "priority": 100,
+        "effect": {
+          "type": "reveal_target",
+          "value": true
+        }
+      }
+    ],
+    "interactions": [
+      {
+        "id": "energy:unaffiliated-energy-sight",
+        "counterplay": "A Restrição Celestial revela energia e presença etérea, sem localizar alvos que não apresentem esses sinais."
+      }
+    ],
+    "requirements": [],
+    "properties": ["energy-sight", "unaffiliated"]
   }
 ]

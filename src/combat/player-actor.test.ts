@@ -2052,6 +2052,39 @@ describe('shared character combat contract', () => {
     expect(actor.tenacity.maximum).toBe(480);
   });
 
+  it('grants Sem Afinidade sensory tags and lets Restrição Celestial see energy', () => {
+    const incomplete = createCharacterCombatActor(
+      { ...character(), energy: { affinity: 'unaffiliated', reserves: {} } },
+      content.items,
+      defaults,
+      [],
+      undefined,
+      undefined,
+      [...content.energies.values()],
+    );
+    const celestial = createCharacterCombatActor(
+      {
+        ...character(),
+        energy: {
+          affinity: 'unaffiliated',
+          unaffiliatedStage: 'celestial-restriction',
+          reserves: {},
+        },
+      },
+      content.items,
+      defaults,
+      [],
+      undefined,
+      undefined,
+      [...content.energies.values()],
+    );
+
+    expect(incomplete.tags).toContain('energy:unaffiliated-sixth-sense');
+    expect(incomplete.tags).not.toContain('energy:unaffiliated-energy-sight');
+    expect(celestial.tags).toContain('energy:unaffiliated-sixth-sense');
+    expect(celestial.tags).toContain('energy:unaffiliated-energy-sight');
+  });
+
   it('applies installed alchemical attribute bonuses before deriving combat bars and weapon damage', () => {
     const actor = createCharacterCombatActor(
       {

@@ -7,6 +7,9 @@ export interface UnaffiliatedEffects {
   trainingGainMultiplier: number;
   directEnergyEffectMultiplier: number;
   forbiddenAttributes: string[];
+  canSenseEnergy: boolean;
+  canSenseSupernatural: boolean;
+  canSeeEnergy: boolean;
 }
 
 const NO_UNAFFILIATED_EFFECTS: UnaffiliatedEffects = {
@@ -15,6 +18,9 @@ const NO_UNAFFILIATED_EFFECTS: UnaffiliatedEffects = {
   trainingGainMultiplier: 1,
   directEnergyEffectMultiplier: 1,
   forbiddenAttributes: [],
+  canSenseEnergy: false,
+  canSenseSupernatural: false,
+  canSeeEnergy: false,
 };
 
 function finiteNumber(record: Record<string, unknown>, key: string, fallback: number): number {
@@ -37,11 +43,18 @@ export function getUnaffiliatedEffects(
         (attribute): attribute is string => typeof attribute === 'string',
       )
     : [];
+  const energySense =
+    typeof stage.energySense === 'object' && stage.energySense !== null
+      ? (stage.energySense as Record<string, unknown>)
+      : {};
   return {
     damageReduction: finiteNumber(stage, 'damageReduction', 0),
     physicalAttributeBonus: finiteNumber(stage, 'physicalAttributeBonus', 0),
     trainingGainMultiplier: finiteNumber(stage, 'trainingGainMultiplier', 1),
     directEnergyEffectMultiplier: finiteNumber(stage, 'directEnergyEffectMultiplier', 1),
     forbiddenAttributes,
+    canSenseEnergy: energySense.detectsEnergyUsers === true,
+    canSenseSupernatural: energySense.perceivesEthereal === true,
+    canSeeEnergy: energySense.visuallyReveals === true,
   };
 }

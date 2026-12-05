@@ -2647,7 +2647,12 @@
         "physicalAttributeBonus": 40,
         "trainingGainMultiplier": 2,
         "forbiddenAttributes": ["energy:chi", "energy:mana", "energy:spirit"],
-        "canon": "RP values; idle adaptation applies to combat and training services."
+        "canon": "RP values; idle adaptation applies to combat and training services.",
+        "energySense": {
+          "detectsEnergyUsers": true,
+          "perceivesEthereal": true,
+          "visuallyReveals": false
+        }
       },
       {
         "stage": "celestial-restriction",
@@ -2657,7 +2662,12 @@
         "directEnergyEffectMultiplier": 0.2,
         "forbiddenAttributes": ["energy:chi", "energy:mana", "energy:spirit"],
         "canon": "RP values; physical body reduces direct Mana/Aura effects by 80%.",
-        "requiredLevel": 100
+        "requiredLevel": 100,
+        "energySense": {
+          "detectsEnergyUsers": true,
+          "perceivesEthereal": true,
+          "visuallyReveals": true
+        }
       },
       {
         "stage": "traits",
