@@ -58,13 +58,14 @@
     "id": "base:ghost",
     "category": "nature",
     "name": "Fantasma",
-    "description": "Natureza espiritual; vulnerável a dano sagrado e a acertos espirituais críticos.",
+    "description": "Natureza espiritual; dano sagrado causa 2× e acertos espirituais são críticos; símbolos sagrados causam Atordoamento.",
     "origin": "base",
     "activationConditions": [
       "incoming damage element is holy",
-      "a spiritual attack hits the ghost"
+      "a spiritual attack hits the ghost",
+      "the ghost sees a cross or sacred symbol"
     ],
-    "eventsObserved": ["damage.incoming", "attack.hit"],
+    "eventsObserved": ["damage.incoming", "attack.hit", "environment.tick"],
     "modifiers": [
       {
         "id": "holy-weakness",
@@ -101,6 +102,29 @@
           "type": "forced_critical",
           "value": 1.75
         }
+      },
+      {
+        "id": "sacred-symbol-stun",
+        "event": "environment.tick",
+        "conditions": [
+          {
+            "path": "environment.hazards",
+            "op": "includes",
+            "value": "sacred-symbol"
+          }
+        ],
+        "interactionId": "environment:sacred-symbol",
+        "potency": 1,
+        "priority": 100,
+        "effect": {
+          "type": "environment_status",
+          "value": {
+            "id": "core:stun",
+            "category": "control",
+            "potency": 1,
+            "counter": 2
+          }
+        }
       }
     ],
     "interactions": [
@@ -111,6 +135,10 @@
       {
         "id": "spiritual",
         "counterplay": "evitar ataques com propriedade espiritual"
+      },
+      {
+        "id": "sacred-symbol",
+        "counterplay": "evitar contato visual com cruzes ou símbolos sagrados"
       }
     ],
     "requirements": [],

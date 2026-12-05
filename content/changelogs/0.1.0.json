@@ -39,7 +39,8 @@
       "Frasco de sangue comprável por 20 Fragmentos alimenta o Vampiro no inventário e restaura os benefícios suprimidos; a ficha mostra dias sem alimento, poderes perdidos e modificador físico.",
       "Vampiros usam Hipnose, Ilusão (CC) e Domínio mental automáticos; o domínio redireciona ataques quando o Vampiro está pelo menos 50 níveis acima do alvo.",
       "Vampiros convertem por mordida inimigos com até 10% do HP em aliados persistentes, disponíveis nos próximos encontros e sessões e visíveis na ficha racial.",
-      "Fantasmas possuem automaticamente inimigos com até 10% do HP por cinco turnos do alvo; o efeito restaura a facção original ao expirar ou ser removido, respeita imunidades e aparece na ficha racial."
+      "Fantasmas possuem automaticamente inimigos com até 10% do HP por cinco turnos do alvo; o efeito restaura a facção original ao expirar ou ser removido, respeita imunidades e aparece na ficha racial.",
+      "Poltergeist usa o Poder Energético para arremessar inimigos de até 1 kg por ponto, causa dano físico escalado e os desloca; símbolos sagrados aplicam Atordoamento 1/2 a Fantasmas."
     ],
     "improved": [
       "Interface adaptada para telas Android e áreas seguras do sistema.",
@@ -90,7 +91,9 @@
       "Cobertura integral do checkpoint de subversão vampírica: 877 testes em 57 arquivos e 100% de statements (5586), branches (5724), functions (1340) e lines (5059), com 58 arquivos cobertos e três vazios ignorados.",
       "Build Android local com Gradle 8.14.3 e lintDebug passaram para o APK debug de 15.258.999 bytes, SHA-256 7136fb11fb2ddcb267255bcb40c7416ec90a7cfa21db43df3b9d4fddca0e6433.",
       "O efeito declarativo `core:ghost-possession` usa uma transformação reversível de entidade; a engine restaura facção, espécie e tags em expiração ou remoção universal do status.",
-      "Checkpoint da Possessão do Fantasma: 880 testes em 57 arquivos; 100% de statements (5601), branches (5732), functions (1342) e lines (5069) nos 58 arquivos instrumentados; três arquivos vazios ignorados. Typecheck, ESLint, Prettier, validação de conteúdo/changelog, build web, APK Gradle 8.14.3 e lintDebug passaram. APK de 15.258.999 bytes, SHA-256 a447f21ccef5e2c24cbee889c5f3570538acacaec37cb5dfe80fbf436119de26."
+      "Checkpoint da Possessão do Fantasma: 880 testes em 57 arquivos; 100% de statements (5601), branches (5732), functions (1342) e lines (5069) nos 58 arquivos instrumentados; três arquivos vazios ignorados. Typecheck, ESLint, Prettier, validação de conteúdo/changelog, build web, APK Gradle 8.14.3 e lintDebug passaram. APK de 15.258.999 bytes, SHA-256 a447f21ccef5e2c24cbee889c5f3570538acacaec37cb5dfe80fbf436119de26.",
+      "A ação universal reconhece energyPower em attributeScaling, e CombatActor passa a guardar massa em kg com valor inicial de 70 kg para entidades sem massa declarada; tags ambientais e requisitos de ação aplicam essas regras sem condicional de raça no núcleo.",
+      "Checkpoint Poltergeist e símbolo sagrado: 885 testes em 57 arquivos; 100% de statements (5604), branches (5745), functions (1342) e lines (5072) nos 58 arquivos instrumentados; três vazios ignorados. Typecheck, ESLint, Prettier, validação de conteúdo/changelog, build web, APK Gradle 8.14.3 e lintDebug passaram. APK de 15.258.999 bytes, SHA-256 27897bf21a0653ad99931b0ee4099da7dda90d7f0202fda5e0ddfd15ba2276a8."
     ]
   },
   "fixed": [

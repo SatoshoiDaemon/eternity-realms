@@ -255,9 +255,9 @@ function statusModifiedValue(
 }
 
 function effectiveAttribute(actor: CombatActor, attribute: string): number {
-  return Math.floor(
-    statusModifiedValue(actor, 'attribute', actor.attributes[attribute] ?? 0, { attribute }),
-  );
+  const value =
+    attribute === 'energyPower' ? (actor.energyPower ?? 0) : (actor.attributes[attribute] ?? 0);
+  return Math.floor(statusModifiedValue(actor, 'attribute', value, { attribute }));
 }
 
 function reconcileStatusDerivedBars(actor: CombatActor): void {
@@ -499,6 +499,9 @@ function validateActor(actor: CombatActor): void {
   ) {
     throw new Error(`Combat actor ${actor.id} has invalid evasion.`);
   }
+  if (actor.massKg !== undefined && (!Number.isFinite(actor.massKg) || actor.massKg < 0)) {
+    throw new Error(`Combat actor ${actor.id} has invalid mass.`);
+  }
   if (
     actor.actions.some(
       (action) =>
@@ -570,6 +573,7 @@ export function createCombatState(
   const rngState = seed >>> 0 || ZERO_SEED_STATE;
   const clonedActors = actors.map(cloneActor).map((actor) => ({
     ...actor,
+    massKg: actor.massKg ?? 70,
     effects: normalizeInitialStatusEffects(actor, statusRegistry, tagRegistry),
   }));
   const state: CombatState = {
@@ -3640,6 +3644,7 @@ function processAction(state: CombatState, actor: CombatActor): void {
       attributes: { ...spec.attributes },
       hp: { ...spec.hp },
       tenacity: { ...spec.tenacity },
+      massKg: spec.massKg ?? 70,
       energy: { ...spec.energy },
       equipment: [],
       actions: [

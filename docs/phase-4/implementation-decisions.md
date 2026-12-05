@@ -91,3 +91,9 @@ A ficha de Vampiro permite transformar em Vampiro Subvertido um alvo que aceite 
 ## Possessão do Fantasma
 
 O combate idle não possui uma ação de consentimento; portanto, a ação racial automática só considera alvos severamente enfraquecidos, com HP igual ou inferior a 10% do máximo. A posse dura cinco turnos do alvo, impede uma segunda tentativa contra o mesmo alvo no combate e respeita imunidade ao efeito. `transform_actor` pode guardar e restaurar facção, espécie e tags originais quando o efeito expira ou é removido; a posse não altera atributos, ações ou equipamento. O efeito e os limites ficam declarados no conteúdo JSON para permitir a mesma operação a outras raças e mods.
+
+## Poltergeist e contato com símbolos sagrados
+
+O poder de telecinese usa o Poder Energético ativo; a ficha atual calcula esse valor de forma genérica (Aura usa Chi; Mana combina Mana, Espírito e maestrias). Cada ponto sustenta até 1 kg. Como o combate não modela objetos arremessáveis, a adaptação idle permite arremessar inimigos dentro da capacidade, causa dano físico de esmagamento igual ao Poder Energético e desloca o alvo uma unidade. A ficha original não define custo, então o ataque não consome recurso adicional. Entidades sem massa declarada usam 70 kg configuráveis, e inimigos/summons podem sobrescrever o valor em JSON.
+
+O hazard `sacred-symbol` representa contato visual com uma cruz ou símbolo sagrado, pois o motor não tem linha de visão nem objetos visuais. A tag universal `base:ghost` aplica Atordoamento 1/2 por esse evento ambiental; outras entidades que usem a tag recebem a mesma regra.

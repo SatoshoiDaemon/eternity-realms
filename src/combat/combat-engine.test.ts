@@ -371,6 +371,124 @@ describe('deterministic event combat', () => {
     ).toBe('enemy');
   });
 
+  it('uses Poltergeist energy to limit lifted mass and scale crushing damage', () => {
+    const content = loadOfficialContent();
+    const race = content.races.get('ghost')!;
+    const actions = race.combatActions!;
+    const runAtPower = (energyPower: number) => {
+      const ghost = actor('a-ghost', 'party', {
+        tags: [...race.combatTags!, race.combatTag!.id],
+        actions,
+        actionPriority: actions.map(({ id }) => id),
+        policy: race.combatPolicy!,
+        energyPower,
+      });
+      const target = actor('z-target', 'enemy', {
+        tags: ['base:ethereal'],
+        hp: { current: 100, maximum: 100 },
+        massKg: 70,
+        actions: [],
+      });
+      return advanceCombat(
+        createCombatState(
+          `ghost-poltergeist:${energyPower}`,
+          [ghost, target],
+          239 + energyPower,
+          {},
+          [...content.enemyTags.values()],
+        ),
+        0,
+      );
+    };
+
+    const enoughPower = runAtPower(70);
+    const target = enoughPower.actors.find(({ id }) => id === 'z-target')!;
+    const insufficientPower = runAtPower(69);
+
+    expect(target).toMatchObject({ hp: { current: 30 }, movementState: 'displaced' });
+    expect(target.position).toEqual({ x: 2, y: 0 });
+    expect(enoughPower.log[0]).toMatchObject({
+      actionId: 'race:ghost-poltergeist',
+      damageInitial: 70,
+      damageFinal: 70,
+    });
+    expect(insufficientPower.actors.find(({ id }) => id === 'z-target')?.hp.current).toBe(100);
+    expect(
+      insufficientPower.log.some(({ actionId }) => actionId === 'race:ghost-poltergeist'),
+    ).toBe(false);
+  });
+
+  it('treats missing energy power as zero in reusable damage scaling', () => {
+    const energyScaledStrike: CombatAction = {
+      ...strike,
+      id: 'test:energy-scaled-strike',
+      damage: {
+        ...strike.damage!,
+        amount: 0,
+        attributeScaling: { attribute: 'energyPower', perPoint: 1, baseValue: 0 },
+      },
+    };
+    const result = advanceCombat(
+      createCombatState(
+        'missing-energy-power',
+        [
+          actor('a-user', 'party', {
+            attributes: {
+              vigor: 10,
+              resistance: 0,
+              speed: 10,
+              dexterity: 10,
+              precision: 10,
+              strength: 10,
+              energyPower: 0,
+            },
+            actions: [energyScaledStrike],
+            actionPriority: [energyScaledStrike.id],
+          }),
+          actor('z-target', 'enemy', { actions: [] }),
+        ],
+        245,
+      ),
+      0,
+    );
+
+    expect(result.log[0]).toMatchObject({ damageInitial: 0, damageFinal: 0 });
+  });
+
+  it('validates configured entity mass used by weight-based combat rules', () => {
+    expect(() =>
+      createCombatState(
+        'invalid-entity-mass',
+        [actor('a-invalid', 'party', { massKg: -1 }), actor('z-target', 'enemy', { actions: [] })],
+        241,
+      ),
+    ).toThrow('Combat actor a-invalid has invalid mass.');
+  });
+
+  it('stuns Ghosts exposed to a sacred symbol through the shared environmental tag event', () => {
+    const content = loadOfficialContent();
+    const race = content.races.get('ghost')!;
+    const ghost = actor('a-ghost', 'party', {
+      tags: [...race.combatTags!, race.combatTag!.id],
+      actions: [strike],
+    });
+    const result = advanceCombat(
+      createCombatState(
+        'ghost-sacred-symbol',
+        [ghost, actor('z-foe', 'enemy', { actions: [] })],
+        243,
+        { hazards: ['sacred-symbol'] },
+        [...content.enemyTags.values()],
+      ),
+      0,
+    );
+
+    expect(result.actors.find(({ id }) => id === ghost.id)?.effects).toContainEqual(
+      expect.objectContaining({ id: 'core:stun', potency: 1, counter: 2 }),
+    );
+    expect(result.log.some(({ actionId }) => actionId === strike.id)).toBe(false);
+  });
+
   it('restores the original faction when another action removes a temporary possession status', () => {
     const content = loadOfficialContent();
     const race = content.races.get('ghost')!;
@@ -6632,7 +6750,12 @@ describe('deterministic event combat', () => {
     const wisp = complete.actors.find((candidate) => candidate.speciesId === 'core:rift-wisp');
 
     expect(resumed).toEqual(complete);
-    expect(wisp).toMatchObject({ side: 'enemy', summonedBy: 'a-summoner', state: 'alive' });
+    expect(wisp).toMatchObject({
+      side: 'enemy',
+      summonedBy: 'a-summoner',
+      state: 'alive',
+      massKg: 70,
+    });
     expect(complete.log.filter((entry) => entry.actionId === summonAction.id)).toHaveLength(1);
     expect(complete.log.some((entry) => entry.actorId === wisp?.id)).toBe(true);
 
@@ -6642,7 +6765,13 @@ describe('deterministic event combat', () => {
       summon: {
         ...summonAction.summon!,
         id: 'core:iron-wisp',
-        damage: { ...summonAction.summon!.damage, channel: 'physical', subtype: 'crushing' },
+        massKg: 42,
+        damage: {
+          ...summonAction.summon!.damage,
+          channel: 'physical',
+          subtype: 'crushing',
+          attributeScaling: { attribute: 'strength', perPoint: 1, baseValue: 0 },
+        },
       },
     };
     const physicalResult = advanceCombat(
@@ -6657,8 +6786,15 @@ describe('deterministic event combat', () => {
         ],
         13,
       ),
-      1,
+      1_000,
     );
+    expect(
+      physicalResult.actors.find((candidate) => candidate.summonedBy === 'summoner'),
+    ).toMatchObject({ massKg: 42 });
+    expect(
+      physicalResult.actors.find((candidate) => candidate.summonedBy === 'summoner')?.actions[0]
+        ?.damage?.attributeScaling,
+    ).toEqual({ attribute: 'strength', perPoint: 1, baseValue: 0 });
     expect(
       physicalResult.actors.find((candidate) => candidate.summonedBy === 'summoner')?.actions[0]
         ?.kind,

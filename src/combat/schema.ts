@@ -12,6 +12,13 @@ const damageSchema = z.object({
   element: z.string().optional(),
   properties: z.array(z.string()),
   origin: originSchema,
+  attributeScaling: z
+    .object({
+      attribute: z.string().trim().min(1),
+      perPoint: z.number().finite(),
+      baseValue: z.number().finite(),
+    })
+    .optional(),
   modifiers: z
     .array(
       z.object({
@@ -48,6 +55,7 @@ export const CombatSummonSpecSchema = z
       })
       .catchall(z.number().finite()),
     hp: combatBarsSchema,
+    massKg: z.number().finite().nonnegative().safe().optional(),
     tenacity: z.object({
       current: z.number().int().nonnegative().safe(),
       maximum: z.number().int().nonnegative().safe(),

@@ -167,6 +167,25 @@ describe('declarative content registry', () => {
     expect(official.races.get('ghost')?.combatActions?.map(({ id }) => id)).toContain(
       'race:ghost-possession',
     );
+    const poltergeist = official.races
+      .get('ghost')
+      ?.combatActions?.find(({ id }) => id === 'race:ghost-poltergeist');
+    expect(poltergeist).toMatchObject({
+      requirements: [{ path: 'target.massKg', operator: 'lte_field', value: 'actor.energyPower' }],
+      damage: {
+        amount: 0,
+        channel: 'physical',
+        attributeScaling: { attribute: 'energyPower', perPoint: 1, baseValue: 0 },
+      },
+      movement: { kind: 'push', distance: 1 },
+    });
+    expect(
+      official.enemyTags
+        .get('base:ghost')
+        ?.modifiers?.some(
+          ({ id, event }) => id === 'sacred-symbol-stun' && event === 'environment.tick',
+        ),
+    ).toBe(true);
     expect(official.enemies.has('core:iron-sentinel')).toBe(true);
     expect(official.expeditions.get('core:lost-foundry')?.encounters.length).toBeGreaterThan(4);
     expect(official.expeditions.get('core:ashen-raid')?.activityKind).toBe('raid');

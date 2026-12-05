@@ -410,6 +410,15 @@ describe('Eternity Realms navigation and play flow', () => {
     expect(
       screen
         .getAllByRole('listitem')
+        .some(
+          (item) =>
+            item.textContent?.includes('Poltergeist: arremesso telecinético') &&
+            item.textContent.includes('disponível no combate automático'),
+        ),
+    ).toBe(true);
+    expect(
+      screen
+        .getAllByRole('listitem')
         .some((item) =>
           item.textContent?.includes('Possessão controla alvo debilitado por até cinco turnos'),
         ),

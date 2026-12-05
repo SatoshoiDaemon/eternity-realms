@@ -28,6 +28,13 @@ const damageSchema = z.object({
   properties: z.array(z.string()),
   origin: originSchema,
   modifiers: z.array(damageModifierSchema).optional(),
+  attributeScaling: z
+    .object({
+      attribute: id,
+      perPoint: z.number().finite(),
+      baseValue: z.number().finite(),
+    })
+    .optional(),
 });
 const combatConditionSchema = z.object({
   path: z.string().trim().min(1),
@@ -205,6 +212,7 @@ const enemySchema = z
     lootTableId: id.optional(),
     experience: z.number().int().nonnegative().safe(),
     level: z.number().int().positive().safe().optional(),
+    massKg: z.number().finite().nonnegative().safe().optional(),
     attributes: z
       .object({
         vigor: z.number().finite(),

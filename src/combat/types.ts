@@ -180,6 +180,7 @@ export interface CombatSummonSpec {
   attributes: CombatAttributes;
   hp: { current: number; maximum: number };
   tenacity: { current: number; maximum: number };
+  massKg?: number;
   energy: Record<string, number>;
   energyCapacity?: Record<string, number>;
   mastery?: Record<string, number>;
@@ -313,6 +314,7 @@ export interface CombatActor {
   attributes: CombatAttributes;
   hp: { current: number; maximum: number };
   tenacity: { current: number; maximum: number };
+  massKg?: number;
   energy: Record<string, number>;
   energyCapacity?: Record<string, number>;
   mastery?: Record<string, number>;
