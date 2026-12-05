@@ -3542,19 +3542,21 @@
       "desobedecer superior causa Atordoamento e Fragilidade."
     ],
     "source": "Notion: Eternity Realms — Sistemas originais do RP (2026-11-08; atualização de Kitsune/2026-11-08)",
-    "adaptationNotes": "Halo, Genesi e Expurgo estão declarados no combatTag racial e são executados pelos eventos universais. Expurgo ocorre em acertos de contato físico: contra alvo sem a marca base:malignant, entende-se o dano adicional de 1,5× especialidade como 1,5× sobre o golpe (2,5× total) e aplica Feridas Dolorosas 3/1 e Frágil 3/1; contra conteúdo explicitamente marcado maligno, dobra o dano e esses efeitos (5× total, estados 6/2) e aplica Atordoamento 1/1 e Queimadura 7/3. O contato de Expurgo atravessa a fase de alvos etéreos, mas não revela alvos invisíveis nem ignora outros bloqueios. O Soberano das Cinzas é a instância oficial marcada como maligna. Fantasmas e espíritos etéreos sobreviventes com menos de 90% de HP perdem a forma por 24 horas; Demônios nas mesmas condições são banidos ao Inferno por 48 horas. O relógio usa o horário de início da atividade e permanece salvo entre sessões offline. Executor Divino e os demais traços de Halo/desvantagens seguem parciais porque a ficha não define suas condições ou valores.",
+    "adaptationNotes": "Halo, Genesi e Expurgo estão declarados no combatTag racial e são executados pelos eventos universais. Arma em golpe é identificada pela origem damage.origin.kind=weapon; acerto concede Carga 2/1 e Aumento de Ataque 2/1. Acertos Luz/sagrados podem gastar 8 Carga para aplicar Ruptura 1/1; Potência/Duração não fornecidas na ficha recebem valores iniciais configuráveis de 1. Feito aos Céus bloqueia ações de magia negra/necromancia por propriedades declarativas. Halo provoca com Potência 15 e duração padrão 1, pois a ficha omite a Duração. Expurgo ocorre em acertos de contato físico: contra alvo sem a marca base:malignant, entende-se o dano adicional de 1,5× especialidade como 1,5× sobre o golpe (2,5× total) e aplica Feridas Dolorosas 3/1 e Frágil 3/1; contra conteúdo explicitamente marcado maligno, dobra o dano e esses efeitos (5× total, estados 6/2) e aplica Atordoamento 1/1 e Queimadura 7/3. O contato de Expurgo atravessa a fase de alvos etéreos, mas não revela alvos invisíveis nem ignora outros bloqueios. O Soberano das Cinzas é a instância oficial marcada como maligna. Fantasmas e espíritos etéreos sobreviventes com menos de 90% de HP perdem a forma por 24 horas; Demônios nas mesmas condições são banidos ao Inferno por 48 horas. O relógio usa o horário de início da atividade e permanece salvo entre sessões offline. Executor Divino é adaptado para executar alvos base:malignant que sobrevivam ao dano de Expurgo; a ficha não especifica o critério de qualificação. Idiomas, decisões malignas, hierarquia celestial e demais traços sem gatilhos no jogo permanecem parciais.",
     "combatTags": ["base:celestial", "base:light_attuned"],
     "combatTag": {
       "id": "race:angel-halo-genesi",
       "name": "Halo, Genesi e Expurgo",
-      "description": "Expurgo atravessa a fase etérea e amplifica golpes de contato contra alvos comuns e malignos, remove Fantasmas/espíritos etéreos e bane Demônios debilitados; Halo estende Queimaduras e Genesi reduz Feridas Dolorosas, regenera e protege após curas e buffs.",
+      "description": "Halo concede Carga e Aumento de Ataque com armas e permite pagar Carga por Ruptura em golpes de Luz/sagrados; Expurgo atravessa a fase etérea, amplifica contato, remove espíritos debilitados e executa alvos malignos sobreviventes. Genesi estende Queimaduras, reduz Feridas Dolorosas, regenera e protege após curas e buffs.",
       "category": "behavior",
       "origin": "Notion: Eternity Realms — Sistemas originais do RP",
       "activationConditions": [
         "Aplicar Queimadura",
         "Receber Feridas Dolorosas",
         "Resolver um turno de combate",
-        "Curar ou aplicar um buff"
+        "Curar ou aplicar um buff",
+        "Acertar com arma ou golpe de Luz/sagrado",
+        "Selecionar uma ação de magia negra ou necromancia"
       ],
       "eventsObserved": [
         "status.applied",
@@ -3562,6 +3564,7 @@
         "environment.tick",
         "support.completed",
         "targeting.check",
+        "action.select",
         "attack.outgoing",
         "damage.dealt"
       ],
@@ -3592,6 +3595,167 @@
           "effect": {
             "type": "target_gate_bypass",
             "value": "targeting:phase"
+          }
+        },
+        {
+          "id": "angel-halo-weapon-charge",
+          "event": "damage.dealt",
+          "conditions": [
+            {
+              "path": "damage.origin.kind",
+              "op": "eq",
+              "value": "weapon"
+            }
+          ],
+          "interactionId": "race:angel:halo:weapon-charge",
+          "potency": 2,
+          "priority": 50,
+          "effect": {
+            "type": "on_hit_effect",
+            "value": {
+              "id": "core:charge",
+              "category": "buff",
+              "potency": 2,
+              "counter": 1,
+              "potencyPerApplication": 1
+            }
+          }
+        },
+        {
+          "id": "angel-halo-weapon-attack-increase",
+          "event": "damage.dealt",
+          "conditions": [
+            {
+              "path": "damage.origin.kind",
+              "op": "eq",
+              "value": "weapon"
+            }
+          ],
+          "interactionId": "race:angel:halo:weapon-attack-increase",
+          "potency": 2,
+          "priority": 50,
+          "effect": {
+            "type": "on_hit_effect",
+            "value": {
+              "id": "core:attack-increase",
+              "category": "buff",
+              "potency": 2,
+              "counter": 1
+            }
+          }
+        },
+        {
+          "id": "angel-halo-light-rupture-element",
+          "event": "damage.dealt",
+          "conditions": [
+            {
+              "path": "damage.element",
+              "op": "eq_any",
+              "value": ["light", "holy"]
+            }
+          ],
+          "interactionId": "race:angel:halo:light-rupture",
+          "potency": 1,
+          "priority": 50,
+          "effect": {
+            "type": "on_target_effect",
+            "value": {
+              "status": {
+                "id": "core:rupture",
+                "category": "debuff",
+                "potency": 1,
+                "counter": 1
+              },
+              "cost": {
+                "statusId": "core:charge",
+                "amount": 8
+              }
+            }
+          }
+        },
+        {
+          "id": "angel-halo-light-rupture-property",
+          "event": "damage.dealt",
+          "conditions": [
+            {
+              "path": "damage.properties",
+              "op": "includes_any",
+              "value": ["light", "holy", "sacred"]
+            }
+          ],
+          "interactionId": "race:angel:halo:light-rupture",
+          "potency": 1,
+          "priority": 50,
+          "effect": {
+            "type": "on_target_effect",
+            "value": {
+              "status": {
+                "id": "core:rupture",
+                "category": "debuff",
+                "potency": 1,
+                "counter": 1
+              },
+              "cost": {
+                "statusId": "core:charge",
+                "amount": 8
+              }
+            }
+          }
+        },
+        {
+          "id": "angel-forbid-necromancy",
+          "event": "action.select",
+          "conditions": [
+            {
+              "path": "action.kind",
+              "op": "eq",
+              "value": "magic"
+            },
+            {
+              "path": "action.properties",
+              "op": "includes_any",
+              "value": ["black-magic", "necromancy"]
+            }
+          ],
+          "interactionId": "race:angel:celestial:forbidden-magic",
+          "potency": 1,
+          "priority": 50,
+          "effect": {
+            "type": "action_forbidden",
+            "value": "magic"
+          }
+        },
+        {
+          "id": "angel-divine-executor",
+          "event": "damage.dealt",
+          "conditions": [
+            {
+              "path": "action.kind",
+              "op": "eq",
+              "value": "attack"
+            },
+            {
+              "path": "damage.channel",
+              "op": "eq",
+              "value": "physical"
+            },
+            {
+              "path": "defender.tags",
+              "op": "includes",
+              "value": "base:malignant"
+            },
+            {
+              "path": "defender.state",
+              "op": "eq",
+              "value": "alive"
+            }
+          ],
+          "interactionId": "race:angel:divine-executor",
+          "potency": 1,
+          "priority": 50,
+          "effect": {
+            "type": "execute_target",
+            "value": true
           }
         },
         {
@@ -3767,7 +3931,7 @@
                 "id": "core:taunt",
                 "category": "control",
                 "potency": 15,
-                "counter": 99
+                "counter": 1
               }
             }
           }
@@ -4150,6 +4314,26 @@
           "counterplay": "O contato físico de Expurgo atravessa a fase etérea, mas respeita outros bloqueios, como invisibilidade."
         },
         {
+          "id": "race:angel:halo:weapon-charge",
+          "counterplay": "Acertos com arma concedem Carga 2/1."
+        },
+        {
+          "id": "race:angel:halo:weapon-attack-increase",
+          "counterplay": "Acertos com arma concedem Aumento de Ataque 2/1."
+        },
+        {
+          "id": "race:angel:halo:light-rupture",
+          "counterplay": "Acertos de Luz/sagrados podem consumir 8 Carga para aplicar Ruptura 1/1; esses valores iniciais são configuráveis pois a ficha não os define."
+        },
+        {
+          "id": "race:angel:celestial:forbidden-magic",
+          "counterplay": "Ações de magia com as propriedades black-magic ou necromancy são indisponíveis para o Anjo."
+        },
+        {
+          "id": "race:angel:divine-executor",
+          "counterplay": "Expurgo executa um alvo base:malignant sobrevivente; a qualificação maligna é a adaptação usada porque a ficha não define outro critério."
+        },
+        {
           "id": "race:angel:expurgo:malignant-damage",
           "counterplay": "Acertos físicos de contato causam 5× o golpe contra alvos marcados base:malignant."
         },
@@ -4190,7 +4374,7 @@
         {
           "id": "advantage-1",
           "name": "Vantagem",
-          "description": "Halo liga Fogo, Luz e armas"
+          "description": "Acertos com arma concedem Carga 2/1 e Aumento de Ataque 2/1; golpes de Luz/sagrados podem consumir 8 Carga para Ruptura 1/1."
         },
         {
           "id": "advantage-2",
@@ -4205,7 +4389,7 @@
         {
           "id": "advantage-4",
           "name": "Vantagem",
-          "description": "Executor Divino executa alvos qualificados."
+          "description": "Executor Divino executa alvos base:malignant que sobrevivem a Expurgo; qualificação adaptada por falta de critério na ficha."
         },
         {
           "id": "disadvantage-1",

@@ -82,19 +82,19 @@ const effectType = z.enum([
   'forced_evasion',
   'status_duration_refresh',
   'status_modify',
+  'execute_target',
   'copy_status',
   'provoke_source',
   'banish_target',
 ]);
 
+const statusCostSchema = z.object({
+  statusId: z.string().trim().min(1),
+  amount: z.number().finite().positive(),
+});
 const statusModifyValueSchema = z.object({
   statusId: z.string().trim().min(1),
-  cost: z
-    .object({
-      statusId: z.string().trim().min(1),
-      amount: z.number().finite().positive(),
-    })
-    .optional(),
+  cost: statusCostSchema.optional(),
   changes: z
     .object({
       potency: z.number().finite().nonnegative().optional(),
@@ -115,6 +115,7 @@ const supportStatusSchema = z
 const targetStatusSchema = z.object({
   status: supportStatusSchema,
   potencyPerApplication: z.number().finite().nonnegative().optional(),
+  cost: statusCostSchema.optional(),
 });
 const environmentStatusSchema = supportStatusSchema
   .extend({
@@ -303,6 +304,12 @@ const tagEffectSchema = z
       context.addIssue({
         code: 'custom',
         message: 'Status modification must name an active status and at least one valid change.',
+      });
+    }
+    if (effect.type === 'execute_target' && effect.value !== true) {
+      context.addIssue({
+        code: 'custom',
+        message: 'Target execution must be explicitly enabled.',
       });
     }
     if (effect.type === 'copy_status' && effect.value !== true) {

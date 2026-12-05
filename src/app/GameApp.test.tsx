@@ -2542,8 +2542,9 @@ describe('Eternity Realms navigation and play flow', () => {
         unaffiliatedStage: 'incomplete',
       }),
     );
-    expect(screen.getByRole('status')).toHaveTextContent('+40 em cada atributo físico');
-    expect(screen.getByRole('status')).toHaveTextContent('20% menos dano recebido');
+    const activeEffects = await screen.findByRole('status');
+    expect(activeEffects).toHaveTextContent('+40 em cada atributo físico');
+    expect(activeEffects).toHaveTextContent('20% menos dano recebido');
     const reserves = screen.getByLabelText('Reservas de energia');
     expect(within(reserves).queryByText('Aura')).not.toBeInTheDocument();
     expect(within(reserves).queryByText('Mana')).not.toBeInTheDocument();

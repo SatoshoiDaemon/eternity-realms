@@ -178,6 +178,60 @@ describe('data driven enemy tags', () => {
     expect(ordinary).not.toContainEqual(expect.objectContaining({ type: 'target_gate_bypass' }));
   });
 
+  it('validates paid on-target effects and execution operations', () => {
+    const template = registry[0]!;
+    const targetEffect = (value: unknown) => ({
+      ...template,
+      id: 'test:paid-target-effect',
+      modifiers: [
+        {
+          ...template.modifiers[0]!,
+          id: 'test:paid-target-effect:rule',
+          event: 'damage.dealt',
+          conditions: [],
+          effect: { type: 'on_target_effect', value },
+        },
+      ],
+    });
+    const execution = (value: unknown) => ({
+      ...template,
+      id: 'test:execute-target',
+      modifiers: [
+        {
+          ...template.modifiers[0]!,
+          id: 'test:execute-target:rule',
+          event: 'damage.dealt',
+          conditions: [],
+          effect: { type: 'execute_target', value },
+        },
+      ],
+    });
+
+    expect(
+      loadTagRegistry([
+        targetEffect({
+          status: { id: 'core:rupture', category: 'debuff', potency: 1, counter: 1 },
+          cost: { statusId: 'core:charge', amount: 8 },
+        }),
+        execution(true),
+      ]),
+    ).toHaveLength(2);
+    for (const invalidCost of [
+      { statusId: '', amount: 8 },
+      { statusId: 'core:charge', amount: 0 },
+    ]) {
+      expect(() =>
+        loadTagRegistry([
+          targetEffect({
+            status: { id: 'core:rupture', category: 'debuff' },
+            cost: invalidCost,
+          }),
+        ]),
+      ).toThrow('Invalid enemy tag rule');
+    }
+    expect(() => loadTagRegistry([execution(false)])).toThrow('Invalid enemy tag rule');
+  });
+
   it('makes invisible targets unavailable without detection, revelation, or area attacks', () => {
     const hidden = evaluateTagEffects(['base:invisible'], 'targeting.check', {
       attack: { channel: 'physical', properties: [] },

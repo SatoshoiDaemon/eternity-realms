@@ -2736,8 +2736,14 @@ function processDamageReactions(
       const payload = effect.value as {
         status?: AppliedCombatEffect;
         potencyPerApplication?: number;
+        cost?: { statusId: string; amount: number };
       };
       if (!payload.status) continue;
+      const costStatus = payload.cost
+        ? attacker.effects.find((candidate) => candidate.id === payload.cost!.statusId)
+        : undefined;
+      const availableCost = costStatus ? Math.max(1, costStatus.potency ?? 1) : 0;
+      if (payload.cost && (!costStatus || availableCost < payload.cost.amount)) continue;
       const applications =
         defender.effects.find((active) => active.id === payload.status!.id)?.potency ?? 0;
       const status = sourcedStatus(
@@ -2748,8 +2754,8 @@ function processDamageReactions(
         },
         { kind: 'race', id: effect.tagId },
       );
+      if (statusIsImmune(defender, status, state.tagRegistry, attacker)) continue;
       if (
-        !statusIsImmune(defender, status, state.tagRegistry, attacker) &&
         applyStatus(
           defender,
           status,
@@ -2762,6 +2768,18 @@ function processDamageReactions(
           state,
         )
       ) {
+        if (payload.cost && costStatus) {
+          const remaining = Math.floor(availableCost - payload.cost.amount);
+          if (remaining <= 0) {
+            removeActorEffects(attacker, (candidate) => candidate === costStatus);
+          } else {
+            costStatus.potency = remaining;
+          }
+          entry.effectsApplied.push(`status-consumed:${payload.cost.statusId}`);
+          if (payload.cost.statusId === 'core:charge') {
+            entry.effectsApplied.push('charge-consumed:core:charge');
+          }
+        }
         entry.effectsApplied.push(`${defender.id}:${status.id}`);
         entry.tagInteractions.push(...interactionLogs([effect]));
       }
@@ -2804,6 +2822,20 @@ function processDamageReactions(
       const marker = `banished:${value.durationMs}`;
       entry.effectsApplied.push(marker);
       currentLog.message = `${defender.name} foi banido para ${value.destination}.`;
+      currentLog.tagInteractions.push(...interactionLogs([effect]));
+    } else if (
+      effect.type === 'execute_target' &&
+      effect.value === true &&
+      defender.state === 'alive'
+    ) {
+      defender.state = 'dead';
+      defender.hp.current = 0;
+      defender.tenacity.current = 0;
+      entry.killed = true;
+      currentLog.killed = true;
+      entry.effectsApplied.push(`executed:${defender.id}`);
+      currentLog.message = `${defender.name} foi executado por Expurgo.`;
+      entry.tagInteractions.push(...interactionLogs([effect]));
       currentLog.tagInteractions.push(...interactionLogs([effect]));
     }
   }

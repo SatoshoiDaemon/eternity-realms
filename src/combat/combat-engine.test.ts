@@ -4,6 +4,7 @@ import type {
   CombatAction,
   CombatPolicyCondition,
   CombatStatusDefinition,
+  AppliedCombatEffect,
 } from './types';
 import { advanceCombat, comparePolicyCondition, createCombatState } from './combat-engine';
 import {
@@ -4533,6 +4534,301 @@ describe('deterministic event combat', () => {
     expect(immuneEffects).toContainEqual(
       expect.objectContaining({ id: 'core:fragile', potency: 3 }),
     );
+  });
+
+  it('runs Angel Halo weapon gains and spends eight Charge on light or sacred hits', () => {
+    const content = loadOfficialContent();
+    const angelTag = content.enemyTags.get('race:angel-halo-genesi')!;
+    const registry = [...content.enemyTags.values()];
+    const weaponStrike: CombatAction = {
+      ...strike,
+      damage: {
+        ...strike.damage!,
+        amount: 1,
+        origin: { kind: 'weapon', id: 'test:angel-sword' },
+      },
+    };
+    const haloStrike: CombatAction = {
+      id: 'test:angel-holy-strike',
+      name: 'Holy strike',
+      kind: 'magic',
+      target: 'enemy',
+      intervalMs: 1_000,
+      accuracy: 1,
+      properties: ['holy'],
+      damage: {
+        amount: 1,
+        channel: 'magical',
+        element: 'light',
+        properties: ['holy'],
+        origin: { kind: 'ability', id: 'test:angel-holy-strike' },
+      },
+    };
+    const lightOnly: CombatAction = {
+      ...haloStrike,
+      id: 'test:angel-light-only',
+      properties: [],
+      damage: { ...haloStrike.damage!, properties: [] },
+    };
+    const sacredOnly: CombatAction = {
+      ...haloStrike,
+      id: 'test:angel-sacred-only',
+      properties: ['sacred'],
+      damage: { ...haloStrike.damage!, element: undefined, properties: ['sacred'] },
+    };
+    const resolve = (
+      action: CombatAction,
+      charge = 0,
+      statusImmunities: string[] = [],
+      angelEffects?: AppliedCombatEffect[],
+      targetEffects: AppliedCombatEffect[] = [],
+    ) => {
+      const state = createCombatState(
+        `angel-halo:${action.id}:${charge}`,
+        [
+          actor('angel', 'party', {
+            tags: [angelTag.id],
+            actions: [action],
+            actionPriority: [action.id],
+            effects:
+              angelEffects ??
+              (charge > 0
+                ? [{ id: 'core:charge', category: 'buff', potency: charge, counter: 99 }]
+                : []),
+          }),
+          actor('target', 'enemy', { actions: [], statusImmunities, effects: targetEffects }),
+        ],
+        908,
+        {},
+        registry,
+        [...content.effects.values()] as unknown as CombatStatusDefinition[],
+      );
+      if (
+        angelEffects?.some((effect) => effect.id === 'core:charge' && effect.potency === undefined)
+      ) {
+        state.actors
+          .find(({ id }) => id === 'angel')!
+          .effects.find(({ id }) => id === 'core:charge')!.potency = undefined;
+      }
+      return advanceCombat(state, 0);
+    };
+
+    const armed = resolve(weaponStrike);
+    const armedAngel = armed.actors.find(({ id }) => id === 'angel')!;
+    expect(armedAngel.effects).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: 'core:charge', potency: 2, counter: 1 }),
+        expect.objectContaining({ id: 'core:attack-increase', potency: 2, counter: 1 }),
+      ]),
+    );
+
+    const charged = resolve(haloStrike, 12);
+    const chargedHit = charged.log.find(
+      ({ actorId, actionId }) => actorId === 'angel' && actionId === haloStrike.id,
+    );
+    expect(chargedHit?.effectsApplied).toEqual(
+      expect.arrayContaining(['charge-consumed:core:charge', 'target:core:rupture']),
+    );
+
+    for (const action of [lightOnly, sacredOnly]) {
+      const result = resolve(action, 8);
+      expect(
+        result.log.find(({ actorId, actionId }) => actorId === 'angel' && actionId === action.id)
+          ?.effectsApplied,
+      ).toContain('target:core:rupture');
+    }
+
+    const underfunded = resolve(haloStrike, 7);
+    expect(
+      underfunded.log.find(
+        ({ actorId, actionId }) => actorId === 'angel' && actionId === haloStrike.id,
+      )?.effectsApplied,
+    ).not.toContain('target:core:rupture');
+    expect(underfunded.actors.find(({ id }) => id === 'angel')?.effects).toContainEqual(
+      expect.objectContaining({ id: 'core:charge', potency: 7 }),
+    );
+
+    const uncharged = resolve(haloStrike);
+    expect(
+      uncharged.log.find(
+        ({ actorId, actionId }) => actorId === 'angel' && actionId === haloStrike.id,
+      )?.effectsApplied,
+    ).not.toContain('target:core:rupture');
+
+    const immune = resolve(haloStrike, 8, ['core:rupture']);
+    const immuneHit = immune.log.find(
+      ({ actorId, actionId }) => actorId === 'angel' && actionId === haloStrike.id,
+    );
+    expect(immuneHit?.effectsApplied).not.toContain('charge-consumed:core:charge');
+    expect(immune.actors.find(({ id }) => id === 'angel')?.effects).toContainEqual(
+      expect.objectContaining({ id: 'core:charge', potency: 8 }),
+    );
+
+    const defaultPotency = resolve(
+      haloStrike,
+      0,
+      [],
+      [{ id: 'core:charge', category: 'buff', counter: 99 }],
+    );
+    expect(
+      defaultPotency.log.find(
+        ({ actorId, actionId }) => actorId === 'angel' && actionId === haloStrike.id,
+      )?.effectsApplied,
+    ).not.toContain('target:core:rupture');
+    expect(defaultPotency.actors.find(({ id }) => id === 'angel')?.effects).toContainEqual(
+      expect.objectContaining({ id: 'core:charge', potency: undefined }),
+    );
+
+    const strongerRupture = resolve(haloStrike, 8, [], undefined, [
+      { id: 'core:rupture', category: 'debuff', potency: 2, counter: 99 },
+    ]);
+    expect(
+      strongerRupture.log.find(
+        ({ actorId, actionId }) => actorId === 'angel' && actionId === haloStrike.id,
+      )?.effectsApplied,
+    ).not.toContain('charge-consumed:core:charge');
+    expect(strongerRupture.actors.find(({ id }) => id === 'angel')?.effects).toContainEqual(
+      expect.objectContaining({ id: 'core:charge', potency: 8 }),
+    );
+  });
+
+  it('charges paid target effects from any declared status resource', () => {
+    const tokenCostTag: EnemyTagDefinition = {
+      id: 'race:test-token-cost',
+      category: 'behavior',
+      name: 'Token cost',
+      description: 'Applies a target effect by spending a reusable status resource.',
+      origin: 'test',
+      activationConditions: ['a damage event resolves'],
+      eventsObserved: ['damage.dealt'],
+      modifiers: [
+        {
+          id: 'test-token-cost:blessing',
+          event: 'damage.dealt',
+          conditions: [],
+          interactionId: 'test-token-cost:blessing',
+          potency: 1,
+          priority: 1,
+          effect: {
+            type: 'on_target_effect',
+            value: {
+              status: { id: 'core:blessing', category: 'buff', potency: 1, counter: 3 },
+              cost: { statusId: 'mod:token', amount: 1 },
+            },
+          },
+        },
+      ],
+      interactions: [],
+      requirements: [],
+      properties: [],
+    };
+    const result = advanceCombat(
+      createCombatState(
+        'generic-paid-target-effect',
+        [
+          actor('source', 'party', {
+            tags: [tokenCostTag.id],
+            effects: [{ id: 'mod:token', category: 'buff', potency: 2, counter: 99 }],
+          }),
+          actor('target', 'enemy', { actions: [] }),
+        ],
+        908,
+        {},
+        [tokenCostTag],
+        [...loadOfficialContent().effects.values()] as unknown as CombatStatusDefinition[],
+      ),
+      0,
+    );
+
+    expect(result.actors.find(({ id }) => id === 'target')?.effects).toContainEqual(
+      expect.objectContaining({ id: 'core:blessing', potency: 1 }),
+    );
+    expect(result.actors.find(({ id }) => id === 'source')?.effects).toContainEqual(
+      expect.objectContaining({ id: 'mod:token', potency: 1 }),
+    );
+    expect(result.log[0]?.effectsApplied).toContain('status-consumed:mod:token');
+    expect(result.log[0]?.effectsApplied).not.toContain('charge-consumed:core:charge');
+  });
+
+  it('forbids Angel necromancy and uses the default duration for Halo provocation', () => {
+    const content = loadOfficialContent();
+    const angelTag = content.enemyTags.get('race:angel-halo-genesi')!;
+    const necromancy: CombatAction = {
+      ...strike,
+      id: 'test:angel-necromancy',
+      kind: 'magic',
+      properties: ['necromancy'],
+    };
+    const physical: CombatAction = { ...strike, id: 'test:angel-physical' };
+    const angel = actor('angel', 'party', {
+      tags: [angelTag.id],
+      actions: [necromancy, physical],
+      actionPriority: [necromancy.id, physical.id],
+    });
+    const enemy = actor('enemy', 'enemy', { actions: [] });
+    const initial = createCombatState('angel-celestial-restrictions', [angel, enemy], 909, {}, [
+      ...content.enemyTags.values(),
+    ]);
+    expect(initial.actors.find(({ id }) => id === 'enemy')?.effects).toContainEqual(
+      expect.objectContaining({ id: 'core:taunt', potency: 15, counter: 1 }),
+    );
+
+    const result = advanceCombat(initial, 0);
+    expect(
+      result.log.some(({ actorId, actionId }) => actorId === 'angel' && actionId === necromancy.id),
+    ).toBe(false);
+    expect(
+      result.log.some(({ actorId, actionId }) => actorId === 'angel' && actionId === physical.id),
+    ).toBe(true);
+  });
+
+  it('executes a surviving malignant target with Angel Expurgo, but adds nothing to a fatal hit', () => {
+    const content = loadOfficialContent();
+    const angelTag = content.enemyTags.get('race:angel-halo-genesi')!;
+    const action: CombatAction = {
+      ...strike,
+      id: 'test:angel-execution',
+      damage: { ...strike.damage!, amount: 10 },
+    };
+    const resolve = (hp: number, amount: number) =>
+      advanceCombat(
+        createCombatState(
+          `angel-execution:${hp}:${amount}`,
+          [
+            actor('angel', 'party', {
+              tags: [angelTag.id],
+              actions: [{ ...action, damage: { ...action.damage!, amount } }],
+            }),
+            actor('target', 'enemy', {
+              tags: ['base:malignant'],
+              hp: { current: hp, maximum: hp },
+              actions: [],
+            }),
+          ],
+          910,
+          {},
+          [...content.enemyTags.values()],
+          [...content.effects.values()] as unknown as CombatStatusDefinition[],
+        ),
+        0,
+      );
+
+    const executed = resolve(1_000, 10);
+    expect(executed.actors.find(({ id }) => id === 'target')?.state).toBe('dead');
+    expect(
+      executed.log.find(({ actorId, actionId }) => actorId === 'angel' && actionId === action.id),
+    ).toMatchObject({
+      killed: true,
+      effectsApplied: expect.arrayContaining(['executed:target']),
+    });
+
+    const alreadyFatal = resolve(100, 100);
+    expect(alreadyFatal.actors.find(({ id }) => id === 'target')?.state).toBe('dead');
+    expect(
+      alreadyFatal.log.find(
+        ({ actorId, actionId }) => actorId === 'angel' && actionId === action.id,
+      )?.effectsApplied,
+    ).not.toContain('executed:target');
   });
 
   it('doubles Burn duration applied by an Angel', () => {
