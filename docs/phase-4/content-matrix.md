@@ -431,3 +431,18 @@ A identidade da fonte usa o ID estável da definição de inimigo, pois IDs de i
 ### Validação do checkpoint Soberba Ferida
 
 Validação: 981 testes em 58 arquivos; cobertura V8 em 100% — statements 6.055/6.055, branches 6.314/6.314, functions 1.427/1.427 e lines 5.473/5.473 (61 arquivos cobertos e três vazios ignorados). Typecheck, ESLint, Prettier, validação de conteúdo/changelog, build web, `assembleDebug` e `lintDebug` passaram com Gradle 8.14.3. APK local de 15.258.999 bytes, SHA-256 `51d7f3a441975227a3c7b5d5b565deb93e534e8f1ef2b29e3ad3f0810b99143a`.
+
+### Fase 4.1 — Desprezo pelo Rebuscado do Anão (05/12/2026)
+
+| Estado            | Situação                                                                                                                                                       |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Documentado       | Armas refinadas causam Redução de Ataque 6/1 enquanto usadas; o material canônico cita floretes e piques.                                                      |
+| Registrado        | O `combatTag` racial usa o evento universal `action.used`, condicionado à propriedade reutilizável `fine-weapon`, e aplica `core:attack-reduction` ao usuário. |
+| Mecânica integral | Antes do golpe com arma refinada, Redução de Ataque 6 reduz em 60 o dano da ação, seguindo Potência 6 × −10 do status canônico.                                |
+| Interface         | A ficha do Anão mostra o valor e explica que armas `fine-weapon` ativam a penalidade.                                                                          |
+| Obtenível         | Arma fina forjável `gear:silver-sabre` demonstra o traço; qualquer item ou ação futuro pode reutilizar a propriedade.                                          |
+| Testado           | Personagem Anão real com Sabre de Prata equipado causa 40 em golpe base 100; ação sem `fine-weapon` causa 100. A ficha exibe Redução de Ataque 6/1.            |
+
+### Validação do checkpoint Anão
+
+Passaram 983 testes em 58 arquivos. Cobertura V8: statements 6.055/6.055, branches 6.314/6.314, functions 1.427/1.427 e lines 5.473/5.473 (100%; 61 arquivos cobertos e três vazios ignorados). Typecheck, ESLint, Prettier, validação de conteúdo/changelog, build web, `assembleDebug` e `lintDebug` passaram com Gradle 8.14.3. APK local de 15.258.999 bytes, SHA-256 `81bd6b8f7f7fa505e2edf2b8a2c840b2bdb8e79c7027860c5b06aa5781195e2f`.

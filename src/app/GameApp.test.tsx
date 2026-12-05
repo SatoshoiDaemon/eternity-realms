@@ -258,6 +258,15 @@ describe('Eternity Realms navigation and play flow', () => {
     );
   });
 
+  it('shows the Dwarf refined-weapon penalty on the racial character sheet', async () => {
+    const state = gameWithCharacter('Brom');
+    state.character!.raceId = 'dwarf';
+    await mountApp({ state, content: loadOfficialContent() });
+    tab('Personagem');
+
+    expect(screen.getAllByText(/Redução de Ataque 6\/1 antes do golpe/)).toHaveLength(2);
+  });
+
   it('shows racial immunities, transformations, and element choices in the character sheet', async () => {
     const state = gameWithCharacter('Vera');
     state.character!.raceId = 'vampire';

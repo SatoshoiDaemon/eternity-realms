@@ -179,3 +179,7 @@ A ficha só descreve sentidos e percepção naturais, sem intensidade ou lista d
 ## Penalidade élfica por derrota profana
 
 A ficha determina Redução de Ataque 2/1 permanente após derrota para um profano, até vencer aquele adversário, acumulando até 8/1. Como o conteúdo atual não tem um marcador universal `profane`, a adaptação usa `base:demonic`, que já identifica inimigos demoníacos no catálogo. O evento genérico `combat.loss` aplica o status reutilizável `race:elf-profane-defeat-penalty`; `status_stack` acumula Potência em passos de 2 até 8 e registra contribuições por `speciesId`, o ID estável da definição do inimigo. Ao derrotar uma fonte com esse ID, a expedição remove apenas a contribuição dela. As contribuições persistem em `persistentCombatEffects` no save, sobrevivem à morte e são apresentadas na ficha. IDs de definição são a identidade estável disponível entre encontros offline; inimigos gerados sem ID próprio são tratados como a mesma fonte de conteúdo.
+
+## Desprezo pelo Rebuscado do Anão
+
+A ficha canônica aplica Redução de Ataque 6/1 enquanto o Anão usa uma arma refinada. O `combatTag` racial avalia `action.used` e a propriedade universal `fine-weapon`, aplicando `core:attack-reduction` antes do acerto ou erro. Como esse status reduz o dano em 10 por Potência, cada golpe refinado perde 60 de dano pela regra já usada em outros conteúdos; a propriedade também funciona para ações de armas futuras e mods, sem identificar itens individuais no motor.

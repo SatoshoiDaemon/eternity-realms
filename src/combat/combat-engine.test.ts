@@ -7519,6 +7519,57 @@ describe('deterministic event combat', () => {
     });
   });
 
+  it('applies the Dwarven refined-weapon attack reduction only to fine-weapon attacks', () => {
+    const content = loadOfficialContent();
+    const race = content.races.get('dwarf')!;
+    const template = createCharacter({
+      id: 'dwarf-fine-weapon-penalty',
+      name: 'Dwarf',
+      raceId: 'dwarf',
+      classId: 'wanderer',
+    });
+    const dwarf = createCharacterCombatActor(
+      {
+        ...template,
+        equipment: { ...template.equipment, primary: 'gear:silver-sabre' },
+      },
+      content.items,
+      { accuracy: 1, intervalMs: 1_000 },
+      [],
+      race,
+    );
+    const equippedSabre = dwarf.actions.find(({ id }) => id === 'gear:silver-sabre')!;
+    const fineStrike = {
+      ...equippedSabre,
+      damage: { ...equippedSabre.damage!, amount: 100 },
+    };
+    const plainStrike: CombatAction = {
+      ...strike,
+      id: 'test:dwarf-plain-strike',
+      damage: { ...strike.damage!, amount: 100, properties: [] },
+    };
+    const resolve = (action: CombatAction) =>
+      advanceCombat(
+        createCombatState(
+          `dwarf-fine-weapon:${action.id}`,
+          [
+            { ...dwarf, actions: [action], actionPriority: [action.id] },
+            actor('z-target', 'enemy', { hp: { current: 200, maximum: 200 }, actions: [] }),
+          ],
+          43,
+          {},
+          [...content.enemyTags.values()],
+          [...content.effects.values()] as unknown as CombatStatusDefinition[],
+        ),
+        0,
+      );
+
+    const fineResult = resolve(fineStrike);
+    const plainResult = resolve(plainStrike);
+    expect(fineResult.log.find(({ actorId }) => actorId === dwarf.id)?.damageFinal).toBe(40);
+    expect(plainResult.log.find(({ actorId }) => actorId === dwarf.id)?.damageFinal).toBe(100);
+  });
+
   it('uses Rupture and Stun on the first heavy weapon hit and Fragile on later hits', () => {
     const content = loadOfficialContent();
     const dwarf = content.races.get('dwarf')!;

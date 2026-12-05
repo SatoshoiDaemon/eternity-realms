@@ -925,20 +925,20 @@
     "disadvantages": [
       "Corpo Lento: não recebe Pressa",
       "movimentos finos aceleram em etapas",
-      "Desprezo pelo Rebuscado prejudica armas refinadas",
+      "Desprezo pelo Rebuscado: armas refinadas causam Redução de Ataque 6/1",
       "Sem Vínculo reduz aptidão mágica."
     ],
     "source": "Notion: Eternity Realms — Sistemas originais do RP (2026-11-08; atualização de Kitsune/2026-11-08)",
-    "adaptationNotes": "Texto canônico resumido; os efeitos marcados como incompletos ou ambíguos permanecem sem valores inventados. A adaptação mecânica aparece em combatTags e activityBonuses. Ficha da raça exposta no perfil e mecânicas quantitativas implementadas em racialMechanics, combatTag e efeitos universais.",
+    "adaptationNotes": "Texto canônico resumido; os efeitos marcados como incompletos ou ambíguos permanecem sem valores inventados. A adaptação mecânica aparece em combatTags e activityBonuses. Ficha da raça exposta no perfil e mecânicas quantitativas implementadas em racialMechanics, combatTag e efeitos universais. O evento action.used aplica Redução de Ataque 6/1 antes do golpe quando a ação usa fine-weapon.",
     "combatTags": ["base:metallic", "base:subterranean"],
     "combatTag": {
       "id": "race:dwarf-resilience",
       "category": "behavior",
       "name": "Trabalho Persistente e Corpo Lento",
-      "description": "Anões não sofrem Exaustão ou Confusão nem recebem Pressa, conforme os traços raciais documentados.",
+      "description": "Anões não sofrem Exaustão ou Confusão nem recebem Pressa; armas refinadas aplicam Redução de Ataque 6/1 antes do golpe.",
       "origin": "Notion: Sistemas originais do RP — Anões, Trabalho Persistente e Corpo Lento (2026-11-08)",
-      "activationConditions": ["efeito de status recebido"],
-      "eventsObserved": ["status.incoming"],
+      "activationConditions": ["efeito de status recebido", "usar arma refinada"],
+      "eventsObserved": ["status.incoming", "action.used"],
       "modifiers": [
         {
           "id": "persistent-work-confusion-immunity",
@@ -992,6 +992,29 @@
           "effect": {
             "type": "status_immunity",
             "value": "core:haste"
+          }
+        },
+        {
+          "id": "dwarf-refined-weapon-reduction",
+          "event": "action.used",
+          "conditions": [
+            {
+              "path": "action.damage.properties",
+              "op": "includes",
+              "value": "fine-weapon"
+            }
+          ],
+          "interactionId": "race:dwarf:refined-weapon-reduction",
+          "potency": 6,
+          "priority": 100,
+          "effect": {
+            "type": "on_self_effect",
+            "value": {
+              "id": "core:attack-reduction",
+              "category": "debuff",
+              "potency": 6,
+              "counter": 1
+            }
           }
         },
         {
@@ -1147,7 +1170,7 @@
         {
           "id": "disadvantage-3",
           "name": "Desvantagem",
-          "description": "Desprezo pelo Rebuscado prejudica armas refinadas"
+          "description": "Desprezo pelo Rebuscado: armas refinadas causam Redução de Ataque 6/1 antes do golpe."
         },
         {
           "id": "disadvantage-4",
