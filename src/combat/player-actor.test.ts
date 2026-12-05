@@ -39,6 +39,53 @@ const targetDummy = (id = 'z-dummy', damage?: CombatAction): CombatActor => ({
 });
 
 describe('shared character combat contract', () => {
+  it('unlocks Kitsune flight at the second tail and blocks attacks restricted to the ground', () => {
+    const kitsuneDefinition = content.races.get('kitsune')!;
+    const groundAttack: CombatAction = {
+      id: 'test:ground-strike',
+      name: 'Ground strike',
+      kind: 'attack',
+      target: 'enemy',
+      intervalMs: 1_000,
+      accuracy: 1,
+      damage: {
+        amount: 10,
+        channel: 'physical',
+        subtype: 'crushing',
+        properties: [],
+        origin: { kind: 'race', id: 'test:ground-strike' },
+      },
+    };
+    const runGroundAttack = (level: number) => {
+      const kitsune = {
+        ...createCharacterCombatActor(
+          { ...character(), id: `kitsune-flight-${level}`, raceId: 'kitsune', level },
+          content.items,
+          defaults,
+          [],
+          kitsuneDefinition,
+        ),
+        nextEventAt: 10_000,
+      };
+      const state = createCombatState(
+        `kitsune-flight:${level}`,
+        [targetDummy('a-ground-attacker', groundAttack), kitsune],
+        919,
+        {},
+        [...content.enemyTags.values()],
+      );
+      const after = advanceCombat(state, 0);
+      return {
+        hasFlight: kitsune.tags.includes('base:flying'),
+        blocked: after.log[0]?.blocked,
+        hp: after.actors.find(({ id }) => id === kitsune.id)?.hp.current,
+      };
+    };
+
+    expect(runGroundAttack(99)).toMatchObject({ hasFlight: false, blocked: false });
+    expect(runGroundAttack(100)).toMatchObject({ hasFlight: true, blocked: true });
+  });
+
   it('maps canonical physical attributes, Tenacity, energy, and a default unarmed action', () => {
     const actor = createCharacterCombatActor(character(), content.items, defaults);
     expect(actor).toMatchObject({
@@ -627,7 +674,7 @@ describe('shared character combat contract', () => {
       damage: {
         amount: 0,
         channel: 'physical',
-        properties: ['iron'],
+        properties: ['iron', 'reach'],
         origin: { kind: 'ability', id: 'test:metal-confusion' },
       },
       effects: [

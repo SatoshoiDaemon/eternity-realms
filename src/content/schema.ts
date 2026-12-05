@@ -511,6 +511,11 @@ const racialStatusCapMilestoneSchema = z
     maxDuration: z.number().int().positive().safe().optional(),
   })
   .refine((milestone) => milestone.maxPotency !== undefined || milestone.maxDuration !== undefined);
+const racialCombatTagMilestoneSchema = z.object({
+  id,
+  requiredLevel: z.number().int().positive().safe(),
+  tags: z.array(id).min(1),
+});
 const racialMechanicsSchema = z.object({
   features: z
     .array(z.object({ id, name: z.string().trim().min(1), description: z.string() }))
@@ -556,6 +561,7 @@ const racialMechanicsSchema = z.object({
     )
     .default([]),
   statusCapMilestones: z.array(racialStatusCapMilestoneSchema).default([]),
+  combatTagMilestones: z.array(racialCombatTagMilestoneSchema).default([]),
   forms: z.array(racialFormSchema).default([]),
   elementChoices: z
     .array(z.object({ id, name: z.string().trim().min(1), description: z.string() }))

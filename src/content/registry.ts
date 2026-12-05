@@ -252,6 +252,15 @@ export function loadContentPacks(inputs: unknown[]): ContentCatalog {
         throw new Error(`Race "${race.id}" references missing combat tag "${tagId}".`);
       }
     }
+    for (const milestone of race.racialMechanics?.combatTagMilestones ?? []) {
+      for (const tagId of milestone.tags) {
+        if (!enemyTags.has(tagId)) {
+          throw new Error(
+            `Race "${race.id}" combat tag milestone "${milestone.id}" references missing combat tag "${tagId}".`,
+          );
+        }
+      }
+    }
     for (const bonus of race.activityBonuses ?? []) {
       if (!skillRecords.has(bonus.skillId)) {
         throw new Error(`Race "${race.id}" references missing skill "${bonus.skillId}".`);

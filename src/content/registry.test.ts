@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { EffectSchema, RaceSchema, ShopSchema } from './schema';
+import { EffectSchema, RaceSchema, ShopSchema, type RaceDefinition } from './schema';
 import { loadContentPacks, loadOfficialContent } from './registry';
 import { testPack } from '../test/fixtures';
 
@@ -179,6 +179,30 @@ describe('declarative content registry', () => {
         racialMechanics: {
           ...kitsune.racialMechanics,
           statusCapMilestones: [invalidMilestone],
+        },
+      });
+      expect(result.success).toBe(false);
+    }
+  });
+
+  it('validates level-gated racial combat tag milestones', () => {
+    const kitsune = loadOfficialContent().races.get('kitsune')!;
+    const milestone = {
+      id: 'kitsune:kurama-second-tail-flight',
+      requiredLevel: 100,
+      tags: ['base:flying'],
+    };
+    expect(kitsune.racialMechanics?.combatTagMilestones).toContainEqual(milestone);
+    for (const invalidMilestone of [
+      { ...milestone, requiredLevel: 0 },
+      { ...milestone, tags: [] },
+      { ...milestone, tags: [''] },
+    ]) {
+      const result = RaceSchema.safeParse({
+        ...kitsune,
+        racialMechanics: {
+          ...kitsune.racialMechanics,
+          combatTagMilestones: [invalidMilestone],
         },
       });
       expect(result.success).toBe(false);
@@ -621,6 +645,28 @@ describe('declarative content registry', () => {
           record.id === 'human' ? { ...baseRace, combatTags: ['base:missing-race-tag'] } : record,
         ),
         message: 'Race "human" references missing combat tag "base:missing-race-tag".',
+      },
+      {
+        id: 'bad-race-milestone-tag',
+        records: testPack.records.map((record) =>
+          record.id === 'human'
+            ? {
+                ...baseRace,
+                racialMechanics: {
+                  ...(baseRace as RaceDefinition).racialMechanics,
+                  combatTagMilestones: [
+                    {
+                      id: 'test:bad-flight',
+                      requiredLevel: 2,
+                      tags: ['base:missing-race-tag'],
+                    },
+                  ],
+                },
+              }
+            : record,
+        ),
+        message:
+          'Race "human" combat tag milestone "test:bad-flight" references missing combat tag "base:missing-race-tag".',
       },
       {
         id: 'bad-race-skill',

@@ -182,6 +182,9 @@ export function createCharacterCombatActor(
   const racialMechanics = race?.racialMechanics;
   const statusPotencyCaps: Record<string, number> = {};
   const statusDurationCaps: Record<string, number> = {};
+  const milestoneCombatTags = (racialMechanics?.combatTagMilestones ?? [])
+    .filter(({ requiredLevel }) => character.level >= requiredLevel)
+    .flatMap(({ tags }) => tags);
   for (const milestone of racialMechanics?.statusCapMilestones ?? []) {
     if (character.level < milestone.requiredLevel) continue;
     if (milestone.maxPotency !== undefined) {
@@ -377,7 +380,11 @@ export function createCharacterCombatActor(
     name: character.name,
     speciesId: character.raceId,
     tags: [
-      ...new Set([...(race?.combatTags ?? []), ...(race?.combatTag ? [race.combatTag.id] : [])]),
+      ...new Set([
+        ...(race?.combatTags ?? []),
+        ...(race?.combatTag ? [race.combatTag.id] : []),
+        ...milestoneCombatTags,
+      ]),
     ],
     side: 'party',
     attributes: {
