@@ -44,6 +44,7 @@ import {
   moveRacialCombatActionPriority,
 } from '../domain/racial-action-priority';
 import { loadControlledCombatants } from '../domain/controlled-entities';
+import { getPersistentCombatEffects } from '../domain/persistent-combat-effects';
 import { awardExperience, grantItems, spendAttributePoint } from '../domain/progression';
 import {
   selectEnergyPath,
@@ -1936,6 +1937,7 @@ export function GameApp({
       `energy:${character.energy.affinity}`,
     );
     const activeRace = activeContent.races.get(character.raceId);
+    const persistentCombatEffects = getPersistentCombatEffects(character);
     const activeRacialActions = activeRace?.combatActions ?? [];
     const racialActionPriority = activeRace
       ? getRacialCombatActionPriority(character, activeRace)
@@ -2123,6 +2125,27 @@ export function GameApp({
                         .map((id) => activeContent.effects.get(id)?.name ?? id)
                         .join(' · ')}
                     </p>
+                  </div>
+                )}
+                {!!persistentCombatEffects.length && (
+                  <div className="racial-trait-group">
+                    <h3>Efeitos de combate ativos</h3>
+                    <ul>
+                      {persistentCombatEffects.map((effect) => {
+                        const definition = activeContent.effects.get(effect.id);
+                        const sourceLabels = Object.keys(effect.sourcePotencies ?? {}).map(
+                          (sourceId) => activeContent.enemies.get(sourceId)?.name ?? sourceId,
+                        );
+                        return (
+                          <li key={effect.id}>
+                            <strong>{definition?.name ?? effect.id}</strong>: Potência{' '}
+                            {effect.potency ?? 1} · permanente
+                            {sourceLabels.length > 0 && ` · Fontes: ${sourceLabels.join(', ')}`}
+                            {definition?.description && ` — ${definition.description}`}
+                          </li>
+                        );
+                      })}
+                    </ul>
                   </div>
                 )}
                 {!!racialTagDetails.length && (

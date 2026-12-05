@@ -232,6 +232,32 @@ describe('Eternity Realms navigation and play flow', () => {
     expect(screen.getByText(/Aparência ativa: Capitã Íris/)).toBeInTheDocument();
   });
 
+  it('shows active persistent combat effects and their tracked sources on the character sheet', async () => {
+    const state = gameWithCharacter('Aurelia');
+    state.character!.raceId = 'elf';
+    state.character!.extensions.persistentCombatEffects = [
+      {
+        id: 'race:elf-profane-defeat-penalty',
+        category: 'debuff',
+        potency: 4,
+        counter: 0,
+        persistent: true,
+        sourcePotencies: { 'core:profane-opponent': 4 },
+      },
+      { id: 'test:unresolved-combat-effect', category: 'buff', counter: 0, persistent: true },
+    ];
+    await mountApp({ state, content: loadOfficialContent() });
+    tab('Personagem');
+
+    expect(screen.getByRole('heading', { name: 'Efeitos de combate ativos' })).toBeInTheDocument();
+    expect(screen.getByText('Soberba Ferida')).toBeInTheDocument();
+    expect(screen.getByText(/Potência 4/)).toBeInTheDocument();
+    expect(screen.getByText(/core:profane-opponent/)).toBeInTheDocument();
+    expect(screen.getByText('test:unresolved-combat-effect').parentElement).toHaveTextContent(
+      'Potência 1 · permanente',
+    );
+  });
+
   it('shows racial immunities, transformations, and element choices in the character sheet', async () => {
     const state = gameWithCharacter('Vera');
     state.character!.raceId = 'vampire';

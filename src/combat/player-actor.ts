@@ -17,6 +17,7 @@ import { getAuraBenefits, getAvailableEnergyTechniques } from '../domain/energy-
 import { getProdigyBenefits } from '../domain/prodigies';
 import { getRacialNeedPenalties, getRacialNeedStatusEffects } from '../domain/racial-needs';
 import { getRacialCombatActionPriority } from '../domain/racial-action-priority';
+import { getPersistentCombatEffects } from '../domain/persistent-combat-effects';
 import {
   getRacialAttributeMultipliers,
   getRacialPermanentEffects,
@@ -465,18 +466,21 @@ export function createCharacterCombatActor(
     equipment: equippedRecords,
     actions,
     effects: [
-      ...(race?.combatStartEffects ?? []),
-      ...(race ? getRacialNeedStatusEffects(character, race) : []),
-      ...(race
-        ? getRacialPermanentEffects(character, race).filter(
-            (effect) => !suppressedRacialPowers.has(effect.id),
-          )
-        : []),
-      ...(racialForm?.effects ?? []),
-    ].map((effect) => ({
-      ...effect,
-      source: effect.source ?? { kind: 'race', id: race?.id ?? character.raceId },
-    })),
+      ...getPersistentCombatEffects(character),
+      ...[
+        ...(race?.combatStartEffects ?? []),
+        ...(race ? getRacialNeedStatusEffects(character, race) : []),
+        ...(race
+          ? getRacialPermanentEffects(character, race).filter(
+              (effect) => !suppressedRacialPowers.has(effect.id),
+            )
+          : []),
+        ...(racialForm?.effects ?? []),
+      ].map((effect) => ({
+        ...effect,
+        source: effect.source ?? { kind: 'race', id: race?.id ?? character.raceId },
+      })),
+    ],
     policy: {
       id: race?.combatPolicy?.id ?? 'base:player-priorities',
       rules: (race?.combatPolicy?.rules ?? []).map((rule) => ({

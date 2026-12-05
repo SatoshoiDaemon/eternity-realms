@@ -82,6 +82,7 @@ const effectType = z.enum([
   'forced_evasion',
   'status_duration_refresh',
   'status_modify',
+  'status_stack',
   'attack_stat_modifier',
   'execute_target',
   'copy_status',
@@ -105,7 +106,6 @@ const statusModifyValueSchema = z.object({
     })
     .refine((changes) => Object.keys(changes).length > 0),
 });
-
 const supportStatusSchema = z
   .object({
     id: z.string().trim().min(1),
@@ -114,6 +114,12 @@ const supportStatusSchema = z
     counter: z.number().finite().nonnegative().default(1),
   })
   .passthrough();
+const statusStackValueSchema = z.object({
+  status: supportStatusSchema,
+  potencyPerTrigger: z.number().finite().positive(),
+  maximumPotency: z.number().finite().positive(),
+  sourcePath: z.string().trim().min(1),
+});
 const targetStatusSchema = z.object({
   status: supportStatusSchema,
   potencyPerApplication: z.number().finite().nonnegative().optional(),
@@ -354,6 +360,12 @@ const tagEffectSchema = z
         message: 'Status modification must name an active status and at least one valid change.',
       });
     }
+    if (effect.type === 'status_stack' && !statusStackValueSchema.safeParse(effect.value).success) {
+      context.addIssue({
+        code: 'custom',
+        message: 'Status stacking must define a status, positive increment/cap, and source path.',
+      });
+    }
     if (effect.type === 'execute_target' && effect.value !== true) {
       context.addIssue({
         code: 'custom',
@@ -422,6 +434,12 @@ const tagRuleSchema = z
       context.addIssue({
         code: 'custom',
         message: 'Action-used reactions must apply a status to the actor or target.',
+      });
+    }
+    if (rule.event === 'combat.loss' && rule.effect.type !== 'status_stack') {
+      context.addIssue({
+        code: 'custom',
+        message: 'Combat-loss reactions must use a source-tracked status stack.',
       });
     }
   });

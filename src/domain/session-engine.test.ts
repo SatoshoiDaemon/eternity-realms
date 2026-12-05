@@ -15,8 +15,104 @@ import { equipConstruction, saveConstruction, unlockNodes } from '../nodes/libra
 import type { NodeGraph } from '../nodes/graph';
 import { selectEnergyPath } from './mana-affinities';
 import { getRacialNeedPenalties, getRacialNeedStatusEffects } from './racial-needs';
+import { createCharacterCombatActor } from '../combat/player-actor';
 
 describe('universal timed session engine', () => {
+  it('saves persistent racial combat penalties produced by offline defeat', () => {
+    const content = loadOfficialContent();
+    const activityId = 'expedition:apexia:quest:1';
+    const activity = content.activities.get(activityId)!;
+    const sourceExpedition = content.expeditions.get(activity.expeditionId!)!;
+    const sourceEnemy = [...content.enemies.values()].find((entry) =>
+      entry.tags.includes('base:demonic'),
+    )!;
+    const attack = {
+      id: 'test:profane-session-strike',
+      name: 'Profane strike',
+      kind: 'attack' as const,
+      target: 'enemy' as const,
+      intervalMs: 1_000,
+      accuracy: 1,
+      damage: {
+        amount: 1_000,
+        channel: 'physical' as const,
+        subtype: 'crushing' as const,
+        properties: [],
+        origin: { kind: 'ability' as const, id: 'test:profane-session-strike' },
+      },
+    };
+    const profaneEnemy = {
+      ...sourceEnemy,
+      id: 'test:profane-session-enemy',
+      name: 'Profane Session Enemy',
+      tags: ['base:demonic'],
+      attributes: { ...sourceEnemy.attributes, vigor: 100, resistance: 0, speed: 1_000 },
+      hp: { current: 1_000, maximum: 1_000 },
+      tenacity: { current: 0, maximum: 0 },
+      actions: [attack],
+      actionPriority: [attack.id],
+      lootTableId: undefined,
+    };
+    const profaneExpedition = {
+      ...sourceExpedition,
+      id: 'test:profane-session-expedition',
+      spawnIntervalMs: 60_000,
+      encounters: [{ id: 'profane-enemy', enemyId: profaneEnemy.id, weight: 1 }],
+    };
+    const sessionContent = {
+      ...content,
+      activities: new Map(content.activities).set(activityId, {
+        ...activity,
+        expeditionId: profaneExpedition.id,
+      }),
+      expeditions: new Map(content.expeditions).set(profaneExpedition.id, profaneExpedition),
+      enemies: new Map(content.enemies).set(profaneEnemy.id, profaneEnemy),
+    };
+    const initial = createTestState();
+    initial.character!.raceId = 'elf';
+    initial.character!.attributes.physical = {
+      vigor: 1,
+      resistance: 0,
+      speed: 1,
+      dexterity: 1,
+      precision: 1,
+      strength: 1,
+    };
+    const started = enqueueSession(
+      initial,
+      { id: 'elf-profane-session', activityId, durationMs: 1 },
+      sessionContent,
+      1_000,
+    );
+    const completed = reconcileSessions(started, 1_001, sessionContent);
+
+    expect(completed.character!.extensions.persistentCombatEffects).toContainEqual(
+      expect.objectContaining({
+        id: 'race:elf-profane-defeat-penalty',
+        potency: 2,
+        persistent: true,
+        sourcePotencies: { [profaneEnemy.id]: 2 },
+      }),
+    );
+    const nextCombatActor = createCharacterCombatActor(
+      completed.character!,
+      content.items,
+      content.rules.combat,
+      [],
+      content.races.get('elf'),
+      content.systems,
+      [...content.energies.values()],
+      [...content.skills.values()],
+    );
+    expect(nextCombatActor.effects).toContainEqual(
+      expect.objectContaining({
+        id: 'race:elf-profane-defeat-penalty',
+        potency: 2,
+        sourcePotencies: { [profaneEnemy.id]: 2 },
+      }),
+    );
+  });
+
   it('persists Oni devouring rewards and resets its need during an offline expedition', () => {
     const content = loadOfficialContent();
     const activityId = 'expedition:apexia:quest:1';

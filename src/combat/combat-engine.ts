@@ -9,6 +9,7 @@ import type {
   CombatEnvironment,
   CombatLogEntry,
   CombatPolicyCondition,
+  CombatSide,
   CombatStatusDefinition,
   CombatStatusMechanics,
   CombatStatusModifier,
@@ -139,6 +140,7 @@ function cloneActor(actor: CombatActor): CombatActor {
     effects: actor.effects.map((effect) => ({
       ...effect,
       source: effect.source && { ...effect.source },
+      sourcePotencies: effect.sourcePotencies && { ...effect.sourcePotencies },
       mechanics: effect.mechanics && structuredClone(effect.mechanics),
       tickDamage: effect.tickDamage && {
         ...effect.tickDamage,
@@ -4223,6 +4225,107 @@ function activeSides(state: CombatState): Set<string> {
   );
 }
 
+interface StatusStackConfiguration {
+  status: AppliedCombatEffect;
+  potencyPerTrigger: number;
+  maximumPotency: number;
+  sourcePath: string;
+}
+
+function applyStatusStackReaction(
+  state: CombatState,
+  target: CombatActor,
+  sourceActor: CombatActor,
+  effect: TagEffect,
+  context: Record<string, unknown>,
+): boolean {
+  const configuration = effect.value as StatusStackConfiguration;
+  const sourceId = pathValue(context, configuration.sourcePath);
+  if (typeof sourceId !== 'string' || !sourceId.trim()) return false;
+  const active = target.effects.find(({ id }) => id === configuration.status.id);
+  const sourcePotencies = { ...(active?.sourcePotencies ?? {}) };
+  const untrackedPotency =
+    active?.untrackedPotency ??
+    (active && active.sourcePotencies === undefined ? (active.potency ?? 1) : 0);
+  const trackedPotency = Object.values(sourcePotencies).reduce((total, value) => total + value, 0);
+  const currentPotency = untrackedPotency + trackedPotency;
+  const increment = Math.min(
+    configuration.potencyPerTrigger,
+    configuration.maximumPotency - currentPotency,
+  );
+  if (increment <= 0) return false;
+  const status = sourcedStatus(
+    {
+      ...configuration.status,
+      potency: currentPotency + increment,
+      counter: configuration.status.counter ?? 0,
+      persistent: configuration.status.persistent ?? true,
+      sourceActorId: sourceId,
+      sourcePotencies: {
+        ...sourcePotencies,
+        [sourceId]: (sourcePotencies[sourceId] ?? 0) + increment,
+      },
+      untrackedPotency,
+    },
+    { kind: 'race', id: effect.tagId },
+  );
+  if (statusIsImmune(target, status, state.tagRegistry, sourceActor)) return false;
+  const previousPotency = active?.potency ?? untrackedPotency;
+  const applied = applyStatus(
+    target,
+    status,
+    state.nowMs,
+    sourceActor,
+    state.tagRegistry,
+    state.statusRegistry ?? CORE_STATUS_REGISTRY,
+    state.resolvingActorId,
+    1,
+    state,
+    false,
+  );
+  if (!applied) return false;
+  const updated = target.effects.find(({ id }) => id === configuration.status.id)!;
+  const appliedPotency = Math.min(configuration.maximumPotency, Math.max(1, updated.potency!));
+  const actualIncrement = Math.max(0, appliedPotency - previousPotency);
+  updated.potency = appliedPotency;
+  updated.sourcePotencies = {
+    ...sourcePotencies,
+    [sourceId]: (sourcePotencies[sourceId] ?? 0) + actualIncrement,
+  };
+  updated.untrackedPotency = untrackedPotency;
+  return true;
+}
+
+function triggerCombatLossReactions(state: CombatState & { winner: CombatSide }): void {
+  const opponents = state.actors
+    .filter((actor) => actor.side === state.winner && actor.state === 'alive')
+    .sort((left, right) => left.id.localeCompare(right.id));
+  const defeated = state.actors
+    .filter((actor) => actor.side !== state.winner && actor.state !== 'alive')
+    .sort((left, right) => left.id.localeCompare(right.id));
+  for (const actor of defeated) {
+    for (const opponent of opponents) {
+      const context = {
+        actor,
+        target: actor,
+        source: opponent,
+        opponent,
+        winner: state.winner,
+        environment: state.environment,
+      };
+      const effects = onlyAvailableTagEffects(
+        actor,
+        evaluateTagEffects(actor.tags, 'combat.loss', context, state.tagRegistry),
+      );
+      for (const effect of effects) {
+        if (applyStatusStackReaction(state, actor, opponent, effect, context)) {
+          recordTagEffectUse(actor, effect);
+        }
+      }
+    }
+  }
+}
+
 export function advanceCombat(state: CombatState, untilMs: number): CombatState {
   if (!Number.isSafeInteger(untilMs) || untilMs < state.nowMs) {
     throw new Error('Combat time cannot move backwards.');
@@ -4287,6 +4390,9 @@ export function advanceCombat(state: CombatState, untilMs: number): CombatState 
       next.winner = [...sides][0];
       break;
     }
+  }
+  if (next.winner && !state.winner) {
+    triggerCombatLossReactions({ ...next, winner: next.winner });
   }
   return next;
 }

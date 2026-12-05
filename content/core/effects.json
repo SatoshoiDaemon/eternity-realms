@@ -1014,6 +1014,34 @@
     "adaptationNotes": "A mecânica executável vive em payload.mechanics e é processada pelo motor universal durante o combate automático e as sessões offline."
   },
   {
+    "id": "race:elf-profane-defeat-penalty",
+    "kind": "effect",
+    "name": "Soberba Ferida",
+    "description": "Reduz em 10 o dano da especialidade usada por Potência após derrota para um adversário profano; acumula até 8 e permanece até esse adversário ser vencido.",
+    "payload": {
+      "system": "status-effect",
+      "family": "debuff",
+      "canonicalRule": "Derrota por profano causa Redução de Ataque 2/1 permanente até vencer aquele adversário; acumula até 8/1.",
+      "engineSupport": "implemented: reusable source-keyed status stacking, persistent offline save, and source-defeat removal",
+      "source": "Notion: Eternity Realms — Sistemas originais do RP, ficha élfica (2026-11-08)",
+      "adaptationNotes": "A tag universal base:demonic representa adversários profanos atualmente identificáveis pelo catálogo. O ID estável da definição de inimigo rastreia a origem entre sessões offline; derrotar uma instância com esse ID remove apenas a contribuição atribuída a ela.",
+      "mechanics": {
+        "maxPotency": 8,
+        "durationUnit": "turns",
+        "modifiers": [
+          {
+            "target": "outgoing_damage",
+            "mode": "add",
+            "valuePerPotency": -10
+          }
+        ],
+        "operations": []
+      }
+    },
+    "source": "Notion: Eternity Realms — Sistemas originais do RP, ficha élfica (2026-11-08)",
+    "adaptationNotes": "O motor preserva as contribuições por adversário no efeito persistente para acumular Potência sem perder a origem de cada penalidade."
+  },
+  {
     "id": "core:exhaustion",
     "kind": "effect",
     "name": "Exaustão",

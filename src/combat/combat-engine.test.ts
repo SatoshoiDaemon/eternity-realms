@@ -6431,6 +6431,232 @@ describe('deterministic event combat', () => {
     expect(ordinaryTarget.hp.current).toBe(100);
   });
 
+  it('stacks a persistent Elven loss penalty against profane sources up to its configured cap', () => {
+    const content = loadOfficialContent();
+    const race = content.races.get('elf')!;
+    const baseElf = createCharacterCombatActor(
+      createCharacter({
+        id: 'elf-profane-defeat',
+        name: 'Elfo',
+        raceId: 'elf',
+        classId: 'wanderer',
+      }),
+      content.items,
+      { accuracy: 1, intervalMs: 1_000 },
+      [],
+      race,
+    );
+    const loseTo = (effects: AppliedCombatEffect[], speciesId: string, opponentTags: string[]) =>
+      advanceCombat(
+        createCombatState(
+          `elf-profane-defeat:${speciesId}:${effects.length}`,
+          [
+            {
+              ...baseElf,
+              hp: { current: 1, maximum: 1 },
+              tenacity: { current: 0, maximum: 0 },
+              effects: structuredClone(effects),
+              nextEventAt: 10_000,
+            },
+            actor(`opponent:${speciesId}`, 'enemy', {
+              speciesId,
+              tags: opponentTags,
+              actions: [
+                {
+                  ...strike,
+                  damage: { ...strike.damage!, amount: 10, properties: [] },
+                },
+              ],
+              nextEventAt: 0,
+            }),
+          ],
+          834,
+          {},
+          [...content.enemyTags.values()],
+          [...content.effects.values()],
+        ),
+        0,
+      );
+    const getPenalty = (effects: AppliedCombatEffect[]) =>
+      effects.find(({ id }) => id === 'race:elf-profane-defeat-penalty');
+
+    const first = loseTo([], 'test:demon-a', ['base:demonic']);
+    const second = loseTo(
+      first.actors.find(({ id }) => id === baseElf.id)!.effects,
+      'test:demon-b',
+      ['base:demonic'],
+    );
+    const third = loseTo(
+      second.actors.find(({ id }) => id === baseElf.id)!.effects,
+      'test:demon-a',
+      ['base:demonic'],
+    );
+    const fourth = loseTo(
+      third.actors.find(({ id }) => id === baseElf.id)!.effects,
+      'test:demon-b',
+      ['base:demonic'],
+    );
+    const capped = loseTo(
+      fourth.actors.find(({ id }) => id === baseElf.id)!.effects,
+      'test:demon-a',
+      ['base:demonic'],
+    );
+    const ordinary = loseTo([], 'test:ordinary', ['base:human']);
+
+    const penalty = getPenalty(capped.actors.find(({ id }) => id === baseElf.id)!.effects)!;
+    expect(getPenalty(first.actors.find(({ id }) => id === baseElf.id)!.effects)).toMatchObject({
+      potency: 2,
+      persistent: true,
+      sourcePotencies: { 'test:demon-a': 2 },
+    });
+    expect(getPenalty(second.actors.find(({ id }) => id === baseElf.id)!.effects)).toMatchObject({
+      potency: 4,
+      sourcePotencies: { 'test:demon-a': 2, 'test:demon-b': 2 },
+    });
+    expect(penalty).toMatchObject({
+      potency: 8,
+      persistent: true,
+      sourcePotencies: { 'test:demon-a': 4, 'test:demon-b': 4 },
+    });
+    expect(
+      getPenalty(ordinary.actors.find(({ id }) => id === baseElf.id)!.effects),
+    ).toBeUndefined();
+  });
+
+  it('handles status-stack attribution, immunity, legacy effects, defaults, and rejected replacements', () => {
+    const content = loadOfficialContent();
+    const race = content.races.get('elf')!;
+    const tag = content.enemyTags.get('race:elf-physical-weaknesses')!;
+    const baseElf = createCharacterCombatActor(
+      createCharacter({
+        id: 'elf-status-stack-branches',
+        name: 'Elfo',
+        raceId: 'elf',
+        classId: 'wanderer',
+      }),
+      content.items,
+      { accuracy: 1, intervalMs: 1_000 },
+      [],
+      race,
+    );
+    const statusId = 'race:elf-profane-defeat-penalty';
+    const runLoss = (
+      options: {
+        sourcePath?: string;
+        status?: AppliedCombatEffect;
+        effects?: AppliedCombatEffect[];
+        statusImmunities?: string[];
+        statusPotencyCaps?: Record<string, number>;
+        legacyWithoutPotency?: boolean;
+        omitStatusRegistry?: boolean;
+      } = {},
+    ) => {
+      const configuredTag = structuredClone(tag);
+      const lossRule = configuredTag.modifiers.find(({ event }) => event === 'combat.loss')!;
+      const configuration = structuredClone(
+        lossRule.effect.value as {
+          status: AppliedCombatEffect;
+          potencyPerTrigger: number;
+          maximumPotency: number;
+          sourcePath: string;
+        },
+      );
+      if (options.sourcePath !== undefined) configuration.sourcePath = options.sourcePath;
+      if (options.status !== undefined) configuration.status = options.status;
+      lossRule.effect.value = configuration;
+      const tagRegistry = [...content.enemyTags.values()].map((definition) =>
+        definition.id === configuredTag.id ? configuredTag : definition,
+      );
+      const state = createCombatState(
+        `elf-status-stack-branches:${options.sourcePath ?? 'species'}:${options.effects?.length ?? 0}`,
+        [
+          {
+            ...baseElf,
+            hp: { current: 1, maximum: 1 },
+            tenacity: { current: 0, maximum: 0 },
+            effects: structuredClone(options.effects ?? []),
+            statusImmunities: options.statusImmunities,
+            statusPotencyCaps: options.statusPotencyCaps,
+            nextEventAt: 10_000,
+          },
+          actor('opponent:stack-branch-demon', 'enemy', {
+            speciesId: 'test:stack-branch-demon',
+            tags: ['base:demonic'],
+            actions: [{ ...strike, damage: { ...strike.damage!, amount: 10, properties: [] } }],
+          }),
+        ],
+        835,
+        {},
+        tagRegistry,
+        [...content.effects.values()] as unknown as CombatStatusDefinition[],
+      );
+      if (options.omitStatusRegistry) delete state.statusRegistry;
+      if (options.legacyWithoutPotency) {
+        const previous = state.actors
+          .find(({ id }) => id === baseElf.id)
+          ?.effects.find(({ id }) => id === statusId);
+        if (previous) delete previous.potency;
+      }
+      return advanceCombat(state, 0).actors.find(({ id }) => id === baseElf.id)!.effects;
+    };
+
+    expect(
+      runLoss({ sourcePath: 'opponent.missing-species-id' }).find(({ id }) => id === statusId),
+    ).toBeUndefined();
+    expect(
+      runLoss({ statusImmunities: [statusId] }).find(({ id }) => id === statusId),
+    ).toBeUndefined();
+
+    const defaults = runLoss({
+      status: { id: statusId, category: 'debuff', potency: 2 },
+      omitStatusRegistry: true,
+    });
+    expect(defaults).toContainEqual(
+      expect.objectContaining({
+        id: statusId,
+        potency: 2,
+        counter: 0,
+        persistent: true,
+        sourcePotencies: { 'test:stack-branch-demon': 2 },
+      }),
+    );
+
+    const legacy = runLoss({
+      effects: [{ id: statusId, category: 'debuff', potency: 3, counter: 0, persistent: true }],
+      legacyWithoutPotency: true,
+    });
+    expect(legacy).toContainEqual(
+      expect.objectContaining({
+        id: statusId,
+        potency: 3,
+        untrackedPotency: 1,
+        sourcePotencies: { 'test:stack-branch-demon': 2 },
+      }),
+    );
+
+    const rejected = runLoss({
+      effects: [
+        {
+          id: statusId,
+          category: 'debuff',
+          potency: 2,
+          counter: 0,
+          persistent: true,
+          source: { kind: 'race', id: tag.id },
+          sourcePotencies: { 'test:stack-branch-demon': 2 },
+        },
+      ],
+      statusPotencyCaps: { [statusId]: 2 },
+    });
+    expect(rejected).toContainEqual(
+      expect.objectContaining({
+        id: statusId,
+        potency: 2,
+        sourcePotencies: { 'test:stack-branch-demon': 2 },
+      }),
+    );
+  });
+
   it('supports attack stat modifiers with independent optional fields', () => {
     const baseTag: EnemyTagDefinition = {
       id: 'mod:attack-stat-options',
@@ -8581,6 +8807,32 @@ describe('deterministic event combat', () => {
       0,
     );
     expect(adaptive.log.find((entry) => entry.actorId === 'a-hero')?.damageFinal).toBe(30);
+  });
+
+  it('executes the elf profane-defeat penalty as outgoing attack reduction', () => {
+    const content = loadOfficialContent();
+    const penalty: AppliedCombatEffect = {
+      id: 'race:elf-profane-defeat-penalty',
+      category: 'debuff',
+      potency: 2,
+      source: { kind: 'race', id: 'race:elf' },
+    };
+    const result = advanceCombat(
+      createCombatState(
+        'elf-profane-defeat-damage',
+        [
+          actor('a-elf', 'party', { effects: [penalty] }),
+          actor('z-enemy', 'enemy', { actions: [] }),
+        ],
+        8,
+        {},
+        undefined,
+        [...content.effects.values()] as unknown as CombatStatusDefinition[],
+      ),
+      0,
+    );
+
+    expect(result.log.find(({ actorId }) => actorId === 'a-elf')?.damageFinal).toBe(20);
   });
 
   it('applies and replaces statuses by potency and counter, rejects immune effects, and logs expiry', () => {

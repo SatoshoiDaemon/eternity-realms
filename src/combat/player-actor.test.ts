@@ -39,6 +39,47 @@ const targetDummy = (id = 'z-dummy', damage?: CombatAction): CombatActor => ({
 });
 
 describe('shared character combat contract', () => {
+  it('reconstructs only valid persistent combat effects from a character save', () => {
+    const firstPenalty = {
+      id: 'race:elf-profane-defeat-penalty',
+      category: 'debuff',
+      potency: 2,
+      counter: 0,
+      persistent: true,
+      source: { kind: 'race' as const, id: 'race:elf' },
+      sourcePotencies: { 'enemy:demon': 2 },
+      mechanics: { operations: [] },
+    };
+    const secondPenalty = {
+      ...firstPenalty,
+      potency: 4,
+      source: undefined,
+      sourcePotencies: undefined,
+      mechanics: undefined,
+    };
+    const savedCharacter = {
+      ...character(),
+      extensions: {
+        persistentCombatEffects: [
+          null,
+          {},
+          { id: 1, category: 'debuff', persistent: true },
+          { id: 'missing-category', persistent: true },
+          { id: 'missing-persistence', category: 'debuff' },
+          { id: 'temporary', category: 'debuff', persistent: false },
+          firstPenalty,
+          secondPenalty,
+        ],
+      },
+    };
+
+    const combatActor = createCharacterCombatActor(savedCharacter, content.items, defaults);
+
+    expect(combatActor.effects).toEqual([firstPenalty, secondPenalty]);
+    expect(combatActor.effects[0]?.sourcePotencies).not.toBe(firstPenalty.sourcePotencies);
+    expect(combatActor.effects[1]?.sourcePotencies).toBeUndefined();
+  });
+
   it('unlocks Kitsune flight at the second tail and blocks attacks restricted to the ground', () => {
     const kitsuneDefinition = content.races.get('kitsune')!;
     const groundAttack: CombatAction = {

@@ -498,6 +498,58 @@ describe('data driven enemy tags', () => {
     }
   });
 
+  it('validates source-tracked status stacking values', () => {
+    const statusStack = (value: unknown) => ({
+      ...registry[0]!,
+      id: 'test:status-stack',
+      modifiers: [
+        {
+          ...registry[0]!.modifiers[0]!,
+          id: 'test:status-stack:rule',
+          event: 'combat.loss',
+          interactionId: 'test:status-stack',
+          effect: { type: 'status_stack', value },
+        },
+      ],
+    });
+    const valid = {
+      status: {
+        id: 'core:attack-reduction',
+        category: 'debuff',
+        potency: 2,
+        counter: 0,
+        persistent: true,
+      },
+      potencyPerTrigger: 2,
+      maximumPotency: 8,
+      sourcePath: 'opponent.speciesId',
+    };
+
+    expect(loadTagRegistry([statusStack(valid)])).toHaveLength(1);
+    for (const invalid of [
+      undefined,
+      { ...valid, potencyPerTrigger: 0 },
+      { ...valid, maximumPotency: Number.POSITIVE_INFINITY },
+      { ...valid, sourcePath: ' ' },
+      { ...valid, status: undefined },
+    ]) {
+      expect(() => loadTagRegistry([statusStack(invalid)])).toThrow('Invalid enemy tag rule');
+    }
+    expect(() =>
+      loadTagRegistry([
+        {
+          ...statusStack(valid),
+          modifiers: [
+            {
+              ...statusStack(valid).modifiers[0]!,
+              effect: { type: 'on_self_effect', value: valid.status },
+            },
+          ],
+        },
+      ]),
+    ).toThrow('Invalid enemy tag rule');
+  });
+
   it('requires status-copy rules to explicitly copy the observed status', () => {
     const copyStatus = (value: unknown) => ({
       ...registry[0]!,

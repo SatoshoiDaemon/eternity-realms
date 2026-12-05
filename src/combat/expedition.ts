@@ -245,10 +245,32 @@ function restoreAfterDeath(actor: CombatActor, template: CombatActor): CombatAct
     hp: { ...template.hp },
     tenacity: { ...template.tenacity },
     energy: { ...template.energy },
-    effects: [],
+    effects: actor.effects
+      .filter((effect) => effect.persistent)
+      .map((effect) => structuredClone(effect)),
     state: 'ready',
     nextEventAt: 0,
   };
+}
+
+function removeDefeatedSourceStacks(player: CombatActor, defeated: CombatActor[]): void {
+  const defeatedSources = new Set(defeated.map(({ speciesId }) => speciesId));
+  player.effects = player.effects.flatMap((effect) => {
+    if (!effect.sourcePotencies) return [effect];
+    const sourcePotencies = { ...effect.sourcePotencies };
+    let changed = false;
+    for (const sourceId of defeatedSources) {
+      if (!(sourceId in sourcePotencies)) continue;
+      delete sourcePotencies[sourceId];
+      changed = true;
+    }
+    if (!changed) return [effect];
+    const remainingPotency =
+      (effect.untrackedPotency ?? 0) +
+      Object.values(sourcePotencies).reduce((total, value) => total + value, 0);
+    if (remainingPotency <= 0) return [];
+    return [{ ...effect, potency: remainingPotency, sourcePotencies }];
+  });
 }
 
 export function simulateExpedition(input: ExpeditionSimulationInput): ExpeditionSimulationResult {
@@ -352,16 +374,21 @@ export function simulateExpedition(input: ExpeditionSimulationInput): Expedition
       ),
     );
     const playerAfterFight = combat.actors.find((actor) => actor.id === player.id)!;
+    const deadEnemies = combat.actors.filter(
+      (actor) => actor.side === 'enemy' && actor.state === 'dead',
+    );
+    removeDefeatedSourceStacks(playerAfterFight, deadEnemies);
     if (playerAfterFight.state === 'dead') {
       deaths += 1;
       player = restoreAfterDeath(playerAfterFight, playerTemplate);
     } else {
-      player = { ...playerAfterFight, state: 'ready', nextEventAt: 0, effects: [] };
+      player = {
+        ...playerAfterFight,
+        state: 'ready',
+        nextEventAt: 0,
+        effects: playerAfterFight.effects.filter((effect) => effect.persistent),
+      };
     }
-
-    const deadEnemies = combat.actors.filter(
-      (actor) => actor.side === 'enemy' && actor.state === 'dead',
-    );
     for (const dead of deadEnemies) {
       const definition = enemies.get(dead.speciesId)!;
       if (playerAfterFight.state !== 'dead' && input.tagRegistry) {

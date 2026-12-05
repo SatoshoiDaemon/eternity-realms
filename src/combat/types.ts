@@ -221,6 +221,10 @@ export interface AppliedCombatEffect {
   mechanics?: CombatStatusMechanics;
   elapsedTurns?: number;
   persistent?: boolean;
+  /** Per-opponent portions of an explicitly stackable status. */
+  sourcePotencies?: Record<string, number>;
+  /** Potency from applications that do not belong to a tracked opponent. */
+  untrackedPotency?: number;
   actorRestore?: { side: CombatSide; speciesId: string; tags: string[] };
   shieldRemaining?: number;
   skipTurnAtActionCount?: number;

@@ -414,3 +414,20 @@ Como a ficha só informa sentidos e percepção naturais, a adaptação executa 
 ### Validação do checkpoint Percepção Natural (05/12/2026)
 
 Passaram 972 testes em 58 arquivos. Cobertura V8: statements 5.964/5.964, branches 6.216/6.216, functions 1.404/1.404 e lines 5.398/5.398 (100%; 60 arquivos cobertos e três vazios ignorados). Typecheck, ESLint, Prettier, validação de conteúdo/changelog, build web, APK debug Gradle 8.14.3 e `lintDebug` passaram. APK local de 15.258.999 bytes, SHA-256 `2f4734bf119266cca91d981aa3eefb7a16fb9f4e4bc48d5755a3e21e66b81052`.
+
+### Fase 4.1 — Soberba élfica após derrota profana (05/12/2026)
+
+| Estado            | Situação                                                                                                                                                            |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Documentado       | Derrota por profano causa Redução de Ataque 2/1 permanente até vencer aquele adversário; acumula até 8/1.                                                           |
+| Registrado        | `combat.loss` declara `status_stack`; `base:demonic` identifica as fontes profanas atuais e `race:elf-profane-defeat-penalty` define o efeito rastreável por fonte. |
+| Mecânica integral | Cada derrota soma 2 de Potência até 8. O status reduz em 10 o dano da especialidade de ataque por Potência e não expira até a fonte derrotada ser vencida.          |
+| Interface         | A ficha descreve a Soberba e lista a penalidade persistente, sua Potência e as fontes que ainda precisam ser vencidas.                                              |
+| Obtenível         | Perder uma batalha para entidade marcada `base:demonic` aplica o status; vencer a definição inimiga correspondente remove sua contribuição.                         |
+| Testado           | Testes cobrem acúmulo por fontes distintas, teto, combate perdido, remoção total/parcial, save offline, reconstrução do ator e exibição na ficha.                   |
+
+A identidade da fonte usa o ID estável da definição de inimigo, pois IDs de instância são recriados entre encontros. A adaptação e o marcador `base:demonic` estão registrados em `implementation-decisions.md`.
+
+### Validação do checkpoint Soberba Ferida
+
+Validação: 981 testes em 58 arquivos; cobertura V8 em 100% — statements 6.055/6.055, branches 6.314/6.314, functions 1.427/1.427 e lines 5.473/5.473 (61 arquivos cobertos e três vazios ignorados). Typecheck, ESLint, Prettier, validação de conteúdo/changelog, build web, `assembleDebug` e `lintDebug` passaram com Gradle 8.14.3. APK local de 15.258.999 bytes, SHA-256 `51d7f3a441975227a3c7b5d5b565deb93e534e8f1ef2b29e3ad3f0810b99143a`.

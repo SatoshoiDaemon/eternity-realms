@@ -8,6 +8,7 @@ describe('canonical status effect catalogue', () => {
       (effect) =>
         effect.payload.system === 'status-effect' &&
         ['dot', 'control', 'debuff', 'buff'].includes(String(effect.payload.family)) &&
+        !effect.id.startsWith('race:') &&
         !String(effect.payload.source).includes('ficha de Vampiros') &&
         !String(effect.payload.source).includes('ficha de Fantasmas'),
     );
@@ -38,6 +39,19 @@ describe('canonical status effect catalogue', () => {
     expect(content.effects.get('core:mental-control')?.payload).toMatchObject({
       family: 'control',
       mechanics: { actionRules: { forceTargetSource: true } },
+    });
+  });
+
+  it('executes the racial elf penalty without counting it among the 42 source catalogue effects', () => {
+    const penalty = loadOfficialContent().effects.get('race:elf-profane-defeat-penalty');
+    expect(penalty?.payload).toMatchObject({
+      system: 'status-effect',
+      family: 'debuff',
+      mechanics: {
+        maxPotency: 8,
+        durationUnit: 'turns',
+        modifiers: [{ target: 'outgoing_damage', mode: 'add', valuePerPotency: -10 }],
+      },
     });
   });
 });

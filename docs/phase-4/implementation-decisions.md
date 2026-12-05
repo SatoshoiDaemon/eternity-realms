@@ -175,3 +175,7 @@ O texto canônico distingue ataques de força massiva do limiar de dano por golp
 ## Percepção Natural do Elfo
 
 A ficha só descreve sentidos e percepção naturais, sem intensidade ou lista de alvos. A adaptação revela inimigos com as tags existentes `base:invisible` ou `base:camouflaged` no evento `targeting.check`, antes que o motor avalie os gates de seleção. Isso cria um efeito direto no combate sem conceder acerto automático; a infraestrutura `reveal_target` pode ser usada por qualquer raça ou mod.
+
+## Penalidade élfica por derrota profana
+
+A ficha determina Redução de Ataque 2/1 permanente após derrota para um profano, até vencer aquele adversário, acumulando até 8/1. Como o conteúdo atual não tem um marcador universal `profane`, a adaptação usa `base:demonic`, que já identifica inimigos demoníacos no catálogo. O evento genérico `combat.loss` aplica o status reutilizável `race:elf-profane-defeat-penalty`; `status_stack` acumula Potência em passos de 2 até 8 e registra contribuições por `speciesId`, o ID estável da definição do inimigo. Ao derrotar uma fonte com esse ID, a expedição remove apenas a contribuição dela. As contribuições persistem em `persistentCombatEffects` no save, sobrevivem à morte e são apresentadas na ficha. IDs de definição são a identidade estável disponível entre encontros offline; inimigos gerados sem ID próprio são tratados como a mesma fonte de conteúdo.

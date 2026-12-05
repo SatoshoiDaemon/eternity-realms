@@ -85,6 +85,107 @@ const lootTables: LootTable[] = [
 const officialContent = loadOfficialContent();
 
 describe('expedition combat integration', () => {
+  it('retains Elven loss penalties across death and removes only defeated source contributions', () => {
+    const elfRace = officialContent.races.get('elf')!;
+    const elf = createCharacterCombatActor(
+      createCharacter({
+        id: 'elf-profane-expedition',
+        name: 'Elfo',
+        raceId: 'elf',
+        classId: 'wanderer',
+      }),
+      officialContent.items,
+      { accuracy: 1, intervalMs: 1_000 },
+      [],
+      elfRace,
+    );
+    const profaneEnemy: EnemyDefinition = {
+      ...enemy,
+      id: 'test:profane-opponent',
+      name: 'Profane Opponent',
+      tags: ['base:demonic'],
+      attributes: { ...enemy.attributes, speed: 1_000, strength: 100 },
+      hp: { current: 1_000, maximum: 1_000 },
+      actions: [
+        {
+          ...strike,
+          damage: { ...strike.damage!, amount: 1_000, properties: [] },
+        },
+      ],
+      actionPriority: [strike.id],
+      lootTableId: undefined,
+    };
+    const activity = {
+      ...expedition,
+      id: 'test:profane-defeat',
+      spawnIntervalMs: 60_000,
+      encounters: [{ id: 'profane-opponent', enemyId: profaneEnemy.id, weight: 1 }],
+    };
+    const lose = simulateExpedition({
+      sessionId: 'elf-profane-defeat-session',
+      player: { ...elf, hp: { current: 1, maximum: 1 }, nextEventAt: 0 },
+      expedition: activity,
+      enemies: [profaneEnemy],
+      lootTables: [],
+      durationMs: 1,
+      seed: 835,
+      tagRegistry: [...officialContent.enemyTags.values()],
+      statusRegistry: [...officialContent.effects.values()],
+    });
+
+    expect(lose.deaths).toBe(1);
+    expect(lose.nextPlayer.effects).toContainEqual(
+      expect.objectContaining({
+        id: 'race:elf-profane-defeat-penalty',
+        potency: 2,
+        persistent: true,
+        sourcePotencies: { [profaneEnemy.id]: 2 },
+      }),
+    );
+
+    const resolvePenalty = (sourcePotencies: Record<string, number>) => {
+      const total = Object.values(sourcePotencies).reduce((sum, value) => sum + value, 0);
+      const result = simulateExpedition({
+        sessionId: `elf-profane-revenge-${Object.keys(sourcePotencies).length}`,
+        player: {
+          ...player,
+          effects: [
+            {
+              id: 'race:elf-profane-defeat-penalty',
+              category: 'debuff',
+              potency: total,
+              counter: 0,
+              persistent: true,
+              sourcePotencies,
+            },
+          ],
+        },
+        expedition: activity,
+        enemies: [{ ...profaneEnemy, hp: { current: 1, maximum: 1 }, actions: [] }],
+        lootTables: [],
+        durationMs: 1,
+        seed: 836,
+        tagRegistry: [...officialContent.enemyTags.values()],
+        statusRegistry: [...officialContent.effects.values()],
+      });
+      return result.nextPlayer.effects;
+    };
+
+    expect(resolvePenalty({ [profaneEnemy.id]: 2 })).toEqual([]);
+    expect(resolvePenalty({ [profaneEnemy.id]: 2, 'test:another-profane': 2 })).toContainEqual(
+      expect.objectContaining({
+        id: 'race:elf-profane-defeat-penalty',
+        potency: 2,
+        sourcePotencies: { 'test:another-profane': 2 },
+      }),
+    );
+    expect(
+      resolvePenalty({ 'test:unrelated-profane': 2 }).find(
+        ({ id }) => id === 'race:elf-profane-defeat-penalty',
+      ),
+    ).toMatchObject({ potency: 2, sourcePotencies: { 'test:unrelated-profane': 2 } });
+  });
+
   it('lets a surviving Oni devour defeated human prey for its strongest attribute and hunger', () => {
     const oniRace = officialContent.races.get('oni')!;
     const oni = createCharacterCombatActor(

@@ -498,6 +498,9 @@ export function reconcileSessions(
             ...afterImplants.extensions,
             combatHp: simulation.nextPlayer.hp.current,
             controlledEntities: simulation.controlledEntities,
+            persistentCombatEffects: simulation.nextPlayer.effects
+              .filter((effect) => effect.persistent)
+              .map((effect) => structuredClone(effect)),
           },
         }
       : withLoot.character;
