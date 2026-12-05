@@ -110,7 +110,9 @@
       "Checkpoint Fada: 906 testes em 58 arquivos; 100% de statements (5664/5664), branches (5808/5808), functions (1357/1357) e lines (5126/5126), com 60 arquivos cobertos e três vazios ignorados. APK Gradle 8.14.3 de 15.258.999 bytes, SHA-256 b7101098b6227a3dc2098bfab68d77e83e58709c0772bfed898db15bc8da64a9.",
       "A propriedade reutilizável technological é avaliada pelo evento damage.received; environment.tick reconhece os ambientes urban e imperial-city para as vulnerabilidades da Fada, sem lógica específica por raça no motor.",
       "Checkpoint das vulnerabilidades da Fada: 907 testes em 58 arquivos e 100% de statements (5664/5664), branches (5808/5808), functions (1357/1357) e lines (5126/5126); build APK e lint Android com Gradle 8.14.3 passaram.",
-      "Mentes Perturbadas da Fada usa status.nearby_applied e copy_status para compartilhar oito debuffs mentais por proximidade. Checkpoint: 909 testes em 58 arquivos; 100% de statements (5686/5686), branches (5837/5837), functions (1358/1358) e lines (5144/5144); build web, APK e lint Android com Gradle 8.14.3 passaram. APK de 15.258.999 bytes, SHA-256 ea0c547cadd81b4080cd5f8d384772cb17baad9c8d22818d4adeb88dcc0381e3."
+      "Mentes Perturbadas da Fada usa status.nearby_applied e copy_status para compartilhar oito debuffs mentais por proximidade. Checkpoint: 909 testes em 58 arquivos; 100% de statements (5686/5686), branches (5837/5837), functions (1358/1358) e lines (5144/5144); build web, APK e lint Android com Gradle 8.14.3 passaram. APK de 15.258.999 bytes, SHA-256 ea0c547cadd81b4080cd5f8d384772cb17baad9c8d22818d4adeb88dcc0381e3.",
+      "Bestiais só atacam a Fada após ela causar dano; a reação fica registrada no ator e é processada pelo gate universal de alvos.",
+      "Checkpoint bestial da Fada: 912 testes em 58 arquivos e 100% de statements (5694/5694), branches (5856/5856), functions (1359/1359) e lines (5152/5152); build web, APK Gradle 8.14.3 e lint Android passaram. APK de 15.258.999 bytes, SHA-256 0913630e66aa654f35f946318e44d176d351de7ba78877a5f79fb0d2093c8b72."
     ]
   },
   "fixed": [

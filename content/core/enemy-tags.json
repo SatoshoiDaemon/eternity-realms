@@ -420,10 +420,10 @@
     "id": "base:beast",
     "category": "nature",
     "name": "Bestial",
-    "description": "Rastreia criaturas ocultas, salta obstáculos e percebe armadilhas.",
+    "description": "Rastreia criaturas ocultas, salta obstáculos e percebe armadilhas; uma Fada só é atacada depois de provocar a criatura com dano.",
     "origin": "base",
     "activationConditions": ["a target is camouflaged or a trap is present"],
-    "eventsObserved": ["targeting.check", "environment.tick"],
+    "eventsObserved": ["targeting.check", "environment.tick", "damage.received"],
     "modifiers": [
       {
         "id": "tracking",
@@ -460,12 +460,34 @@
           "type": "hazard_awareness",
           "value": true
         }
+      },
+      {
+        "id": "provoked-by-attacker",
+        "event": "damage.received",
+        "conditions": [
+          {
+            "path": "damageRatio",
+            "op": "gt",
+            "value": 0
+          }
+        ],
+        "interactionId": "behavior:beast-provocation",
+        "potency": 1,
+        "priority": 100,
+        "effect": {
+          "type": "provoke_source",
+          "value": true
+        }
       }
     ],
     "interactions": [
       {
         "id": "camouflage",
         "counterplay": "ocultação que também evita rastreamento"
+      },
+      {
+        "id": "behavior:beast-provocation",
+        "counterplay": "Uma Fada só é atacada pela criatura após causar dano a ela."
       }
     ],
     "requirements": [],

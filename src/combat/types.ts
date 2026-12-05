@@ -368,6 +368,8 @@ export interface CombatActor {
   affinityElements?: string[];
   movementState?: string;
   lastDamageChannel?: DamageChannel;
+  /** Actors that have successfully provoked this actor during the current combat. */
+  provokedBy?: string[];
   actionsTaken?: number;
   revealed?: boolean;
   summonCount?: number;

@@ -508,6 +508,68 @@ describe('deterministic event combat', () => {
     );
   });
 
+  it('keeps bestial attackers from striking Fairies until they are provoked', () => {
+    const content = loadOfficialContent();
+    const race = content.races.get('fairy')!;
+    const fairyTags = [...race.combatTags!, race.combatTag!.id];
+    const statusRegistry = [...content.effects.values()] as unknown as CombatStatusDefinition[];
+    const creatureAttack: CombatAction = {
+      ...strike,
+      id: 'test:creature-ranged-attack',
+      properties: ['ranged'],
+      damage: { ...strike.damage!, properties: ['ranged'] },
+    };
+    const run = (enemyTags: string[], fairyAttacks: boolean) => {
+      const fairy = actor('a-fairy', 'party', {
+        tags: fairyTags,
+        actions: fairyAttacks ? [strike] : [],
+        actionPriority: fairyAttacks ? [strike.id] : [],
+        hp: { current: 100, maximum: 100 },
+        nextEventAt: fairyAttacks ? 0 : 1_000,
+      });
+      const creature = actor('z-creature', 'enemy', {
+        tags: enemyTags,
+        actions: [creatureAttack],
+        actionPriority: [creatureAttack.id],
+        hp: { current: 1_000, maximum: 1_000 },
+        nextEventAt: 0,
+      });
+      return advanceCombat(
+        createCombatState(
+          `fairy-beast-response:${enemyTags.join(',')}:${fairyAttacks}`,
+          [fairy, creature],
+          328,
+          {},
+          [...content.enemyTags.values()],
+          statusRegistry,
+        ),
+        0,
+      );
+    };
+
+    const unprovoked = run(['base:beast'], false);
+    expect(unprovoked.log.find(({ actorId }) => actorId === 'z-creature')).toMatchObject({
+      blocked: true,
+      damageFinal: 0,
+    });
+    expect(unprovoked.actors.find(({ id }) => id === 'a-fairy')?.hp.current).toBe(100);
+
+    const provoked = run(['base:beast'], true);
+    expect(provoked.actors.find(({ id }) => id === 'z-creature')?.provokedBy).toEqual(['a-fairy']);
+    expect(provoked.log.find(({ actorId }) => actorId === 'z-creature')).toMatchObject({
+      targetId: 'a-fairy',
+      hit: true,
+      blocked: false,
+    });
+
+    const ordinaryEnemy = run([], false);
+    expect(ordinaryEnemy.log.find(({ actorId }) => actorId === 'z-creature')).toMatchObject({
+      targetId: 'a-fairy',
+      hit: true,
+      blocked: false,
+    });
+  });
+
   it('executes Vampire hypnosis and only dominates targets at least fifty levels below', () => {
     const race = loadOfficialContent().races.get('vampire')!;
     const actions = race.combatActions ?? [];

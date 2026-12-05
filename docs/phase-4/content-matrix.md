@@ -258,3 +258,11 @@ Passaram 907 testes em 58 arquivos. Cobertura V8: statements 5.664/5.664, branch
 ### Validação do compartilhamento mental da Fada (05/12/2026)
 
 Passaram 909 testes em 58 arquivos. Cobertura V8: statements 5.686/5.686, branches 5.837/5.837, functions 1.358/1.358 e lines 5.144/5.144 (100%; 60 arquivos instrumentados cobertos e três vazios ignorados). Typecheck, ESLint, Prettier, validação de conteúdo e changelog, build web, `assembleDebug` via `npm run android:apk` e `lintDebug` passaram com Gradle 8.14.3. APK debug local: 15.258.999 bytes, SHA-256 `ea0c547cadd81b4080cd5f8d384772cb17baad9c8d22818d4adeb88dcc0381e3`. A Fada continua parcial e a Fase 4.1 continua aberta.
+
+### Fase 4.1 — reação de animais bestiais à Fada (05/12/2026)
+
+Inimigos com a tag reutilizável `base:beast` não acertam a Fada antes de serem provocados: um acerto que cause dano registra seu autor em `provokedBy`, liberando a reação do animal contra essa Fada. A proteção não se estende a aliados nem a inimigos sem a tag bestial; tentativas que erram ou causam zero dano não provocam. O registro integra o estado do ator de combate e sobrevive à continuação offline. A ficha mostra a consequência racial; comunicação com seres vivos ainda depende de interações sociais, ausentes do jogo.
+
+### Validação da reação de bestiais à Fada (05/12/2026)
+
+Passaram 912 testes em 58 arquivos. Cobertura V8: statements 5.694/5.694, branches 5.856/5.856, functions 1.359/1.359 e lines 5.152/5.152 (100%; 60 arquivos instrumentados cobertos e três vazios ignorados). Typecheck, ESLint, Prettier, validação de conteúdo e changelog, build web, `assembleDebug` via `npm run android:apk` e `lintDebug` passaram com Gradle 8.14.3. APK debug local: 15.258.999 bytes, SHA-256 `0913630e66aa654f35f946318e44d176d351de7ba78877a5f79fb0d2093c8b72`. A Fada e a Fase 4.1 continuam parciais.

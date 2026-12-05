@@ -2308,7 +2308,7 @@
     "advantages": [
       "Escolhe Fogo, Água, Terra ou Ar",
       "o elemento escolhido é efetivo. Forma de até 4 cm concede Pressa e dois desvios garantidos por combate",
-      "compreende seres vivos."
+      "compreende seres vivos e criaturas bestiais não a atacam até serem provocadas."
     ],
     "disadvantages": [
       "Forma pequena reduz HP e Defesa em 80%",
@@ -2316,7 +2316,7 @@
       "centros urbanos e tecnologia causam Confusão e Fragilidade."
     ],
     "source": "Notion: Eternity Realms — Sistemas originais do RP (2026-11-08; atualização de Kitsune/2026-11-08)",
-    "adaptationNotes": "A tipagem permite escolher Fogo, Água, Terra ou Ar; magias do elemento escolhido e de suas combinações declaradas causam 50% de dano adicional. Cada acerto mágico tipado gera uma Carga 1/1, configurada para tornar alcançável a Ruptura 0/3 de uso único. Ambientes urban e imperial-city reaplicam Confusão 12/1 durante a exposição; ataques com a propriedade technological aplicam Frágil 7/3. A Forma Pequena está integrada. A regra de Mentes Perturbadas copia para Fadas adjacentes os oito status mentais declarados quando aplicados por outra entidade; proximidade usa distância Manhattan 1. Comunicação e comportamento passivo de animais/monstros seguem pendentes para integração.",
+    "adaptationNotes": "A tipagem permite escolher Fogo, Água, Terra ou Ar; magias do elemento escolhido e de suas combinações declaradas causam 50% de dano adicional. Cada acerto mágico tipado gera uma Carga 1/1, configurada para tornar alcançável a Ruptura 0/3 de uso único. Ambientes urban e imperial-city reaplicam Confusão 12/1 durante a exposição; ataques com a propriedade technological aplicam Frágil 7/3. A Forma Pequena está integrada. A regra de Mentes Perturbadas copia para Fadas adjacentes os oito status mentais declarados quando aplicados por outra entidade; proximidade usa distância Manhattan 1. Animais bestiais registrados só podem atacar a Fada após causarem dano a criatura; a tentativa de ataque por outra entidade não a provoca. Comunicação com outros seres vivos ainda aguarda uma mecânica social do jogo.",
     "combatTags": ["base:elemental", "base:flying"],
     "racialMechanics": {
       "features": [
@@ -2333,7 +2333,7 @@
         {
           "id": "advantage-3",
           "name": "Vantagem",
-          "description": "compreende seres vivos."
+          "description": "compreende seres vivos; animais bestiais não atacam a Fada até serem provocados com dano"
         },
         {
           "id": "disadvantage-1",
@@ -2427,7 +2427,7 @@
       "id": "race:fairy-elemental-typing",
       "category": "affinity",
       "name": "Tipagem Elemental",
-      "description": "Magias do elemento escolhido e suas vertentes causam dano efetivo e acumulam Carga para Ruptura. Fadas adjacentes copiam efeitos mentais aplicados por outra entidade. Em ambientes urbanos ou cidades imperiais, a Fada recebe Confusão 12/1; ataques tecnológicos que a acertam aplicam Frágil 7/3.",
+      "description": "Magias do elemento escolhido e suas vertentes causam dano efetivo e acumulam Carga para Ruptura. Fadas adjacentes copiam efeitos mentais aplicados por outra entidade. Animais bestiais só atacam a Fada após ela causar dano. Em ambientes urbanos ou cidades imperiais, a Fada recebe Confusão 12/1; ataques tecnológicos que a acertam aplicam Frágil 7/3.",
       "origin": "Notion: Eternity Realms — Sistemas originais do RP, 8. Fadas (2026-11-08)",
       "activationConditions": [
         "elemento racial escolhido",
@@ -2440,7 +2440,8 @@
         "damage.dealt",
         "environment.tick",
         "damage.received",
-        "status.nearby_applied"
+        "status.nearby_applied",
+        "targeting.check"
       ],
       "modifiers": [
         {
@@ -2927,6 +2928,29 @@
             "type": "copy_status",
             "value": true
           }
+        },
+        {
+          "id": "fairy-bestial-nonaggression",
+          "event": "targeting.check",
+          "conditions": [
+            {
+              "path": "attacker.tags",
+              "op": "includes",
+              "value": "base:beast"
+            },
+            {
+              "path": "attacker.provokedBy",
+              "op": "not_includes_field",
+              "value": "target.id"
+            }
+          ],
+          "interactionId": "race:fairy:bestial-nonaggression",
+          "potency": 1,
+          "priority": 40,
+          "effect": {
+            "type": "target_gate",
+            "requiredProperties": ["provoked"]
+          }
         }
       ],
       "interactions": [
@@ -2949,6 +2973,10 @@
         {
           "id": "race:fairy:share-nearby-mental-status",
           "counterplay": "A cópia requer uma Fada a até uma casa do aplicador; status mentais fora da lista e status aplicados pela própria Fada não são compartilhados."
+        },
+        {
+          "id": "race:fairy:bestial-nonaggression",
+          "counterplay": "Criaturas bestiais só podem atingir a Fada depois de ela causar dano; outras criaturas e ataques contra aliados não recebem essa proteção."
         }
       ],
       "requirements": [],

@@ -156,6 +156,7 @@ function cloneActor(actor: CombatActor): CombatActor {
     guarantees: actor.guarantees && { ...actor.guarantees },
     position: { ...actor.position },
     affinityElements: actor.affinityElements && [...actor.affinityElements],
+    provokedBy: actor.provokedBy && [...actor.provokedBy],
   };
 }
 
@@ -2407,6 +2408,9 @@ function runEffects(
       ) {
         applied.push(`${attacker.id}:${payload.id}`);
       }
+    } else if (effect.type === 'provoke_source' && effect.value === true) {
+      defender.provokedBy = [...new Set([...(defender.provokedBy ?? []), attacker.id])].sort();
+      entry.effectsApplied.push(`provoked-by:${attacker.id}`);
     } else if (
       effect.type === 'corrode_armor' &&
       typeof effect.value === 'number' &&

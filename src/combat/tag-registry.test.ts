@@ -358,6 +358,47 @@ describe('data driven enemy tags', () => {
     }
   });
 
+  it('checks provocation against a dynamic actor id and validates the provoke-source operation', () => {
+    const provocationRule = (conditionValue: unknown, operationValue: unknown) =>
+      loadTagRegistry([
+        {
+          ...registry[0]!,
+          id: 'test:provocation-gate',
+          modifiers: [
+            {
+              ...registry[0]!.modifiers[0]!,
+              id: 'test:provocation-gate:rule',
+              event: 'targeting.check',
+              interactionId: 'test:provocation-gate',
+              conditions: [
+                {
+                  path: 'attacker.provokedBy',
+                  op: 'not_includes_field',
+                  value: conditionValue,
+                },
+              ],
+              effect: { type: 'provoke_source', value: operationValue },
+            },
+          ],
+        },
+      ]);
+    const tag = provocationRule('target.id', true)[0]!;
+    const evaluate = (provokedBy: string[]) =>
+      evaluateTagEffects(
+        [tag.id],
+        'targeting.check',
+        { attacker: { provokedBy }, target: { id: 'a-fairy' } },
+        [tag],
+      );
+
+    expect(evaluate(['b-other'])).toHaveLength(1);
+    expect(evaluate(['a-fairy'])).toHaveLength(0);
+    expect(() => provocationRule(undefined, true)).toThrow('Invalid enemy tag rule');
+    for (const invalidValue of [undefined, false]) {
+      expect(() => provocationRule('target.id', invalidValue)).toThrow('Invalid enemy tag rule');
+    }
+  });
+
   it('validates hit cadence as a positive interval on damage dealt rules', () => {
     const template = registry[0]!;
     const cadenceTag = (everyHits: number, event = 'damage.dealt') => ({

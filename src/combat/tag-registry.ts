@@ -11,6 +11,7 @@ const conditionOperator = z.enum([
   'includes',
   'includes_id',
   'not_includes',
+  'not_includes_field',
   'includes_any',
   'not_includes_any',
   'not_includes_id',
@@ -26,11 +27,20 @@ const conditionOperator = z.enum([
   'lt_field',
 ]);
 
-const conditionSchema = z.object({
-  path: z.string().trim().min(1),
-  op: conditionOperator,
-  value: z.unknown().optional(),
-});
+const conditionSchema = z
+  .object({
+    path: z.string().trim().min(1),
+    op: conditionOperator,
+    value: z.unknown().optional(),
+  })
+  .superRefine((condition, context) => {
+    if (condition.op === 'not_includes_field' && typeof condition.value !== 'string') {
+      context.addIssue({
+        code: 'custom',
+        message: 'Field-based array comparisons must name a context path.',
+      });
+    }
+  });
 
 const effectType = z.enum([
   'damage_multiplier',
@@ -72,6 +82,7 @@ const effectType = z.enum([
   'status_duration_refresh',
   'status_modify',
   'copy_status',
+  'provoke_source',
 ]);
 
 const statusModifyValueSchema = z.object({
@@ -289,6 +300,12 @@ const tagEffectSchema = z
         message: 'Status copying must explicitly copy the observed status.',
       });
     }
+    if (effect.type === 'provoke_source' && effect.value !== true) {
+      context.addIssue({
+        code: 'custom',
+        message: 'Provocation reactions must explicitly record the successful attacker.',
+      });
+    }
   });
 
 const tagRuleSchema = z
@@ -433,6 +450,8 @@ function matchesCondition(condition: TagCondition, context: unknown): boolean {
       );
     case 'not_includes':
       return !Array.isArray(actual) || !actual.includes(condition.value);
+    case 'not_includes_field':
+      return !Array.isArray(actual) || !actual.includes(readPath(context, String(condition.value)));
     case 'includes_any':
       return (
         Array.isArray(actual) &&
