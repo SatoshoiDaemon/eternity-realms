@@ -65,11 +65,11 @@ function matchingContext(conditions: TagCondition[]): Record<string, unknown> {
 const registry = loadTagRegistry(BASE_ENEMY_TAGS);
 
 describe('data driven enemy tags', () => {
-  it('loads the complete namespaced 52 tag base registry as executable rules', () => {
-    expect(registry).toHaveLength(52);
+  it('loads the complete namespaced 53 tag base registry as executable rules', () => {
+    expect(registry).toHaveLength(53);
     expect(registry.every((tag) => tag.id.startsWith('base:'))).toBe(true);
     expect(registry.every((tag) => tag.modifiers.length > 0)).toBe(true);
-    expect(new Set(registry.map((tag) => tag.id)).size).toBe(52);
+    expect(new Set(registry.map((tag) => tag.id)).size).toBe(53);
   });
 
   it('does not multiply an equivalent shadow resistance from two tags twice', () => {
@@ -98,6 +98,41 @@ describe('data driven enemy tags', () => {
     expect(ordinary.some((effect) => effect.type === 'target_gate')).toBe(true);
     expect(anchored.some((effect) => effect.type === 'target_gate')).toBe(false);
     expect(telekinetic.some((effect) => effect.type === 'target_gate')).toBe(false);
+  });
+
+  it('makes invisible targets unavailable without detection, revelation, or area attacks', () => {
+    const hidden = evaluateTagEffects(['base:invisible'], 'targeting.check', {
+      attack: { channel: 'physical', properties: [] },
+      defender: { revealed: false },
+    });
+    const detected = evaluateTagEffects(['base:invisible'], 'targeting.check', {
+      attack: { channel: 'physical', properties: ['tracking'] },
+      defender: { revealed: false },
+    });
+    const revealed = evaluateTagEffects(['base:invisible'], 'targeting.check', {
+      attack: { channel: 'physical', properties: [] },
+      defender: { revealed: true },
+    });
+
+    expect(hidden.some((effect) => effect.type === 'target_gate')).toBe(true);
+    expect(detected.some((effect) => effect.type === 'target_gate')).toBe(false);
+    expect(revealed.some((effect) => effect.type === 'target_gate')).toBe(false);
+  });
+
+  it('makes spiritual attacks critical against ghosts and doubles holy damage', () => {
+    const critical = evaluateTagEffects(['base:ghost'], 'attack.hit', {
+      attack: { channel: 'magical', properties: ['spiritual'] },
+    });
+    const ordinary = evaluateTagEffects(['base:ghost'], 'attack.hit', {
+      attack: { channel: 'physical', properties: [] },
+    });
+    const holy = evaluateTagEffects(['base:ghost'], 'damage.incoming', {
+      damage: { channel: 'magical', element: 'holy', properties: [] },
+    });
+
+    expect(critical.find((effect) => effect.type === 'forced_critical')?.value).toBe(1.75);
+    expect(ordinary.some((effect) => effect.type === 'forced_critical')).toBe(false);
+    expect(holy.find((effect) => effect.type === 'damage_multiplier')?.value).toBe(2);
   });
 
   it('applies material weaknesses and environmental affinity from rules, not creature names', () => {
@@ -174,6 +209,30 @@ describe('data driven enemy tags', () => {
           'Invalid enemy tag rule',
         );
       }
+    }
+  });
+
+  it('requires forced critical effects to declare a finite multiplier greater than one', () => {
+    const template = registry[0]!;
+    const forcedCritical = (value: unknown) => ({
+      ...template,
+      id: 'test:forced-critical',
+      modifiers: [
+        {
+          ...template.modifiers[0]!,
+          id: 'test:forced-critical:rule',
+          event: 'attack.hit',
+          conditions: [],
+          effect: { type: 'forced_critical', value },
+        },
+      ],
+    });
+
+    expect(loadTagRegistry([forcedCritical(1.75)])).toHaveLength(1);
+    for (const invalidValue of [undefined, 1, Infinity]) {
+      expect(() => loadTagRegistry([forcedCritical(invalidValue)])).toThrow(
+        'Invalid enemy tag rule',
+      );
     }
   });
 

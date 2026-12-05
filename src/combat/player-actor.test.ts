@@ -103,7 +103,13 @@ describe('shared character combat contract', () => {
     const ghost = content.races.get('ghost')!;
     const actor = createCharacterCombatActor(character(), content.items, defaults, [], ghost);
 
-    expect(actor.tags).toEqual(['base:ghost', 'base:ethereal', 'race:ghost-physical-anchor']);
+    expect(actor.tags).toEqual([
+      'base:ghost',
+      'base:ethereal',
+      'base:flying',
+      'base:invisible',
+      'race:ghost-physical-anchor',
+    ]);
     expect(actor.affinityElement).toBeUndefined();
     expect(actor.effects).toEqual([]);
   });

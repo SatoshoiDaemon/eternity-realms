@@ -34,6 +34,7 @@ const effectType = z.enum([
   'damage_multiplier',
   'elemental_relation',
   'target_gate',
+  'forced_critical',
   'status_immunity',
   'action_interval_multiplier',
   'regeneration',
@@ -216,6 +217,15 @@ const tagEffectSchema = z
       context.addIssue({
         code: 'custom',
         message: 'Forced evasion must declare a status cost.',
+      });
+    }
+    if (
+      effect.type === 'forced_critical' &&
+      (typeof effect.value !== 'number' || !Number.isFinite(effect.value) || effect.value <= 1)
+    ) {
+      context.addIssue({
+        code: 'custom',
+        message: 'Forced criticals must declare a finite multiplier greater than one.',
       });
     }
     if (

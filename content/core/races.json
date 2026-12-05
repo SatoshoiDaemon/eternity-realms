@@ -407,8 +407,8 @@
       "vulnerável ao sagrado e ataques espirituais."
     ],
     "source": "Notion: Eternity Realms — Sistemas originais do RP (2026-11-08; atualização de Kitsune/2026-11-08)",
-    "adaptationNotes": "Etéreo e vulnerabilidade sagrada usam tags base; o Fantasma também não escolhe ataques físicos comuns, salvo ações marcadas espiritual/telecinética. Possessão, telecinese por energia, equipamento e gatilhos contextuais seguem pendentes sem regras/runtime próprios. Ficha da raça exposta no perfil e mecânicas quantitativas implementadas em racialMechanics, combatTag e efeitos universais.",
-    "combatTags": ["base:ghost", "base:ethereal"],
+    "adaptationNotes": "Voo e invisibilidade são tags de combate; o Fantasma também não escolhe ataques físicos comuns, salvo ações marcadas espiritual/telecinética. Dano sagrado é super efetivo (2×) e ataques espirituais causam crítico de 1,75×. Travessia sólida não tem colisões no combate idle. Possessão, telecinese dimensionada por energia, equipamento, Rancor geográfico e gatilho visual sagrado permanecem pendentes sem regras/runtime próprios. Ficha da raça exposta no perfil e mecânicas quantitativas implementadas em racialMechanics, combatTag e efeitos universais.",
+    "combatTags": ["base:ghost", "base:ethereal", "base:flying", "base:invisible"],
     "combatTag": {
       "id": "race:ghost-physical-anchor",
       "name": "Âncora Espiritual",

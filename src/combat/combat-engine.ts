@@ -3218,19 +3218,31 @@ function resolveDamageAction(
       message: `${target.name} se torna uma ilusão e evita ${action.name}.`,
     };
   }
+  const forcedCriticalRules = reactiveEvasion.rules.filter(
+    (rule) => rule.type === 'forced_critical',
+  );
+  const forcedCriticalMultiplier = Math.max(
+    1,
+    ...forcedCriticalRules.map((rule) => rule.value as number),
+  );
   let resolvingAction = action;
   let criticalMultiplier = 1;
   const criticalChance = statusModifiedValue(actor, 'critical_chance', 0, {
     channel: action.damage.channel,
     opponent: target,
   });
-  if (criticalChance > 0 && nextRandom(state) < criticalChance) {
+  if (
+    forcedCriticalRules.length > 0 ||
+    (criticalChance > 0 && nextRandom(state) < criticalChance)
+  ) {
+    const criticalDamageBonus = statusModifiedValue(actor, 'critical_damage', 0, {
+      channel: action.damage.channel,
+      opponent: target,
+    });
     criticalMultiplier =
-      1 +
-      statusModifiedValue(actor, 'critical_damage', 0, {
-        channel: action.damage.channel,
-        opponent: target,
-      });
+      forcedCriticalRules.length > 0
+        ? Math.max(forcedCriticalMultiplier, 1 + criticalDamageBonus)
+        : 1 + criticalDamageBonus;
     resolvingAction = {
       ...action,
       damage: { ...action.damage, amount: Math.floor(action.damage.amount * criticalMultiplier) },
@@ -3246,6 +3258,7 @@ function resolveDamageAction(
     });
     entry.effectsApplied.push(`critical:${criticalMultiplier}`);
   }
+  entry.tagInteractions.push(...interactionLogs(forcedCriticalRules));
   entry.resourceChanges.push(...resourceChanges);
   entry.effectsApplied.push(...environmentalTags);
   runEffects(state, actor, target, action, entry);
@@ -3301,7 +3314,7 @@ function reactToIncomingHit(
       rules: [rule],
     };
   }
-  return { evaded: false, applied: [], rules: [] };
+  return { evaded: false, applied: [], rules };
 }
 
 function processAction(state: CombatState, actor: CombatActor): void {

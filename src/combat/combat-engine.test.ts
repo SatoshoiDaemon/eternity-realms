@@ -3219,6 +3219,87 @@ describe('deterministic event combat', () => {
     }
   });
 
+  it('applies invisible targeting counterplay and spiritual criticals against Ghosts in combat', () => {
+    const hidden = actor('z-hidden', 'enemy', { tags: ['base:invisible'], actions: [] });
+    const untargeted = advanceCombat(
+      createCombatState(
+        'invisible-target-block',
+        [actor('a-attacker', 'party'), hidden],
+        5101,
+        {},
+        [...loadOfficialContent().enemyTags.values()],
+      ),
+      0,
+    );
+    expect(untargeted.log[0]?.blocked).toBe(true);
+
+    const trackingStrike: CombatAction = { ...strike, properties: ['tracking'] };
+    const detected = advanceCombat(
+      createCombatState(
+        'invisible-target-tracked',
+        [actor('a-attacker', 'party', { actions: [trackingStrike] }), hidden],
+        5103,
+        {},
+        [...loadOfficialContent().enemyTags.values()],
+      ),
+      0,
+    );
+    expect(detected.actors.find((entry) => entry.id === 'z-hidden')?.hp.current).toBe(60);
+
+    const ghost = actor('z-ghost', 'enemy', {
+      tags: ['base:ghost', 'base:ethereal', 'base:flying', 'base:invisible'],
+      actions: [],
+    });
+    const spiritualStrike: CombatAction = {
+      ...strike,
+      properties: ['spiritual', 'revealing', 'ranged'],
+    };
+    const critical = advanceCombat(
+      createCombatState(
+        'spiritual-critical-ghost',
+        [actor('a-spiritual', 'party', { actions: [spiritualStrike] }), ghost],
+        5107,
+        {},
+        [...loadOfficialContent().enemyTags.values()],
+      ),
+      0,
+    );
+
+    expect(critical.actors.find((entry) => entry.id === 'z-ghost')?.hp.current).toBe(30);
+    expect(critical.log[0]?.effectsApplied).toContain('critical:1.75');
+    expect(critical.log[0]?.tagInteractions).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          tagId: 'base:ghost',
+          interactionId: 'critical:spiritual-against-ghost',
+        }),
+      ]),
+    );
+
+    const holyStrike: CombatAction = {
+      ...strike,
+      properties: ['revealing', 'ranged'],
+      damage: { ...strike.damage!, element: 'holy' },
+    };
+    const holyResult = advanceCombat(
+      createCombatState(
+        'holy-damage-ghost',
+        [
+          actor('a-holy', 'party', { actions: [holyStrike] }),
+          actor('z-holy-ghost', 'enemy', {
+            tags: ['base:ghost', 'base:ethereal', 'base:flying', 'base:invisible'],
+            actions: [],
+          }),
+        ],
+        5113,
+        {},
+        [...loadOfficialContent().enemyTags.values()],
+      ),
+      0,
+    );
+    expect(holyResult.log[0]?.damageFinal).toBe(80);
+  });
+
   it.each(['core:confusion', 'core:exhaustion', 'core:haste'])(
     'applies the Dwarf racial immunity to %s without granting immunity to other statuses',
     (statusId) => {

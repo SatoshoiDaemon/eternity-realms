@@ -58,10 +58,13 @@
     "id": "base:ghost",
     "category": "nature",
     "name": "Fantasma",
-    "description": "Natureza espiritual; vulnerável a dano sagrado.",
+    "description": "Natureza espiritual; vulnerável a dano sagrado e a acertos espirituais críticos.",
     "origin": "base",
-    "activationConditions": ["incoming damage element is holy"],
-    "eventsObserved": ["damage.incoming"],
+    "activationConditions": [
+      "incoming damage element is holy",
+      "a spiritual attack hits the ghost"
+    ],
+    "eventsObserved": ["damage.incoming", "attack.hit"],
     "modifiers": [
       {
         "id": "holy-weakness",
@@ -78,14 +81,36 @@
         "priority": 100,
         "effect": {
           "type": "damage_multiplier",
-          "value": 1.5
+          "value": 2
+        }
+      },
+      {
+        "id": "spiritual-critical",
+        "event": "attack.hit",
+        "conditions": [
+          {
+            "path": "attack.properties",
+            "op": "includes",
+            "value": "spiritual"
+          }
+        ],
+        "interactionId": "critical:spiritual-against-ghost",
+        "potency": 100,
+        "priority": 100,
+        "effect": {
+          "type": "forced_critical",
+          "value": 1.75
         }
       }
     ],
     "interactions": [
       {
-        "id": "spiritual",
+        "id": "holy",
         "counterplay": "dano sagrado"
+      },
+      {
+        "id": "spiritual",
+        "counterplay": "evitar ataques com propriedade espiritual"
       }
     ],
     "requirements": [],
@@ -347,8 +372,8 @@
         "conditions": [
           {
             "path": "target.tags",
-            "op": "includes",
-            "value": "base:camouflaged"
+            "op": "includes_any",
+            "value": ["base:camouflaged", "base:invisible"]
           }
         ],
         "interactionId": "targeting:tracking",
@@ -1968,6 +1993,48 @@
     ],
     "requirements": [],
     "properties": ["camouflaged"]
+  },
+  {
+    "id": "base:invisible",
+    "category": "movement",
+    "name": "Invisível",
+    "description": "Não pode ser adquirido como alvo sem revelação, rastreamento ou ataque em área.",
+    "origin": "base",
+    "activationConditions": ["target lacks detection or revealing property"],
+    "eventsObserved": ["targeting.check"],
+    "modifiers": [
+      {
+        "id": "invisibility",
+        "event": "targeting.check",
+        "conditions": [
+          {
+            "path": "attack.properties",
+            "op": "not_includes_any",
+            "value": ["revealing", "tracking", "area"]
+          },
+          {
+            "path": "defender.revealed",
+            "op": "neq",
+            "value": true
+          }
+        ],
+        "interactionId": "targeting:invisibility",
+        "potency": 100,
+        "priority": 100,
+        "effect": {
+          "type": "target_gate",
+          "requiredProperties": ["revealing", "tracking", "area"]
+        }
+      }
+    ],
+    "interactions": [
+      {
+        "id": "reveal",
+        "counterplay": "revelação, rastreamento ou ataque em área"
+      }
+    ],
+    "requirements": [],
+    "properties": ["invisible"]
   },
   {
     "id": "base:stationary",
