@@ -2152,6 +2152,27 @@ function applyDamage(
     { damage, attacker, defender, action },
     state.tagRegistry,
   );
+  const attackStatModifiers = onlyAvailableTagEffects(attacker, attackerEffects).filter(
+    (effect) => effect.type === 'attack_stat_modifier',
+  );
+  const declaredPenetration = attackStatModifiers.reduce((total, effect) => {
+    const value = effect.value as { resistancePenetration?: number };
+    return total + (value.resistancePenetration ?? 0);
+  }, 0);
+  for (const effect of attackStatModifiers) {
+    if (hasTagUsageConstraint(effect)) recordTagEffectUse(attacker, effect);
+    interactions.push(effect);
+    const value = effect.value as { resistancePenetration?: number };
+    const resistancePenetration = value.resistancePenetration ?? 0;
+    if (resistancePenetration > 0) {
+      modifierLogs.push({
+        id: effect.ruleId,
+        source: effect.tagId,
+        stage: 'defense',
+        value: resistancePenetration,
+      });
+    }
+  }
   const outgoing = combineTagMultipliers(attackerEffects, damage, defender, state.environment);
   for (const { effect, multiplier } of outgoing) {
     modified *= multiplier;
@@ -2271,7 +2292,7 @@ function applyDamage(
       : statusModifiedValue(attacker, 'resistance_penetration', 0, {
           channel: damage.channel,
           opponent: defender,
-        });
+        }) + declaredPenetration;
   if (damage.channel === 'physical') {
     const mitigation = Math.max(0, defender.mitigation.physical - penetration);
     final *= 1 - mitigation;
@@ -3722,6 +3743,19 @@ function resolveDamageAction(
   );
   let resolvingAction = action;
   let criticalMultiplier = 1;
+  const attackStatModifiers = onlyAvailableTagEffects(
+    actor,
+    evaluateTagEffects(
+      actor.tags,
+      'attack.outgoing',
+      { damage: action.damage, attacker: actor, defender: target, action },
+      state.tagRegistry,
+    ),
+  ).filter((effect) => effect.type === 'attack_stat_modifier');
+  const criticalDamageBonus = attackStatModifiers.reduce((total, effect) => {
+    const value = effect.value as { criticalDamageBonus?: number };
+    return total + (value.criticalDamageBonus ?? 0);
+  }, 0);
   const criticalChance = statusModifiedValue(actor, 'critical_chance', 0, {
     channel: action.damage.channel,
     opponent: target,
@@ -3730,14 +3764,15 @@ function resolveDamageAction(
     forcedCriticalRules.length > 0 ||
     (criticalChance > 0 && nextRandom(state) < criticalChance)
   ) {
-    const criticalDamageBonus = statusModifiedValue(actor, 'critical_damage', 0, {
+    const statusCriticalDamageBonus = statusModifiedValue(actor, 'critical_damage', 0, {
       channel: action.damage.channel,
       opponent: target,
     });
+    const totalCriticalDamageBonus = statusCriticalDamageBonus + criticalDamageBonus;
     criticalMultiplier =
       forcedCriticalRules.length > 0
-        ? Math.max(forcedCriticalMultiplier, 1 + criticalDamageBonus)
-        : 1 + criticalDamageBonus;
+        ? Math.max(forcedCriticalMultiplier, 1 + totalCriticalDamageBonus)
+        : 1 + totalCriticalDamageBonus;
     resolvingAction = {
       ...action,
       damage: { ...action.damage, amount: Math.floor(action.damage.amount * criticalMultiplier) },

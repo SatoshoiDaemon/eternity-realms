@@ -363,3 +363,20 @@ A técnica usa os mecanismos declarativos de ação, seleção condicionada de a
 ### Validação do checkpoint Inimigo das Trevas (05/12/2026)
 
 Passaram 967 testes em 58 arquivos. Cobertura V8: statements 5.941/5.941, branches 6.202/6.202, functions 1.399/1.399 e lines 5.376/5.376 (100%; 60 arquivos cobertos e três vazios ignorados). Typecheck, ESLint, Prettier, validação de conteúdo/changelog, build web, geração do APK debug e `lintDebug` com Gradle 8.14.3 passaram. APK local: 15.258.999 bytes, SHA-256 `a16c158f7c0d18c04bc69fe2b6fa3ab6453d528fc2961cb0c27c0e85530211e6`. O Elfo e a Fase 4.1 permanecem parciais.
+
+### Fase 4.1 — Afinidade com Sutileza do Elfo (05/12/2026)
+
+| Estado            | Situação                                                                                                                                                                                                                                   |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Documentado       | Armas finas recebem +20% de dano crítico e +20 de Letalidade.                                                                                                                                                                              |
+| Registrado        | O Sabre de Prata oficial e forjável tem a propriedade `fine-weapon`; a tag racial declara `attack_stat_modifier`, reutilizável por outros itens e mods.                                                                                    |
+| Mecânica integral | Golpes com `fine-weapon` somam +0,2 ao bônus de dano crítico e +20 de penetração de Resistência, equivalente a 20 Potências do efeito `core:lethality`. A condição é avaliada no ataque; armas comuns e outras ações não recebem os bônus. |
+| Interface         | A ficha racial descreve os valores e a condição `fine-weapon`; o item exibe a propriedade no catálogo e equipamento.                                                                                                                       |
+| Obtenível         | Forjar e equipar o Sabre de Prata, ou equipar qualquer arma/mod com a propriedade `fine-weapon`.                                                                                                                                           |
+| Testado           | Personagem Elfo real equipado com o Sabre de Prata causa 63 de dano crítico ignorando a mitigação 0,5; a mesma ação sem `fine-weapon` causa 26. A validação cobre a operação e valores inválidos.                                          |
+
+O motor expõe a operação declarativa `attack_stat_modifier` em `attack.outgoing`; `criticalDamageBonus` alimenta o multiplicador crítico e `resistancePenetration` segue o mesmo valor por Potência de `core:lethality`. Não há ramo especial por ID de raça, item ou arma no pipeline.
+
+### Validação do checkpoint Afinidade com Sutileza (05/12/2026)
+
+Passaram 970 testes em 58 arquivos. Cobertura V8: statements 5.964/5.964, branches 6.216/6.216, functions 1.404/1.404 e lines 5.398/5.398 (100%; 60 arquivos cobertos e três vazios ignorados). Typecheck, ESLint, Prettier, validação de conteúdo/changelog, build web, `npm run android:apk` (Gradle 8.14.3) e `lintDebug` passaram. APK local: 15.258.999 bytes, SHA-256 `3fe5eed8df4c41b819360ed1a1a39e73214d05b4a11fac5ee6d0b6e56cb88697`. O workflow GitHub Actions para o novo commit ainda será gerado após o push. A mudança foi testada em combate real e permanece no PR #6.

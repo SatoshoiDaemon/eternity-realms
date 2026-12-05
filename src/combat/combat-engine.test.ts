@@ -6225,6 +6225,176 @@ describe('deterministic event combat', () => {
     );
   });
 
+  it('applies Elf subtlety only to fine weapons as critical damage and lethality', () => {
+    const content = loadOfficialContent();
+    const race = content.races.get('elf')!;
+    const baseCharacter = createCharacter({
+      id: 'elf-subtlety-user',
+      name: 'Elfo',
+      raceId: 'elf',
+      classId: 'wanderer',
+    });
+    const elf = createCharacterCombatActor(
+      {
+        ...baseCharacter,
+        equipment: { ...baseCharacter.equipment, primary: 'gear:silver-sabre' },
+        attributes: {
+          ...baseCharacter.attributes,
+          physical: { ...baseCharacter.attributes.physical, dexterity: 10 },
+        },
+      },
+      content.items,
+      { accuracy: 1, intervalMs: 1_000 },
+      [],
+      race,
+    );
+    const fineWeapon = elf.actions.find(({ id }) => id === 'gear:silver-sabre')!;
+    const ordinaryWeapon: CombatAction = {
+      ...fineWeapon,
+      id: 'test:ordinary-weapon',
+      name: 'Arma comum',
+      properties: fineWeapon.properties?.filter((property) => property !== 'fine-weapon'),
+      damage: {
+        ...fineWeapon.damage!,
+        properties: fineWeapon.damage!.properties.filter((property) => property !== 'fine-weapon'),
+      },
+    };
+    const alwaysCritical: AppliedCombatEffect = {
+      id: 'test:always-critical',
+      category: 'buff',
+      potency: 1,
+      counter: 3,
+      mechanics: {
+        operations: [],
+        modifiers: [{ target: 'critical_chance', mode: 'add', valuePerPotency: 1 }],
+      },
+    };
+    const run = (action: CombatAction) =>
+      advanceCombat(
+        createCombatState(
+          `elf-subtlety:${action.id}`,
+          [
+            {
+              ...elf,
+              tags: [...new Set([...elf.tags, race.combatTag!.id])],
+              actions: [action],
+              actionPriority: [action.id],
+              effects: [...elf.effects, alwaysCritical],
+              nextEventAt: 0,
+            },
+            actor('z-target', 'enemy', {
+              hp: { current: 200, maximum: 200 },
+              mitigation: { physical: 0.5, magical: 0 },
+              actions: [],
+              nextEventAt: 1_000,
+            }),
+          ],
+          821,
+          {},
+          [...content.enemyTags.values()],
+          [...content.effects.values()] as unknown as CombatStatusDefinition[],
+        ),
+        0,
+      );
+
+    const fine = run(fineWeapon);
+    const ordinary = run(ordinaryWeapon);
+    expect(fineWeapon.damage?.properties).toContain('fine-weapon');
+    expect(fine.log[0]?.effectsApplied).toContain('critical:1.2');
+    expect(fine.log[0]?.damageFinal).toBe(63);
+    expect(ordinary.log[0]?.effectsApplied).not.toContain('critical:1.2');
+    expect(ordinary.log[0]?.damageFinal).toBe(26);
+  });
+
+  it('supports attack stat modifiers with independent optional fields', () => {
+    const baseTag: EnemyTagDefinition = {
+      id: 'mod:attack-stat-options',
+      name: 'Attack stat options',
+      category: 'behavior',
+      description: 'Tests optional outgoing attack modifiers.',
+      origin: 'test',
+      activationConditions: [],
+      eventsObserved: ['attack.outgoing'],
+      modifiers: [
+        {
+          id: 'mod:attack-stat-options:critical',
+          event: 'attack.outgoing',
+          maxUsesPerCombat: 1,
+          conditions: [
+            { path: 'action.damage.properties', op: 'includes', value: 'critical-only' },
+          ],
+          interactionId: 'mod:attack-stat-options:critical',
+          potency: 1,
+          priority: 1,
+          effect: { type: 'attack_stat_modifier', value: { criticalDamageBonus: 0.1 } },
+        },
+        {
+          id: 'mod:attack-stat-options:penetration',
+          event: 'attack.outgoing',
+          conditions: [
+            { path: 'action.damage.properties', op: 'includes', value: 'zero-penetration' },
+          ],
+          interactionId: 'mod:attack-stat-options:penetration',
+          potency: 1,
+          priority: 1,
+          effect: { type: 'attack_stat_modifier', value: { resistancePenetration: 0 } },
+        },
+      ],
+      interactions: [],
+      requirements: [],
+      properties: [],
+    };
+    const tagRegistry = loadTagRegistry([baseTag]);
+    const alwaysCritical: AppliedCombatEffect = {
+      id: 'test:always-critical',
+      category: 'buff',
+      potency: 1,
+      counter: 3,
+      mechanics: {
+        operations: [],
+        modifiers: [{ target: 'critical_chance', mode: 'add', valuePerPotency: 1 }],
+      },
+    };
+    const run = (property: string) => {
+      const action: CombatAction = {
+        ...strike,
+        id: `test:${property}`,
+        properties: [property],
+        damage: { ...strike.damage!, properties: [property] },
+      };
+      return advanceCombat(
+        createCombatState(
+          `attack-stat-option:${property}`,
+          [
+            actor('a-attacker', 'party', {
+              tags: [baseTag.id],
+              actions: [action],
+              actionPriority: [action.id],
+              effects: [alwaysCritical],
+            }),
+            actor('z-target', 'enemy', {
+              actions: [],
+              mitigation: { physical: 0.5, magical: 0 },
+            }),
+          ],
+          823,
+          {},
+          tagRegistry,
+        ),
+        0,
+      );
+    };
+
+    const criticalOnly = run('critical-only');
+    expect(criticalOnly.log[0]?.damageFinal).toBe(22);
+    expect(
+      criticalOnly.actors.find(({ id }) => id === 'a-attacker')?.tagUseCounts?.[
+        'mod:attack-stat-options:critical'
+      ],
+    ).toBe(1);
+    expect(run('zero-penetration').log[0]?.damageFinal).toBe(20);
+  });
+
   it('roots Plant targets and Nature element targets hit by an Elf', () => {
     const content = loadOfficialContent();
     const race = content.races.get('elf')!;

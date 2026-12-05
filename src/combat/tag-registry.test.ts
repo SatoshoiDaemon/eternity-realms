@@ -992,6 +992,39 @@ describe('data driven enemy tags', () => {
       ).toThrow('Invalid enemy tag rule');
     }
   });
+
+  it('validates attack stat modifiers used by action properties', () => {
+    const template = registry[0]!;
+    const tagWithModifier = (value: unknown) => ({
+      ...template,
+      id: 'race:test-attack-stat',
+      modifiers: [
+        {
+          ...template.modifiers[0]!,
+          id: 'race:test-attack-stat:rule',
+          event: 'attack.outgoing',
+          interactionId: 'race:test-attack-stat',
+          conditions: [],
+          effect: { type: 'attack_stat_modifier', value },
+        },
+      ],
+    });
+
+    expect(
+      loadTagRegistry([tagWithModifier({ criticalDamageBonus: 0.2, resistancePenetration: 20 })]),
+    ).toHaveLength(1);
+    for (const invalidValue of [
+      undefined,
+      'fine-weapon',
+      {},
+      { criticalDamageBonus: Number.NaN },
+      { resistancePenetration: Number.POSITIVE_INFINITY },
+    ]) {
+      expect(() => loadTagRegistry([tagWithModifier(invalidValue)])).toThrow(
+        'Invalid enemy tag rule',
+      );
+    }
+  });
 });
 
 describe('every base tag rule is executable', () => {

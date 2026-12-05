@@ -755,15 +755,15 @@ describe('Eternity Realms navigation and play flow', () => {
     expect(within(locked).getByRole('button', { name: 'Vigor' })).toBeDisabled();
     fireEvent.click(within(unlocked).getByRole('button', { name: 'Vigor' }));
 
-    await waitFor(() =>
+    await waitFor(() => {
       expect(
         repository.state?.character?.racialAttributeChoices?.['warforged:physical-evolution'],
-      ).toEqual(['vigor']),
-    );
-    expect(within(unlocked).getByRole('button', { name: 'Vigor' })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    );
+      ).toEqual(['vigor']);
+      expect(within(unlocked).getByRole('button', { name: 'Vigor' })).toHaveAttribute(
+        'aria-pressed',
+        'true',
+      );
+    });
   });
 
   it('renders Mana affinities, seals the selection, and exposes learned techniques and reserves', async () => {

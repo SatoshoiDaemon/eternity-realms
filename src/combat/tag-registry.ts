@@ -82,6 +82,7 @@ const effectType = z.enum([
   'forced_evasion',
   'status_duration_refresh',
   'status_modify',
+  'attack_stat_modifier',
   'execute_target',
   'copy_status',
   'provoke_source',
@@ -146,11 +147,27 @@ const attributeHarvestValueSchema = z.object({
   percentage: z.number().finite().nonnegative(),
   satisfyNeedId: z.string().trim().min(1).optional(),
 });
+const attackStatModifierValueSchema = z
+  .object({
+    criticalDamageBonus: z.number().finite().optional(),
+    resistancePenetration: z.number().finite().nonnegative().optional(),
+  })
+  .refine((value) => Object.keys(value).length > 0);
 
 const tagEffectSchema = z
   .object({ type: effectType })
   .passthrough()
   .superRefine((effect, context) => {
+    if (
+      effect.type === 'attack_stat_modifier' &&
+      !attackStatModifierValueSchema.safeParse(effect.value).success
+    ) {
+      context.addIssue({
+        code: 'custom',
+        message:
+          'Attack stat modifiers need a critical damage bonus or non-negative resistance penetration.',
+      });
+    }
     if (
       effect.type === 'attribute_harvest' &&
       !attributeHarvestValueSchema.safeParse(effect.value).success

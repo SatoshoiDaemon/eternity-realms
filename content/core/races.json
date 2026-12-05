@@ -5357,7 +5357,7 @@
       "armaduras pesadas ou materiais metálicos prejudicam o desempenho."
     ],
     "source": "Notion: Eternity Realms — Sistemas originais do RP (2026-11-08; atualização de Kitsune/2026-11-08)",
-    "adaptationNotes": "Texto canônico resumido; os efeitos marcados como incompletos ou ambíguos permanecem sem valores inventados. A adaptação mecânica aparece em combatTags, combatActions e efeitos universais. Ativar uma ação elemental de Luz concede Carga 4/2 mesmo se o ataque errar; acertar Plantas ou com o elemento Natureza aplica Redução de Defesa e Enraizamento 2/1. Inimigo das Trevas consome 20 Carga uma vez por combate, causa 20% do HP máximo como dano verdadeiro, remove buffs e duplica o dano contra Espíritos/trevas, aplicando Atordoamento 1/2; a afinidade principal de Mana do personagem compõe o ataque com Luz. A fragilidade física e metálica é aplicada como Fragilidade permanente em combate, dano dobrado por propriedades de metais catalogadas, Feridas Dolorosas após feridas metálicas, Redução de Ataque contra golpes de força bruta e Atordoamento quando um golpe excede 10% do HP máximo; o limiar por golpe adapta a referência canônica por turno, que o evento atual não acumula.",
+    "adaptationNotes": "Texto canônico resumido; os efeitos marcados como incompletos ou ambíguos permanecem sem valores inventados. A adaptação mecânica aparece em combatTags, combatActions e efeitos universais. Ativar uma ação elemental de Luz concede Carga 4/2 mesmo se o ataque errar; acertar Plantas ou com o elemento Natureza aplica Redução de Defesa e Enraizamento 2/1. Inimigo das Trevas consome 20 Carga uma vez por combate, causa 20% do HP máximo como dano verdadeiro, remove buffs e duplica o dano contra Espíritos/trevas, aplicando Atordoamento 1/2; a afinidade principal de Mana do personagem compõe o ataque com Luz. A fragilidade física e metálica é aplicada como Fragilidade permanente em combate, dano dobrado por propriedades de metais catalogadas, Feridas Dolorosas após feridas metálicas, Redução de Ataque contra golpes de força bruta e Atordoamento quando um golpe excede 10% do HP máximo; o limiar por golpe adapta a referência canônica por turno, que o evento atual não acumula. Armas marcadas com a propriedade reutilizável fine-weapon recebem +0,2 no bônus do multiplicador crítico e +20 de penetração de Resistência (20 Potências equivalentes de core:lethality) apenas no ataque com essa arma; o Sabre de Prata oficial é marcado como arma fina para tornar a característica obtenível.",
     "combatTags": ["base:light_attuned", "base:plant"],
     "racialMechanics": {
       "features": [
@@ -5368,8 +5368,8 @@
         },
         {
           "id": "advantage-2",
-          "name": "Vantagem",
-          "description": "ataques refinados favorecem precisão e acertos críticos."
+          "name": "Afinidade com Sutileza",
+          "description": "Armas finas recebem +20% de dano crítico e +20 de Letalidade; a propriedade fine-weapon ativa os dois benefícios apenas nos ataques daquela arma."
         },
         {
           "id": "advantage-light-charge",
@@ -5482,7 +5482,7 @@
     "combatTag": {
       "id": "race:elf-physical-weaknesses",
       "name": "Fragilidade Élfica",
-      "description": "Metais causam dano dobrado e feridas dolorosas; força bruta, golpes severos, Plantas/Natureza e a explosão Inimigo das Trevas ativam traços élficos.",
+      "description": "Afinação de Armas Finas: ataques com fine-weapon recebem +20% de dano crítico e 20 de Letalidade; metais causam dano dobrado e feridas dolorosas; força bruta, golpes severos, Plantas/Natureza e a explosão Inimigo das Trevas ativam traços élficos.",
       "category": "behavior",
       "origin": "Notion: Sistemas originais do RP — Elfos",
       "activationConditions": [
@@ -5490,7 +5490,8 @@
         "receber dano de arma metálica",
         "receber golpe de força bruta",
         "receber mais de 10% do HP máximo em um golpe",
-        "usar Inimigo das Trevas com 20 Carga contra Espírito ou ser das trevas"
+        "usar Inimigo das Trevas com 20 Carga contra Espírito ou ser das trevas",
+        "usar uma arma marcada como fine-weapon"
       ],
       "eventsObserved": [
         "action.used",
@@ -5794,6 +5795,27 @@
               "category": "control",
               "potency": 10,
               "counter": 1
+            }
+          }
+        },
+        {
+          "id": "elf-fine-weapon-subtlety",
+          "event": "attack.outgoing",
+          "conditions": [
+            {
+              "path": "action.damage.properties",
+              "op": "includes",
+              "value": "fine-weapon"
+            }
+          ],
+          "interactionId": "race:elf:fine-weapon-subtlety",
+          "potency": 1,
+          "priority": 10,
+          "effect": {
+            "type": "attack_stat_modifier",
+            "value": {
+              "criticalDamageBonus": 0.2,
+              "resistancePenetration": 20
             }
           }
         }

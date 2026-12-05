@@ -250,17 +250,17 @@
     "id": "gear:silver-sabre",
     "kind": "item",
     "name": "Sabre de prata",
-    "description": "Lâmina de corte com propriedade de prata para atingir criaturas amaldiçoadas.",
+    "description": "Sabre fino de corte com propriedade de prata para atingir criaturas amaldiçoadas.",
     "stackable": false,
     "slot": "primary",
-    "properties": ["silver"],
+    "properties": ["silver", "fine-weapon"],
     "equipmentProperties": ["corporeal-weapon"],
     "combat": {
       "damage": {
         "amount": 18,
         "channel": "physical",
         "subtype": "cutting",
-        "properties": ["silver"],
+        "properties": ["silver", "fine-weapon"],
         "origin": {
           "kind": "weapon",
           "id": "gear:silver-sabre"
