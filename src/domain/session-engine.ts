@@ -544,12 +544,18 @@ export function reconcileSessions(
       activityTrainingEffect(characterWithUnlocks, activity, content),
       session.id,
     );
+    const racialSkillExperienceMultiplier =
+      content.races
+        .get(trainingUpdate.character.raceId)
+        ?.activityBonuses?.find((bonus) => bonus.skillId === activity.skillId)
+        ?.skillExperienceMultiplier ?? 1;
     const skillUpdate = activity.skillId
       ? awardSkillExperience(
           trainingUpdate.character,
           activity.skillId,
           Math.floor(
             (activity.skillExperience ?? 0) *
+              racialSkillExperienceMultiplier *
               getProdigyBenefits(trainingUpdate.character, content.systems)
                 .skillExperienceMultiplier,
           ),

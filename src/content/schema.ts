@@ -629,7 +629,13 @@ export const RaceSchema = z
     combatPolicy: policySchema.optional(),
     combatStartEffects: z.array(appliedEffectSchema).optional(),
     activityBonuses: z
-      .array(z.object({ skillId: id, yieldMultiplier: z.number().finite().positive() }))
+      .array(
+        z.object({
+          skillId: id,
+          yieldMultiplier: z.number().finite().positive(),
+          skillExperienceMultiplier: z.number().finite().nonnegative().optional(),
+        }),
+      )
       .optional(),
     racialMechanics: racialMechanicsSchema.optional(),
   })

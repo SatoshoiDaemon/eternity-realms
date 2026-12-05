@@ -183,3 +183,7 @@ A ficha determina Redução de Ataque 2/1 permanente após derrota para um profa
 ## Desprezo pelo Rebuscado do Anão
 
 A ficha canônica aplica Redução de Ataque 6/1 enquanto o Anão usa uma arma refinada. O `combatTag` racial avalia `action.used` e a propriedade universal `fine-weapon`, aplicando `core:attack-reduction` antes do acerto ou erro. Como esse status reduz o dano em 10 por Potência, cada golpe refinado perde 60 de dano pela regra já usada em outros conteúdos; a propriedade também funciona para ações de armas futuras e mods, sem identificar itens individuais no motor.
+
+## Sem Vínculo do Anão
+
+A ficha canônica declara que Anões não recebem vantagem mágica direta e aprendem feitiços mais lentamente, mas não quantifica a velocidade. A adaptação inicial reduz a 0,5 o XP de Magia recebido em atividades com skill `magic-skill`, arredondando para baixo junto com os multiplicadores de Prodígio. O valor é configurável em `activityBonuses` no registry racial; não cria bônus mágico direto nem ramificação por raça no motor. A sessão oficial `spell-research` e a reconciliação repetida verificam o ganho e sua idempotência.

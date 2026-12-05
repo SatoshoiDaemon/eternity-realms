@@ -926,10 +926,10 @@
       "Corpo Lento: não recebe Pressa",
       "movimentos finos aceleram em etapas",
       "Desprezo pelo Rebuscado: armas refinadas causam Redução de Ataque 6/1",
-      "Sem Vínculo reduz aptidão mágica."
+      "Sem Vínculo: não recebe vantagem mágica e aprende Magia mais lentamente (50% do XP por atividade)."
     ],
     "source": "Notion: Eternity Realms — Sistemas originais do RP (2026-11-08; atualização de Kitsune/2026-11-08)",
-    "adaptationNotes": "Texto canônico resumido; os efeitos marcados como incompletos ou ambíguos permanecem sem valores inventados. A adaptação mecânica aparece em combatTags e activityBonuses. Ficha da raça exposta no perfil e mecânicas quantitativas implementadas em racialMechanics, combatTag e efeitos universais. O evento action.used aplica Redução de Ataque 6/1 antes do golpe quando a ação usa fine-weapon.",
+    "adaptationNotes": "Texto canônico resumido; os efeitos marcados como incompletos ou ambíguos permanecem sem valores inventados. A adaptação mecânica aparece em combatTags e activityBonuses. Ficha da raça exposta no perfil e mecânicas quantitativas implementadas em racialMechanics, combatTag e efeitos universais. O evento action.used aplica Redução de Ataque 6/1 antes do golpe quando a ação usa fine-weapon. Sem Vínculo reduz para 0,5× o XP obtido em atividades da skill magic-skill; o multiplicador é uma configuração inicial até haver valor canônico numérico.",
     "combatTags": ["base:metallic", "base:subterranean"],
     "combatTag": {
       "id": "race:dwarf-resilience",
@@ -1133,6 +1133,11 @@
       {
         "skillId": "mining-skill",
         "yieldMultiplier": 3
+      },
+      {
+        "skillId": "magic-skill",
+        "yieldMultiplier": 1,
+        "skillExperienceMultiplier": 0.5
       }
     ],
     "racialMechanics": {
@@ -1175,7 +1180,7 @@
         {
           "id": "disadvantage-4",
           "name": "Desvantagem",
-          "description": "Sem Vínculo reduz aptidão mágica."
+          "description": "Sem Vínculo: não há bônus mágico e a Magia progride com metade do XP por atividade."
         }
       ],
       "attributeBonuses": {},

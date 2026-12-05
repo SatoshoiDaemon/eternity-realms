@@ -446,3 +446,18 @@ Validação: 981 testes em 58 arquivos; cobertura V8 em 100% — statements 6.05
 ### Validação do checkpoint Anão
 
 Passaram 983 testes em 58 arquivos. Cobertura V8: statements 6.055/6.055, branches 6.314/6.314, functions 1.427/1.427 e lines 5.473/5.473 (100%; 61 arquivos cobertos e três vazios ignorados). Typecheck, ESLint, Prettier, validação de conteúdo/changelog, build web, `assembleDebug` e `lintDebug` passaram com Gradle 8.14.3. APK local de 15.258.999 bytes, SHA-256 `81bd6b8f7f7fa505e2edf2b8a2c840b2bdb8e79c7027860c5b06aa5781195e2f`.
+
+### Fase 4.1 — Sem Vínculo do Anão (05/12/2026)
+
+| Estado            | Situação                                                                                                                                     |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| Documentado       | Anões não recebem vantagem mágica direta e aprendem feitiços mais lentamente; a ficha não fornece um multiplicador numérico.                 |
+| Registrado        | A atividade racial declarativa estende `activityBonuses.skillExperienceMultiplier`; Anões usam 0,5 para `magic-skill`, em JSON configurável. |
+| Mecânica integral | Sessões de estudo reduzem pela metade o XP da skill Magia, arredondado para baixo; o multiplicador racial compõe com o do Prodígio.          |
+| Interface         | A ficha explica que Magia progride com metade do XP por atividade e que Anões não recebem vantagem mágica direta.                            |
+| Obtenível         | Escolher Anão aplica a regra ao concluir Pesquisa de Feitiços e outras atividades de `magic-skill`; não há bônus mágico adicionado.          |
+| Testado           | A sessão oficial offline `spell-research` concede 12 XP em vez de 25; reabrir/reconciliar a sessão concluída não duplica a experiência.      |
+
+### Validação do checkpoint Sem Vínculo
+
+Passaram 984 testes em 58 arquivos. Cobertura V8: statements 6.057/6.057, branches 6.316/6.316, functions 1.428/1.428 e lines 5.475/5.475 (100%; 61 arquivos cobertos e três vazios ignorados). Typecheck, ESLint, Prettier, validação de conteúdo/changelog, build web, APK debug e `lintDebug` passaram com Gradle 8.14.3. APK local de 15.258.999 bytes, SHA-256 `eab1080c57d28e2744def9ee2cf9653804f95bb720577f9b2e926185744da10f`.

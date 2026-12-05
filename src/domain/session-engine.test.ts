@@ -424,6 +424,26 @@ describe('universal timed session engine', () => {
     expect(reopened.events).toEqual(completed.events);
   });
 
+  it('applies the Dwarf Sem Vínculo penalty to magical skill learning in offline sessions', () => {
+    const content = loadOfficialContent();
+    const initial = createTestState();
+    initial.character!.raceId = 'dwarf';
+    initial.character!.extensions.unlockedRegions = [1, 'apexia'];
+    const started = enqueueSession(
+      initial,
+      { id: 'dwarf-sem-vinculo', activityId: 'spell-research', durationMs: 300_000 },
+      content,
+      0,
+    );
+    const completed = reconcileSessions(started, 300_000, content);
+    const reopened = reconcileSessions(completed, 600_000, content);
+
+    expect(completed.character?.skills['magic-skill']).toMatchObject({ level: 1, experience: 12 });
+    expect(reopened.character?.skills['magic-skill']).toEqual(
+      completed.character?.skills['magic-skill'],
+    );
+  });
+
   it('applies valid yield milestones while ignoring malformed or unrelated effects', () => {
     const content = loadContentPacks([
       {
