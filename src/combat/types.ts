@@ -166,6 +166,12 @@ export interface CombatDamage {
   channel: DamageChannel;
   subtype?: PhysicalDamageSubtype;
   element?: string;
+  /** Additional elements carried by a combined attack alongside the legacy primary element. */
+  elements?: string[];
+  /** Include the acting character's primary selected Mana affinity in the damage elements. */
+  includePrimaryAffinity?: boolean;
+  /** Use this fraction of the target's maximum HP as the pre-modifier damage amount. */
+  targetMaxHpFraction?: number;
   properties: string[];
   origin: CombatOrigin;
   modifiers?: DamageModifier[];
@@ -260,6 +266,7 @@ export interface CombatAction {
   cost?: ResourceCost;
   effects?: AppliedCombatEffect[];
   removeEffects?: string[];
+  removeEffectCategories?: string[];
   properties?: string[];
   movement?: {
     kind: 'advance' | 'retreat' | 'push' | 'pull' | 'burrow' | 'emerge' | 'teleport';

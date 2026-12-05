@@ -584,6 +584,44 @@ describe('data driven enemy tags', () => {
     expect(() => loadTagRegistry([cadenceTag(5, 'turn_end')])).toThrow('Invalid enemy tag rule');
   });
 
+  it('limits action-used reactions to declared self or target status effects', () => {
+    const actionUsedTag = (effect: unknown) => ({
+      id: 'test:action-used',
+      category: 'behavior',
+      name: 'Action used',
+      description: 'A status reaction to an activated action.',
+      origin: 'test',
+      activationConditions: [],
+      eventsObserved: ['action.used'],
+      modifiers: [
+        {
+          id: 'action-used-rule',
+          event: 'action.used',
+          conditions: [],
+          interactionId: 'test:action-used',
+          potency: 1,
+          priority: 0,
+          effect,
+        },
+      ],
+      interactions: [],
+      requirements: [],
+      properties: [],
+    });
+
+    expect(
+      loadTagRegistry([
+        actionUsedTag({
+          type: 'on_self_effect',
+          value: { id: 'core:charge', category: 'buff', potency: 4, counter: 2 },
+        }),
+      ]),
+    ).toHaveLength(1);
+    expect(() => loadTagRegistry([actionUsedTag({ type: 'damage_multiplier', value: 2 })])).toThrow(
+      'Invalid enemy tag rule',
+    );
+  });
+
   it('requires maximum HP regeneration effects to use a finite positive fraction', () => {
     const template = registry[0]!;
     const tagWithRegeneration = (value: unknown) => ({

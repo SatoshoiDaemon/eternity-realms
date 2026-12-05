@@ -397,6 +397,16 @@ const tagRuleSchema = z
         message: 'Hit cadence can only be used for damage.dealt rules',
       });
     }
+    if (
+      rule.event === 'action.used' &&
+      rule.effect.type !== 'on_self_effect' &&
+      rule.effect.type !== 'on_target_effect'
+    ) {
+      context.addIssue({
+        code: 'custom',
+        message: 'Action-used reactions must apply a status to the actor or target.',
+      });
+    }
   });
 
 const enemyTagSchema = z.object({

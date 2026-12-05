@@ -262,6 +262,15 @@ export function createCharacterCombatActor(
     equipped.find(({ id }) => character.equipment.primary === id) ??
     equipped.find(({ id }) => character.equipment.secondary === id);
   const manaDefinition = energyDefinitions.find((definition) => definition.id === 'energy:mana');
+  const manaAffinityElements = selectedCombatAffinities(
+    character,
+    energyDefinitions.flatMap((definition) => definition.affinities ?? []),
+  );
+  const primaryAffinityElement = manaAffinityElements[0] ?? character.racialElement;
+  const affinityElements = [
+    ...(character.racialElement ? [character.racialElement] : []),
+    ...manaAffinityElements,
+  ].filter((element, index, elements) => elements.indexOf(element) === index);
   const energyActions = energyDefinitions.flatMap((definition) =>
     getAvailableEnergyTechniques(character, definition).map((technique) => technique.action),
   );
@@ -274,29 +283,51 @@ export function createCharacterCombatActor(
       racialMechanics?.weaponProperties ?? [],
     ),
     ...additionalActions,
-    ...(race?.combatActions ?? [])
-      .filter(
-        (action) =>
-          !suppressedRacialPowers.has(action.id) &&
-          !suppressedRacialPowers.has(action.powerId ?? ''),
-      )
-      .map((action) =>
-        action.properties?.includes('racial-element') && action.damage
-          ? {
-              ...action,
-              damage: {
-                ...action.damage,
-                element: character.racialElement ?? action.damage.element,
-              },
-            }
-          : action,
-      ),
+    ...(race?.combatActions ?? []).filter(
+      (action) =>
+        !suppressedRacialPowers.has(action.id) && !suppressedRacialPowers.has(action.powerId ?? ''),
+    ),
   ].map((action) => {
-    const damageBonus = getManaSpiritDamageBonus(character, action.damage?.channel, manaDefinition);
+    const withRacialElement =
+      action.properties?.includes('racial-element') && action.damage
+        ? {
+            ...action,
+            damage: {
+              ...action.damage,
+              element: character.racialElement ?? action.damage.element,
+            },
+          }
+        : action;
+    const withPrimaryAffinity = withRacialElement.damage?.includePrimaryAffinity
+      ? {
+          ...withRacialElement,
+          damage: {
+            ...withRacialElement.damage,
+            elements: [
+              ...new Set([
+                ...(withRacialElement.damage.elements ?? []),
+                ...(withRacialElement.damage.element ? [withRacialElement.damage.element] : []),
+                ...(primaryAffinityElement ? [primaryAffinityElement] : []),
+              ]),
+            ],
+          },
+        }
+      : withRacialElement;
+    const damageBonus = getManaSpiritDamageBonus(
+      character,
+      withPrimaryAffinity.damage?.channel,
+      manaDefinition,
+    );
     const withEnergyBonus =
-      damageBonus > 0 && action.damage
-        ? { ...action, damage: { ...action.damage, amount: action.damage.amount + damageBonus } }
-        : { ...action };
+      damageBonus > 0 && withPrimaryAffinity.damage
+        ? {
+            ...withPrimaryAffinity,
+            damage: {
+              ...withPrimaryAffinity.damage,
+              amount: withPrimaryAffinity.damage.amount + damageBonus,
+            },
+          }
+        : { ...withPrimaryAffinity };
     const withSkills = getCombatSkillAction(character, withEnergyBonus, skillDefinitions);
     if (
       character.prodigy?.archetype === 'emitter' &&
@@ -357,13 +388,6 @@ export function createCharacterCombatActor(
   if (!Number.isSafeInteger(regenerationPerAction) || regenerationPerAction < 0) {
     throw new Error('Character implants produce invalid regeneration.');
   }
-  const affinityElements = [
-    ...(character.racialElement ? [character.racialElement] : []),
-    ...selectedCombatAffinities(
-      character,
-      energyDefinitions.flatMap((definition) => definition.affinities ?? []),
-    ),
-  ].filter((element, index, elements) => elements.indexOf(element) === index);
   const energy = { ...character.energy.reserves };
   if (character.energy.affinity === 'unaffiliated') {
     energy.mana = 0;

@@ -6044,6 +6044,499 @@ describe('deterministic event combat', () => {
     );
   });
 
+  it('grants Elves Charge for activating a Light ability even when the attack misses', () => {
+    const content = loadOfficialContent();
+    const race = content.races.get('elf')!;
+    const elf = createCharacterCombatActor(
+      {
+        ...createCharacter({
+          id: 'elf-light-user',
+          name: 'Elfo',
+          raceId: 'elf',
+          classId: 'wanderer',
+        }),
+        attributes: {
+          physical: {
+            vigor: 10,
+            resistance: 10,
+            speed: 10,
+            dexterity: 10,
+            precision: 10,
+            strength: 10,
+          },
+          energetic: {},
+        },
+      },
+      content.items,
+      { accuracy: 1, intervalMs: 1_000 },
+      [],
+      race,
+    );
+    const light = {
+      ...strike,
+      id: 'test:elf-light-ability',
+      accuracy: 0,
+      damage: {
+        ...strike.damage!,
+        amount: 1,
+        channel: 'magical' as const,
+        element: 'light',
+        properties: ['energy'],
+      },
+    };
+    elf.actions = [light];
+    elf.actionPriority = [light.id];
+    elf.nextEventAt = 0;
+    const combat = advanceCombat(
+      createCombatState(
+        'elf-light-charge-on-use',
+        [elf, actor('z-light-target', 'enemy', { actions: [], nextEventAt: 10_000 })],
+        79,
+        {},
+        [...content.enemyTags.values()],
+        [...content.effects.values()] as unknown as CombatStatusDefinition[],
+      ),
+      0,
+    );
+
+    expect(combat.log.find(({ actorId }) => actorId === elf.id)).toMatchObject({
+      actionId: light.id,
+      hit: false,
+    });
+    expect(combat.actors.find(({ id }) => id === elf.id)?.effects).toContainEqual(
+      expect.objectContaining({ id: 'core:charge', potency: 4, counter: 2 }),
+    );
+  });
+
+  it('executes the Elf Enemy of Darkness action against eligible targets', () => {
+    const content = loadOfficialContent();
+    const race = content.races.get('elf')!;
+    const actionId = 'race:elf-enemy-of-darkness';
+    const baseCharacter = createCharacter({
+      id: 'elf-darkness-user',
+      name: 'Elfo',
+      raceId: 'elf',
+      classId: 'wanderer',
+    });
+    const character = {
+      ...baseCharacter,
+      energy: {
+        ...baseCharacter.energy,
+        affinity: 'mana',
+        affinities: ['fire'],
+        reserves: { mana: 0 },
+      },
+    };
+    const elf = createCharacterCombatActor(
+      character,
+      content.items,
+      { accuracy: 1, intervalMs: 1_000 },
+      [],
+      race,
+      undefined,
+      [...content.energies.values()],
+    );
+    elf.effects.push({ id: 'core:charge', category: 'buff', potency: 40, counter: 3 });
+    elf.nextEventAt = 0;
+    const ordinary = actor('a-ordinary', 'enemy', { actions: [], nextEventAt: 10_000 });
+    const spirit = actor('z-spirit', 'enemy', {
+      tags: ['base:ghost'],
+      actions: [],
+      nextEventAt: 10_000,
+      hp: { current: 1_000, maximum: 1_000 },
+      tenacity: { current: 300, maximum: 300 },
+      mitigation: { physical: 0.9, magical: 0.9 },
+      damageReduction: 0.9,
+      effects: [
+        { id: 'core:shield', category: 'buff', potency: 1, counter: 5, shieldRemaining: 1_000 },
+        { id: 'core:blessing', category: 'buff', potency: 1, counter: 5 },
+        { id: 'core:fragile', category: 'debuff', potency: 1, counter: 5 },
+      ],
+    });
+    const run = (chargePotency: number) => {
+      const combatElf = structuredClone(elf);
+      combatElf.effects = [
+        ...combatElf.effects.filter(({ id }) => id !== 'core:charge'),
+        { id: 'core:charge', category: 'buff', potency: chargePotency, counter: 3 },
+      ];
+      return advanceCombat(
+        createCombatState(
+          `elf-darkness-enemy-${chargePotency}`,
+          [combatElf, structuredClone(ordinary), structuredClone(spirit)],
+          83 + chargePotency,
+          {},
+          [...content.enemyTags.values()],
+          [...content.effects.values()] as unknown as CombatStatusDefinition[],
+        ),
+        0,
+      );
+    };
+
+    expect(elf.actions.find(({ id }) => id === actionId)?.damage).toMatchObject({
+      channel: 'true',
+      element: 'light',
+      includePrimaryAffinity: true,
+      targetMaxHpFraction: 0.2,
+      elements: ['light', 'fire'],
+    });
+    expect(race.combatActions?.find(({ id }) => id === actionId)).toMatchObject({
+      maxUsesPerCombat: 1,
+      removeEffectCategories: ['buff'],
+      properties: expect.arrayContaining(['requires-charge-20']),
+    });
+
+    const result = run(40);
+    const darkAction = result.log.find(
+      ({ actionId: loggedActionId }) => loggedActionId === actionId,
+    );
+    expect(darkAction).toMatchObject({
+      targetId: spirit.id,
+      damageInitial: 200,
+      damageFinal: 400,
+    });
+    expect(result.actors.find(({ id }) => id === spirit.id)).toMatchObject({
+      hp: { current: 600, maximum: 1_000 },
+      tenacity: { current: 300, maximum: 300 },
+    });
+    expect(result.actors.find(({ id }) => id === spirit.id)?.effects).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: 'core:stun', potency: 1, counter: 2 }),
+        expect.objectContaining({ id: 'core:fragile' }),
+      ]),
+    );
+    expect(result.actors.find(({ id }) => id === spirit.id)?.effects).not.toEqual(
+      expect.arrayContaining([expect.objectContaining({ category: 'buff' })]),
+    );
+    expect(result.actors.find(({ id }) => id === elf.id)?.effects).toContainEqual(
+      expect.objectContaining({ id: 'core:charge', potency: 20 }),
+    );
+    expect(result.actors.find(({ id }) => id === ordinary.id)?.hp.current).toBe(100);
+
+    const repeated = advanceCombat(result, 2_000);
+    expect(
+      repeated.log.filter(({ actionId: loggedActionId }) => loggedActionId === actionId),
+    ).toHaveLength(1);
+    const unavailable = run(19);
+    expect(
+      unavailable.log.some(({ actionId: loggedActionId }) => loggedActionId === actionId),
+    ).toBe(false);
+    expect(unavailable.actors.find(({ id }) => id === elf.id)?.effects).toContainEqual(
+      expect.objectContaining({ id: 'core:charge', potency: 19 }),
+    );
+  });
+
+  it('roots Plant targets and Nature element targets hit by an Elf', () => {
+    const content = loadOfficialContent();
+    const race = content.races.get('elf')!;
+    const base = createCharacterCombatActor(
+      {
+        ...createCharacter({
+          id: 'elf-nature-attacker',
+          name: 'Elfo',
+          raceId: 'elf',
+          classId: 'wanderer',
+        }),
+        attributes: {
+          physical: {
+            vigor: 10,
+            resistance: 10,
+            speed: 10,
+            dexterity: 10,
+            precision: 10,
+            strength: 10,
+          },
+          energetic: {},
+        },
+      },
+      content.items,
+      { accuracy: 1, intervalMs: 1_000 },
+      [],
+      race,
+    );
+    const simulate = (element: string, targetTags: string[]) => {
+      const action = {
+        ...strike,
+        id: `test:elf-nature-${element}`,
+        damage: {
+          ...strike.damage!,
+          amount: 2,
+          channel: 'magical' as const,
+          element,
+          properties: ['energy'],
+        },
+      };
+      const elf = {
+        ...base,
+        actions: [action],
+        actionPriority: [action.id],
+        effects: structuredClone(base.effects),
+        nextEventAt: 0,
+      };
+      const target = actor('z-plant-target', 'enemy', {
+        tags: targetTags,
+        actions: [],
+        nextEventAt: 10_000,
+      });
+      const state = advanceCombat(
+        createCombatState(
+          `elf-nature-${element}-${targetTags.join('-') || 'ordinary'}`,
+          [elf, target],
+          81,
+          {},
+          [...content.enemyTags.values()],
+          [...content.effects.values()] as unknown as CombatStatusDefinition[],
+        ),
+        0,
+      );
+      return state.actors.find(({ id }) => id === target.id)!.effects;
+    };
+    const plantHit = simulate('light', ['base:plant']);
+    const natureHit = simulate('nature', []);
+    const ordinaryHit = simulate('light', []);
+
+    for (const effects of [plantHit, natureHit]) {
+      expect(effects).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ id: 'core:defense-reduction', potency: 2, counter: 1 }),
+          expect.objectContaining({ id: 'core:rooted', potency: 2, counter: 1 }),
+        ]),
+      );
+    }
+    expect(ordinaryHit).not.toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: 'core:defense-reduction' }),
+        expect.objectContaining({ id: 'core:rooted' }),
+      ]),
+    );
+  });
+
+  it('applies action-used target effects and only spends declared status costs on success', () => {
+    const content = loadOfficialContent();
+    const tag: EnemyTagDefinition = {
+      id: 'test:action-used-effects',
+      category: 'behavior' as const,
+      name: 'Action used effect',
+      description: 'Applies a status to the selected target after the action begins.',
+      origin: 'test',
+      activationConditions: [],
+      eventsObserved: ['action.used'],
+      modifiers: [
+        {
+          id: 'action-used-root',
+          event: 'action.used',
+          conditions: [],
+          interactionId: 'test:action-used-root',
+          potency: 1,
+          priority: 1,
+          maxUsesPerCombat: 1,
+          effect: {
+            type: 'on_target_effect',
+            value: {
+              status: { id: 'core:rooted', category: 'control', potency: 2, counter: 1 },
+              cost: { statusId: 'core:charge', amount: 2 },
+            },
+          },
+        },
+      ],
+      interactions: [],
+      requirements: [],
+      properties: [],
+    };
+    const run = (
+      chargePotency?: number,
+      options: { immune?: boolean; existingRootedPotency?: number } = {},
+    ) => {
+      const caster = actor('a-action-user', 'party', {
+        tags: [tag.id],
+        actions: [strike],
+        actionPriority: [strike.id],
+        effects:
+          chargePotency === undefined
+            ? []
+            : [{ id: 'core:charge', category: 'buff', potency: chargePotency, counter: 2 }],
+      });
+      const target = actor('z-action-target', 'enemy', {
+        actions: [],
+        nextEventAt: 10_000,
+        statusImmunities: options.immune ? ['core:rooted'] : [],
+        effects:
+          options.existingRootedPotency === undefined
+            ? []
+            : [
+                {
+                  id: 'core:rooted',
+                  category: 'control',
+                  potency: options.existingRootedPotency,
+                  counter: 2,
+                },
+              ],
+      });
+      return advanceCombat(
+        createCombatState(
+          `action-used-cost-${chargePotency ?? 'none'}`,
+          [caster, target],
+          80,
+          {},
+          [tag],
+          [...content.effects.values()] as unknown as CombatStatusDefinition[],
+        ),
+        0,
+      );
+    };
+
+    const successful = run(2);
+    const partial = run(3);
+    const insufficient = run(1);
+    const absent = run();
+    const immune = run(2, { immune: true });
+    const strongerExistingStatus = run(2, { existingRootedPotency: 4 });
+    expect(successful.actors.find(({ id }) => id === 'z-action-target')?.effects).toContainEqual(
+      expect.objectContaining({ id: 'core:rooted', potency: 2, counter: 1 }),
+    );
+    expect(successful.actors.find(({ id }) => id === 'a-action-user')?.effects).not.toContainEqual(
+      expect.objectContaining({ id: 'core:charge' }),
+    );
+    expect(successful.log[0]?.tagInteractions).toContainEqual(
+      expect.objectContaining({ interactionId: 'test:action-used-root' }),
+    );
+    expect(
+      successful.actors.find(({ id }) => id === 'a-action-user')?.tagUseCounts?.[
+        'action-used-root'
+      ],
+    ).toBe(1);
+    expect(partial.actors.find(({ id }) => id === 'a-action-user')?.effects).toContainEqual(
+      expect.objectContaining({ id: 'core:charge', potency: 1 }),
+    );
+    for (const state of [insufficient, absent, immune]) {
+      expect(state.actors.find(({ id }) => id === 'z-action-target')?.effects).not.toContainEqual(
+        expect.objectContaining({ id: 'core:rooted' }),
+      );
+      expect(state.log[0]?.tagInteractions).not.toContainEqual(
+        expect.objectContaining({ interactionId: 'test:action-used-root' }),
+      );
+      expect(
+        state.actors.find(({ id }) => id === 'a-action-user')?.tagUseCounts?.['action-used-root'],
+      ).toBeUndefined();
+    }
+    expect(
+      strongerExistingStatus.actors.find(({ id }) => id === 'z-action-target')?.effects,
+    ).toContainEqual(expect.objectContaining({ id: 'core:rooted', potency: 4 }));
+    expect(
+      strongerExistingStatus.actors.find(({ id }) => id === 'a-action-user')?.effects,
+    ).toContainEqual(expect.objectContaining({ id: 'core:charge', potency: 2 }));
+    expect(insufficient.actors.find(({ id }) => id === 'a-action-user')?.effects).toContainEqual(
+      expect.objectContaining({ id: 'core:charge', potency: 1 }),
+    );
+  });
+
+  it('defaults optional action-used values and ignores malformed event operations', () => {
+    const energyStrike: CombatAction = {
+      ...strike,
+      id: 'test:action-used-energy-strike',
+      properties: ['mana'],
+    };
+    const tag: EnemyTagDefinition = {
+      id: 'test:action-used-defaults',
+      category: 'behavior',
+      name: 'Action used defaults',
+      description: 'Exercises optional and invalid action-used operation payloads.',
+      origin: 'test',
+      activationConditions: [],
+      eventsObserved: ['action.used'],
+      modifiers: [
+        {
+          id: 'action-used-free-status',
+          event: 'action.used',
+          conditions: [],
+          interactionId: 'test:action-used-free-status',
+          potency: 1,
+          priority: 1,
+          effect: {
+            type: 'on_target_effect',
+            value: { status: { id: 'core:rooted', category: 'control', counter: 1 } },
+          },
+        },
+        {
+          id: 'action-used-non-charge-cost',
+          event: 'action.used',
+          conditions: [],
+          interactionId: 'test:action-used-non-charge-cost',
+          potency: 1,
+          priority: 2,
+          effect: {
+            type: 'on_target_effect',
+            value: {
+              status: { id: 'core:stun', category: 'control', potency: 1, counter: 1 },
+              cost: { statusId: 'core:mana', amount: 1 },
+            },
+          },
+        },
+        {
+          id: 'action-used-unaffordable-cost',
+          event: 'action.used',
+          conditions: [],
+          interactionId: 'test:action-used-unaffordable-cost',
+          potency: 1,
+          priority: 3,
+          effect: {
+            type: 'on_target_effect',
+            value: {
+              status: { id: 'core:poison', category: 'dot', potency: 1, counter: 1 },
+              cost: { statusId: 'core:charge', amount: 1 },
+            },
+          },
+        },
+        {
+          id: 'action-used-unsupported-operation',
+          event: 'action.used',
+          conditions: [],
+          interactionId: 'test:action-used-unsupported-operation',
+          potency: 1,
+          priority: 4,
+          effect: { type: 'damage_multiplier', value: 2 },
+        },
+      ],
+      interactions: [],
+      requirements: [],
+      properties: [],
+    } as unknown as EnemyTagDefinition;
+    const state = createCombatState(
+      'action-used-default-values',
+      [
+        actor('a-default-user', 'party', {
+          tags: [tag.id],
+          actions: [energyStrike],
+          actionPriority: [energyStrike.id],
+          effects: [{ id: 'core:mana', category: 'buff', potency: 2, counter: 2 }],
+        }),
+        actor('z-default-target', 'enemy', { actions: [], nextEventAt: 10_000 }),
+      ],
+      81,
+      {},
+      [tag],
+    );
+    delete state.statusRegistry;
+    const mana = state.actors.find(({ id }) => id === 'a-default-user')?.effects[0];
+    if (mana) delete mana.potency;
+
+    const result = advanceCombat(state, 0);
+
+    expect(result.actors.find(({ id }) => id === 'z-default-target')?.effects).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: 'core:rooted', potency: 1, counter: 1 }),
+      ]),
+    );
+    expect(result.actors.find(({ id }) => id === 'z-default-target')?.effects).not.toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: 'core:stun' }),
+        expect.objectContaining({ id: 'core:poison' }),
+      ]),
+    );
+    expect(result.actors.find(({ id }) => id === 'a-default-user')?.effects).not.toEqual(
+      expect.arrayContaining([expect.objectContaining({ id: 'core:mana' })]),
+    );
+  });
+
   it('draws animal and human aggression toward Oni without changing other target selection', () => {
     const content = loadOfficialContent();
     const oniRace = content.races.get('oni')!;
@@ -8165,8 +8658,16 @@ describe('deterministic event combat', () => {
         ],
       },
     ]);
-    const run = (id: string, element: string) => {
-      const elemental = { ...strike, id: `base:${id}`, damage: { ...strike.damage!, element } };
+    const run = (id: string, element: string, elements?: string[]) => {
+      const elemental = {
+        ...strike,
+        id: `base:${id}`,
+        damage: {
+          ...strike.damage!,
+          element,
+          ...(elements ? { elements } : {}),
+        },
+      };
       return advanceCombat(
         createCombatState(
           id,
@@ -8186,6 +8687,7 @@ describe('deterministic event combat', () => {
     };
     expect(run('same-pathless', 'fire')).toBe(20);
     expect(run('opposite-pathless', 'water')).toBe(80);
+    expect(run('combined-pathless', 'water', ['fire'])).toBe(40);
     expect(run('unrelated-pathless', 'earth')).toBe(40);
 
     const differentChannel = {

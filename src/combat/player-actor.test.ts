@@ -106,6 +106,44 @@ describe('shared character combat contract', () => {
     });
   });
 
+  it('adds the primary Mana affinity when a composite action has no fixed elements', () => {
+    const base = character();
+    const action: CombatAction = {
+      id: 'test:primary-affinity-only',
+      name: 'Primary affinity only',
+      kind: 'magic',
+      target: 'enemy',
+      intervalMs: 1_000,
+      accuracy: 1,
+      damage: {
+        amount: 10,
+        channel: 'true',
+        includePrimaryAffinity: true,
+        properties: [],
+        origin: { kind: 'ability', id: 'test:primary-affinity-only' },
+      },
+    };
+    const race: RaceDefinition = {
+      ...content.races.get('elf')!,
+      combatActions: [action as unknown as NonNullable<RaceDefinition['combatActions']>[number]],
+    };
+    const actor = createCharacterCombatActor(
+      {
+        ...base,
+        raceId: 'elf',
+        energy: { ...base.energy, affinity: 'mana', affinities: ['fire'] },
+      },
+      content.items,
+      defaults,
+      [],
+      race,
+      undefined,
+      [...content.energies.values()],
+    );
+
+    expect(actor.actions.find(({ id }) => id === action.id)?.damage?.elements).toEqual(['fire']);
+  });
+
   it('carries the selected race combat tags and configured racial actions into combat', () => {
     const ghost = content.races.get('ghost')!;
     const actor = createCharacterCombatActor(character(), content.items, defaults, [], ghost);

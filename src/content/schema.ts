@@ -25,6 +25,9 @@ const damageSchema = z.object({
   channel: z.enum(['physical', 'magical', 'true']),
   subtype: z.enum(['cutting', 'piercing', 'crushing', 'other']).optional(),
   element: z.string().optional(),
+  elements: z.array(z.string().trim().min(1)).optional(),
+  includePrimaryAffinity: z.boolean().optional(),
+  targetMaxHpFraction: z.number().finite().nonnegative().optional(),
   properties: z.array(z.string()),
   origin: originSchema,
   modifiers: z.array(damageModifierSchema).optional(),
@@ -122,6 +125,7 @@ const combatActionSchema = z.object({
   effects: z.array(appliedEffectSchema).optional(),
   properties: z.array(z.string()).optional(),
   removeEffects: z.array(id).optional(),
+  removeEffectCategories: z.array(z.string().trim().min(1)).optional(),
   movement: z
     .object({
       kind: z.enum(['advance', 'retreat', 'push', 'pull', 'burrow', 'emerge', 'teleport']),

@@ -52,7 +52,11 @@
       "Sentidos Predatórios do Oni permitem farejar criaturas vivas camufladas ou invisíveis e adquirir alvos sob o perigo ambiental darkness; propriedades de área, iluminação, revelação e rastreamento mantêm o contra-jogo universal.",
       "Presença Pesada faz personagens bestiais e humanos priorizarem o Oni como alvo no combate automático; a tag base:human pode ser reutilizada por qualquer raça ou mod.",
       "Após sobreviver a um combate contra humanos, o Oni devora automaticamente as vítimas derrotadas, recebe 5% do maior atributo físico de cada uma (arredondado para baixo) e satisfaz sua necessidade de carne humana. A operação declarativa attribute_harvest também pode ser usada por raças e mods.",
-      "Elfos começam combates com Frágil 1 persistente; armas dos metais catalogados causam dano dobrado e Feridas Dolorosas 7/3, golpes de força bruta aplicam Redução de Ataque 6/1 e golpes acima de 10% do HP máximo aplicam Atordoamento 10/1."
+      "Elfos começam combates com Frágil 1 persistente; armas dos metais catalogados causam dano dobrado e Feridas Dolorosas 7/3, golpes de força bruta aplicam Redução de Ataque 6/1 e golpes acima de 10% do HP máximo aplicam Atordoamento 10/1.",
+      "O evento universal action.used executa status declarativos no usuário ou alvo após ativação de uma ação, mesmo em erro, respeitando imunidades e custos somente após aplicação; o registry valida as operações permitidas.",
+      "Elfos ganham Carga 4/2 ao usar ação elemental de Luz e, ao acertar Plantas ou com elemento Natureza, aplicam Redução de Defesa e Enraizamento 2/1.",
+      "Elfos executam Inimigo das Trevas uma vez por combate com 20 Cargas: dano verdadeiro de 20% do HP máximo, remoção de buffs e dano super-efetivo com Atordoamento contra Espíritos/trevas; o ataque combina Luz à afinidade principal de Mana.",
+      "Ações declarativas filtram alvos por requisitos antes da seleção, removem categorias de status, escalam dano pelo HP máximo e podem combinar vários elementos com a afinidade principal. Carga 20 é consumível pelo requisito universal requires-charge-20."
     ],
     "improved": [
       "Interface adaptada para telas Android e áreas seguras do sistema.",
@@ -128,7 +132,8 @@
       "Validação do gate de alvo para ações bestiais sem dano: 913 testes em 58 arquivos; cobertura 100% de statements (5694/5694), branches (5865/5865), functions (1359/1359) e lines (5152/5152). Typecheck, lint, formatação, registries, changelog, build web, APK Gradle 8.14.3 e lintDebug passaram. APK de 15.258.999 bytes, SHA-256 21f4d536b1c60244106d8982efa5f5969ed2f4fc705cd89ae7634f2bdc227ff9.",
       "Checkpoint Expurgo e contato etéreo: 927 testes em 58 arquivos; 100% de statements (5748/5748), branches (5935/5935), functions (1369/1369) e lines (5204/5204). Typecheck, ESLint, Prettier, conteúdo/changelog, build web, geração do APK debug com Gradle 8.14.3 e lintDebug passaram.",
       "Checkpoint Halo e Executor Divino do Anjo: 933 testes em 58 arquivos; 100% de statements (5777/5777), branches (5963/5963), functions (1371/1371) e lines (5230/5230), com 60 arquivos cobertos e três vazios ignorados. Um personagem Anjo criado pelo fluxo de combate equipado com arma acumula Carga em quatro acertos e usa automaticamente Luz para consumir oito e aplicar Ruptura.",
-      "Checkpoint Slime: 937 testes em 58 arquivos; 100% de statements (5782/5782), branches (5972/5972), functions (1374/1374) e lines (5234/5234), com 60 arquivos cobertos e três vazios ignorados. Typecheck, ESLint, Prettier, validação de conteúdo/changelog, build web, APK Gradle 8.14.3 e lintDebug passaram."
+      "Checkpoint Slime: 937 testes em 58 arquivos; 100% de statements (5782/5782), branches (5972/5972), functions (1374/1374) e lines (5234/5234), com 60 arquivos cobertos e três vazios ignorados. Typecheck, ESLint, Prettier, validação de conteúdo/changelog, build web, APK Gradle 8.14.3 e lintDebug passaram.",
+      "Checkpoint Inimigo das Trevas do Elfo: 967 testes em 58 arquivos; 100% de statements (5941/5941), branches (6202/6202), functions (1399/1399) e lines (5376/5376), com 60 arquivos cobertos e três vazios ignorados. Typecheck, ESLint, Prettier, validação de conteúdo/changelog, build web, APK debug com Gradle 8.14.3 e lintDebug passaram. APK de 15.258.999 bytes, SHA-256 a16c158f7c0d18c04bc69fe2b6fa3ab6453d528fc2961cb0c27c0e85530211e6."
     ]
   },
   "fixed": [
