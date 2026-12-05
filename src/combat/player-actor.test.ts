@@ -2084,6 +2084,7 @@ describe('shared character combat contract', () => {
     expect(celestial.tags).toContain('energy:unaffiliated-sixth-sense');
     expect(celestial.tags).toContain('energy:unaffiliated-energy-sight');
     expect(incomplete.statusImmunities).toEqual([]);
+    expect(incomplete.tags).not.toContain('energy:unaffiliated-vitality-drain');
     expect(celestial.statusImmunities).toEqual([
       'core:confusion',
       'core:illusion-dot',
@@ -2092,6 +2093,7 @@ describe('shared character combat contract', () => {
       'core:terror',
       'core:charm',
     ]);
+    expect(celestial.tags).toContain('energy:unaffiliated-vitality-drain');
   });
 
   it('applies installed alchemical attribute bonuses before deriving combat bars and weapon damage', () => {

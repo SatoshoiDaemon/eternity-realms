@@ -442,6 +442,7 @@ export function createCharacterCombatActor(
           ? ['energy:unaffiliated-sixth-sense']
           : []),
         ...(unaffiliated.canSeeEnergy ? ['energy:unaffiliated-energy-sight'] : []),
+        ...(unaffiliated.canAbsorbVitality ? ['energy:unaffiliated-vitality-drain'] : []),
       ]),
     ],
     disabledInteractionIds: racialNeedPenalties.suppressedPowerIds,

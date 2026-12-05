@@ -1101,6 +1101,9 @@ describe('Eternity Realms navigation and play flow', () => {
     expect(screen.getByRole('status')).toHaveTextContent(
       'imunidade a ilusão/subordinação/intimidação/sedução',
     );
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Sede Assassina (+10% do maior atributo físico',
+    );
     expect(screen.queryByRole('button', { name: 'Despertar Restrição Celestial' })).toBeNull();
 
     cleanup();

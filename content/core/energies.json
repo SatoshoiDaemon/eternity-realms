@@ -2675,7 +2675,8 @@
           "core:mental-control",
           "core:terror",
           "core:charm"
-        ]
+        ],
+        "vitalityDrain": true
       },
       {
         "stage": "traits",

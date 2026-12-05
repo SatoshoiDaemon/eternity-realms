@@ -2977,5 +2977,41 @@
     ],
     "requirements": [],
     "properties": ["energy-sight", "unaffiliated"]
+  },
+  {
+    "id": "energy:unaffiliated-vitality-drain",
+    "category": "affinity",
+    "name": "Sede Assassina — Restrição Celestial",
+    "description": "Absorve força vital de inimigos eliminados e aumenta um atributo físico.",
+    "origin": "energy:unaffiliated",
+    "activationConditions": ["defeat a combat target"],
+    "eventsObserved": ["entity.devoured"],
+    "modifiers": [
+      {
+        "id": "assassins-thirst-attribute-harvest",
+        "event": "entity.devoured",
+        "conditions": [],
+        "interactionId": "energy:unaffiliated-vitality-drain",
+        "potency": 1,
+        "priority": 100,
+        "effect": {
+          "type": "attribute_harvest",
+          "value": {
+            "attributes": ["vigor", "resistance", "speed", "dexterity", "precision", "strength"],
+            "selection": "highest",
+            "group": "physical",
+            "percentage": 10
+          }
+        }
+      }
+    ],
+    "interactions": [
+      {
+        "id": "energy:unaffiliated-vitality-drain",
+        "counterplay": "Cada inimigo eliminado concede um aumento permanente de 10% de seu maior atributo físico, arredondado para baixo."
+      }
+    ],
+    "requirements": [],
+    "properties": ["energy-vitality-drain", "unaffiliated"]
   }
 ]

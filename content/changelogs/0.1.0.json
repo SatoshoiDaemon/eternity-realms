@@ -12,6 +12,7 @@
       "A forma Incompleta de Sem Afinidade aplica +40 aos atributos físicos de combate, redução universal de 20% e ganhos dobrados em treino físico.",
       "O Sexto Sentido de Sem Afinidade permite adquirir usuários de Mana/Aura e seres etéreos ocultos sem revelá-los; a Restrição Celestial também os revela visualmente.",
       "Ímpeto da Restrição Celestial concede imunidade a Confusão, Ilusão (DoT/CC), Domínio mental, Terror e Charme no combate automático.",
+      "Sede Assassina da Restrição Celestial usa `attribute_harvest`: cada inimigo eliminado concede permanentemente 10% de seu maior atributo físico e persiste em expedições offline.",
       "Espírito concede +7 de dano às ações mágicas a cada 2 pontos em personagens Mana, incluindo armas mágicas e ações de nós.",
       "Skills de Magia, Arquearia e Tiro ao Alvo aplicam seus marcos de dano e precisão às ações de combate; Alquimia melhora a restauração de poções e tônicos. A ficha exibe os benefícios ativos e futuros.",
       "Traços raciais executáveis: imunidades de Anões, Bonecos e Gigantes; Fome Eterna e Pressa do Oni; Tragédia de Dante prioriza Nephalem como alvo, dobra a duração de debuffs recebidos e propaga a cópia para seres vivos adjacentes; Halo e Genesi do Anjo ampliam Queimadura, reduzem Feridas Dolorosas e reagem a curas e buffs; a fisiologia do Slime rejeita Veneno/Sangramento, perpetua Queimadura/Congelamento e contamina atacantes corpo a corpo; Fantasmas não selecionam ataques físicos comuns sem propriedades espirituais ou telecinéticas.",
@@ -71,7 +72,8 @@
       "Validação da cópia de status configurável: 992 testes em 58 arquivos, 100% de statements (6.104/6.104), branches (6.364/6.364), functions (1.431/1.431) e lines (5.513/5.513); typecheck, lint, formatação, conteúdo, changelog, build web, APK Gradle 8.14.3 e lintDebug passaram. APK local SHA-256 be443b5a9878eaa0d5b1f59f42ceb241269ec52e0841043e666de1da39218c9a.",
       "Validação do checkpoint Nephalem: 990 testes em 58 arquivos, 100% de statements (6.092/6.092), branches (6.347/6.347), functions (1.430/1.430) e lines (5.502/5.502); typecheck, lint, formatação, conteúdo, changelog, build web, APK Gradle 8.14.3 e lintDebug passaram. APK local SHA-256 65b54861ed758c1b0252304166154dc51da4349d597c4f16f7cdceb73756064d.",
       "A ficha racial lista bônus de atividade; Trabalho Duro Humano triplica a produção profissional em atividades e receitas da forja.",
-      "Humanos podem criar Talentos autorais nos níveis 1, 200, 500 e 700; Prodígios Humanos recebem um slot adicional com bônus de atributos, treino ou experiência de skill."
+      "Humanos podem criar Talentos autorais nos níveis 1, 200, 500 e 700; Prodígios Humanos recebem um slot adicional com bônus de atributos, treino ou experiência de skill.",
+      "Checkpoint Sede Assassina: 1.080 testes em 62 arquivos; cobertura V8 100% — statements 6.615/6.615, branches 7.033/7.033, functions 1.563/1.563 e lines 5.985/5.985 (65 arquivos cobertos e três vazios ignorados). Typecheck, ESLint, Prettier, registries/changelog, build web, APK debug Gradle 8.14.3 e lintDebug passaram. APK local de 15.258.999 bytes, SHA-256 795e019725952dfc6ddaa1c59b28595ff2fdfad4b49c33c2ffc5c4fdb8c42843."
     ],
     "improved": [
       "Interface adaptada para telas Android e áreas seguras do sistema.",

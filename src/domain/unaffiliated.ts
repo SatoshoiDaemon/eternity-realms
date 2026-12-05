@@ -8,6 +8,7 @@ export interface UnaffiliatedEffects {
   directEnergyEffectMultiplier: number;
   forbiddenAttributes: string[];
   statusImmunities: string[];
+  canAbsorbVitality: boolean;
   canSenseEnergy: boolean;
   canSenseSupernatural: boolean;
   canSeeEnergy: boolean;
@@ -20,6 +21,7 @@ const NO_UNAFFILIATED_EFFECTS: UnaffiliatedEffects = {
   directEnergyEffectMultiplier: 1,
   forbiddenAttributes: [],
   statusImmunities: [],
+  canAbsorbVitality: false,
   canSenseEnergy: false,
   canSenseSupernatural: false,
   canSeeEnergy: false,
@@ -59,6 +61,7 @@ export function getUnaffiliatedEffects(
     directEnergyEffectMultiplier: finiteNumber(stage, 'directEnergyEffectMultiplier', 1),
     forbiddenAttributes,
     statusImmunities,
+    canAbsorbVitality: stage.vitalityDrain === true,
     canSenseEnergy: energySense.detectsEnergyUsers === true,
     canSenseSupernatural: energySense.perceivesEthereal === true,
     canSeeEnergy: energySense.visuallyReveals === true,

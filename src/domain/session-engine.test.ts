@@ -260,6 +260,82 @@ describe('universal timed session engine', () => {
     });
   });
 
+  it('persists the Celestial Restriction life-force harvest from defeated enemies offline', () => {
+    const content = loadOfficialContent();
+    const activityId = 'expedition:apexia:quest:1';
+    const activity = content.activities.get(activityId)!;
+    const baseExpedition = content.expeditions.get(activity.expeditionId!)!;
+    const human = content.enemies.get('core:p4-vaeloria-2')!;
+    const prey = {
+      ...human,
+      attributes: {
+        vigor: 10,
+        resistance: 20,
+        speed: 101,
+        dexterity: 30,
+        precision: 40,
+        strength: 60,
+      },
+      hp: { current: 1, maximum: 1 },
+      actions: [],
+      actionPriority: [],
+    };
+    const expedition = {
+      ...baseExpedition,
+      id: 'test:celestial-harvest',
+      spawnIntervalMs: 1,
+      encounters: [{ id: 'vital-prey', enemyId: prey.id, weight: 1 }],
+    };
+    const harvestContent = {
+      ...content,
+      activities: new Map(content.activities).set(activityId, {
+        ...activity,
+        expeditionId: expedition.id,
+      }),
+      expeditions: new Map(content.expeditions).set(expedition.id, expedition),
+      enemies: new Map(content.enemies).set(prey.id, prey),
+    };
+    const complete = (stage: 'incomplete' | 'celestial-restriction') => {
+      const initial = createTestState();
+      initial.character!.level = 100;
+      initial.character!.attributes.physical = {
+        vigor: 100,
+        resistance: 100,
+        speed: 100,
+        dexterity: 100,
+        precision: 100,
+        strength: 100,
+      };
+      initial.character!.energy = {
+        affinity: 'unaffiliated',
+        unaffiliatedStage: stage,
+        reserves: {},
+      };
+      const started = enqueueSession(
+        initial,
+        { id: `celestial-harvest-${stage}`, activityId, durationMs: 1 },
+        harvestContent,
+        1_000,
+      );
+      return reconcileSessions(started, 1_001, harvestContent);
+    };
+    const incomplete = complete('incomplete');
+    const celestial = complete('celestial-restriction');
+
+    expect(incomplete.character!.attributes.physical.speed).toBe(100);
+    expect(celestial.character!.attributes.physical.speed).toBe(110);
+    expect(celestial.events).toContainEqual(
+      expect.objectContaining({
+        type: 'attribute.increased',
+        attributeId: 'physical:speed',
+        amount: 10,
+      }),
+    );
+    expect(reconcileSessions(celestial, 2_001, harvestContent).character).toMatchObject({
+      attributes: { physical: { speed: 110 } },
+    });
+  });
+
   it('saves Angel banishment outcomes and excludes the enemy from later offline sessions', () => {
     const content = loadOfficialContent();
     const activityId = 'expedition:apexia:quest:1';
