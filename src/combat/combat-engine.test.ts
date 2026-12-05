@@ -7570,6 +7570,127 @@ describe('deterministic event combat', () => {
     expect(plainResult.log.find(({ actorId }) => actorId === dwarf.id)?.damageFinal).toBe(100);
   });
 
+  it('accelerates a Dwarf in uncapped stages while the automatic fine movement closes distance', () => {
+    const content = loadOfficialContent();
+    const race = content.races.get('dwarf')!;
+    const template = createCharacter({
+      id: 'dwarf-fine-movement-stages',
+      name: 'Dwarf',
+      raceId: 'dwarf',
+      classId: 'wanderer',
+    });
+    const dwarf = createCharacterCombatActor(
+      template,
+      content.items,
+      { accuracy: 1, intervalMs: 1_000 },
+      [],
+      race,
+    );
+    const action = race.combatActions?.find(({ id }) => id === 'race:dwarf-fine-step');
+    if (!action) throw new Error('Dwarf Passo Preciso action is missing.');
+    const initial = createCombatState(
+      'dwarf-fine-movement-stages',
+      [
+        { ...dwarf, actions: [action], actionPriority: [action.id] },
+        actor('z-target', 'enemy', { position: { x: 6, y: 0 }, actions: [] }),
+      ],
+      45,
+      {},
+      [...content.enemyTags.values()],
+      [...content.effects.values()] as unknown as CombatStatusDefinition[],
+    );
+
+    const first = advanceCombat(initial, 0);
+    const firstDwarf = first.actors.find(({ id }) => id === dwarf.id)!;
+    expect(first.log[0]).toMatchObject({ actorId: dwarf.id, actionId: action.id });
+    expect(firstDwarf.effects.find(({ id }) => id === 'core:speed-increase')).toMatchObject({
+      potency: 1,
+      persistent: true,
+    });
+    expect(firstDwarf.position).toEqual({ x: 1, y: 0 });
+    expect(firstDwarf.nextEventAt).toBeLessThan(1_000);
+
+    const second = advanceCombat(first, firstDwarf.nextEventAt);
+    expect(second.actors.find(({ id }) => id === dwarf.id)?.effects).toContainEqual(
+      expect.objectContaining({ id: 'core:speed-increase', potency: 2, persistent: true }),
+    );
+    expect(second.actors.find(({ id }) => id === dwarf.id)?.position).toEqual({ x: 2, y: 0 });
+  });
+
+  it('records successful limited stacks and leaves capped action stacks unchanged', () => {
+    const content = loadOfficialContent();
+    const action: CombatAction = {
+      id: 'test:staged-movement',
+      name: 'Staged movement',
+      kind: 'move',
+      target: 'enemy',
+      intervalMs: 1_000,
+      accuracy: 1,
+      properties: ['fine-movement'],
+      movement: { kind: 'advance', distance: 1 },
+    };
+    const tag: EnemyTagDefinition = {
+      ...content.enemyTags.get('base:human')!,
+      id: 'test:limited-action-stack',
+      modifiers: [
+        {
+          id: 'limited-action-stack',
+          event: 'action.used',
+          conditions: [],
+          interactionId: 'test:limited-action-stack',
+          potency: 1,
+          priority: 1,
+          maxUsesPerCombat: 2,
+          effect: {
+            type: 'status_stack',
+            value: {
+              status: {
+                id: 'core:speed-increase',
+                category: 'buff',
+                potency: 1,
+                counter: 0,
+                persistent: true,
+              },
+              potencyPerTrigger: 1,
+              maximumPotency: 1,
+              sourcePath: 'source.id',
+            },
+          },
+        },
+      ],
+    };
+    const state = createCombatState(
+      'limited-action-status-stack',
+      [
+        actor('a-stacker', 'party', {
+          tags: [tag.id],
+          actions: [action],
+          actionPriority: [action.id],
+        }),
+        actor('z-target', 'enemy', { position: { x: 4, y: 0 }, actions: [] }),
+      ],
+      46,
+      {},
+      [tag],
+      [...content.effects.values()] as unknown as CombatStatusDefinition[],
+    );
+
+    const first = advanceCombat(state, 0);
+    expect(first.actors.find(({ id }) => id === 'a-stacker')?.tagUseCounts).toEqual({
+      'limited-action-stack': 1,
+    });
+    const second = advanceCombat(
+      first,
+      first.actors.find(({ id }) => id === 'a-stacker')!.nextEventAt,
+    );
+    expect(second.actors.find(({ id }) => id === 'a-stacker')?.effects).toContainEqual(
+      expect.objectContaining({ id: 'core:speed-increase', potency: 1 }),
+    );
+    expect(second.actors.find(({ id }) => id === 'a-stacker')?.tagUseCounts).toEqual({
+      'limited-action-stack': 1,
+    });
+  });
+
   it('uses Rupture and Stun on the first heavy weapon hit and Fragile on later hits', () => {
     const content = loadOfficialContent();
     const dwarf = content.races.get('dwarf')!;

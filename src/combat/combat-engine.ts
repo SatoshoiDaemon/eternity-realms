@@ -3871,6 +3871,19 @@ function runActionUsedReactions(
   const applied: string[] = [];
   const usedRules: TagEffect[] = [];
   for (const effect of effects) {
+    if (effect.type === 'status_stack') {
+      const configuration = effect.value as StatusStackConfiguration;
+      if (applyStatusStackReaction(state, actor, actor, effect, context)) {
+        if (hasTagUsageConstraint(effect)) recordTagEffectUse(actor, effect);
+        applied.push(`${actor.id}:${configuration.status.id}`);
+        usedRules.push(effect);
+        const status = actor.effects.find(({ id }) => id === configuration.status.id)!;
+        const reactions = runStatusAppliedReactions(state, actor, actor, action, status);
+        applied.push(...reactions.applied);
+        usedRules.push(...reactions.rules);
+      }
+      continue;
+    }
     let statusOwner: CombatActor;
     let payload: AppliedCombatEffect;
     let cost: { statusId: string; amount: number } | undefined;
@@ -4228,7 +4241,7 @@ function activeSides(state: CombatState): Set<string> {
 interface StatusStackConfiguration {
   status: AppliedCombatEffect;
   potencyPerTrigger: number;
-  maximumPotency: number;
+  maximumPotency?: number;
   sourcePath: string;
 }
 
@@ -4251,7 +4264,7 @@ function applyStatusStackReaction(
   const currentPotency = untrackedPotency + trackedPotency;
   const increment = Math.min(
     configuration.potencyPerTrigger,
-    configuration.maximumPotency - currentPotency,
+    (configuration.maximumPotency ?? Number.POSITIVE_INFINITY) - currentPotency,
   );
   if (increment <= 0) return false;
   const status = sourcedStatus(
@@ -4285,7 +4298,10 @@ function applyStatusStackReaction(
   );
   if (!applied) return false;
   const updated = target.effects.find(({ id }) => id === configuration.status.id)!;
-  const appliedPotency = Math.min(configuration.maximumPotency, Math.max(1, updated.potency!));
+  const appliedPotency = Math.min(
+    configuration.maximumPotency ?? Number.POSITIVE_INFINITY,
+    Math.max(1, updated.potency!),
+  );
   const actualIncrement = Math.max(0, appliedPotency - previousPotency);
   updated.potency = appliedPotency;
   updated.sourcePotencies = {

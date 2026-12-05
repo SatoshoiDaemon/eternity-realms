@@ -461,3 +461,18 @@ Passaram 983 testes em 58 arquivos. Cobertura V8: statements 6.055/6.055, branch
 ### Validação do checkpoint Sem Vínculo
 
 Passaram 984 testes em 58 arquivos. Cobertura V8: statements 6.057/6.057, branches 6.316/6.316, functions 1.428/1.428 e lines 5.475/5.475 (100%; 61 arquivos cobertos e três vazios ignorados). Typecheck, ESLint, Prettier, validação de conteúdo/changelog, build web, APK debug e `lintDebug` passaram com Gradle 8.14.3. APK local de 15.258.999 bytes, SHA-256 `eab1080c57d28e2744def9ee2cf9653804f95bb720577f9b2e926185744da10f`.
+
+### Fase 4.1 — Movimentos finos do Anão
+
+| Estado            | Situação                                                                                                                                                                             |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Documentado       | Movimentos finos aceleram em etapas; a ficha não define magnitude, quantidade ou duração.                                                                                            |
+| Registrado        | A ação `race:dwarf-fine-step` tem `fine-movement`; `action.used` acumula `core:speed-increase` com Potência ilimitada e sem duração de combate.                                      |
+| Mecânica integral | Passo Preciso aproxima Anões de alvos além de uma unidade. Cada deslocamento acrescenta 10 de Velocidade, recalculando o intervalo das ações seguintes; o efeito encerra no combate. |
+| Interface         | A ficha racial explica o ganho de Velocidade por estágio; a lista de técnicas raciais mostra Passo Preciso e sua prioridade automática.                                              |
+| Obtenível         | A ação racial Passo Preciso está disponível no combate automático para todo personagem Anão.                                                                                         |
+| Testado           | Anão real aproxima-se em duas etapas; cada uso aumenta `core:speed-increase` em 1 sem teto e reduz o intervalo da próxima ação.                                                      |
+
+### Validação do checkpoint Passo Preciso
+
+Passaram 987 testes em 58 arquivos. Cobertura V8: statements 6.070/6.070, branches 6.327/6.327, functions 1.429/1.429 e lines 5.486/5.486 (100%; 61 arquivos cobertos e três vazios ignorados). Typecheck, ESLint, Prettier, validação de conteúdo/changelog, build web, APK debug e `lintDebug` passaram com Gradle 8.14.3. APK local de 15.258.999 bytes, SHA-256 `2bbaded9a2b63c46dfa1a097d1b5ecf3a075d2a515c6b13ffa96768a3013b311`.

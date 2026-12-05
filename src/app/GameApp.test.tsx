@@ -266,6 +266,9 @@ describe('Eternity Realms navigation and play flow', () => {
 
     expect(screen.getAllByText(/Redução de Ataque 6\/1 antes do golpe/)).toHaveLength(2);
     expect(screen.getByText(/Magia progride com metade do XP por atividade/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/Movimentos finos usam Passo Preciso: cada deslocamento aumenta Velocidade/),
+    ).toBeInTheDocument();
   });
 
   it('shows racial immunities, transformations, and element choices in the character sheet', async () => {

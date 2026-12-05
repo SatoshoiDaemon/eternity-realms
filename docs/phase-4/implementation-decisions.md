@@ -187,3 +187,7 @@ A ficha canônica aplica Redução de Ataque 6/1 enquanto o Anão usa uma arma r
 ## Sem Vínculo do Anão
 
 A ficha canônica declara que Anões não recebem vantagem mágica direta e aprendem feitiços mais lentamente, mas não quantifica a velocidade. A adaptação inicial reduz a 0,5 o XP de Magia recebido em atividades com skill `magic-skill`, arredondando para baixo junto com os multiplicadores de Prodígio. O valor é configurável em `activityBonuses` no registry racial; não cria bônus mágico direto nem ramificação por raça no motor. A sessão oficial `spell-research` e a reconciliação repetida verificam o ganho e sua idempotência.
+
+## Movimentos finos do Anão
+
+A ficha descreve movimentos finos que aceleram em etapas, mas não define valor, número de etapas ou duração. A adaptação oferece a ação automática configurável `race:dwarf-fine-step` para aproximar-se de inimigos além de uma unidade. Cada uso acumula uma Potência sem teto de `core:speed-increase`, que acrescenta 10 de Velocidade e reduz o intervalo real entre ações; o efeito dura até o fim do encontro. `status_stack` agora aceita eventos universais `action.used` e teto opcional, de modo que outras raças e mods também possam declarar progressão ilimitada por gatilho. O valor por estágio vem do status canônico; distância, propriedade `fine-movement` e duração por encontro são adaptações do combate idle.

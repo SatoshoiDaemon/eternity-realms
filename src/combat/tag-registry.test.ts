@@ -550,6 +550,38 @@ describe('data driven enemy tags', () => {
     ).toThrow('Invalid enemy tag rule');
   });
 
+  it('allows unbounded source-tracked stacks on universal action events', () => {
+    const tag = {
+      ...registry[0]!,
+      id: 'race:dwarf-fine-movement',
+      modifiers: [
+        {
+          ...registry[0]!.modifiers[0]!,
+          id: 'race:dwarf-fine-movement:stages',
+          event: 'action.used',
+          interactionId: 'race:dwarf:fine-movement-stage',
+          conditions: [{ path: 'action.properties', op: 'includes', value: 'fine-movement' }],
+          effect: {
+            type: 'status_stack',
+            value: {
+              status: {
+                id: 'core:speed-increase',
+                category: 'buff',
+                potency: 1,
+                counter: 0,
+                persistent: true,
+              },
+              potencyPerTrigger: 1,
+              sourcePath: 'source.id',
+            },
+          },
+        },
+      ],
+    };
+
+    expect(loadTagRegistry([tag])).toEqual([tag]);
+  });
+
   it('requires status-copy rules to explicitly copy the observed status', () => {
     const copyStatus = (value: unknown) => ({
       ...registry[0]!,

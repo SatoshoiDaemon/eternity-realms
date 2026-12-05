@@ -117,7 +117,7 @@ const supportStatusSchema = z
 const statusStackValueSchema = z.object({
   status: supportStatusSchema,
   potencyPerTrigger: z.number().finite().positive(),
-  maximumPotency: z.number().finite().positive(),
+  maximumPotency: z.number().finite().positive().optional(),
   sourcePath: z.string().trim().min(1),
 });
 const targetStatusSchema = z.object({
@@ -429,11 +429,12 @@ const tagRuleSchema = z
     if (
       rule.event === 'action.used' &&
       rule.effect.type !== 'on_self_effect' &&
-      rule.effect.type !== 'on_target_effect'
+      rule.effect.type !== 'on_target_effect' &&
+      rule.effect.type !== 'status_stack'
     ) {
       context.addIssue({
         code: 'custom',
-        message: 'Action-used reactions must apply a status to the actor or target.',
+        message: 'Action-used reactions must apply or stack a status on the actor or target.',
       });
     }
     if (rule.event === 'combat.loss' && rule.effect.type !== 'status_stack') {
