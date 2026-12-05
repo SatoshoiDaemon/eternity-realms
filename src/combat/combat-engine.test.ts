@@ -300,6 +300,132 @@ describe('deterministic event combat', () => {
     });
   });
 
+  it('possesses weak enemies for five of their turns, restores their side, and will not possess them twice', () => {
+    const content = loadOfficialContent();
+    const race = content.races.get('ghost')!;
+    const actions = race.combatActions!;
+    const ghost = actor('a-ghost', 'party', {
+      tags: [...race.combatTags!, race.combatTag!.id],
+      actions,
+      actionPriority: actions.map(({ id }) => id),
+      policy: race.combatPolicy!,
+    });
+    const possessed = actor('b-possessed', 'enemy', {
+      hp: { current: 10, maximum: 100 },
+      nextEventAt: 1_000,
+      actions: [strike],
+      actionPriority: [strike.id],
+    });
+    const otherEnemy = actor('z-enemy', 'enemy', {
+      hp: { current: 10_000, maximum: 10_000 },
+      nextEventAt: 1_000,
+      actions: [],
+    });
+    const start = (target: CombatActor) =>
+      advanceCombat(
+        createCombatState(
+          `ghost-possession:${target.id}:${target.hp.current}`,
+          [ghost, target, otherEnemy],
+          227 + target.hp.current,
+          {},
+          [...content.enemyTags.values()],
+          [...content.effects.values()] as unknown as CombatStatusDefinition[],
+        ),
+        0,
+      );
+    const controlled = start(possessed);
+    const controlledTarget = controlled.actors.find(({ id }) => id === possessed.id)!;
+    const fourTurns = advanceCombat(controlled, 4_000).actors.find(
+      ({ id }) => id === possessed.id,
+    )!;
+    const fiveTurns = advanceCombat(controlled, 5_000).actors.find(
+      ({ id }) => id === possessed.id,
+    )!;
+    const afterCooldown = advanceCombat(controlled, 10_000).actors.find(
+      ({ id }) => id === possessed.id,
+    )!;
+
+    expect(controlledTarget).toMatchObject({
+      speciesId: 'enemy:test',
+      side: 'party',
+      effects: [expect.objectContaining({ id: 'core:ghost-possession', counter: 5 })],
+    });
+    expect(fourTurns).toMatchObject({
+      side: 'party',
+      effects: [expect.objectContaining({ id: 'core:ghost-possession', counter: 1 })],
+    });
+    expect(fiveTurns).toMatchObject({ side: 'enemy', effects: [] });
+    expect(afterCooldown).toMatchObject({ side: 'enemy', effects: [] });
+    expect(
+      start(actor('healthy-target', 'enemy', { hp: { current: 11, maximum: 100 } })).actors.find(
+        ({ id }) => id === 'healthy-target',
+      )?.side,
+    ).toBe('enemy');
+    expect(
+      start(
+        actor('immune-target', 'enemy', {
+          hp: { current: 10, maximum: 100 },
+          statusImmunities: ['core:ghost-possession'],
+        }),
+      ).actors.find(({ id }) => id === 'immune-target')?.side,
+    ).toBe('enemy');
+  });
+
+  it('restores the original faction when another action removes a temporary possession status', () => {
+    const content = loadOfficialContent();
+    const race = content.races.get('ghost')!;
+    const actions = race.combatActions!;
+    const ghost = actor('a-ghost', 'party', {
+      tags: [...race.combatTags!, race.combatTag!.id],
+      actions,
+      actionPriority: actions.map(({ id }) => id),
+      policy: race.combatPolicy!,
+    });
+    const cleanerAction: CombatAction = {
+      id: 'test:remove-possession',
+      name: 'Dispel possession',
+      kind: 'support',
+      target: 'lowest_ally_hp',
+      intervalMs: 1_000,
+      accuracy: 1,
+      removeEffects: ['core:ghost-possession'],
+    };
+    const cleaner = actor('b-cleaner', 'party', {
+      actions: [cleanerAction],
+      actionPriority: [cleanerAction.id],
+      nextEventAt: 1_000,
+    });
+    const possessed = actor('c-possessed', 'enemy', {
+      hp: { current: 10, maximum: 100 },
+      actions: [],
+      nextEventAt: 1_000,
+    });
+    const otherEnemy = actor('z-enemy', 'enemy', {
+      hp: { current: 10_000, maximum: 10_000 },
+      actions: [],
+      nextEventAt: 1_000,
+    });
+    const initial = advanceCombat(
+      createCombatState(
+        'ghost-possession-removed',
+        [ghost, cleaner, possessed, otherEnemy],
+        229,
+        {},
+        [...content.enemyTags.values()],
+        [...content.effects.values()] as unknown as CombatStatusDefinition[],
+      ),
+      0,
+    );
+    const removed = advanceCombat(initial, 1_000);
+
+    expect(initial.actors.find(({ id }) => id === possessed.id)?.side).toBe('party');
+    expect(removed.actors.find(({ id }) => id === possessed.id)).toMatchObject({
+      side: 'enemy',
+      speciesId: 'enemy:test',
+      effects: [],
+    });
+  });
+
   it('leaves stronger targets and immune targets unchanged by the automatic subversion bite', () => {
     const content = loadOfficialContent();
     const race = content.races.get('vampire')!;

@@ -404,7 +404,7 @@ function consumeGrantedStatusProperties(actor: CombatActor, action: CombatAction
     effect.potency = (effect.potency ?? 1) - amount;
     consumed.push(effect.id);
     if (effect.potency <= 0) {
-      actor.effects = actor.effects.filter((candidate) => candidate.id !== effect.id);
+      removeActorEffects(actor, (candidate) => candidate.id === effect.id);
     }
   }
   return consumed;
@@ -421,7 +421,7 @@ function consumeAttackStatuses(actor: CombatActor): string[] {
   for (const effect of [...actor.effects]) {
     if (!effect.mechanics?.actionRules?.consumeOnAttack) continue;
     consumed.push(effect.id);
-    actor.effects = actor.effects.filter((candidate) => candidate.id !== effect.id);
+    removeActorEffects(actor, (candidate) => candidate.id === effect.id);
   }
   return consumed;
 }
@@ -1432,7 +1432,7 @@ function applyStatus(
   };
   if (currentIndex < 0) {
     target.effects.push(incoming);
-    applyStatusTransformations(target, sourceActor, mechanics);
+    applyStatusTransformations(target, sourceActor, incoming, mechanics);
     reconcileStatusDerivedBars(target);
     return true;
   }
@@ -1442,8 +1442,9 @@ function applyStatus(
     (incoming.potency === (current.potency ?? 1) &&
       statusSourcePriority(incoming) > statusSourcePriority(current))
   ) {
+    incoming.actorRestore ??= current.actorRestore;
     target.effects[currentIndex] = incoming;
-    applyStatusTransformations(target, sourceActor, mechanics);
+    applyStatusTransformations(target, sourceActor, incoming, mechanics);
     reconcileStatusDerivedBars(target);
     return true;
   }
@@ -1453,11 +1454,19 @@ function applyStatus(
 function applyStatusTransformations(
   target: CombatActor,
   source: CombatActor,
+  effect: AppliedCombatEffect,
   mechanics: CombatStatusMechanics | undefined,
 ): void {
   for (const operation of mechanics?.operations ?? []) {
     if (operation.trigger !== 'on_apply' || operation.operation !== 'transform_actor') continue;
-    target.speciesId = operation.speciesId;
+    if (operation.restoreOnExpire && !effect.actorRestore) {
+      effect.actorRestore = {
+        side: target.side,
+        speciesId: target.speciesId,
+        tags: [...target.tags],
+      };
+    }
+    if (operation.speciesId) target.speciesId = operation.speciesId;
     if (operation.side === 'source') target.side = source.side;
     if (operation.tags) {
       target.tags = operation.replaceTags
@@ -1465,6 +1474,25 @@ function applyStatusTransformations(
         : [...new Set([...target.tags, ...operation.tags])];
     }
   }
+}
+
+function restoreActorTransformation(actor: CombatActor, effect: AppliedCombatEffect): void {
+  if (!effect.actorRestore) return;
+  actor.side = effect.actorRestore.side;
+  actor.speciesId = effect.actorRestore.speciesId;
+  actor.tags = [...effect.actorRestore.tags];
+  delete effect.actorRestore;
+}
+
+function removeActorEffects(
+  actor: CombatActor,
+  predicate: (effect: AppliedCombatEffect) => boolean,
+): AppliedCombatEffect[] {
+  const removed = actor.effects.filter(predicate);
+  if (removed.length === 0) return removed;
+  for (const effect of removed) restoreActorTransformation(actor, effect);
+  actor.effects = actor.effects.filter((effect) => !removed.includes(effect));
+  return removed;
 }
 
 function statusIsImmune(
@@ -1581,11 +1609,9 @@ function createLog(state: CombatState, entry: Omit<CombatLogEntry, 'id'>): Comba
 
 function expireEffects(state: CombatState, atMs: number): void {
   for (const actor of state.actors) {
-    const expired = actor.effects.filter(
+    const expired = removeActorEffects(
+      actor,
       (effect) => effect.expiresAt !== undefined && effect.expiresAt <= atMs,
-    );
-    actor.effects = actor.effects.filter(
-      (effect) => effect.expiresAt === undefined || effect.expiresAt > atMs,
     );
     reconcileStatusDerivedBars(actor);
     for (const effect of expired) {
@@ -2148,9 +2174,8 @@ function runEffects(
 ): void {
   const applied: string[] = [];
   for (const effectId of action.removeEffects ?? []) {
-    const before = defender.effects.length;
-    defender.effects = defender.effects.filter((effect) => effect.id !== effectId);
-    if (defender.effects.length !== before) {
+    const removed = removeActorEffects(defender, (effect) => effect.id === effectId);
+    if (removed.length > 0) {
       applied.push(`removed:${effectId}`);
     }
   }
@@ -2377,7 +2402,7 @@ function runStatusAppliedReactions(
       if (value.cost && costStatus) {
         const remaining = Math.floor(availableCost - value.cost.amount);
         if (remaining <= 0) {
-          owner.effects = owner.effects.filter((effect) => effect !== costStatus);
+          removeActorEffects(owner, (effect) => effect === costStatus);
         } else {
           costStatus.potency = remaining;
         }
@@ -2769,7 +2794,7 @@ function runCounterattack(
       (forcedFailure.potency ?? 1) -
       (forcedFailure.mechanics?.actionRules?.consumePotencyOnFailure ?? 1);
     if (forcedFailure.potency <= 0) {
-      defender.effects = defender.effects.filter((effect) => effect.id !== forcedFailure.id);
+      removeActorEffects(defender, (effect) => effect.id === forcedFailure.id);
     }
     createLog(state, {
       timeMs: state.nowMs,
@@ -3260,7 +3285,7 @@ function processStatusMechanics(
     if (trigger === 'turn_end') effect.elapsedTurns = (effect.elapsedTurns ?? 0) + 1;
     if (effect.potency !== undefined && effect.potency <= 0) effect.counter = 0;
     if (!effect.persistent && (effect.counter ?? 1) <= 0) {
-      target.effects = target.effects.filter((candidate) => candidate.id !== effect.id);
+      removeActorEffects(target, (candidate) => candidate.id === effect.id);
       createLog(state, {
         timeMs: state.nowMs,
         kind: 'action_skipped',
@@ -3428,7 +3453,7 @@ function reactToIncomingHit(
     if (hasTagUsageConstraint(rule)) recordTagEffectUse(defender, rule);
     const remaining = potency - value.potencyCost;
     if (remaining === 0) {
-      defender.effects = defender.effects.filter((effect) => effect !== status);
+      removeActorEffects(defender, (effect) => effect === status);
     } else {
       status.potency = remaining;
     }
@@ -3498,7 +3523,7 @@ function processAction(state: CombatState, actor: CombatActor): void {
       effect.potency =
         (effect.potency ?? 1) - (effect.mechanics?.actionRules?.consumePotencyOnFailure ?? 1);
       if (effect.potency <= 0) {
-        actor.effects = actor.effects.filter((candidate) => candidate.id !== effect.id);
+        removeActorEffects(actor, (candidate) => candidate.id === effect.id);
       }
     }
     createLog(state, {

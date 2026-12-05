@@ -83,10 +83,11 @@ export type StatusMechanicOperation =
   | {
       trigger: 'on_apply';
       operation: 'transform_actor';
-      speciesId: string;
+      speciesId?: string;
       side: 'source' | 'unchanged';
       tags?: string[];
       replaceTags?: boolean;
+      restoreOnExpire?: boolean;
     };
 
 export interface CombatStatusDefinition {
@@ -213,6 +214,7 @@ export interface AppliedCombatEffect {
   mechanics?: CombatStatusMechanics;
   elapsedTurns?: number;
   persistent?: boolean;
+  actorRestore?: { side: CombatSide; speciesId: string; tags: string[] };
   shieldRemaining?: number;
   skipTurnAtActionCount?: number;
 }

@@ -79,6 +79,9 @@ const appliedEffectSchema = z
     nextTickAt: z.number().finite().nonnegative().optional(),
     sourceActorId: id.optional(),
     persistent: z.boolean().optional(),
+    actorRestore: z
+      .object({ side: z.string(), speciesId: z.string(), tags: z.array(z.string()) })
+      .optional(),
   })
   .passthrough();
 const combatActionSchema = z.object({
@@ -816,10 +819,11 @@ const statusTransformActorOperationSchema = z
   .object({
     trigger: z.literal('on_apply'),
     operation: z.literal('transform_actor'),
-    speciesId: id,
+    speciesId: id.optional(),
     side: z.enum(['source', 'unchanged']),
     tags: z.array(id).optional(),
     replaceTags: z.boolean().optional(),
+    restoreOnExpire: z.boolean().optional(),
   })
   .passthrough();
 export const statusMechanicsSchema = z

@@ -398,6 +398,24 @@ describe('Eternity Realms navigation and play flow', () => {
     expect(screen.getByText('Sem nível').parentElement).not.toHaveTextContent(/· nível/);
   });
 
+  it('shows automatic Ghost possession and its five-turn duration on the race sheet', async () => {
+    const state = gameWithCharacter('Ghost controller');
+    state.character!.raceId = 'ghost';
+    await mountApp({ state, content: loadOfficialContent() });
+    tab('Personagem');
+
+    expect(screen.getByText(/Possessão espectral/).closest('li')).toHaveTextContent(
+      'disponível no combate automático',
+    );
+    expect(
+      screen
+        .getAllByRole('listitem')
+        .some((item) =>
+          item.textContent?.includes('Possessão controla alvo debilitado por até cinco turnos'),
+        ),
+    ).toBe(true);
+  });
+
   it('shows racial and energy fallbacks for legacy identifiers and missing reserves', async () => {
     const official = loadOfficialContent();
     const state = gameWithCharacter('Legacy Vampire');

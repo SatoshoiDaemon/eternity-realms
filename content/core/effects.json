@@ -530,6 +530,39 @@
     "adaptationNotes": "A transformação sobrevive a encontros e sessões no roster universal de entidades controladas; valores raciais originais do alvo são preservados como atributos-base."
   },
   {
+    "id": "core:ghost-possession",
+    "kind": "effect",
+    "name": "Possessão espectral",
+    "description": "O Fantasma controla temporariamente a facção de um alvo debilitado.",
+    "payload": {
+      "system": "status-effect",
+      "family": "control",
+      "canonicalRule": "O Fantasma pode possuir alguém que consinta ou esteja severamente enfraquecido por até cinco turnos, sem repetir no mesmo alvo no combate.",
+      "decay": "−1 Duração ao final de cada turno do alvo possuído.",
+      "engineSupport": "implemented: temporary actor allegiance change, exact turn duration, automatic target selection, immunity, and restoration on status removal",
+      "source": "Notion: Eternity Realms — Sistemas originais do RP, ficha de Fantasmas (2026-11-08).",
+      "adaptationNotes": "Como consentimento não é representado no combate idle, HP igual ou inferior a 10% do máximo habilita a posse. A facção original do alvo é restaurada quando o status expira ou é removido; não há alteração de espécie, atributos ou equipamentos.",
+      "mechanics": {
+        "durationUnit": "turns",
+        "operations": [
+          {
+            "trigger": "on_apply",
+            "operation": "transform_actor",
+            "side": "source",
+            "restoreOnExpire": true
+          },
+          {
+            "trigger": "turn_end",
+            "operation": "decay",
+            "counter": { "mode": "subtract", "amount": 1 }
+          }
+        ]
+      }
+    },
+    "source": "Notion: Eternity Realms — Sistemas originais do RP, ficha de Fantasmas (2026-11-08).",
+    "adaptationNotes": "Status aplicado automaticamente uma vez por combate por alvo, com Potência 1 e Duração 5 turnos do alvo."
+  },
+  {
     "id": "core:terror",
     "kind": "effect",
     "name": "Terror",

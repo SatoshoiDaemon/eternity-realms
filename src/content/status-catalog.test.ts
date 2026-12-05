@@ -8,7 +8,8 @@ describe('canonical status effect catalogue', () => {
       (effect) =>
         effect.payload.system === 'status-effect' &&
         ['dot', 'control', 'debuff', 'buff'].includes(String(effect.payload.family)) &&
-        !String(effect.payload.source).includes('ficha de Vampiros'),
+        !String(effect.payload.source).includes('ficha de Vampiros') &&
+        !String(effect.payload.source).includes('ficha de Fantasmas'),
     );
     const counts = effects.reduce<Record<string, number>>((result, effect) => {
       const family = String(effect.payload.family);

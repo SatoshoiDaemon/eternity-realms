@@ -152,6 +152,21 @@ describe('declarative content registry', () => {
     expect(official.races.get('vampire')?.combatActions?.map(({ id }) => id)).toContain(
       'race:vampire-subversion-bite',
     );
+    expect(official.effects.get('core:ghost-possession')?.payload.mechanics).toMatchObject({
+      durationUnit: 'turns',
+      operations: [
+        {
+          trigger: 'on_apply',
+          operation: 'transform_actor',
+          side: 'source',
+          restoreOnExpire: true,
+        },
+        { trigger: 'turn_end', operation: 'decay', counter: { mode: 'subtract', amount: 1 } },
+      ],
+    });
+    expect(official.races.get('ghost')?.combatActions?.map(({ id }) => id)).toContain(
+      'race:ghost-possession',
+    );
     expect(official.enemies.has('core:iron-sentinel')).toBe(true);
     expect(official.expeditions.get('core:lost-foundry')?.encounters.length).toBeGreaterThan(4);
     expect(official.expeditions.get('core:ashen-raid')?.activityKind).toBe('raid');
