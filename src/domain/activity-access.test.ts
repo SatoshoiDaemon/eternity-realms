@@ -41,6 +41,17 @@ describe('activity and region progression access', () => {
     ).toBeUndefined();
   });
 
+  it('blocks activities after a character has died', () => {
+    const character = createTestState().character!;
+    expect(
+      getActivityAccessError(
+        { ...character, extensions: { characterDead: true } },
+        content.activities.get('foraging')!,
+        content,
+      ),
+    ).toBe('A dead character cannot start or continue activities.');
+  });
+
   it('rejects invalid region prerequisite cycles without looping', () => {
     const regions = new Map([
       ['one', { unlockRequirements: { regionIds: ['two'] } }],

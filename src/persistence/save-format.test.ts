@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createTestState } from '../test/fixtures';
+import { loadOfficialContent } from '../content/registry';
+import { grantSacrificialWish } from '../domain/sacrificial-wishes';
 import { createSaveFile, parseSaveFile, SAVE_FORMAT_VERSION } from './save-format';
 import type { GameState } from '../domain/types';
 
@@ -72,6 +74,52 @@ describe('versioned save files', () => {
     expect(parsed.gameState.character?.extensions.racialNeeds).toEqual(
       state.character!.extensions.racialNeeds,
     );
+  });
+
+  it('preserves Nephalem wish costs, permanent effects, and offline decay clocks', () => {
+    const content = loadOfficialContent();
+    const state = createTestState();
+    state.character!.raceId = 'nephalem';
+    state.character!.inventory['alchemical-implant-01'] = 1;
+    state.character = grantSacrificialWish(
+      state.character!,
+      content.races.get('nephalem')!,
+      content,
+      {
+        effectId: 'core:attack-increase',
+        sacrifice: { type: 'item', itemId: 'alchemical-implant-01' },
+      },
+      1_700_000_000_000,
+    );
+    state.character = {
+      ...state.character,
+      extensions: {
+        ...state.character.extensions,
+        sacrificialWishes: {
+          wingsUsed: 4,
+          wishes: [
+            {
+              effectId: 'core:attack-increase',
+              sacrificedAt: 1_700_000_000_000,
+              sacrifice: { type: 'item', itemId: 'alchemical-implant-01' },
+            },
+          ],
+          nextAttributeDecayAt: 1_700_086_400_000,
+          decayCount: 0,
+        },
+        progressionLocked: true,
+      },
+    };
+
+    const parsed = parseSaveFile(createSaveFile(state, metadata));
+
+    expect(parsed.gameState.character?.extensions.sacrificialWishes).toEqual(
+      state.character.extensions.sacrificialWishes,
+    );
+    expect(parsed.gameState.character?.extensions.persistentCombatEffects).toEqual(
+      state.character.extensions.persistentCombatEffects,
+    );
+    expect(parsed.gameState.character?.extensions.progressionLocked).toBe(true);
   });
 
   it('preserves persistent transformed allies in save exports without a schema-version bump', () => {

@@ -18,6 +18,7 @@ import { getProdigyBenefits } from '../domain/prodigies';
 import { getRacialNeedPenalties, getRacialNeedStatusEffects } from '../domain/racial-needs';
 import { getRacialCombatActionPriority } from '../domain/racial-action-priority';
 import { getPersistentCombatEffects } from '../domain/persistent-combat-effects';
+import { isCharacterDead } from '../domain/sacrificial-wishes';
 import {
   getRacialAttributeMultipliers,
   getRacialPermanentEffects,
@@ -171,6 +172,9 @@ export function createCharacterCombatActor(
   energyDefinitions: EnergyDefinition[] = [],
   skillDefinitions: SkillDefinition[] = [],
 ): CombatActor {
+  if (isCharacterDead(character)) {
+    throw new Error('A dead character cannot enter combat.');
+  }
   if (
     !Number.isFinite(defaults.accuracy) ||
     defaults.accuracy < 0 ||

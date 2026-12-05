@@ -322,6 +322,45 @@ describe('Eternity Realms navigation and play flow', () => {
     ).toBeInTheDocument();
   });
 
+  it('lets a Nephalem confirm a persistent wish by sacrificing a valuable item and wing', async () => {
+    const state = gameWithCharacter('Wishbound Nephalem');
+    state.character!.raceId = 'nephalem';
+    state.character!.inventory['alchemical-implant-01'] = 1;
+    const { repository } = await mountApp({
+      state,
+      content: loadOfficialContent(),
+      clock: () => 1_000,
+    });
+
+    tab('Personagem');
+    const wishPanel = screen
+      .getByRole('heading', { name: 'Anjo Caído — desejos' })
+      .closest('section')!;
+    expect(wishPanel).toHaveTextContent('Asas sacrificadas: 0/4');
+    fireEvent.click(screen.getByRole('button', { name: 'Desejo: Aumento de Ataque' }));
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: 'Sacrificar objeto: Dispositivo alquímico — Braço Mecânico',
+      }),
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Preparar desejo' }));
+    expect(screen.getByRole('group', { name: 'Confirmar desejo' })).toHaveTextContent(
+      /uma asa por Aumento de Ataque permanente/,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Confirmar desejo' }));
+
+    await waitFor(() => {
+      expect(repository.state?.character?.inventory['alchemical-implant-01']).toBeUndefined();
+      expect(repository.state?.character?.extensions.persistentCombatEffects).toContainEqual(
+        expect.objectContaining({ id: 'core:attack-increase', persistent: true }),
+      );
+    });
+    expect(wishPanel).toHaveTextContent('Asas sacrificadas: 1/4');
+    expect(wishPanel).toHaveTextContent(
+      /Aumento de Ataque · custo: Dispositivo alquímico — Braço Mecânico/,
+    );
+  });
+
   it('shows offline vampire hunger and lets the player feed to restore racial powers', async () => {
     const state = gameWithCharacter('Thirsty Vampire');
     const now = 4 * 86_400_000 + 1_000;

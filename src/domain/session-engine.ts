@@ -13,6 +13,7 @@ import { simulateExpedition } from '../combat/expedition';
 import { getAuraBenefits, recordAuraCombat } from './energy-progression';
 import { getProdigyBenefits } from './prodigies';
 import { reconcileRacialNeeds, satisfyRacialNeed } from './racial-needs';
+import { isCharacterProgressionLocked, reconcileSacrificialWishes } from './sacrificial-wishes';
 import { loadControlledCombatants } from './controlled-entities';
 import type { CombatAction, CombatStatusDefinition } from '../combat/types';
 import { compileConstruction } from '../nodes/graph';
@@ -182,6 +183,7 @@ function activityTrainingEffect(
   activity: ReturnType<ContentCatalog['activities']['get']> & {},
   content: ContentCatalog,
 ) {
+  if (isCharacterProgressionLocked(character)) return undefined;
   const trainingEffect = activity.trainingEffect;
   if (!trainingEffect) return trainingEffect;
   const forbiddenTraining = content.races.get(character.raceId)?.racialMechanics
@@ -377,9 +379,11 @@ export function reconcileSessions(
     return state;
   }
   const race = content.races.get(state.character.raceId);
-  const reconciledCharacter = race
-    ? reconcileRacialNeeds(state.character, race, now)
-    : state.character;
+  let reconciledCharacter = state.character;
+  if (race) {
+    reconciledCharacter = reconcileSacrificialWishes(reconciledCharacter, race, now);
+    reconciledCharacter = reconcileRacialNeeds(reconciledCharacter, race, now);
+  }
   let next =
     reconciledCharacter === state.character ? state : { ...state, character: reconciledCharacter };
   if (next.queue.length === 0) return setActivityState(next);

@@ -3,6 +3,7 @@ import type { ActivityDefinition, RegionDefinition } from '../content/schema';
 import type { Character } from './types';
 import { getEnergyAttributeAccessError } from './energy-rules';
 import { getProdigyBenefits } from './prodigies';
+import { isCharacterDead } from './sacrificial-wishes';
 
 export function getUnlockedRegionIds(
   character: Character,
@@ -29,6 +30,9 @@ export function getActivityAccessError(
   activity: ActivityDefinition,
   content: Pick<ContentCatalog, 'regions' | 'systems'>,
 ): string | undefined {
+  if (isCharacterDead(character)) {
+    return 'A dead character cannot start or continue activities.';
+  }
   const trainingAttributeError = activity.trainingEffect
     ? getEnergyAttributeAccessError(character, activity.trainingEffect.attributeId, 'train')
     : undefined;

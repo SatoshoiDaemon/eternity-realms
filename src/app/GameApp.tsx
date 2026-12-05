@@ -45,6 +45,7 @@ import {
 } from '../domain/racial-action-priority';
 import { loadControlledCombatants } from '../domain/controlled-entities';
 import { getPersistentCombatEffects } from '../domain/persistent-combat-effects';
+import { grantSacrificialWish, isCharacterProgressionLocked } from '../domain/sacrificial-wishes';
 import { awardExperience, grantItems, spendAttributePoint } from '../domain/progression';
 import {
   selectEnergyPath,
@@ -124,6 +125,7 @@ import { unequipItem, type EquipmentSlot } from '../domain/forge';
 import { unlockNodes } from '../nodes/library';
 import { exportTextFile } from '../native/file-actions';
 import { MarketPanel } from './MarketPanel';
+import { SacrificialWishPanel } from './SacrificialWishPanel';
 
 export interface GameRepositoryPort {
   transact(reducer: (current: GameState | null) => GameState): Promise<GameState>;
@@ -1937,6 +1939,7 @@ export function GameApp({
       `energy:${character.energy.affinity}`,
     );
     const activeRace = activeContent.races.get(character.raceId);
+    const racialProgressionLocked = isCharacterProgressionLocked(character);
     const persistentCombatEffects = getPersistentCombatEffects(character);
     const activeRacialActions = activeRace?.combatActions ?? [];
     const racialActionPriority = activeRace
@@ -2044,7 +2047,10 @@ export function GameApp({
                       className="quiet-button"
                       type="button"
                       aria-label={`Aumentar ${localizedStatLabel(key)}`}
-                      disabled={Number(character.extensions.attributePoints ?? 0) < 1}
+                      disabled={
+                        Number(character.extensions.attributePoints ?? 0) < 1 ||
+                        racialProgressionLocked
+                      }
                       onClick={() =>
                         void updateCharacterAction((current) =>
                           spendAttributePoint(current, `physical:${key}`),
@@ -2072,6 +2078,7 @@ export function GameApp({
                       aria-label={`Aumentar ${localizedStatLabel(key)}`}
                       disabled={
                         Number(character.extensions.attributePoints ?? 0) < 1 ||
+                        racialProgressionLocked ||
                         key === 'chi' ||
                         character.energy.affinity === 'unaffiliated' ||
                         (character.energy.affinity === 'aura' &&
@@ -2253,6 +2260,20 @@ export function GameApp({
                       ))}
                     </ul>
                   </div>
+                )}
+                {activeRace?.racialMechanics?.sacrificialWishes && activeRace && (
+                  <SacrificialWishPanel
+                    character={character}
+                    race={activeRace}
+                    content={activeContent}
+                    onGrant={(wish) => {
+                      void runSafely(() =>
+                        updateCharacterAction((current) =>
+                          grantSacrificialWish(current, activeRace, activeContent, wish, clock()),
+                        ),
+                      );
+                    }}
+                  />
                 )}
                 {!!activeRace?.racialMechanics?.needs.length && (
                   <div className="racial-trait-group">

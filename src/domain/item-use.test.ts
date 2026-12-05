@@ -9,6 +9,16 @@ import { getRacialNeedPenalties } from './racial-needs';
 const content = loadOfficialContent();
 
 describe('consumable items', () => {
+  it('prevents dead characters from using consumables', () => {
+    const state = createTestState();
+    state.character!.extensions.characterDead = true;
+    state.character!.inventory['healing-potion'] = 1;
+
+    expect(() => consumeItem(state, content, 'healing-potion', 'use:dead:1', 123)).toThrow(
+      'A dead character cannot use items.',
+    );
+  });
+
   it('uses a healing potion, records its event, and remains idempotent after save reload', () => {
     const state = createTestState();
     state.character!.inventory['healing-potion'] = 1;

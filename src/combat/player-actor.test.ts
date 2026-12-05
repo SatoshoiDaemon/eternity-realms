@@ -39,6 +39,13 @@ const targetDummy = (id = 'z-dummy', damage?: CombatAction): CombatActor => ({
 });
 
 describe('shared character combat contract', () => {
+  it('does not create a combat actor for a character who died to an irreversible racial cost', () => {
+    const dead = { ...character(), extensions: { characterDead: true } };
+    expect(() => createCharacterCombatActor(dead, content.items, defaults)).toThrow(
+      'A dead character cannot enter combat.',
+    );
+  });
+
   it('reconstructs only valid persistent combat effects from a character save', () => {
     const firstPenalty = {
       id: 'race:elf-profane-defeat-penalty',

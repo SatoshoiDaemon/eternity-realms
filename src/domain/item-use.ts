@@ -4,6 +4,7 @@ import { getInstalledImplantStatModifiers } from './implants';
 import { getSkillEffectBonus } from './skill-effects';
 import { isEnergyResourceAvailable } from './energy-rules';
 import { satisfyRacialNeed } from './racial-needs';
+import { isCharacterDead } from './sacrificial-wishes';
 
 function validateNow(now: number): void {
   if (!Number.isSafeInteger(now) || now < 0 || !Number.isFinite(new Date(now).getTime())) {
@@ -42,6 +43,9 @@ export function consumeItem(
     return state;
   }
   if (!state.character) throw new Error('A character is required to use items.');
+  if (isCharacterDead(state.character)) {
+    throw new Error('A dead character cannot use items.');
+  }
   const item = content.items.get(itemId);
   if (!item) throw new Error(`Unknown item: ${itemId}.`);
   if (!item.consumable) throw new Error(`Item cannot be consumed: ${itemId}.`);

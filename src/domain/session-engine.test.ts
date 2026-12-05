@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { GameState } from './types';
+import type { Character, GameState } from './types';
 import {
   cancelActiveSession,
   editQueuedSession,
@@ -15,6 +15,7 @@ import { equipConstruction, saveConstruction, unlockNodes } from '../nodes/libra
 import type { NodeGraph } from '../nodes/graph';
 import { selectEnergyPath } from './mana-affinities';
 import { getRacialNeedPenalties, getRacialNeedStatusEffects } from './racial-needs';
+import { getSacrificialWishEffects, grantSacrificialWish } from './sacrificial-wishes';
 import { createCharacterCombatActor } from '../combat/player-actor';
 
 describe('universal timed session engine', () => {
@@ -303,6 +304,78 @@ describe('universal timed session engine', () => {
       getRacialNeedPenalties(reconciled.character!, loadOfficialContent().races.get('vampire')!)
         .suppressedPowerIds,
     ).toHaveLength(1);
+  });
+
+  it('reconciles Nephalem wing sacrifices and irreversible attribute loss while idle offline', () => {
+    const content = loadOfficialContent();
+    const race = content.races.get('nephalem')!;
+    const state = createTestState();
+    const wishTime = 1_800_000_000_000;
+    let character: Character = {
+      ...state.character!,
+      raceId: race.id,
+      inventory: { 'alchemical-implant-01': 4 },
+      attributes: {
+        ...state.character!.attributes,
+        physical: {
+          vigor: 100,
+          resistance: 100,
+          speed: 100,
+          dexterity: 100,
+          precision: 100,
+          strength: 100,
+        },
+      },
+    };
+    for (const [index, effect] of getSacrificialWishEffects(race, content).slice(0, 4).entries()) {
+      character = grantSacrificialWish(
+        character,
+        race,
+        content,
+        {
+          effectId: effect.id,
+          sacrifice: { type: 'item', itemId: 'alchemical-implant-01' },
+        },
+        wishTime + index,
+      );
+    }
+    state.character = character;
+
+    const reconciled = reconcileSessions(
+      state,
+      wishTime + 3 + 2 * race.racialMechanics!.sacrificialWishes!.attributeDecayIntervalMs,
+      content,
+    );
+
+    expect(reconciled.character?.attributes.physical).toEqual({
+      vigor: 81,
+      resistance: 81,
+      speed: 81,
+      dexterity: 81,
+      precision: 81,
+      strength: 81,
+    });
+    expect(reconciled.character?.extensions.progressionLocked).toBe(true);
+    expect(reconciled.character?.extensions.persistentCombatEffects).toHaveLength(4);
+  });
+
+  it('does not train attributes after the fourth Nephalem wish locks progression', () => {
+    const content = loadOfficialContent();
+    const state = createTestState();
+    state.character!.extensions.progressionLocked = true;
+    const startingStrength = state.character!.attributes.physical.strength;
+    const started = enqueueSession(
+      state,
+      { id: 'locked-training', activityId: 'train-physical', durationMs: 1 },
+      content,
+      1_000,
+    );
+
+    const completed = reconcileSessions(started, 1_001, content);
+
+    expect(completed.character?.attributes.physical.strength).toBe(startingStrength);
+    expect(completed.character?.experience.total).toBeGreaterThan(0);
+    expect(completed.character?.skills['physical-training']?.experience).toBeGreaterThan(0);
   });
 
   it('activates the Oni hunger status after an offline week', () => {

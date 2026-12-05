@@ -615,6 +615,16 @@ const racialMechanicsSchema = z.object({
     .array(z.object({ id, name: z.string().trim().min(1), description: z.string() }))
     .default([]),
   elementChoiceRequiredLevel: z.number().int().positive().safe().optional(),
+  sacrificialWishes: z
+    .object({
+      wingCount: z.number().int().positive().safe(),
+      effectFamilies: z.array(id).min(1),
+      itemValueCurrency: id,
+      minimumItemValue: z.number().int().nonnegative().safe(),
+      attributeDecayIntervalMs: z.number().int().positive().safe(),
+      attributeDecayFraction: z.number().finite().positive().lt(1),
+    })
+    .optional(),
 });
 export const RaceSchema = z
   .object({

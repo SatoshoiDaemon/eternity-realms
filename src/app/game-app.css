@@ -1468,6 +1468,49 @@ summary {
   font-size: 0.82rem;
 }
 
+.sacrificial-wish-panel {
+  padding-left: 0.75rem;
+  border-left: 2px solid color-mix(in srgb, var(--color-accent) 55%, transparent);
+}
+
+.wish-field {
+  display: grid;
+  gap: 0.45rem;
+  color: var(--color-text);
+  font-size: 0.82rem;
+}
+
+.wish-field small {
+  color: var(--color-muted);
+}
+
+.wish-option-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.sacrificial-wish-panel .energy-choice-group {
+  display: grid;
+  gap: 0.75rem;
+  padding: 0.75rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.7rem;
+  background: var(--color-surface);
+}
+
+.sacrificial-wish-panel .category-chip {
+  max-width: 100%;
+  text-align: left;
+}
+
+.wish-confirmation {
+  display: grid;
+  gap: 0.5rem;
+  padding-top: 0.65rem;
+  border-top: 1px solid var(--color-border);
+}
+
 .racial-action-priority-list {
   display: grid;
   gap: 0.5rem;
