@@ -269,6 +269,36 @@ describe('Eternity Realms navigation and play flow', () => {
     expect(
       screen.getByText(/Movimentos finos usam Passo Preciso: cada deslocamento aumenta Velocidade/),
     ).toBeInTheDocument();
+    expect(screen.getByText('Magia:').parentElement).toHaveTextContent(/XP de skill ×0.5 \(-50%\)/);
+  });
+
+  it('shows the Human work bonus for each configured profession on the racial sheet', async () => {
+    const state = gameWithCharacter('Aria');
+    const content = loadOfficialContent();
+    const human = content.races.get('human')!;
+    const races = new Map(content.races).set('human', {
+      ...human,
+      activityBonuses: [
+        ...human.activityBonuses!.map((bonus) =>
+          bonus.skillId === 'mining-skill' ? { ...bonus, skillExperienceMultiplier: 1.5 } : bonus,
+        ),
+        { skillId: 'unknown-profession', yieldMultiplier: 2 },
+      ],
+    });
+    await mountApp({ state, content: { ...content, races } });
+    tab('Personagem');
+
+    expect(screen.getByRole('heading', { name: 'Bônus de atividades' })).toBeInTheDocument();
+    expect(screen.getByText('Forja:').parentElement).toHaveTextContent(/produção ×3 \(\+200%\)/);
+    expect(screen.getByText('Mineração:').parentElement).toHaveTextContent(
+      /produção ×3 \(\+200%\)/,
+    );
+    expect(screen.getByText('Mineração:').parentElement).toHaveTextContent(
+      /XP de skill ×1.5 \(\+50%\)/,
+    );
+    expect(screen.getByText('unknown-profession:').parentElement).toHaveTextContent(
+      /produção ×2 \(\+100%\)/,
+    );
   });
 
   it('shows racial immunities, transformations, and element choices in the character sheet', async () => {

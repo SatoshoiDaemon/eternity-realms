@@ -76,6 +76,9 @@ describe('material-based forging and equipment', () => {
     expect(() => forgeItem({ ...character(), inventory: {} }, content, 'forge:iron-maul')).toThrow(
       'Insufficient material: material-iron.',
     );
+    expect(() => forgeItem(character(), content, 'forge:iron-maul', 0)).toThrow(
+      'Forge recipe forge:iron-maul has an invalid result quantity.',
+    );
     expect(() => equipItem(character(), content, 'iron-ore')).toThrow(
       'Item iron-ore cannot be equipped.',
     );

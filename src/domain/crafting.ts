@@ -38,21 +38,30 @@ export function craftRecipe(
     throw new Error(`Recipe requires ${skillId} level ${recipe.requiredSkillLevel}.`);
   }
 
-  let character = forgeItem(state.character, content, recipeId);
+  const activityBonus = skillId
+    ? content.races
+        .get(state.character.raceId)
+        ?.activityBonuses?.find((bonus) => bonus.skillId === skillId)
+    : undefined;
+  const resultQuantity = Math.floor(recipe.resultQuantity * (activityBonus?.yieldMultiplier ?? 1));
+  if (!Number.isSafeInteger(resultQuantity) || resultQuantity <= 0) {
+    throw new Error(`Craft output is invalid for ${recipe.resultItemId}.`);
+  }
+  let character = forgeItem(state.character, content, recipeId, resultQuantity);
   const events: DomainEvent[] = [
     {
       id: eventId,
       type: 'item.crafted',
       occurredAt: now,
       itemId: recipe.resultItemId,
-      quantity: recipe.resultQuantity,
+      quantity: resultQuantity,
     },
     {
       id: `${craftId}:item.acquired:${recipe.resultItemId}`,
       type: 'item.acquired',
       occurredAt: now,
       itemId: recipe.resultItemId,
-      quantity: recipe.resultQuantity,
+      quantity: resultQuantity,
     },
   ];
   if (skillId) {

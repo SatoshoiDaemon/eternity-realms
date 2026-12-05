@@ -2127,6 +2127,32 @@ export function GameApp({
                     </ul>
                   </div>
                 ) : null}
+                {!!activeRace?.activityBonuses?.length && (
+                  <div className="racial-trait-group">
+                    <h3>Bônus de atividades</h3>
+                    <ul>
+                      {activeRace.activityBonuses.map((bonus) => {
+                        const skillName =
+                          activeContent.skills.get(bonus.skillId)?.name ?? bonus.skillId;
+                        const yieldChange = Math.round((bonus.yieldMultiplier - 1) * 100);
+                        const experienceMultiplier = bonus.skillExperienceMultiplier;
+                        const experienceChange =
+                          experienceMultiplier === undefined
+                            ? undefined
+                            : Math.round((experienceMultiplier - 1) * 100);
+                        return (
+                          <li key={bonus.skillId}>
+                            <strong>{skillName}:</strong> produção ×{bonus.yieldMultiplier} (
+                            {yieldChange > 0 ? '+' : ''}
+                            {yieldChange}%){' '}
+                            {experienceMultiplier !== undefined &&
+                              `· XP de skill ×${experienceMultiplier} (${experienceChange! > 0 ? '+' : ''}${experienceChange}%)`}
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </div>
+                )}
                 {!!activeRace?.racialMechanics?.statusImmunities.length && (
                   <div className="racial-trait-group">
                     <h3>Imunidades de status</h3>
