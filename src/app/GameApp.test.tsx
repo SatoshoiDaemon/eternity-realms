@@ -337,7 +337,9 @@ describe('Eternity Realms navigation and play flow', () => {
     tab('Personagem');
 
     expect(screen.getByRole('heading', { name: 'Fada' })).toBeInTheDocument();
-    expect(screen.getByText(/As magias do elemento escolhido/)).toBeInTheDocument();
+    expect(screen.getByText(/Magias do elemento escolhido e suas vertentes/)).toBeInTheDocument();
+    expect(screen.getAllByText(/Confusão 12\/1/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Frágil 7\/3/).length).toBeGreaterThan(0);
     expect(screen.getByText(/Tipagem: Ruptura/).closest('li')).toHaveTextContent('exige 8 Cargas');
     fireEvent.click(screen.getByRole('button', { name: 'Fogo' }));
     await waitFor(() => expect(repository.state?.character?.racialElement).toBe('fire'));

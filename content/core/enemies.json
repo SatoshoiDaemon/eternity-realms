@@ -529,7 +529,7 @@
           "amount": 13,
           "channel": "physical",
           "subtype": "crushing",
-          "properties": ["construct"],
+          "properties": ["construct", "technological"],
           "origin": {
             "kind": "ability",
             "id": "core:p4-apexia-1-action"
@@ -595,7 +595,7 @@
           "amount": 15,
           "channel": "physical",
           "subtype": "piercing",
-          "properties": ["beast"],
+          "properties": ["beast", "technological"],
           "origin": {
             "kind": "ability",
             "id": "core:p4-apexia-2-action"
@@ -815,6 +815,8 @@
           "properties": [
             "area",
             "boss-signature",
+            "technological",
+            "ranged",
             "base:construct",
             "base:arcane",
             "base:guardian"
@@ -1076,7 +1078,7 @@
           "amount": 20,
           "channel": "physical",
           "subtype": "crushing",
-          "properties": ["construct"],
+          "properties": ["construct", "technological"],
           "origin": {
             "kind": "ability",
             "id": "core:p4-dross-3-action"

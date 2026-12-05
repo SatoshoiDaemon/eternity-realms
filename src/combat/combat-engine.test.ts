@@ -258,6 +258,103 @@ describe('deterministic event combat', () => {
     ).toBeGreaterThan(8);
   });
 
+  it('applies the Fairy urban and technological vulnerabilities in combat', () => {
+    const content = loadOfficialContent();
+    const race = content.races.get('fairy')!;
+    const fairyTags = [...race.combatTags!, race.combatTag!.id];
+    const statusRegistry = [...content.effects.values()] as unknown as CombatStatusDefinition[];
+    const urbanFairy = actor('a-urban-fairy', 'party', { tags: fairyTags });
+    for (const [index, expeditionId] of [
+      'core:p4-apexia-quest-1',
+      'core:p4-vrakkas-quest-1',
+    ].entries()) {
+      const expedition = content.expeditions.get(expeditionId)!;
+      expect(['urban', 'imperial-city']).toContain(expedition.environment.type);
+      const urbanCombat = advanceCombat(
+        createCombatState(
+          `fairy-urban-confusion:${expeditionId}`,
+          [urbanFairy, actor('z-urban-foe', 'enemy', { actions: [] })],
+          324 + index,
+          expedition.environment,
+          [...content.enemyTags.values()],
+          statusRegistry,
+        ),
+        0,
+      );
+      expect(urbanCombat.actors.find(({ id }) => id === urbanFairy.id)?.effects).toContainEqual(
+        expect.objectContaining({ id: 'core:confusion', potency: 12, counter: 1 }),
+      );
+    }
+
+    const officialTechnologicalAction = content.enemies.get('core:p4-boss-apexia')!.actions[0]!;
+    expect(officialTechnologicalAction.damage?.properties).toContain('technological');
+    for (const enemyId of [
+      'core:p4-apexia-1',
+      'core:p4-apexia-2',
+      'core:p4-dross-3',
+      'core:p4-boss-apexia',
+    ]) {
+      expect(
+        content.enemies
+          .get(enemyId)!
+          .actions.some((action) => action.damage?.properties.includes('technological')),
+      ).toBe(true);
+    }
+    expect(officialTechnologicalAction.damage?.properties).toContain('ranged');
+    const technologicalAction: CombatAction = {
+      ...officialTechnologicalAction,
+      accuracy: 1,
+      damage: { ...officialTechnologicalAction.damage!, amount: 2 },
+    };
+    const technologyAttacker = actor('a-technology-attacker', 'enemy', {
+      actions: [technologicalAction],
+      actionPriority: [technologicalAction.id],
+    });
+    const exposedFairy = actor('z-exposed-fairy', 'party', {
+      tags: fairyTags,
+      actions: [],
+      nextEventAt: 1_000,
+    });
+    const technologyCombat = advanceCombat(
+      createCombatState(
+        'fairy-technology-fragile',
+        [technologyAttacker, exposedFairy],
+        325,
+        {},
+        [...content.enemyTags.values()],
+        statusRegistry,
+      ),
+      0,
+    );
+    expect(
+      technologyCombat.actors.find(({ id }) => id === exposedFairy.id)?.effects,
+    ).toContainEqual(expect.objectContaining({ id: 'core:fragile', potency: 7, counter: 3 }));
+
+    const ordinaryAttacker = actor('a-ordinary-attacker', 'enemy', {
+      actions: [strike],
+      actionPriority: [strike.id],
+    });
+    const protectedFairy = actor('z-protected-fairy', 'party', {
+      tags: fairyTags,
+      actions: [],
+      nextEventAt: 1_000,
+    });
+    const ordinaryCombat = advanceCombat(
+      createCombatState(
+        'fairy-ordinary-attack',
+        [ordinaryAttacker, protectedFairy],
+        326,
+        {},
+        [...content.enemyTags.values()],
+        statusRegistry,
+      ),
+      0,
+    );
+    expect(
+      ordinaryCombat.actors.find(({ id }) => id === protectedFairy.id)?.effects,
+    ).not.toContainEqual(expect.objectContaining({ id: 'core:fragile' }));
+  });
+
   it('executes Vampire hypnosis and only dominates targets at least fifty levels below', () => {
     const race = loadOfficialContent().races.get('vampire')!;
     const actions = race.combatActions ?? [];

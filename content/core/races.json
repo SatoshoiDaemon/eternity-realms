@@ -2316,7 +2316,7 @@
       "centros urbanos e tecnologia causam Confusão e Fragilidade."
     ],
     "source": "Notion: Eternity Realms — Sistemas originais do RP (2026-11-08; atualização de Kitsune/2026-11-08)",
-    "adaptationNotes": "A tipagem permite escolher Fogo, Água, Terra ou Ar; magias do elemento escolhido e de suas combinações declaradas causam 50% de dano adicional. Cada acerto mágico tipado gera uma Carga 1/1, configurada para tornar alcançável a Ruptura 0/3 de uso único. A Forma Pequena, comunicação e os gatilhos de ambiente continuam registrados separadamente para integração completa.",
+    "adaptationNotes": "A tipagem permite escolher Fogo, Água, Terra ou Ar; magias do elemento escolhido e de suas combinações declaradas causam 50% de dano adicional. Cada acerto mágico tipado gera uma Carga 1/1, configurada para tornar alcançável a Ruptura 0/3 de uso único. Ambientes urban e imperial-city reaplicam Confusão 12/1 durante a exposição; ataques com a propriedade technological aplicam Frágil 7/3. A Forma Pequena, comunicação, compartilhamento de efeitos mentais e comportamento passivo de animais/monstros seguem pendentes para integração.",
     "combatTags": ["base:elemental", "base:flying"],
     "racialMechanics": {
       "features": [
@@ -2348,7 +2348,7 @@
         {
           "id": "disadvantage-3",
           "name": "Desvantagem",
-          "description": "centros urbanos e tecnologia causam Confusão e Fragilidade."
+          "description": "Ambientes urbanos aplicam Confusão 12/1; ataques tecnológicos aplicam Frágil 7/3."
         }
       ],
       "attributeBonuses": {},
@@ -2427,13 +2427,14 @@
       "id": "race:fairy-elemental-typing",
       "category": "affinity",
       "name": "Tipagem Elemental",
-      "description": "As magias do elemento escolhido e de suas vertentes causam dano efetivo; acertos mágicos desse grupo acumulam Carga para Ruptura.",
+      "description": "Magias do elemento escolhido e suas vertentes causam dano efetivo e acumulam Carga para Ruptura. Em ambientes urbanos ou cidades imperiais, a Fada recebe Confusão 12/1; ataques tecnológicos que a acertam aplicam Frágil 7/3.",
       "origin": "Notion: Eternity Realms — Sistemas originais do RP, 8. Fadas (2026-11-08)",
       "activationConditions": [
         "elemento racial escolhido",
-        "magia do elemento ou de uma vertente acerta"
+        "magia do elemento ou de uma vertente acerta",
+        "exposição a ambiente urbano ou ataque tecnológico recebido"
       ],
-      "eventsObserved": ["attack.outgoing", "damage.dealt"],
+      "eventsObserved": ["attack.outgoing", "damage.dealt", "environment.tick", "damage.received"],
       "modifiers": [
         {
           "id": "fairy-fire-element-effective",
@@ -2836,6 +2837,52 @@
               "potencyPerApplication": 1
             }
           }
+        },
+        {
+          "id": "fairy-urban-confusion",
+          "event": "environment.tick",
+          "conditions": [
+            {
+              "path": "environment.type",
+              "op": "eq_any",
+              "value": ["urban", "imperial-city"]
+            }
+          ],
+          "interactionId": "race:fairy:urban-confusion",
+          "potency": 12,
+          "priority": 40,
+          "effect": {
+            "type": "environment_status",
+            "value": {
+              "id": "core:confusion",
+              "category": "debuff",
+              "potency": 12,
+              "counter": 1
+            }
+          }
+        },
+        {
+          "id": "fairy-technological-fragility",
+          "event": "damage.received",
+          "conditions": [
+            {
+              "path": "action.damage.properties",
+              "op": "includes",
+              "value": "technological"
+            }
+          ],
+          "interactionId": "race:fairy:technological-fragility",
+          "potency": 7,
+          "priority": 40,
+          "effect": {
+            "type": "on_self_effect",
+            "value": {
+              "id": "core:fragile",
+              "category": "debuff",
+              "potency": 7,
+              "counter": 3
+            }
+          }
         }
       ],
       "interactions": [
@@ -2846,6 +2893,14 @@
         {
           "id": "race:fairy:spell-charge",
           "counterplay": "Sem acertos mágicos tipados, a Carga 1/1 expira e Ruptura não pode ser usada."
+        },
+        {
+          "id": "race:fairy:urban-confusion",
+          "counterplay": "A exposição urbana ou à cidade imperial é representada pelo ambiente da atividade."
+        },
+        {
+          "id": "race:fairy:technological-fragility",
+          "counterplay": "Somente ataques marcados com a propriedade tecnológica causam Frágil."
         }
       ],
       "requirements": [],
