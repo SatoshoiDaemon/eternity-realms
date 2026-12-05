@@ -399,7 +399,7 @@ describe('declarative content registry', () => {
           activityKind: 'dungeon',
           spawnIntervalMs: 1000,
           deathRewardRetention: 0.25,
-          environment: {},
+          environment: { hazards: ['garlic'] },
           encounters: [{ id: 'entry', enemyId: 'mod:enemy', weight: 1 }],
         },
       ],
@@ -408,6 +408,7 @@ describe('declarative content registry', () => {
     expect(loaded.enemyTags.has('mod:charged')).toBe(true);
     expect(loaded.enemies.get('mod:enemy')?.tags).toEqual(['mod:charged']);
     expect(loaded.expeditions.get('mod:expedition')?.encounters[0]?.enemyId).toBe('mod:enemy');
+    expect(loaded.expeditions.get('mod:expedition')?.environment.hazards).toEqual(['garlic']);
     expect(loaded.lootTables.has('mod:loot')).toBe(true);
 
     expect(() =>
@@ -422,6 +423,18 @@ describe('declarative content registry', () => {
         },
       ]),
     ).toThrow('Expedition "mod:expedition" references missing enemy "missing".');
+    expect(() =>
+      loadContentPacks([
+        {
+          ...modPack,
+          records: modPack.records.map((record) =>
+            record.id === 'mod:expedition'
+              ? { ...record, environment: { hazards: ['garlic', 1] } }
+              : record,
+          ),
+        },
+      ]),
+    ).toThrow();
     expect(() =>
       loadContentPacks([
         {

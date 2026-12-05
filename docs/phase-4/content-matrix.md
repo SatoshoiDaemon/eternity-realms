@@ -135,11 +135,15 @@ A nova tag reutilizável `base:soulless` reage a `revival.attempt` e impede tant
 
 ### Fase 4.1 — conversão de Sangramento pela Magia de Sangue (05/12/2026)
 
-O Vampiro pode gastar quatro `core:charge` ao aplicar `core:bleeding` para substituir as operações do status por dano físico periódico de 1% do HP máximo por Potência no fim do turno; Potência e Duração diminuem em 1 a cada aplicação. Sem quatro Cargas, a aplicação mantém a mecânica original. A configuração usa a operação universal declarativa `status_modify`, disponível também a conteúdo de mods, e o combate registra status alterado e recurso consumido. Testes cobrem conversão, tique de dano, insuficiência de Carga e mudança genérica de Potência/Duração. O Vampiro segue parcial: hipnose, fome, alho, símbolos sagrados, transformação de terceiros e demais características ainda não estão integralmente implementadas.
+O Vampiro pode gastar quatro `core:charge` ao aplicar `core:bleeding` para substituir as operações do status por dano físico periódico de 1% do HP máximo por Potência no fim do turno; Potência e Duração diminuem em 1 a cada aplicação. Sem quatro Cargas, a aplicação mantém a mecânica original. A configuração usa a operação universal declarativa `status_modify`, disponível também a conteúdo de mods, e o combate registra status alterado e recurso consumido. Hazards `garlic` e `sacred-symbol` causam respectivamente Veneno 15/15 e Atordoamento 1/1. Testes cobrem conversão, tique de dano, insuficiência de Carga, mudança genérica de Potência/Duração e as duas fraquezas ambientais. O Vampiro segue parcial: hipnose, fome, estaca, transformação de terceiros e demais características ainda não estão integralmente implementadas.
 
 ### Validação técnica deste checkpoint (05/12/2026)
 
 Passaram 827 testes em 55 arquivos. Cobertura V8: statements 100% (5.455/5.455), branches 100% (5.585/5.585), functions 100% (1.306/1.306) e lines 100% (4.943/4.943), com 56 arquivos instrumentados cobertos e três vazios ignorados pelo coletor. Typecheck, lint, formatação, validação dos registries e changelog também passaram. O build web/Capacitor, `assembleDebug` no Gradle 8.14.3 e `lintDebug` passaram; APK local de 15.258.999 bytes, SHA-256 `c8563987cea4187c8ef7be1a098ee4545e0a9199a6b7df5881e1e218c7dd92a7`. Este checkpoint não conclui a Fase 4.1 nem torna completas as 29 raças.
+
+### Validação do checkpoint de hazards ambientais (05/12/2026)
+
+Passaram 832 testes em 55 arquivos. Cobertura V8: statements 100% (5.455/5.455), branches 100% (5.589/5.589), functions 100% (1.306/1.306) e lines 100% (4.943/4.943), com 56 arquivos instrumentados cobertos e três vazios ignorados. Typecheck, lint, formatação, registries, changelog, build web, `assembleDebug` no Gradle 8.14.3 e `lintDebug` passaram. O APK local tem 15.258.999 bytes, SHA-256 `723a97f28008598b1efc2405feb12f3095cfe2e059a1b4da63eaaa002c26df91`. Os dois hazards foram verificados na simulação de expedições oficiais. A cobertura total não significa conclusão da Fase 4.1: todas as raças continuam sob auditoria individual, e integração offline/save e efeitos compostos permanecem parciais.
 
 ### Fase 4.1 — limites de status e cobertura comportamental (05/12/2026)
 

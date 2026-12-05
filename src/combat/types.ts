@@ -401,6 +401,7 @@ export interface CombatEnvironment {
   condition?: string;
   timeOfDay?: string;
   hazard?: string;
+  hazards?: string[];
   elementOpposites?: Record<string, string[]>;
 }
 

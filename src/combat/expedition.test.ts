@@ -165,6 +165,70 @@ describe('expedition combat integration', () => {
     );
   });
 
+  it.each([
+    {
+      expeditionId: 'core:p4-apexia-quest-2',
+      hazard: 'garlic',
+      statusId: 'core:poison',
+    },
+    {
+      expeditionId: 'core:p4-xochitlan-dungeon-3',
+      hazard: 'sacred-symbol',
+      statusId: 'core:stun',
+    },
+  ])(
+    'carries the $hazard weakness through official expedition $expeditionId',
+    ({ expeditionId, hazard, statusId }) => {
+      const race = officialContent.races.get('vampire')!;
+      const activity = officialContent.expeditions.get(expeditionId)!;
+      const hazards = (activity.environment as unknown as { hazards?: string[] }).hazards;
+      expect(hazards).toContain(hazard);
+
+      const vampire: CombatActor = {
+        ...player,
+        id: 'a-vampire',
+        name: 'Vampiro',
+        speciesId: 'vampire',
+        tags: [...(race.combatTags ?? []), race.combatTag!.id],
+        hp: { current: 1_000, maximum: 1_000 },
+      };
+      const combatEnemy: EnemyDefinition = {
+        ...enemy,
+        hp: { current: 10_000, maximum: 10_000 },
+        actions: [
+          {
+            ...strike,
+            id: 'test:execution',
+            damage: { ...strike.damage!, amount: 2_000 },
+          },
+        ],
+        actionPriority: ['test:execution'],
+      };
+      const result = simulateExpedition({
+        sessionId: `vampire-hazard-${hazard}`,
+        player: vampire,
+        expedition: {
+          ...activity,
+          encounters: [{ id: 'hazard-test', enemyId: combatEnemy.id, weight: 1 }],
+        },
+        enemies: [combatEnemy],
+        lootTables,
+        durationMs: 1,
+        seed: 128,
+        tagRegistry: [...officialContent.enemyTags.values()],
+        statusRegistry: [...officialContent.effects.values()],
+      });
+      const combat = result.combats[0]!;
+
+      expect(
+        combat.log.some((entry) => entry.effectsApplied.includes(`a-vampire:${statusId}`)),
+      ).toBe(true);
+      if (hazard === 'sacred-symbol') {
+        expect(combat.log.some((entry) => entry.actionId === strike.id)).toBe(false);
+      }
+    },
+  );
+
   it('applies the configured death retention to XP and material quantities and restores the player', () => {
     const lethal: EnemyDefinition = {
       ...enemy,

@@ -1967,8 +1967,10 @@ describe('Eternity Realms navigation and play flow', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Adicionar recurso de teste' }));
     await waitFor(() => expect(repository.state?.character?.inventory['iron-ore']).toBe(5));
     fireEvent.click(screen.getByRole('button', { name: 'Avançar tempo virtual' }));
-    expect(await screen.findByRole('status')).toHaveTextContent(
-      'Uma hora de tempo virtual foi processada',
+    await waitFor(() =>
+      expect(screen.getByRole('status')).toHaveTextContent(
+        'Uma hora de tempo virtual foi processada',
+      ),
     );
     fireEvent.click(screen.getByRole('button', { name: 'Simular combate' }));
     await waitFor(() => expect(repository.state?.combatRecords?.length).toBeGreaterThan(0));

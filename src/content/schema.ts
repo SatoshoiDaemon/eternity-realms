@@ -289,6 +289,7 @@ const expeditionSchema = z
         condition: z.string().optional(),
         timeOfDay: z.string().optional(),
         hazard: z.string().optional(),
+        hazards: z.array(z.string().trim().min(1)).optional(),
         elementOpposites: z.record(z.string(), z.array(z.string())).optional(),
       })
       .passthrough(),

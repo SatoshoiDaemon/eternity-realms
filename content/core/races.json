@@ -3188,18 +3188,19 @@
       "necessidade de sangue condiciona a sobrevivência."
     ],
     "source": "Notion: Eternity Realms — Sistemas originais do RP (2026-11-08; atualização de Kitsune/2026-11-08)",
-    "adaptationNotes": "A regeneração documentada executa dois HP por turno do ator e 1% do HP máximo por turno com oponente vivo sangrando adjacente (distância Manhattan 1). Ao aplicar Sangramento, o Vampiro pode gastar 4 Carga para convertê-lo em dano periódico físico de 1% do HP máximo por Potência no fim de cada turno, reduzindo Potência e Duração em 1 após cada aplicação. A tag sem alma bloqueia ressurreição racial e pela Âncora Espiritual. Hipnose e ilusões, fraquezas a alho/símbolos sagrados, fome e restrições de magia anímica ou transformação de terceiros ainda precisam de integração.",
+    "adaptationNotes": "A regeneração documentada executa dois HP por turno do ator e 1% do HP máximo por turno com oponente vivo sangrando adjacente (distância Manhattan 1). Ao aplicar Sangramento, o Vampiro pode gastar 4 Carga para convertê-lo em dano periódico físico de 1% do HP máximo por Potência no fim de cada turno, reduzindo Potência e Duração em 1 após cada aplicação. A tag sem alma bloqueia ressurreição racial e pela Âncora Espiritual. Hazards de encontro 'garlic' e 'sacred-symbol' aplicam Veneno 15/15 e Atordoamento 1/1. Hipnose e ilusões, convite residencial, fome, estaca e restrições de magia anímica ou transformação de terceiros ainda precisam de integração.",
     "combatTags": ["base:vampiric", "base:nocturnal", "base:cursed", "base:soulless"],
     "combatTag": {
       "id": "race:vampire-blood-regeneration",
       "category": "behavior",
-      "name": "Magia de Sangue — Regeneração Vampírica",
-      "description": "Converte Sangramento em dano periódico ao gastar 4 Carga; regenera dois HP por turno e mais 1% do HP máximo perto de adversário sangrando; sob luz solar, sofre Queimadura 99/99.",
+      "name": "Magia de Sangue — Regeneração e Fraquezas Vampíricas",
+      "description": "Converte Sangramento em dano periódico ao gastar 4 Carga; regenera dois HP por turno e mais 1% do HP máximo perto de adversário sangrando; sob luz solar, sofre Queimadura 99/99; alho e símbolo sagrado causam Veneno 15/15 e Atordoamento 1/1.",
       "origin": "Notion: Eternity Realms — Sistemas originais do RP, 16. Vampiros (2026-11-08)",
       "activationConditions": [
         "cada turno do Vampiro",
         "oponente vivo com Sangramento a distância Manhattan 1 para a regeneração sanguínea",
         "ao aplicar Sangramento, 4 Carga disponíveis para converter o status em dano periódico",
+        "hazard garlic no encontro para aplicar Veneno; hazard sacred-symbol para aplicar Atordoamento",
         "luz solar no ambiente, representada por período diurno na simulação"
       ],
       "eventsObserved": ["environment.tick", "status.applied"],
@@ -3311,6 +3312,52 @@
               "tickIntervalMs": 1000
             }
           }
+        },
+        {
+          "id": "vampire-garlic-poison",
+          "event": "environment.tick",
+          "conditions": [
+            {
+              "path": "environment.hazards",
+              "op": "includes",
+              "value": "garlic"
+            }
+          ],
+          "interactionId": "race:vampire:garlic",
+          "potency": 15,
+          "priority": 100,
+          "effect": {
+            "type": "environment_status",
+            "value": {
+              "id": "core:poison",
+              "category": "dot",
+              "potency": 15,
+              "counter": 15
+            }
+          }
+        },
+        {
+          "id": "vampire-sacred-symbol-stun",
+          "event": "environment.tick",
+          "conditions": [
+            {
+              "path": "environment.hazards",
+              "op": "includes",
+              "value": "sacred-symbol"
+            }
+          ],
+          "interactionId": "race:vampire:sacred-symbol",
+          "potency": 1,
+          "priority": 100,
+          "effect": {
+            "type": "environment_status",
+            "value": {
+              "id": "core:stun",
+              "category": "control",
+              "potency": 1,
+              "counter": 1
+            }
+          }
         }
       ],
       "interactions": [
@@ -3329,6 +3376,14 @@
         {
           "id": "race:vampire:sunlight",
           "counterplay": "Lute fora da luz solar ou aplique imunidade a Queimadura."
+        },
+        {
+          "id": "race:vampire:garlic",
+          "counterplay": "Remova o perigo de alho do encontro ou aplique imunidade a Veneno."
+        },
+        {
+          "id": "race:vampire:sacred-symbol",
+          "counterplay": "Remova o símbolo sagrado do encontro ou aplique imunidade a Atordoamento."
         }
       ],
       "requirements": [],

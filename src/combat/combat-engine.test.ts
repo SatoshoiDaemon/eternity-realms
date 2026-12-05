@@ -2798,6 +2798,61 @@ describe('deterministic event combat', () => {
   );
 
   it.each([
+    { hazard: 'garlic', statusId: 'core:poison', potency: 15, counter: 15 },
+    { hazard: 'sacred-symbol', statusId: 'core:stun', potency: 1, counter: 1 },
+  ])(
+    'applies the Vampire weakness to $hazard exposure',
+    ({ hazard, statusId, potency, counter }) => {
+      const content = loadOfficialContent();
+      const race = content.races.get('vampire')!;
+      const vampire = actor('a-vampire', 'party', {
+        tags: [...(race.combatTags ?? []), race.combatTag!.id],
+        actions: [],
+      });
+      const result = advanceCombat(
+        createCombatState(
+          `vampire-${hazard}-weakness`,
+          [vampire, actor('z-foe', 'enemy', { actions: [] })],
+          113,
+          { hazards: [hazard], timeOfDay: 'night' },
+          [...content.enemyTags.values()],
+        ),
+        0,
+      );
+
+      expect(result.actors.find((entry) => entry.id === 'a-vampire')?.effects).toContainEqual(
+        expect.objectContaining({ id: statusId, potency, counter }),
+      );
+    },
+  );
+
+  it('lets a sacred symbol stop the Vampire from selecting an attack automatically', () => {
+    const content = loadOfficialContent();
+    const race = content.races.get('vampire')!;
+    const vampire = actor('a-vampire', 'party', {
+      tags: [...(race.combatTags ?? []), race.combatTag!.id],
+      actions: [strike],
+    });
+    const foe = actor('z-foe', 'enemy', { actions: [], hp: { current: 100, maximum: 100 } });
+    const result = advanceCombat(
+      createCombatState(
+        'vampire-sacred-symbol-action-lock',
+        [vampire, foe],
+        127,
+        { hazards: ['sacred-symbol'], timeOfDay: 'night' },
+        [...content.enemyTags.values()],
+      ),
+      0,
+    );
+
+    expect(result.actors.find((entry) => entry.id === 'z-foe')?.hp.current).toBe(100);
+    expect(result.log.some((entry) => entry.actionId === strike.id)).toBe(false);
+    expect(result.log.some((entry) => entry.effectsApplied.includes('a-vampire:core:stun'))).toBe(
+      true,
+    );
+  });
+
+  it.each([
     {
       label: 'a nearby foe without bleeding',
       foe: { effects: [] },
