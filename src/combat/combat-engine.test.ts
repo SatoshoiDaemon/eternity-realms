@@ -4545,7 +4545,13 @@ describe('deterministic event combat', () => {
         : {
             ...tag,
             modifiers: tag.modifiers.map((modifier) =>
-              modifier.id === nearbyRuleId ? { ...modifier, maxUsesPerCombat: 1 } : modifier,
+              modifier.id === nearbyRuleId
+                ? {
+                    ...modifier,
+                    maxUsesPerCombat: 1,
+                    effect: { ...modifier.effect, value: {} },
+                  }
+                : modifier,
             ),
           },
     );
@@ -4603,6 +4609,18 @@ describe('deterministic event combat', () => {
   it('does not copy a Nephalem tragedy beyond adjacency', () => {
     const content = loadOfficialContent();
     const race = content.races.get('nephalem')!;
+    const tagRegistry = [...content.enemyTags.values()].map((tag) =>
+      tag.id !== race.combatTag!.id
+        ? tag
+        : {
+            ...tag,
+            modifiers: tag.modifiers.map((modifier) =>
+              modifier.id === 'race:nephalem-tragedy:nearby-debuff'
+                ? { ...modifier, effect: { ...modifier.effect, value: true } }
+                : modifier,
+            ),
+          },
+    );
     const debuff: CombatAction = {
       id: 'test:isolated-debuff',
       name: 'Isolated debuff',
@@ -4630,7 +4648,7 @@ describe('deterministic event combat', () => {
         ],
         38,
         {},
-        [...content.enemyTags.values()],
+        tagRegistry,
         [...content.effects.values()] as unknown as CombatStatusDefinition[],
       ),
       0,
@@ -4642,6 +4660,134 @@ describe('deterministic event combat', () => {
     expect(
       result.log.find(({ actorId }) => actorId === 'a-attacker')?.effectsApplied,
     ).not.toContain('a-attacker:core:fragile');
+  });
+
+  it('copies observed status within a configured same-side range', () => {
+    const content = loadOfficialContent();
+    const race = content.races.get('nephalem')!;
+    const tagRegistry = [...content.enemyTags.values()].map((tag) =>
+      tag.id !== race.combatTag!.id
+        ? tag
+        : {
+            ...tag,
+            modifiers: tag.modifiers.map((modifier) =>
+              modifier.id === 'race:nephalem-tragedy:nearby-debuff'
+                ? {
+                    ...modifier,
+                    effect: {
+                      ...modifier.effect,
+                      value: { range: 2, scope: 'same_side', recursive: false },
+                    },
+                  }
+                : modifier,
+            ),
+          },
+    );
+    const debuff: CombatAction = {
+      id: 'test:configured-copy',
+      name: 'Configured copy',
+      kind: 'support',
+      target: 'enemy',
+      intervalMs: 1_000,
+      accuracy: 1,
+      effects: [{ id: 'core:fragile', category: 'debuff', potency: 1, counter: 2 }],
+    };
+    const result = advanceCombat(
+      createCombatState(
+        'nephalem-copy-same-side-range',
+        [
+          actor('a-attacker', 'enemy', {
+            actions: [debuff],
+            actionPriority: [debuff.id],
+            position: { x: 10, y: 0 },
+          }),
+          actor('b-same-side', 'party', { actions: [], position: { x: 2, y: 0 } }),
+          actor('y-opposite-side', 'enemy', { actions: [], position: { x: 1, y: 0 } }),
+          actor('z-nephalem', 'party', {
+            tags: [...(race.combatTags ?? []), race.combatTag!.id],
+            actions: [],
+            position: { x: 0, y: 0 },
+          }),
+        ],
+        39,
+        {},
+        tagRegistry,
+      ),
+      0,
+    );
+
+    expect(result.actors.find((entry) => entry.id === 'b-same-side')?.effects).toContainEqual(
+      expect.objectContaining({ id: 'core:fragile' }),
+    );
+    expect(
+      result.actors.find((entry) => entry.id === 'y-opposite-side')?.effects,
+    ).not.toContainEqual(expect.objectContaining({ id: 'core:fragile' }));
+  });
+
+  it('allows opposing-side status copies to propagate recursively when configured', () => {
+    const content = loadOfficialContent();
+    const race = content.races.get('nephalem')!;
+    const tagRegistry = [...content.enemyTags.values()].map((tag) =>
+      tag.id !== race.combatTag!.id
+        ? tag
+        : {
+            ...tag,
+            modifiers: tag.modifiers.map((modifier) =>
+              modifier.id === 'race:nephalem-tragedy:nearby-debuff'
+                ? {
+                    ...modifier,
+                    effect: {
+                      ...modifier.effect,
+                      value: { range: 1, scope: 'opposing_side', recursive: true },
+                    },
+                  }
+                : modifier,
+            ),
+          },
+    );
+    const debuff: CombatAction = {
+      id: 'test:recursive-copy',
+      name: 'Recursive copy',
+      kind: 'support',
+      target: 'enemy',
+      intervalMs: 1_000,
+      accuracy: 1,
+      effects: [{ id: 'core:fragile', category: 'debuff', potency: 1, counter: 2 }],
+    };
+    const result = advanceCombat(
+      createCombatState(
+        'nephalem-copy-recursive-opposing-side',
+        [
+          actor('a-attacker', 'enemy', {
+            actions: [debuff],
+            actionPriority: [debuff.id],
+            position: { x: 10, y: 0 },
+          }),
+          actor('b-nephalem', 'party', {
+            tags: [...(race.combatTags ?? []), race.combatTag!.id],
+            actions: [],
+            position: { x: 0, y: 0 },
+          }),
+          actor('c-nephalem', 'enemy', {
+            tags: [...(race.combatTags ?? []), race.combatTag!.id],
+            actions: [],
+            position: { x: 1, y: 0 },
+          }),
+          actor('d-final-recipient', 'party', { actions: [], position: { x: 2, y: 0 } }),
+        ],
+        40,
+        {},
+        tagRegistry,
+      ),
+      0,
+    );
+
+    expect(result.actors.find((entry) => entry.id === 'c-nephalem')?.effects).toContainEqual(
+      expect.objectContaining({ id: 'core:fragile' }),
+    );
+    expect(result.actors.find((entry) => entry.id === 'd-final-recipient')?.effects).toContainEqual(
+      expect.objectContaining({ id: 'core:fragile' }),
+    );
   });
 
   it('reduces the potency and duration of direct Mana and Aura effects under Celestial Restriction', () => {

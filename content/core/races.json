@@ -8609,7 +8609,11 @@
           "priority": 0,
           "effect": {
             "type": "copy_status",
-            "value": true
+            "value": {
+              "range": 1,
+              "scope": "all",
+              "recursive": false
+            }
           }
         },
         {

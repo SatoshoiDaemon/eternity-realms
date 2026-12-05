@@ -120,6 +120,11 @@ const statusStackValueSchema = z.object({
   maximumPotency: z.number().finite().positive().optional(),
   sourcePath: z.string().trim().min(1),
 });
+const copyStatusOptionsSchema = z.object({
+  range: z.number().int().nonnegative().safe().optional(),
+  scope: z.enum(['all', 'same_side', 'opposing_side']).optional(),
+  recursive: z.boolean().optional(),
+});
 const targetStatusSchema = z.object({
   status: supportStatusSchema,
   potencyPerApplication: z.number().finite().nonnegative().optional(),
@@ -372,10 +377,14 @@ const tagEffectSchema = z
         message: 'Target execution must be explicitly enabled.',
       });
     }
-    if (effect.type === 'copy_status' && effect.value !== true) {
+    if (
+      effect.type === 'copy_status' &&
+      effect.value !== true &&
+      !copyStatusOptionsSchema.safeParse(effect.value).success
+    ) {
       context.addIssue({
         code: 'custom',
-        message: 'Status copying must explicitly copy the observed status.',
+        message: 'Status copying must declare valid range, side scope, and recursion options.',
       });
     }
     if (effect.type === 'provoke_source' && effect.value !== true) {

@@ -479,15 +479,19 @@ Passaram 987 testes em 58 arquivos. Cobertura V8: statements 6.070/6.070, branch
 
 ### Fase 4.1 — Tragédia de Dante: propagação adjacente
 
-| Estado            | Situação                                                                                                                                                                                                |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Documentado       | Tragédias recorrentes atingem o Nephalem e quem está próximo; alcance e propagação não são quantificados.                                                                                               |
-| Registrado        | A regra racial declarativa `copy_status` reage a `status.incoming` quando o efeito recebido é um debuff.                                                                                                |
-| Mecânica integral | O Nephalem ainda recebe debuffs com duração dobrada; a instância ativa é copiada para cada entidade viva a uma unidade Manhattan, sem recursão, respeitando imunidade e Potência maior individualmente. |
-| Interface         | A ficha do Nephalem informa a propagação para seres vivos adjacentes; a regra também expõe contrajogo e interação em seu registry.                                                                      |
-| Obtenível         | Selecionar Nephalem aplica automaticamente a regra em qualquer combate simulado.                                                                                                                        |
-| Testado           | Combate real cobre receptor adjacente, alvo distante, imunidade, duplicata mais forte, entidade morta, nenhum vizinho e duração dobrada; teste de interface confere a descrição na ficha.               |
+| Estado            | Situação                                                                                                                                                                                                     |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Documentado       | Tragédias recorrentes atingem o Nephalem e quem está próximo; alcance e propagação não são quantificados.                                                                                                    |
+| Registrado        | A regra racial declarativa `copy_status` reage a `status.incoming` para debuffs; o registry define alcance Manhattan, escopo `all` e propagação recursiva desligada.                                         |
+| Mecânica integral | O Nephalem ainda recebe debuffs com duração dobrada; a instância ativa é copiada para cada entidade viva a uma unidade Manhattan, sem recursão, respeitando imunidade e Potência maior individualmente.      |
+| Interface         | A ficha do Nephalem informa a propagação para seres vivos adjacentes; a regra também expõe contrajogo e interação em seu registry.                                                                           |
+| Obtenível         | Selecionar Nephalem aplica automaticamente a regra em qualquer combate simulado.                                                                                                                             |
+| Testado           | Combate cobre receptor adjacente, alcance/escopo configurados, propagação recursiva opcional, imunidade, duplicata mais forte, alvo distante/morto, nenhum vizinho e duração dobrada; ficha confere o traço. |
 
 ### Validação do checkpoint Tragédia de Dante
 
 Passaram 990 testes em 58 arquivos. Cobertura V8: statements 6.092/6.092, branches 6.347/6.347, functions 1.430/1.430 e lines 5.502/5.502 (100%; 61 arquivos cobertos e três vazios ignorados). Typecheck, ESLint, Prettier, validação de conteúdo/changelog, build web, `assembleDebug` e `lintDebug` passaram com Gradle 8.14.3. APK local de 15.258.999 bytes, SHA-256 `65b54861ed758c1b0252304166154dc51da4349d597c4f16f7cdceb73756064d`.
+
+### Validação da cópia universal configurável
+
+Passaram 992 testes em 58 arquivos. Cobertura V8: statements 6.104/6.104, branches 6.364/6.364, functions 1.431/1.431 e lines 5.513/5.513 (100%; 61 arquivos cobertos e três vazios ignorados). Typecheck, ESLint, Prettier, validação de conteúdo/changelog, build web, `assembleDebug` e `lintDebug` passaram com Gradle 8.14.3. APK local de 15.258.999 bytes, SHA-256 `be443b5a9878eaa0d5b1f59f42ceb241269ec52e0841043e666de1da39218c9a`.

@@ -582,7 +582,7 @@ describe('data driven enemy tags', () => {
     expect(loadTagRegistry([tag])).toEqual([tag]);
   });
 
-  it('requires status-copy rules to explicitly copy the observed status', () => {
+  it('validates reusable observed-status copy options', () => {
     const copyStatus = (value: unknown) => ({
       ...registry[0]!,
       id: 'test:copy-status',
@@ -598,7 +598,17 @@ describe('data driven enemy tags', () => {
     });
 
     expect(loadTagRegistry([copyStatus(true)])).toHaveLength(1);
-    for (const invalidValue of [undefined, false, 'observed']) {
+    expect(
+      loadTagRegistry([copyStatus({ range: 2, scope: 'same_side', recursive: true })]),
+    ).toHaveLength(1);
+    for (const invalidValue of [
+      undefined,
+      false,
+      'observed',
+      { range: -1 },
+      { scope: 'allies' },
+      { recursive: 'yes' },
+    ]) {
       expect(() => loadTagRegistry([copyStatus(invalidValue)])).toThrow('Invalid enemy tag rule');
     }
   });

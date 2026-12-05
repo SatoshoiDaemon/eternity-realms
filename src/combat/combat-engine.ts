@@ -2689,15 +2689,30 @@ function runStatusAppliedReactions(
   const applied: string[] = [];
   const used: TagEffect[] = [];
   for (const { rule, owner, counterpart, statusHolder } of rules) {
-    if (rule.type === 'copy_status' && rule.value === true) {
+    if (rule.type === 'copy_status') {
+      const options =
+        rule.value === true
+          ? { range: 1, scope: 'all' as const, recursive: false }
+          : {
+              range: (rule.value as { range?: number }).range ?? 1,
+              scope:
+                (rule.value as { scope?: 'all' | 'same_side' | 'opposing_side' }).scope ?? 'all',
+              recursive: (rule.value as { recursive?: boolean }).recursive ?? false,
+            };
       const activeStatus = statusHolder.effects.find(({ id }) => id === status.id)!;
       let copied = false;
       for (const recipient of state.actors) {
         if (recipient.id === statusHolder.id || recipient.state !== 'alive') continue;
+        if (options.scope === 'same_side' && recipient.side !== statusHolder.side) {
+          continue;
+        }
+        if (options.scope === 'opposing_side' && recipient.side === statusHolder.side) {
+          continue;
+        }
         const distance =
           Math.abs(recipient.position.x - statusHolder.position.x) +
           Math.abs(recipient.position.y - statusHolder.position.y);
-        if (distance > 1) continue;
+        if (distance > options.range) continue;
         if (statusIsImmune(recipient, activeStatus, state.tagRegistry, source)) continue;
         if (
           !applyStatus(
@@ -2717,6 +2732,12 @@ function runStatusAppliedReactions(
         }
         applied.push(`${recipient.id}:${activeStatus.id}`);
         copied = true;
+        if (options.recursive) {
+          const copiedStatus = recipient.effects.find(({ id }) => id === activeStatus.id)!;
+          const chained = runStatusAppliedReactions(state, source, recipient, action, copiedStatus);
+          applied.push(...chained.applied);
+          used.push(...chained.rules);
+        }
       }
       if (!copied) continue;
       if (hasTagUsageConstraint(rule)) recordTagEffectUse(owner, rule);

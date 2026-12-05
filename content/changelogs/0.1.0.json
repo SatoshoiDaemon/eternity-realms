@@ -65,6 +65,8 @@
       "Sem Vínculo do Anão reduz pela metade o XP obtido em atividades de Magia; o multiplicador fica configurável no registry, a ficha explica a desvantagem e a reconciliação offline preserva o ganho sem duplicá-lo.",
       "Passo Preciso aproxima Anões de inimigos e acumula Aumento de Velocidade +10 por movimento fino em etapas ilimitadas durante o combate; a ação usa o motor universal de status_stack.",
       "Tragédia de Dante copia debuffs recebidos pelo Nephalem para seres vivos a uma unidade; imunidades e efeitos mais fortes são respeitados e a cópia não se propaga em cadeia.",
+      "A operação universal copy_status aceita alcance Manhattan, escopo por lado e propagação recursiva opcional; seu padrão copia a uma unidade para todos os lados sem recursão.",
+      "Validação da cópia de status configurável: 992 testes em 58 arquivos, 100% de statements (6.104/6.104), branches (6.364/6.364), functions (1.431/1.431) e lines (5.513/5.513); typecheck, lint, formatação, conteúdo, changelog, build web, APK Gradle 8.14.3 e lintDebug passaram. APK local SHA-256 be443b5a9878eaa0d5b1f59f42ceb241269ec52e0841043e666de1da39218c9a.",
       "Validação do checkpoint Nephalem: 990 testes em 58 arquivos, 100% de statements (6.092/6.092), branches (6.347/6.347), functions (1.430/1.430) e lines (5.502/5.502); typecheck, lint, formatação, conteúdo, changelog, build web, APK Gradle 8.14.3 e lintDebug passaram. APK local SHA-256 65b54861ed758c1b0252304166154dc51da4349d597c4f16f7cdceb73756064d."
     ],
     "improved": [
