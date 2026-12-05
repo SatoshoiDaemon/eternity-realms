@@ -51,6 +51,7 @@ function emptyCombatActor(
   return {
     ...enemy,
     id,
+    level: enemy.level ?? 1,
     speciesId: enemy.id,
     side: 'enemy',
     state: 'ready',

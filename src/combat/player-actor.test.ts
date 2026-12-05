@@ -114,6 +114,28 @@ describe('shared character combat contract', () => {
     expect(actor.effects).toEqual([]);
   });
 
+  it('exposes Vampire hypnosis and level-gated domination to the real character actor', () => {
+    const vampireDefinition = content.races.get('vampire')!;
+    const vampire = createCharacterCombatActor(
+      { ...character(), id: 'vampire-controller', raceId: 'vampire', level: 51 },
+      content.items,
+      defaults,
+      [],
+      vampireDefinition,
+    );
+
+    expect(vampire.level).toBe(51);
+    expect(vampire.actions.map(({ id }) => id)).toEqual(
+      expect.arrayContaining([
+        'race:vampire-mental-domination',
+        'race:vampire-hypnosis',
+        'race:vampire-illusion',
+      ]),
+    );
+    expect(vampire.policy).toEqual(vampireDefinition.combatPolicy);
+    expect(vampire.actionPriority).toContain('race:vampire-mental-domination');
+  });
+
   it('attributes source-less racial start effects to their race', () => {
     const race = {
       ...content.races.get('human')!,

@@ -145,6 +145,7 @@ function toEnemyActor(
   return {
     ...definition,
     id: `${encounterId}:enemy:${index}`,
+    level: definition.level ?? 1,
     name: variantId ? `${definition.name} · ${variantId}` : definition.name,
     speciesId: definition.id,
     tags: [...definition.tags],

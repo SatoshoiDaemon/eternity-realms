@@ -463,6 +463,39 @@
     "adaptationNotes": "A mecânica executável vive em payload.mechanics e é processada pelo motor universal durante o combate automático e as sessões offline."
   },
   {
+    "id": "core:mental-control",
+    "kind": "effect",
+    "name": "Domínio mental",
+    "description": "O alvo sob controle mental direciona ações ofensivas ao Vampiro que o controla.",
+    "payload": {
+      "system": "status-effect",
+      "family": "control",
+      "canonicalRule": "Controle mental vampírico sobre alvos suficientemente abaixo do nível do Vampiro.",
+      "decay": "−1 Duração ao final do turno.",
+      "engineSupport": "implemented: executable action targeting, status duration, stacking priority, and offline combat integration",
+      "source": "Notion: Eternity Realms — Sistemas originais do RP, ficha de Vampiros (2026-11-08).",
+      "adaptationNotes": "A comparação ambígua de 50 níveis foi adaptada como uma diferença mínima de 50 níveis entre Vampiro e alvo. O status reutiliza a regra universal de seleção forçada do aplicador e dura duas ações do alvo, valor inicial configurável.",
+      "mechanics": {
+        "operations": [
+          {
+            "trigger": "turn_end",
+            "operation": "decay",
+            "counter": {
+              "mode": "subtract",
+              "amount": 1
+            }
+          }
+        ],
+        "durationUnit": "turns",
+        "actionRules": {
+          "forceTargetSource": true
+        }
+      }
+    },
+    "source": "Notion: Eternity Realms — Sistemas originais do RP, ficha de Vampiros (2026-11-08).",
+    "adaptationNotes": "Usa o seletor universal de alvos forçados; Potência e Duração podem ser configuradas sem alterar o motor."
+  },
+  {
     "id": "core:terror",
     "kind": "effect",
     "name": "Terror",

@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { EffectSchema, RaceSchema, ShopSchema, type RaceDefinition } from './schema';
+import {
+  ContentRecordSchema,
+  EffectSchema,
+  RaceSchema,
+  ShopSchema,
+  type RaceDefinition,
+} from './schema';
 import { loadContentPacks, loadOfficialContent } from './registry';
 import { testPack } from '../test/fixtures';
 
@@ -139,6 +145,15 @@ describe('declarative content registry', () => {
     });
 
     expect(result.success).toBe(true);
+  });
+
+  it('accepts an optional explicit level on enemy content for relative combat requirements', () => {
+    const enemy = loadOfficialContent().enemies.get('core:quarry-stalker')!;
+    const result = ContentRecordSchema.safeParse({ ...enemy, level: 50 });
+    const invalid = ContentRecordSchema.safeParse({ ...enemy, level: 0 });
+
+    expect(result.success).toBe(true);
+    expect(invalid.success).toBe(false);
   });
 
   it('validates level-gated racial caps for status Potency', () => {

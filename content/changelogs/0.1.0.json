@@ -36,13 +36,15 @@
       "A Estaca de coração pode ser comprada por 80 Fragmentos, equipada como arma e, quando a propriedade stake-to-heart acerta um Vampiro, causa dano super efetivo 2×.",
       "O traço Sem Almas do Vampiro bloqueia magias soul-bound e recebe Ruptura 25/2 de ataques soul-strike; a Lâmina anímica obtenível fornece esse ataque.",
       "O relógio declarativo de necessidades raciais avança offline; Vampiros perdem um poder racial por dia após três dias sem sangue e, após esgotar os poderes, recebem redução física diária até alimentar-se.",
-      "Frasco de sangue comprável por 20 Fragmentos alimenta o Vampiro no inventário e restaura os benefícios suprimidos; a ficha mostra dias sem alimento, poderes perdidos e modificador físico."
+      "Frasco de sangue comprável por 20 Fragmentos alimenta o Vampiro no inventário e restaura os benefícios suprimidos; a ficha mostra dias sem alimento, poderes perdidos e modificador físico.",
+      "Vampiros usam Hipnose, Ilusão (CC) e Domínio mental automáticos; o domínio redireciona ataques quando o Vampiro está pelo menos 50 níveis acima do alvo."
     ],
     "improved": [
       "Interface adaptada para telas Android e áreas seguras do sistema.",
       "Progresso de sessões preservado após alterações no relógio do dispositivo.",
       "A escolha de Mana, Aura ou Sem Afinidade agora limita atributos, reservas e consumíveis ao caminho ativo; Chi só cresce por cultivo de Aura. Sessões incompatíveis são canceladas sem recompensa durante a reconciliação offline.",
-      "Necessidades raciais são configuráveis em racialMechanics.needs e persistem via extensions para saves offline; períodos, carência, poderes afetados e perdas de atributos são declarativos."
+      "Necessidades raciais são configuráveis em racialMechanics.needs e persistem via extensions para saves offline; períodos, carência, poderes afetados e perdas de atributos são declarativos.",
+      "Conteúdos de inimigo aceitam nível configurável; NPCs legados recebem nível 1 em expedições e na Arena para satisfazer requisitos relativos de combate."
     ],
     "changed": [],
     "fixed": [
@@ -80,7 +82,8 @@
       "A suíte atual cobre 811 testes em 55 arquivos com 100% de statements, branches, functions e lines. O build local validou o APK debug Gradle 8.14.3 de 15.258.999 bytes; SHA-256 0ada65e4b04100aed1337a92fd778700f5abeb08f0be97f02323e4dccc778ce3.",
       "Checkpoint com 832 testes em 55 arquivos e 100% de statements (5455/5455), branches (5589/5589), functions (1306/1306) e lines (4943/4943) nos 56 arquivos instrumentados; build web, APK Gradle 8.14.3 e lintDebug passaram. APK local de 15.258.999 bytes, SHA-256 723a97f28008598b1efc2405feb12f3095cfe2e059a1b4da63eaaa002c26df91.",
       "Checkpoint da estaca vampírica: 836 testes em 55 arquivos; 100% de statements (5455/5455), branches (5589/5589), functions (1306/1306) e lines (4943/4943) nos 56 arquivos instrumentados. Build web, APK Gradle 8.14.3 e lintDebug passaram; APK local de 15.258.999 bytes, SHA-256 9a20d1a27fb28962e0e3ec03bee6e709811e52e365a884e09c782c9ff878139c.",
-      "Checkpoint Sem Almas: 842 testes em 55 arquivos com 100% de statements (5455/5455), branches (5589/5589), functions (1306/1306) e lines (4943/4943) nos 56 arquivos instrumentados. Build web, APK Gradle 8.14.3 e lintDebug passaram; APK local de 15.258.999 bytes, SHA-256 2f595b5675000b49e331461c7f18429c76bc44e7be9dc10d371ceb4e3a226c89."
+      "Checkpoint Sem Almas: 842 testes em 55 arquivos com 100% de statements (5455/5455), branches (5589/5589), functions (1306/1306) e lines (4943/4943) nos 56 arquivos instrumentados. Build web, APK Gradle 8.14.3 e lintDebug passaram; APK local de 15.258.999 bytes, SHA-256 2f595b5675000b49e331461c7f18429c76bc44e7be9dc10d371ceb4e3a226c89.",
+      "Comparações declarativas de campos numéricos aceitam um offset, permitindo requisitos relativos como a diferença de 50 níveis do Domínio mental vampírico."
     ]
   },
   "fixed": [

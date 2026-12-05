@@ -31,6 +31,7 @@ const damageSchema = z.object({
 });
 const combatConditionSchema = z.object({
   path: z.string().trim().min(1),
+  offset: z.number().finite().optional(),
   operator: z.enum([
     'eq',
     'eq_any',
@@ -198,6 +199,7 @@ const enemySchema = z
     tags: z.array(id),
     lootTableId: id.optional(),
     experience: z.number().int().nonnegative().safe(),
+    level: z.number().int().positive().safe().optional(),
     attributes: z
       .object({
         vigor: z.number().finite(),

@@ -3188,7 +3188,7 @@
       "necessidade de sangue condiciona a sobrevivência."
     ],
     "source": "Notion: Eternity Realms — Sistemas originais do RP (2026-11-08; atualização de Kitsune/2026-11-08)",
-    "adaptationNotes": "A regeneração documentada executa dois HP por turno do ator e 1% do HP máximo por turno com oponente vivo sangrando adjacente (distância Manhattan 1). Ao aplicar Sangramento, o Vampiro pode gastar 4 Carga para convertê-lo em dano periódico físico de 1% do HP máximo por Potência no fim de cada turno, reduzindo Potência e Duração em 1 após cada aplicação. A tag sem alma bloqueia ressurreição racial e pela Âncora Espiritual. Hazards de encontro 'garlic' e 'sacred-symbol' aplicam Veneno 15/15 e Atordoamento 1/1. Após três dias sem sangue, o Vampiro perde um poder racial em ordem pseudoaleatória estável por dia; depois de perder todos, seus atributos físicos multiplicam por 0,9 a cada dia sem alimento. Frasco de sangue comprado por 20 Fragmentos satisfaz a necessidade e restaura poderes e atributos. Hipnose/ilusões, convite residencial e transformação de terceiros ainda precisam de integração. A regra soul-bound bloqueia magias assim marcadas; ataques soul-strike aplicam Ruptura 25/2 ao corpo, adaptação configurável para o combate automático. Uma propriedade de ataque stake-to-heart representa o acerto no coração, já que combate não modela zonas anatômicas; a regra de super efetividade dobra o dano recebido. A estaca de coração é conteúdo obtível na Loja de Fragmentos.",
+    "adaptationNotes": "A regeneração documentada executa dois HP por turno do ator e 1% do HP máximo por turno com oponente vivo sangrando adjacente (distância Manhattan 1). Ao aplicar Sangramento, o Vampiro pode gastar 4 Carga para convertê-lo em dano periódico físico de 1% do HP máximo por Potência no fim de cada turno, reduzindo Potência e Duração em 1 após cada aplicação. Hipnose automática aplica Charme 1/1 uma vez por alvo; uma segunda ação pode aplicar Ilusão (CC) 1/1. Controle mental é desbloqueado quando o Vampiro está pelo menos 50 níveis acima do alvo e força ataques do alvo contra o controlador por duas ações do alvo, duração inicial configurável que resolve a expressão ambígua '50 levels'. A tag sem alma bloqueia ressurreição racial e pela Âncora Espiritual. Hazards de encontro 'garlic' e 'sacred-symbol' aplicam Veneno 15/15 e Atordoamento 1/1. Após três dias sem sangue, o Vampiro perde um poder racial em ordem pseudoaleatória estável por dia; depois de perder todos, seus atributos físicos multiplicam por 0,9 a cada dia sem alimento. Frasco de sangue comprado por 20 Fragmentos satisfaz a necessidade e restaura poderes e atributos. Convite residencial e transformação persistente de terceiros ainda precisam de integração. A regra soul-bound bloqueia magias assim marcadas; ataques soul-strike aplicam Ruptura 25/2 ao corpo, adaptação configurável para o combate automático. Uma propriedade de ataque stake-to-heart representa o acerto no coração, já que combate não modela zonas anatômicas; a regra de super efetividade dobra o dano recebido. A estaca de coração é conteúdo obtível na Loja de Fragmentos.",
     "combatTags": ["base:vampiric", "base:nocturnal", "base:cursed", "base:soulless"],
     "combatTag": {
       "id": "race:vampire-blood-regeneration",
@@ -3474,6 +3474,129 @@
       "requirements": [],
       "properties": ["racial", "blood-magic", "regenerative"]
     },
+    "combatActions": [
+      {
+        "id": "race:vampire-mental-domination",
+        "name": "Domínio mental",
+        "origin": { "kind": "race", "id": "vampire" },
+        "kind": "magic",
+        "target": "enemy",
+        "intervalMs": 1000,
+        "accuracy": 1,
+        "maxUsesPerTarget": 1,
+        "properties": ["racial", "blood-magic", "energy"],
+        "requirements": [
+          {
+            "path": "actor.level",
+            "operator": "gte_field",
+            "value": "target.level",
+            "offset": 50
+          },
+          {
+            "path": "target.effects",
+            "operator": "not_includes_id",
+            "value": "core:mental-control"
+          }
+        ],
+        "effects": [
+          { "id": "core:mental-control", "category": "control", "potency": 1, "counter": 2 }
+        ]
+      },
+      {
+        "id": "race:vampire-hypnosis",
+        "name": "Hipnose vampírica",
+        "origin": { "kind": "race", "id": "vampire" },
+        "kind": "magic",
+        "target": "enemy",
+        "intervalMs": 1000,
+        "accuracy": 1,
+        "maxUsesPerTarget": 1,
+        "properties": ["racial", "blood-magic", "energy"],
+        "requirements": [
+          {
+            "path": "target.effects",
+            "operator": "not_includes_id",
+            "value": "core:mental-control"
+          },
+          { "path": "target.effects", "operator": "not_includes_id", "value": "core:charm" }
+        ],
+        "effects": [{ "id": "core:charm", "category": "control", "potency": 1, "counter": 1 }]
+      },
+      {
+        "id": "race:vampire-illusion",
+        "name": "Ilusão vampírica",
+        "origin": { "kind": "race", "id": "vampire" },
+        "kind": "magic",
+        "target": "enemy",
+        "intervalMs": 1000,
+        "accuracy": 1,
+        "maxUsesPerTarget": 1,
+        "properties": ["racial", "blood-magic", "energy"],
+        "requirements": [
+          {
+            "path": "target.effects",
+            "operator": "not_includes_id",
+            "value": "core:mental-control"
+          },
+          {
+            "path": "target.effects",
+            "operator": "not_includes_id",
+            "value": "core:illusion-cc"
+          }
+        ],
+        "effects": [{ "id": "core:illusion-cc", "category": "control", "potency": 1, "counter": 1 }]
+      }
+    ],
+    "combatPolicy": {
+      "id": "race:vampire-automatic-control",
+      "rules": [
+        {
+          "actionId": "race:vampire-mental-domination",
+          "priority": 200,
+          "conditions": [
+            {
+              "path": "actor.level",
+              "operator": "gte_field",
+              "value": "target.level",
+              "offset": 50
+            },
+            {
+              "path": "target.effects",
+              "operator": "not_includes_id",
+              "value": "core:mental-control"
+            }
+          ]
+        },
+        {
+          "actionId": "race:vampire-hypnosis",
+          "priority": 150,
+          "conditions": [
+            {
+              "path": "target.effects",
+              "operator": "not_includes_id",
+              "value": "core:mental-control"
+            },
+            { "path": "target.effects", "operator": "not_includes_id", "value": "core:charm" }
+          ]
+        },
+        {
+          "actionId": "race:vampire-illusion",
+          "priority": 100,
+          "conditions": [
+            {
+              "path": "target.effects",
+              "operator": "not_includes_id",
+              "value": "core:mental-control"
+            },
+            {
+              "path": "target.effects",
+              "operator": "not_includes_id",
+              "value": "core:illusion-cc"
+            }
+          ]
+        }
+      ]
+    },
     "racialMechanics": {
       "features": [
         {
@@ -3490,6 +3613,11 @@
           "id": "advantage-3",
           "name": "Vantagem",
           "description": "converte Sangramento em dano periódico com Carga e regenera perto de vítimas feridas."
+        },
+        {
+          "id": "advantage-4",
+          "name": "Magia de Sangue",
+          "description": "Hipnotiza e cria ilusões automaticamente; controla mentalmente inimigos pelo menos 50 níveis abaixo."
         },
         {
           "id": "disadvantage-1",

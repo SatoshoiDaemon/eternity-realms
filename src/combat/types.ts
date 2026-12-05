@@ -254,6 +254,8 @@ export interface CombatAction {
 
 export interface CombatPolicyCondition {
   path: string;
+  /** Optional additive threshold for numeric comparisons against another field. */
+  offset?: number;
   operator:
     | 'eq'
     | 'eq_any'

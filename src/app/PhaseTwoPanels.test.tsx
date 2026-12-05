@@ -442,6 +442,7 @@ describe('phase two gameplay panels', () => {
     const durableEnemy = {
       ...content.enemies.get('core:quarry-stalker')!,
       id: 'mod:training-dummy',
+      level: 75,
       name: 'Training Dummy',
       hp: { current: 10_000_000, maximum: 10_000_000 },
       tenacity: { current: 10_000_000, maximum: 10_000_000 },

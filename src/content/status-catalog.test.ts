@@ -7,7 +7,8 @@ describe('canonical status effect catalogue', () => {
     const effects = [...content.effects.values()].filter(
       (effect) =>
         effect.payload.system === 'status-effect' &&
-        ['dot', 'control', 'debuff', 'buff'].includes(String(effect.payload.family)),
+        ['dot', 'control', 'debuff', 'buff'].includes(String(effect.payload.family)) &&
+        !String(effect.payload.source).includes('ficha de Vampiros'),
     );
     const counts = effects.reduce<Record<string, number>>((result, effect) => {
       const family = String(effect.payload.family);
@@ -33,5 +34,9 @@ describe('canonical status effect catalogue', () => {
     expect(content.effects.get('core:potency')?.payload.mechanics).not.toHaveProperty(
       'maxDuration',
     );
+    expect(content.effects.get('core:mental-control')?.payload).toMatchObject({
+      family: 'control',
+      mechanics: { actionRules: { forceTargetSource: true } },
+    });
   });
 });

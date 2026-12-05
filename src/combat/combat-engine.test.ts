@@ -146,6 +146,65 @@ describe('deterministic event combat', () => {
     expect(unspecifiedLevel.log[0]?.actionId).toBe(strike.id);
   });
 
+  it('executes Vampire hypnosis and only dominates targets at least fifty levels below', () => {
+    const race = loadOfficialContent().races.get('vampire')!;
+    const actions = race.combatActions ?? [];
+    const domination = actions.find(({ id }) => id === 'race:vampire-mental-domination');
+    expect(domination).toBeDefined();
+    expect(actions.map(({ id }) => id)).toEqual(
+      expect.arrayContaining(['race:vampire-hypnosis', 'race:vampire-illusion']),
+    );
+
+    const simulate = (vampireLevel: number, targetLevel: number) => {
+      let state = createCombatState(
+        `vampire-control:${vampireLevel}:${targetLevel}`,
+        [
+          actor('a-ally', 'party', { actions: [], nextEventAt: 10_000 }),
+          actor('z-vampire', 'party', {
+            level: vampireLevel,
+            actions,
+            actionPriority: actions.map(({ id }) => id),
+            policy: race.combatPolicy!,
+            hp: { current: 10_000, maximum: 10_000 },
+          }),
+          actor('b-target', 'enemy', {
+            level: targetLevel,
+            actions: [strike],
+            actionPriority: [strike.id],
+            hp: { current: 10_000, maximum: 10_000 },
+            nextEventAt: 1_000,
+          }),
+        ],
+        222,
+      );
+      state = advanceCombat(state, 0);
+      const vampireAction = state.log.find(({ actorId }) => actorId === 'z-vampire');
+      const targetEffects = state.actors.find(({ id }) => id === 'b-target')!.effects;
+      if (vampireLevel - targetLevel >= 50) {
+        expect(vampireAction?.actionId).toBe(domination!.id);
+        expect(targetEffects).toContainEqual(
+          expect.objectContaining({ id: 'core:mental-control', sourceActorId: 'z-vampire' }),
+        );
+        state = advanceCombat(state, 1_000);
+        expect(
+          state.log.find(
+            ({ actorId, actionId }) => actorId === 'b-target' && actionId === strike.id,
+          ),
+        ).toMatchObject({ targetId: 'z-vampire' });
+      } else {
+        expect(vampireAction?.actionId).toBe('race:vampire-hypnosis');
+        expect(targetEffects).toContainEqual(expect.objectContaining({ id: 'core:charm' }));
+        expect(targetEffects).not.toContainEqual(
+          expect.objectContaining({ id: 'core:mental-control' }),
+        );
+      }
+      return state;
+    };
+
+    simulate(51, 1);
+    simulate(50, 1);
+  });
+
   it('keeps teleport movement stable when mover and target share a position', () => {
     const teleport: CombatAction = {
       id: 'test:stationary-teleport',
@@ -1332,6 +1391,31 @@ describe('deterministic event combat', () => {
         }),
       ).toBe(false);
     }
+  });
+
+  it('supports numeric offsets in comparisons between dynamic fields', () => {
+    const levelGap = {
+      operator: 'gte_field',
+      path: 'actor.level',
+      value: 'target.level',
+      offset: 50,
+    } as const;
+
+    expect(comparePolicyCondition(levelGap, { actor: { level: 51 }, target: { level: 1 } })).toBe(
+      true,
+    );
+    expect(comparePolicyCondition(levelGap, { actor: { level: 50 }, target: { level: 1 } })).toBe(
+      false,
+    );
+    expect(
+      comparePolicyCondition(
+        { operator: 'gte_field', path: 'actor.level', value: 'target.level' },
+        { actor: { level: 1 }, target: { level: 1 } },
+      ),
+    ).toBe(true);
+    expect(
+      comparePolicyCondition(levelGap, { actor: { level: 100 }, target: { level: undefined } }),
+    ).toBe(false);
   });
 
   it('keeps class and race source ordering when equal statuses are normalized', () => {

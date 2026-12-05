@@ -84,6 +84,74 @@ const lootTables: LootTable[] = [
 const officialContent = loadOfficialContent();
 
 describe('expedition combat integration', () => {
+  it('gives unlevelled enemies a configurable combat level and preserves declared levels', () => {
+    const simulateAgainst = (target: EnemyDefinition) =>
+      simulateExpedition({
+        sessionId: `enemy-level:${target.id}:${target.level ?? 'default'}`,
+        player,
+        expedition,
+        enemies: [target],
+        lootTables,
+        durationMs: 1,
+        seed: 31,
+      });
+
+    const defaultLevel = simulateAgainst(enemy).combats[0]!.actors.find(
+      ({ speciesId }) => speciesId === enemy.id,
+    )?.level;
+    const configuredLevel = simulateAgainst({ ...enemy, level: 51 }).combats[0]!.actors.find(
+      ({ speciesId }) => speciesId === enemy.id,
+    )?.level;
+
+    expect(defaultLevel).toBe(1);
+    expect(configuredLevel).toBe(51);
+  });
+
+  it('runs the Vampire level-gated control against an unlevelled campaign enemy', () => {
+    const content = loadOfficialContent();
+    const vampire = {
+      ...createCharacter({
+        id: 'levelled-vampire',
+        name: 'Vampire',
+        raceId: 'vampire',
+        classId: 'wanderer',
+      }),
+      level: 51,
+    };
+    const actor = createCharacterCombatActor(
+      vampire,
+      content.items,
+      { accuracy: 1, intervalMs: 1_000 },
+      [],
+      content.races.get('vampire'),
+      content.systems,
+      [...content.energies.values()],
+    );
+    const target = { ...enemy, hp: { current: 200, maximum: 200 } };
+    const result = simulateExpedition({
+      sessionId: 'vampire-mental-control-expedition',
+      player: actor,
+      expedition,
+      enemies: [target],
+      lootTables,
+      durationMs: 1,
+      seed: 32,
+      tagRegistry: [...content.enemyTags.values()],
+      statusRegistry: [...content.effects.values()],
+    });
+
+    expect(result.combats[0]?.actors.find(({ speciesId }) => speciesId === target.id)?.level).toBe(
+      1,
+    );
+    expect(result.combats[0]?.log).toContainEqual(
+      expect.objectContaining({
+        actorId: actor.id,
+        actionId: 'race:vampire-mental-domination',
+        effectsApplied: expect.arrayContaining(['core:mental-control']),
+      }),
+    );
+  });
+
   it('simulates spawn cadence through the combat engine and creates per-kill loot and XP', () => {
     const result = simulateExpedition({
       sessionId: 'session-1',

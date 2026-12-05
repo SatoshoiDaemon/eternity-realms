@@ -761,19 +761,35 @@ export function comparePolicyCondition(
       );
     case 'lt_field': {
       const expected = pathValue(context, String(condition.value ?? ''));
-      return typeof actual === 'number' && typeof expected === 'number' && actual < expected;
+      return (
+        typeof actual === 'number' &&
+        typeof expected === 'number' &&
+        actual < expected + (condition.offset ?? 0)
+      );
     }
     case 'lte_field': {
       const expected = pathValue(context, String(condition.value ?? ''));
-      return typeof actual === 'number' && typeof expected === 'number' && actual <= expected;
+      return (
+        typeof actual === 'number' &&
+        typeof expected === 'number' &&
+        actual <= expected + (condition.offset ?? 0)
+      );
     }
     case 'gt_field': {
       const expected = pathValue(context, String(condition.value ?? ''));
-      return typeof actual === 'number' && typeof expected === 'number' && actual > expected;
+      return (
+        typeof actual === 'number' &&
+        typeof expected === 'number' &&
+        actual > expected + (condition.offset ?? 0)
+      );
     }
     case 'gte_field': {
       const expected = pathValue(context, String(condition.value ?? ''));
-      return typeof actual === 'number' && typeof expected === 'number' && actual >= expected;
+      return (
+        typeof actual === 'number' &&
+        typeof expected === 'number' &&
+        actual >= expected + (condition.offset ?? 0)
+      );
     }
   }
 }

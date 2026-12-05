@@ -330,6 +330,25 @@ describe('Eternity Realms navigation and play flow', () => {
     await waitFor(() => expect(repository.state?.character?.racialElement).toBe('water'));
   });
 
+  it('shows Vampire hypnosis, illusions, and the level requirement on the race sheet', async () => {
+    const state = gameWithCharacter('Vampire mesmerist');
+    state.character!.raceId = 'vampire';
+    state.character!.level = 49;
+    await mountApp({ state, content: loadOfficialContent() });
+    tab('Personagem');
+
+    expect(screen.getByText(/Hipnose vampírica/).closest('li')).toHaveTextContent(
+      'disponível no combate automático',
+    );
+    expect(screen.getByText(/Ilusão vampírica/).closest('li')).toHaveTextContent(
+      'disponível no combate automático',
+    );
+    expect(screen.getByText(/Domínio mental/).closest('li')).toHaveTextContent(
+      'disponível no combate automático',
+    );
+    expect(screen.getByText(/pelo menos 50 níveis abaixo/)).toBeInTheDocument();
+  });
+
   it('shows racial and energy fallbacks for legacy identifiers and missing reserves', async () => {
     const official = loadOfficialContent();
     const state = gameWithCharacter('Legacy Vampire');
