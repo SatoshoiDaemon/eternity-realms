@@ -20,6 +20,8 @@ import type {
 const REFERENCE_SPEED = 10;
 const DEFAULT_INTERVAL_MS = 1_000;
 const ZERO_SEED_STATE = 0x6d2b79f5;
+const WORLD_DAY_MS = 86_400_000;
+const WORLD_HOUR_MS = 3_600_000;
 // JS safe integers are the only generic ceiling; content may declare a lower canonical limit.
 const MAX_STATUS_VALUE = Number.MAX_SAFE_INTEGER;
 const CORE_STATUS_REGISTRY = (coreEffects as unknown as CombatStatusDefinition[]).filter(
@@ -549,6 +551,47 @@ function validateSeed(seed: number): void {
   }
 }
 
+function worldTimeOfDay(
+  worldTimeStartMs: number,
+  elapsedMs = 0,
+  daylightStartHour = 6,
+  nightfallHour = 18,
+): 'day' | 'night' {
+  const dayTime = ((worldTimeStartMs % WORLD_DAY_MS) + (elapsedMs % WORLD_DAY_MS)) % WORLD_DAY_MS;
+  const hour = Math.floor(dayTime / WORLD_HOUR_MS);
+  const isDaytime =
+    daylightStartHour < nightfallHour
+      ? hour >= daylightStartHour && hour < nightfallHour
+      : hour >= daylightStartHour || hour < nightfallHour;
+  return isDaytime ? 'day' : 'night';
+}
+
+function updateWorldTimeOfDay(state: CombatState, elapsedMs: number): void {
+  if (!state.deriveTimeOfDayFromWorld || state.worldTimeStartMs === undefined) return;
+  state.environment.timeOfDay = worldTimeOfDay(
+    state.worldTimeStartMs,
+    elapsedMs,
+    state.environment.daylightStartHour ?? 6,
+    state.environment.nightfallHour ?? 18,
+  );
+}
+
+function validateDaylightWindow(environment: CombatEnvironment): void {
+  const daylightStartHour = environment.daylightStartHour ?? 6;
+  const nightfallHour = environment.nightfallHour ?? 18;
+  if (
+    !Number.isSafeInteger(daylightStartHour) ||
+    daylightStartHour < 0 ||
+    daylightStartHour > 23 ||
+    !Number.isSafeInteger(nightfallHour) ||
+    nightfallHour < 0 ||
+    nightfallHour > 23 ||
+    daylightStartHour === nightfallHour
+  ) {
+    throw new Error('Combat daylight hours must be distinct whole UTC hours between zero and 23.');
+  }
+}
+
 export function createCombatState(
   id: string,
   actors: CombatActor[],
@@ -562,6 +605,7 @@ export function createCombatState(
     throw new Error('Combat id cannot be empty.');
   }
   validateSeed(seed);
+  validateDaylightWindow(environment);
   if (!Number.isSafeInteger(worldTimeStartMs) || worldTimeStartMs < 0) {
     throw new Error('Combat world time must be a non-negative safe integer.');
   }
@@ -576,6 +620,7 @@ export function createCombatState(
   }
   actors.forEach(validateActor);
   const rngState = seed >>> 0 || ZERO_SEED_STATE;
+  const deriveTimeOfDayFromWorld = environment.timeOfDay === undefined && worldTimeStartMs > 0;
   const clonedActors = actors.map(cloneActor).map((actor) => ({
     ...actor,
     massKg: actor.massKg ?? 70,
@@ -587,6 +632,7 @@ export function createCombatState(
     rngState,
     nowMs: 0,
     worldTimeStartMs,
+    ...(deriveTimeOfDayFromWorld ? { deriveTimeOfDayFromWorld: true } : {}),
     actors: clonedActors.map((actor) => ({
       ...actor,
       state: actor.hp.current <= 0 && actor.tenacity.current <= 0 ? 'dead' : 'alive',
@@ -597,6 +643,16 @@ export function createCombatState(
     nextEventNumber: 1,
     environment: {
       ...environment,
+      ...(deriveTimeOfDayFromWorld
+        ? {
+            timeOfDay: worldTimeOfDay(
+              worldTimeStartMs,
+              0,
+              environment.daylightStartHour ?? 6,
+              environment.nightfallHour ?? 18,
+            ),
+          }
+        : {}),
       hazards: environment.hazards && [...environment.hazards],
       elementOpposites: environment.elementOpposites && { ...environment.elementOpposites },
     },
@@ -1818,6 +1874,27 @@ function scheduleNext(
     );
 }
 
+function environmentEffectsBlockHealing(effects: TagEffect[]): boolean {
+  return effects.some(
+    (effect) =>
+      effect.type === 'environment_modifier' &&
+      typeof effect.value === 'object' &&
+      effect.value !== null &&
+      (effect.value as { healingBlocked?: unknown }).healingBlocked === true,
+  );
+}
+
+function environmentBlocksHealing(state: CombatState, actor: CombatActor): boolean {
+  return environmentEffectsBlockHealing(
+    evaluateTagEffects(
+      actor.tags,
+      'environment.tick',
+      { actor: actorView(actor, state.actors), environment: state.environment },
+      state.tagRegistry,
+    ),
+  );
+}
+
 function applyEnvironmentalEffects(state: CombatState, actor: CombatActor): string[] {
   const effects = evaluateTagEffects(
     actor.tags,
@@ -1826,9 +1903,11 @@ function applyEnvironmentalEffects(state: CombatState, actor: CombatActor): stri
     state.tagRegistry,
   );
   const applied: string[] = [];
+  const healingBlocked = environmentEffectsBlockHealing(effects);
   if (
     actor.regenerationPerAction &&
     !actor.blockRegeneration &&
+    !healingBlocked &&
     !actor.effects.some((effect) => effect.id === 'base:regeneration-suppressed')
   ) {
     const before = actor.hp.current;
@@ -1877,7 +1956,7 @@ function applyEnvironmentalEffects(state: CombatState, actor: CombatActor): stri
       applied.push(`environment:${effect.tagId}:${JSON.stringify(effect.value)}`);
       continue;
     }
-    if (effect.type === 'regeneration' && typeof effect.value === 'number') {
+    if (!healingBlocked && effect.type === 'regeneration' && typeof effect.value === 'number') {
       const before = actor.hp.current;
       actor.hp.current = Math.min(actor.hp.maximum, actor.hp.current + Math.floor(effect.value));
       if (actor.hp.current > before) {
@@ -1885,7 +1964,11 @@ function applyEnvironmentalEffects(state: CombatState, actor: CombatActor): stri
       }
       continue;
     }
-    if (effect.type === 'max_hp_regeneration' && typeof effect.value === 'number') {
+    if (
+      !healingBlocked &&
+      effect.type === 'max_hp_regeneration' &&
+      typeof effect.value === 'number'
+    ) {
       const before = actor.hp.current;
       actor.hp.current = Math.min(
         actor.hp.maximum,
@@ -2679,7 +2762,8 @@ function processDamageReactions(
     if (
       (effect.type === 'vampirism' || effect.type === 'flat_vampirism') &&
       typeof effect.value === 'number' &&
-      effect.value > 0
+      effect.value > 0 &&
+      !environmentBlocksHealing(state, attacker)
     ) {
       const before = attacker.hp.current;
       const healing =
@@ -3311,13 +3395,17 @@ function processStatusMechanics(
         }
       } else if (operation.operation === 'heal') {
         const before = target.hp.current;
-        const restored = Math.floor(
-          statusModifiedValue(
-            target,
-            'healing_received',
-            target.hp.maximum * (operation.maxHpPercentPerPotency / 100) * (effect.potency ?? 1),
-          ),
-        );
+        const restored = environmentBlocksHealing(state, target)
+          ? 0
+          : Math.floor(
+              statusModifiedValue(
+                target,
+                'healing_received',
+                target.hp.maximum *
+                  (operation.maxHpPercentPerPotency / 100) *
+                  (effect.potency ?? 1),
+              ),
+            );
         target.hp.current = Math.min(target.hp.maximum, target.hp.current + restored);
         if (target.hp.current > before) {
           createLog(state, {
@@ -3820,11 +3908,13 @@ function processAction(state: CombatState, actor: CombatActor): void {
   let entry: Omit<CombatLogEntry, 'id' | 'timeMs' | 'actorId' | 'targetId' | 'actionId' | 'kind'>;
   if (action.kind === 'heal' || action.kind === 'support') {
     const before = target.hp.current;
-    const healingAmount = statusModifiedValue(
-      target,
-      'healing_received',
-      statusModifiedValue(actor, 'healing_done', action.healing ?? 0),
-    );
+    const healingAmount = environmentBlocksHealing(state, target)
+      ? 0
+      : statusModifiedValue(
+          target,
+          'healing_received',
+          statusModifiedValue(actor, 'healing_done', action.healing ?? 0),
+        );
     target.hp.current = Math.min(
       target.hp.maximum,
       target.hp.current + Math.max(0, Math.floor(healingAmount)),
@@ -3982,6 +4072,7 @@ export function advanceCombat(state: CombatState, untilMs: number): CombatState 
       (!actor || statusAt <= actor.nextEventAt)
     ) {
       next.nowMs = statusAt;
+      updateWorldTimeOfDay(next, statusAt);
       processStatusTicks(next, statusAt);
       expireEffects(next, statusAt);
       const remainingSides = activeSides(next);
@@ -3990,9 +4081,11 @@ export function advanceCombat(state: CombatState, untilMs: number): CombatState 
     }
     if (!actor) {
       next.nowMs = untilMs;
+      updateWorldTimeOfDay(next, untilMs);
       break;
     }
     next.nowMs = actor.nextEventAt;
+    updateWorldTimeOfDay(next, next.nowMs);
     expireEffects(next, next.nowMs);
     next.resolvingActorId = actor.id;
     processAction(next, actor);

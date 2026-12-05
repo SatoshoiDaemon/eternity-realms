@@ -150,6 +150,50 @@ describe('expedition combat integration', () => {
     );
   });
 
+  it('applies the Oni daylight weakness in simulated expedition combat', () => {
+    const content = loadOfficialContent();
+    const oni = createCharacterCombatActor(
+      createCharacter({
+        id: 'daylight-oni',
+        name: 'Oni',
+        raceId: 'oni',
+        classId: 'wanderer',
+      }),
+      content.items,
+      { accuracy: 1, intervalMs: 1_000 },
+      [],
+      content.races.get('oni'),
+      content.systems,
+      [...content.energies.values()],
+    );
+    oni.hp = { current: 50, maximum: 100 };
+    oni.regenerationPerAction = 5;
+    oni.actions = [strike];
+    oni.actionPriority = [strike.id];
+
+    const result = simulateExpedition({
+      sessionId: 'oni-daylight-expedition',
+      player: oni,
+      expedition,
+      enemies: [enemy],
+      lootTables,
+      durationMs: 1,
+      seed: 33,
+      tagRegistry: [...content.enemyTags.values()],
+      statusRegistry: [...content.effects.values()],
+      worldTimeStartMs: Date.UTC(2026, 11, 5, 12),
+    });
+    const combat = result.combats[0]!;
+    const savedOni = combat.actors.find(({ id }) => id === oni.id)!;
+
+    expect(combat.environment.timeOfDay).toBe('day');
+    expect(savedOni.effects).toContainEqual(
+      expect.objectContaining({ id: 'core:burn', potency: 10, counter: 10 }),
+    );
+    expect(savedOni.hp.current).toBe(50);
+    expect(combat.log.some(({ actionId }) => actionId === 'status:core:burn')).toBe(false);
+  });
+
   it('keeps Vampires Subvertidos alive as allies across encounters and saved expeditions', () => {
     const content = loadOfficialContent();
     const vampire = createCharacterCombatActor(

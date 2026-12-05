@@ -1177,7 +1177,7 @@
     "id": "oni",
     "kind": "race",
     "name": "Oni",
-    "description": "Humanos amaldiçoados, predadores noturnos que dependem de carne humana e temem o sol.",
+    "description": "Humanos amaldiçoados, predadores noturnos dependentes de carne humana; à luz do dia não se curam e sofrem Queimadura.",
     "lore": "Humanos amaldiçoados, predadores noturnos que dependem de carne humana e temem o sol.",
     "advantages": [
       "Predador fareja seres vivos e vê no escuro",
@@ -1191,17 +1191,17 @@
       "presença perturba animais e pessoas."
     ],
     "source": "Notion: Eternity Realms — Sistemas originais do RP (2026-11-08; atualização de Kitsune/2026-11-08)",
-    "adaptationNotes": "Texto canônico resumido; os efeitos marcados como incompletos ou ambíguos permanecem sem valores inventados. A adaptação mecânica aparece em combatTags e activityBonuses. Ficha da raça exposta no perfil e mecânicas quantitativas implementadas em racialMechanics, combatTag e efeitos universais.",
+    "adaptationNotes": "O ciclo solar do combate usa o relógio mundial UTC, com dia das 06:00 às 17:59 e noite das 18:00 às 05:59 como valor inicial configurável; um timeOfDay definido pelo ambiente tem precedência. Enquanto houver luz diurna, o Oni recebe Queimadura 10/10 e toda cura e regeneração de combate é bloqueada. A necessidade de carne humana, o farejamento de seres vivos e os efeitos sociais seguem pendentes.",
     "combatTags": ["base:nocturnal"],
     "combatTag": {
       "id": "race:oni",
       "category": "behavior",
       "name": "Fome Eterna",
-      "description": "Acertos recuperam HP, concedem Pressa e acumulam Carga para o Kekkijutsu automático.",
+      "description": "Acertos recuperam HP, concedem Pressa e acumulam Carga para o Kekkijutsu; o sol bloqueia cura e causa Queimadura.",
       "origin": "Notion: Sistemas originais do RP — Onis, Fome Eterna (2026-11-08)",
       "adaptationNotes": "O original aumenta a cura para 200% contra alvo sangrando, 400% após perder 25% do HP, 500% após perder 50% e 800% com 10% de HP restante, mas não define acúmulo ou prioridade. A adaptação aplica somente o maior patamar elegível.",
-      "activationConditions": ["ataque acertado"],
-      "eventsObserved": ["damage.dealt"],
+      "activationConditions": ["ataque acertado", "exposição à luz do dia"],
+      "eventsObserved": ["damage.dealt", "environment.tick"],
       "modifiers": [
         {
           "id": "fome-eterna",
@@ -1344,12 +1344,49 @@
               "potencyPerApplication": 1
             }
           }
+        },
+        {
+          "id": "oni-sunlight-burn",
+          "event": "environment.tick",
+          "conditions": [{ "path": "environment.timeOfDay", "op": "eq", "value": "day" }],
+          "interactionId": "race:oni:sunlight",
+          "potency": 10,
+          "priority": 100,
+          "effect": {
+            "type": "environment_status",
+            "value": {
+              "id": "core:burn",
+              "category": "dot",
+              "potency": 10,
+              "counter": 10
+            }
+          }
+        },
+        {
+          "id": "oni-sunlight-healing-block",
+          "event": "environment.tick",
+          "conditions": [{ "path": "environment.timeOfDay", "op": "eq", "value": "day" }],
+          "interactionId": "race:oni:sunlight-healing-block",
+          "potency": 1,
+          "priority": 100,
+          "effect": {
+            "type": "environment_modifier",
+            "value": { "healingBlocked": true }
+          }
         }
       ],
       "interactions": [
         {
           "id": "fome",
           "counterplay": "evitar que o Oni acerte ataques"
+        },
+        {
+          "id": "sunlight",
+          "counterplay": "evitar a luz diurna ou combater à noite"
+        },
+        {
+          "id": "sunlight-healing-block",
+          "counterplay": "evitar a luz diurna ou combater à noite"
         }
       ],
       "requirements": [],
@@ -1430,7 +1467,7 @@
         {
           "id": "disadvantage-2",
           "name": "Desvantagem",
-          "description": "Rejeitados pelo Sol impede cura e causa Queimadura"
+          "description": "Das 06:00 às 17:59 UTC, impede cura e regeneração de combate e aplica Queimadura 10/10 a cada turno."
         },
         {
           "id": "disadvantage-3",

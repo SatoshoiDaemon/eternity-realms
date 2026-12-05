@@ -103,6 +103,57 @@ describe('deterministic event combat', () => {
     expect(overflowed.actors.find(({ id }) => id === 'ghost')?.state).toBe('alive');
   });
 
+  it('derives configurable daylight hours, supports overnight windows, and honors explicit time', () => {
+    const actors = [
+      actor('a-player', 'party', { actions: [] }),
+      actor('z-enemy', 'enemy', { actions: [] }),
+    ];
+    const dawn = createCombatState(
+      'custom-dawn',
+      actors,
+      803,
+      { daylightStartHour: 5, nightfallHour: 19 },
+      undefined,
+      undefined,
+      Date.UTC(2026, 11, 5, 5),
+    );
+    const overnight = createCombatState(
+      'custom-overnight-window',
+      actors,
+      804,
+      { daylightStartHour: 18, nightfallHour: 6 },
+      undefined,
+      undefined,
+      Date.UTC(2026, 11, 5, 2),
+    );
+    const explicitNight = advanceCombat(
+      createCombatState(
+        'explicit-environment-time',
+        actors,
+        805,
+        { timeOfDay: 'night', daylightStartHour: 5, nightfallHour: 19 },
+        undefined,
+        undefined,
+        Date.UTC(2026, 11, 5, 12),
+      ),
+      0,
+    );
+
+    expect(dawn.environment.timeOfDay).toBe('day');
+    expect(overnight.environment.timeOfDay).toBe('day');
+    expect(explicitNight.environment.timeOfDay).toBe('night');
+    for (const environment of [
+      { daylightStartHour: -1 },
+      { nightfallHour: 24 },
+      { daylightStartHour: 5.5 },
+      { daylightStartHour: 7, nightfallHour: 7 },
+    ]) {
+      expect(() => createCombatState('invalid-daylight', actors, 806, environment)).toThrow(
+        'Combat daylight hours must be distinct whole UTC hours between zero and 23.',
+      );
+    }
+  });
+
   it('banishes weakened ghosts and demons for their declared world-clock duration', () => {
     const content = loadOfficialContent();
     const angelTag = content.enemyTags.get('race:angel-halo-genesi')!;
@@ -4209,6 +4260,145 @@ describe('deterministic event combat', () => {
     expect(
       fullDuration.actors.find((entry) => entry.id === 'a-vampire')?.effects,
     ).not.toContainEqual(expect.objectContaining({ id: 'core:burn' }));
+  });
+
+  it('exposes Onis to daytime Burn and blocks their regeneration and Fome Eterna healing', () => {
+    const content = loadOfficialContent();
+    const race = content.races.get('oni')!;
+    const makeOni = (id: string, currentHp = 50) =>
+      actor(id, 'party', {
+        speciesId: 'oni',
+        tags: ['base:regenerative', ...(race.combatTags ?? []), race.combatTag!.id],
+        hp: { current: currentHp, maximum: 100 },
+        regenerationPerAction: 5,
+        actions: [strike],
+      });
+    const foe = actor('z-foe', 'enemy', { actions: [] });
+    const day = advanceCombat(
+      createCombatState(
+        'oni-sunlight-day',
+        [makeOni('a-oni'), foe],
+        114,
+        {},
+        [...content.enemyTags.values()],
+        undefined,
+        Date.UTC(2026, 11, 5, 12),
+      ),
+      0,
+    );
+    const night = advanceCombat(
+      createCombatState(
+        'oni-sunlight-night',
+        [makeOni('a-oni', 80), foe],
+        115,
+        {},
+        [...content.enemyTags.values()],
+        undefined,
+        Date.UTC(2026, 11, 5, 22),
+      ),
+      0,
+    );
+    const statusHeal = advanceCombat(
+      createCombatState(
+        'oni-sunlight-status-heal',
+        [
+          actor('a-oni', 'party', {
+            speciesId: 'oni',
+            tags: [...(race.combatTags ?? []), race.combatTag!.id],
+            hp: { current: 40, maximum: 100 },
+            actions: [strike],
+            effects: [{ id: 'core:healing', category: 'buff', potency: 10, counter: 1 }],
+          }),
+          foe,
+        ],
+        118,
+        { timeOfDay: 'day' },
+        [...content.enemyTags.values()],
+      ),
+      0,
+    );
+
+    expect(day.environment.timeOfDay).toBe('day');
+    expect(day.actors.find(({ id }) => id === 'a-oni')?.effects).toContainEqual(
+      expect.objectContaining({ id: 'core:burn', potency: 10, counter: 10 }),
+    );
+    expect(
+      day.log.find((entry) => entry.kind === 'attack' && entry.actorId === 'a-oni')?.actorHpChange,
+    ).toBeUndefined();
+    expect(day.actors.find(({ id }) => id === 'a-oni')?.hp.current).toBeLessThanOrEqual(50);
+    expect(night.environment.timeOfDay).toBe('night');
+    expect(night.actors.find(({ id }) => id === 'a-oni')?.effects).not.toContainEqual(
+      expect.objectContaining({ id: 'core:burn' }),
+    );
+    expect(night.actors.find(({ id }) => id === 'a-oni')?.hp.current).toBe(96);
+    expect(statusHeal.log.some((entry) => entry.kind === 'heal')).toBe(false);
+  });
+
+  it('blocks ally healing on a sun-exposed Oni and updates world daylight at sunset', () => {
+    const content = loadOfficialContent();
+    const race = content.races.get('oni')!;
+    const oni = actor('z-oni', 'party', {
+      speciesId: 'oni',
+      tags: [...(race.combatTags ?? []), race.combatTag!.id],
+      hp: { current: 40, maximum: 100 },
+      nextEventAt: 1_000,
+      actions: [],
+    });
+    const healer = actor('a-healer', 'party', {
+      actions: [
+        {
+          id: 'test:heal-ally',
+          name: 'Cura',
+          kind: 'heal',
+          target: 'lowest_ally_hp',
+          intervalMs: 1_000,
+          accuracy: 1,
+          healing: 25,
+        },
+      ],
+      hp: { current: 100, maximum: 100 },
+      actionPriority: ['test:heal-ally'],
+    });
+    const healed = advanceCombat(
+      createCombatState(
+        'oni-sunlight-blocked-support',
+        [healer, oni, actor('enemy', 'enemy', { actions: [], nextEventAt: 1_000 })],
+        116,
+        { timeOfDay: 'day' },
+        [...content.enemyTags.values()],
+      ),
+      0,
+    );
+    const crossing = advanceCombat(
+      createCombatState(
+        'world-daylight-sunset',
+        [
+          actor('a-oni', 'party', {
+            speciesId: 'oni',
+            tags: [...(race.combatTags ?? []), race.combatTag!.id],
+            nextEventAt: 1_000,
+            actions: [],
+          }),
+          actor('z-foe', 'enemy', { nextEventAt: 2_000, actions: [] }),
+        ],
+        117,
+        {},
+        [...content.enemyTags.values()],
+        undefined,
+        Date.UTC(2026, 11, 5, 17, 59, 59),
+      ),
+      1_000,
+    );
+
+    expect(healed.actors.find(({ id }) => id === 'z-oni')?.hp.current).toBe(40);
+    expect(healed.log.find((entry) => entry.kind === 'heal')?.hpChange).toEqual({
+      before: 40,
+      after: 40,
+    });
+    expect(crossing.environment.timeOfDay).toBe('night');
+    expect(crossing.actors.find(({ id }) => id === 'a-oni')?.effects).not.toContainEqual(
+      expect.objectContaining({ id: 'core:burn' }),
+    );
   });
 
   it('respects racial immunity when the environment applies a status', () => {

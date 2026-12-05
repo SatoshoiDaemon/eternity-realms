@@ -181,6 +181,26 @@ describe('phase two gameplay panels', () => {
     expect(screen.getAllByText(/s —/).length).toBeGreaterThan(0);
   });
 
+  it('uses world daylight for an Oni in the interactive combat arena', async () => {
+    const state = game({ construction: true });
+    state.character!.raceId = 'oni';
+    render(
+      <PhaseTwoPanels
+        state={state}
+        content={content}
+        clock={() => Date.UTC(2026, 11, 5, 12)}
+        updateCharacter={vi.fn().mockResolvedValue(undefined)}
+        view="arena"
+      />,
+    );
+    chooseOption('Construção salva para teste', 'Golpe de teste (construction:arena-test)');
+    fireEvent.click(screen.getByRole('button', { name: 'Executar simulação' }));
+    expect(await screen.findByText(/Simulação de 30 segundos concluída/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Ver log detalhado' }));
+
+    expect(screen.getByText(/core:burn/)).toBeInTheDocument();
+  });
+
   it('forges, equips, replaces and removes real inventory gear through the panel', async () => {
     let current = game();
     const updateCharacter = vi.fn(

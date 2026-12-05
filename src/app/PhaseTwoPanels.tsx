@@ -225,6 +225,7 @@ export const PhaseTwoPanels = memo(function PhaseTwoPanels({
       const saved = constructions.find((item) => item.id === selectedConstructionId);
       const enemy = content.enemies.get(enemyId);
       if (!saved || !enemy) throw new Error(t('phase.selectConstructionAndEnemy'));
+      const worldTimeStartMs = clock();
       const action = compileConstruction(
         saved.graph,
         content.nodes,
@@ -244,11 +245,13 @@ export const PhaseTwoPanels = memo(function PhaseTwoPanels({
       actor.side = 'party';
       actor.actionPriority = [action.id, ...actor.actionPriority];
       const initial = createCombatState(
-        `arena:${clock()}:${saved.id}:${enemy.id}`,
+        `arena:${worldTimeStartMs}:${saved.id}:${enemy.id}`,
         [actor, emptyCombatActor(enemy, `arena-enemy:${enemy.id}`)],
-        clock() >>> 0,
+        worldTimeStartMs >>> 0,
         {},
         [...content.enemyTags.values()],
+        undefined,
+        worldTimeStartMs,
       );
       setArena(advanceCombat(initial, 30_000));
       setMessage(t('phase.arenaCompleted'));
@@ -1016,7 +1019,7 @@ export const PhaseTwoPanels = memo(function PhaseTwoPanels({
                       ? arena.log
                           .map(
                             (entry) =>
-                              `${entry.id}\n${entry.message}\nDano ${entry.damageInitial} → ${entry.damageFinal}; HP ${entry.hpChange?.before ?? '—'} → ${entry.hpChange?.after ?? '—'}; Tenacidade ${entry.tenacityChange?.before ?? '—'} → ${entry.tenacityChange?.after ?? '—'}\nModificadores: ${entry.modifiers.map((item) => `${item.id}=${item.value} (${item.source})`).join(', ') || 'nenhum'}\nTags: ${entry.tagInteractions.map((item) => `${item.tagId}/${item.ruleId}: ${item.reason}`).join(', ') || 'nenhuma'}`,
+                              `${entry.id}\n${entry.message}\nDano ${entry.damageInitial} → ${entry.damageFinal}; HP ${entry.hpChange?.before ?? '—'} → ${entry.hpChange?.after ?? '—'}; Tenacidade ${entry.tenacityChange?.before ?? '—'} → ${entry.tenacityChange?.after ?? '—'}\nModificadores: ${entry.modifiers.map((item) => `${item.id}=${item.value} (${item.source})`).join(', ') || 'nenhum'}\nEfeitos: ${entry.effectsApplied.join(', ') || 'nenhum'}\nTags: ${entry.tagInteractions.map((item) => `${item.tagId}/${item.ruleId}: ${item.reason}`).join(', ') || 'nenhuma'}`,
                           )
                           .join('\n\n')
                       : logText(arena)}

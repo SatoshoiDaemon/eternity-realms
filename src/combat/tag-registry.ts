@@ -163,6 +163,19 @@ const tagEffectSchema = z
       });
     }
     if (
+      effect.type === 'environment_modifier' &&
+      (typeof effect.value !== 'object' ||
+        effect.value === null ||
+        Array.isArray(effect.value) ||
+        ('healingBlocked' in effect.value &&
+          typeof (effect.value as { healingBlocked?: unknown }).healingBlocked !== 'boolean'))
+    ) {
+      context.addIssue({
+        code: 'custom',
+        message: 'Environment modifiers must be objects with a boolean healingBlocked value.',
+      });
+    }
+    if (
       effect.type === 'target_gate_bypass' &&
       (typeof effect.value !== 'string' || effect.value.trim().length === 0)
     ) {

@@ -426,6 +426,10 @@ export interface CombatEnvironment {
   type?: string;
   condition?: string;
   timeOfDay?: string;
+  /** UTC hour when natural daylight begins; defaults to 06:00. */
+  daylightStartHour?: number;
+  /** UTC hour when natural daylight ends; defaults to 18:00. */
+  nightfallHour?: number;
   hazard?: string;
   hazards?: string[];
   elementOpposites?: Record<string, string[]>;
@@ -438,6 +442,8 @@ export interface CombatState {
   nowMs: number;
   /** Epoch origin for effects that must persist across offline encounters. */
   worldTimeStartMs?: number;
+  /** True when time of day is derived from world time rather than fixed by content. */
+  deriveTimeOfDayFromWorld?: boolean;
   actors: CombatActor[];
   /** Optional content snapshot keeps mod-defined tag behaviors executable during offline resumption. */
   tagRegistry?: import('./tag-registry').EnemyTagDefinition[];

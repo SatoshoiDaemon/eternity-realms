@@ -351,6 +351,31 @@ describe('declarative content registry', () => {
     expect(invalid.success).toBe(false);
   });
 
+  it('validates configurable UTC daylight boundaries on expedition content', () => {
+    const expedition = [...loadOfficialContent().expeditions.values()][0]!;
+    const valid = ContentRecordSchema.safeParse({
+      ...expedition,
+      environment: { ...expedition.environment, daylightStartHour: 5, nightfallHour: 19 },
+    });
+    const overnight = ContentRecordSchema.safeParse({
+      ...expedition,
+      environment: { ...expedition.environment, daylightStartHour: 18, nightfallHour: 6 },
+    });
+    const invalidRange = ContentRecordSchema.safeParse({
+      ...expedition,
+      environment: { ...expedition.environment, daylightStartHour: 24 },
+    });
+    const invalidEqual = ContentRecordSchema.safeParse({
+      ...expedition,
+      environment: { ...expedition.environment, daylightStartHour: 8, nightfallHour: 8 },
+    });
+
+    expect(valid.success).toBe(true);
+    expect(overnight.success).toBe(true);
+    expect(invalidRange.success).toBe(false);
+    expect(invalidEqual.success).toBe(false);
+  });
+
   it('validates level-gated racial caps for status Potency', () => {
     const kitsune = loadOfficialContent().races.get('kitsune')!;
     const milestone = {

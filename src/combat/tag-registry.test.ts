@@ -568,6 +568,34 @@ describe('data driven enemy tags', () => {
     }
   });
 
+  it('validates environment healing suppression as a boolean property', () => {
+    const template = registry[0]!;
+    const tagWithHealingModifier = (value: unknown) => ({
+      ...template,
+      id: 'race:test-environment-healing-modifier',
+      modifiers: [
+        {
+          ...template.modifiers[0]!,
+          id: 'race:test-environment-healing-modifier:rule',
+          event: 'environment.tick',
+          interactionId: 'race:test-environment-healing-modifier',
+          conditions: [],
+          effect: { type: 'environment_modifier', value },
+        },
+      ],
+    });
+
+    expect(loadTagRegistry([tagWithHealingModifier({ healingBlocked: true })])).toHaveLength(1);
+    expect(
+      loadTagRegistry([tagWithHealingModifier({ actionIntervalMultiplier: 0.8 })]),
+    ).toHaveLength(1);
+    for (const invalidValue of [null, [], 'true', { healingBlocked: 'yes' }]) {
+      expect(() => loadTagRegistry([tagWithHealingModifier(invalidValue)])).toThrow(
+        'Invalid enemy tag rule',
+      );
+    }
+  });
+
   it('validates environment-applied status payloads and damage tick intervals', () => {
     const template = registry[0]!;
     const tagWithEnvironmentStatus = (value: unknown) => ({

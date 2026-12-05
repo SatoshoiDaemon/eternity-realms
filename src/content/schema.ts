@@ -304,11 +304,25 @@ const expeditionSchema = z
         type: z.string().optional(),
         condition: z.string().optional(),
         timeOfDay: z.string().optional(),
+        daylightStartHour: z.number().int().min(0).max(23).optional(),
+        nightfallHour: z.number().int().min(0).max(23).optional(),
         hazard: z.string().optional(),
         hazards: z.array(z.string().trim().min(1)).optional(),
         elementOpposites: z.record(z.string(), z.array(z.string())).optional(),
       })
-      .passthrough(),
+      .passthrough()
+      .superRefine((environment, context) => {
+        if (
+          environment.daylightStartHour !== undefined &&
+          environment.nightfallHour !== undefined &&
+          environment.daylightStartHour === environment.nightfallHour
+        ) {
+          context.addIssue({
+            code: 'custom',
+            message: 'Daylight start and nightfall hours must be different.',
+          });
+        }
+      }),
     encounters: z
       .array(
         z.object({
