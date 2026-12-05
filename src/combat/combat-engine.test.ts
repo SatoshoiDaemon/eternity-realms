@@ -4451,6 +4451,35 @@ describe('deterministic event combat', () => {
     const race = content.races.get('nephalem')!;
     const nephalem = actor('z-nephalem', 'party', {
       tags: [...(race.combatTags ?? []), race.combatTag!.id],
+      position: { x: 0, y: 0 },
+      actions: [],
+      nextEventAt: 1_000,
+    });
+    const nearby = actor('b-nearby', 'party', {
+      position: { x: 1, y: 0 },
+      actions: [],
+      nextEventAt: 1_000,
+    });
+    const distant = actor('c-distant', 'party', {
+      position: { x: 2, y: 0 },
+      actions: [],
+      nextEventAt: 1_000,
+    });
+    const immune = actor('d-immune', 'party', {
+      position: { x: -1, y: 0 },
+      statusImmunities: ['core:fragile'],
+      actions: [],
+      nextEventAt: 1_000,
+    });
+    const alreadyAffected = actor('e-affected', 'party', {
+      position: { x: 0, y: 1 },
+      effects: [{ id: 'core:fragile', category: 'debuff', potency: 10, counter: 10 }],
+      actions: [],
+      nextEventAt: 1_000,
+    });
+    const dead = actor('f-dead', 'party', {
+      position: { x: 0, y: -1 },
+      hp: { current: 0, maximum: 100 },
       actions: [],
       nextEventAt: 1_000,
     });
@@ -4469,14 +4498,25 @@ describe('deterministic event combat', () => {
     const attacker = actor('a-attacker', 'enemy', {
       actions: [incoming],
       actionPriority: [incoming.id],
+      position: { x: 10, y: 0 },
     });
-    const result = advanceCombat(
-      createCombatState('nephalem-debuff-duration', [attacker, nephalem], 37, {}, [
-        ...content.enemyTags.values(),
-      ]),
-      0,
+    const state = createCombatState(
+      'nephalem-debuff-duration',
+      [attacker, nearby, distant, immune, alreadyAffected, dead, nephalem],
+      37,
+      {},
+      [...content.enemyTags.values()],
     );
+    state.statusRegistry = undefined;
+    const result = advanceCombat(state, 0);
     const effects = result.actors.find((entry) => entry.id === 'z-nephalem')?.effects;
+    const nearbyEffects = result.actors.find((entry) => entry.id === 'b-nearby')?.effects;
+    const distantEffects = result.actors.find((entry) => entry.id === 'c-distant')?.effects;
+    const immuneEffects = result.actors.find((entry) => entry.id === 'd-immune')?.effects;
+    const alreadyAffectedEffects = result.actors.find(
+      (entry) => entry.id === 'e-affected',
+    )?.effects;
+    const deadEffects = result.actors.find((entry) => entry.id === 'f-dead')?.effects;
 
     expect(effects).toEqual(
       expect.arrayContaining([
@@ -4484,6 +4524,124 @@ describe('deterministic event combat', () => {
         expect.objectContaining({ id: 'core:attack-increase', counter: 2, expiresAt: undefined }),
       ]),
     );
+    expect(nearbyEffects).toContainEqual(
+      expect.objectContaining({ id: 'core:fragile', counter: 4 }),
+    );
+    expect(distantEffects).not.toContainEqual(expect.objectContaining({ id: 'core:fragile' }));
+    expect(immuneEffects).toEqual([]);
+    expect(alreadyAffectedEffects).toContainEqual(
+      expect.objectContaining({ id: 'core:fragile', potency: 10, counter: 10 }),
+    );
+    expect(deadEffects).toEqual([]);
+  });
+
+  it('records the use limit for a Nephalem tragedy copy rule', () => {
+    const content = loadOfficialContent();
+    const race = content.races.get('nephalem')!;
+    const nearbyRuleId = 'race:nephalem-tragedy:nearby-debuff';
+    const tagRegistry = [...content.enemyTags.values()].map((tag) =>
+      tag.id !== race.combatTag!.id
+        ? tag
+        : {
+            ...tag,
+            modifiers: tag.modifiers.map((modifier) =>
+              modifier.id === nearbyRuleId ? { ...modifier, maxUsesPerCombat: 1 } : modifier,
+            ),
+          },
+    );
+    const debuff: CombatAction = {
+      id: 'test:two-debuffs',
+      name: 'Two debuffs',
+      kind: 'support',
+      target: 'enemy',
+      intervalMs: 1_000,
+      accuracy: 1,
+      effects: [
+        { id: 'core:fragile', category: 'debuff', potency: 1, counter: 2 },
+        { id: 'core:stun', category: 'debuff', potency: 1, counter: 2 },
+      ],
+    };
+    const result = advanceCombat(
+      createCombatState(
+        'nephalem-copy-use-limit',
+        [
+          actor('a-attacker', 'enemy', {
+            actions: [debuff],
+            actionPriority: [debuff.id],
+            position: { x: 10, y: 0 },
+          }),
+          actor('b-nearby', 'party', {
+            actions: [],
+            nextEventAt: 1_000,
+            position: { x: 1, y: 0 },
+          }),
+          actor('z-nephalem', 'party', {
+            tags: [...(race.combatTags ?? []), race.combatTag!.id],
+            actions: [],
+            nextEventAt: 1_000,
+            position: { x: 0, y: 0 },
+          }),
+        ],
+        38,
+        {},
+        tagRegistry,
+      ),
+      0,
+    );
+
+    expect(
+      result.actors.find((entry) => entry.id === 'z-nephalem')?.tagUseCounts?.[nearbyRuleId],
+    ).toBe(1);
+    expect(result.actors.find((entry) => entry.id === 'b-nearby')?.effects).toContainEqual(
+      expect.objectContaining({ id: 'core:fragile' }),
+    );
+    expect(result.actors.find((entry) => entry.id === 'b-nearby')?.effects).not.toContainEqual(
+      expect.objectContaining({ id: 'core:stun' }),
+    );
+  });
+
+  it('does not copy a Nephalem tragedy beyond adjacency', () => {
+    const content = loadOfficialContent();
+    const race = content.races.get('nephalem')!;
+    const debuff: CombatAction = {
+      id: 'test:isolated-debuff',
+      name: 'Isolated debuff',
+      kind: 'support',
+      target: 'enemy',
+      intervalMs: 1_000,
+      accuracy: 1,
+      effects: [{ id: 'core:fragile', category: 'debuff', potency: 1, counter: 2 }],
+    };
+    const result = advanceCombat(
+      createCombatState(
+        'nephalem-no-nearby-witnesses',
+        [
+          actor('a-attacker', 'enemy', {
+            actions: [debuff],
+            actionPriority: [debuff.id],
+            position: { x: 10, y: 0 },
+          }),
+          actor('z-nephalem', 'party', {
+            tags: [...(race.combatTags ?? []), race.combatTag!.id],
+            actions: [],
+            nextEventAt: 1_000,
+            position: { x: 0, y: 0 },
+          }),
+        ],
+        38,
+        {},
+        [...content.enemyTags.values()],
+        [...content.effects.values()] as unknown as CombatStatusDefinition[],
+      ),
+      0,
+    );
+
+    expect(result.actors.find(({ id }) => id === 'z-nephalem')?.effects).toContainEqual(
+      expect.objectContaining({ id: 'core:fragile', counter: 4 }),
+    );
+    expect(
+      result.log.find(({ actorId }) => actorId === 'a-attacker')?.effectsApplied,
+    ).not.toContain('a-attacker:core:fragile');
   });
 
   it('reduces the potency and duration of direct Mana and Aura effects under Celestial Restriction', () => {

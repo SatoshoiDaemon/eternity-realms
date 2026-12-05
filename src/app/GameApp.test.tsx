@@ -307,6 +307,21 @@ describe('Eternity Realms navigation and play flow', () => {
     await waitFor(() => expect(screen.queryByText(/sopro e garras/)).toBeNull());
   });
 
+  it('explains the Nephalem tragedy spread on the character sheet', async () => {
+    const state = gameWithCharacter('Aster');
+    state.character!.raceId = 'nephalem';
+    await mountApp({ state, content: loadOfficialContent() });
+
+    tab('Personagem');
+
+    expect(screen.getByRole('heading', { name: 'Nephalem' })).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        /debuffs recebidos duram o dobro e se espalham para entidades vivas adjacentes/,
+      ),
+    ).toBeInTheDocument();
+  });
+
   it('shows offline vampire hunger and lets the player feed to restore racial powers', async () => {
     const state = gameWithCharacter('Thirsty Vampire');
     const now = 4 * 86_400_000 + 1_000;

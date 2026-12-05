@@ -476,3 +476,18 @@ Passaram 984 testes em 58 arquivos. Cobertura V8: statements 6.057/6.057, branch
 ### Validação do checkpoint Passo Preciso
 
 Passaram 987 testes em 58 arquivos. Cobertura V8: statements 6.070/6.070, branches 6.327/6.327, functions 1.429/1.429 e lines 5.486/5.486 (100%; 61 arquivos cobertos e três vazios ignorados). Typecheck, ESLint, Prettier, validação de conteúdo/changelog, build web, APK debug e `lintDebug` passaram com Gradle 8.14.3. APK local de 15.258.999 bytes, SHA-256 `2bbaded9a2b63c46dfa1a097d1b5ecf3a075d2a515c6b13ffa96768a3013b311`.
+
+### Fase 4.1 — Tragédia de Dante: propagação adjacente
+
+| Estado            | Situação                                                                                                                                                                                                |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Documentado       | Tragédias recorrentes atingem o Nephalem e quem está próximo; alcance e propagação não são quantificados.                                                                                               |
+| Registrado        | A regra racial declarativa `copy_status` reage a `status.incoming` quando o efeito recebido é um debuff.                                                                                                |
+| Mecânica integral | O Nephalem ainda recebe debuffs com duração dobrada; a instância ativa é copiada para cada entidade viva a uma unidade Manhattan, sem recursão, respeitando imunidade e Potência maior individualmente. |
+| Interface         | A ficha do Nephalem informa a propagação para seres vivos adjacentes; a regra também expõe contrajogo e interação em seu registry.                                                                      |
+| Obtenível         | Selecionar Nephalem aplica automaticamente a regra em qualquer combate simulado.                                                                                                                        |
+| Testado           | Combate real cobre receptor adjacente, alvo distante, imunidade, duplicata mais forte, entidade morta, nenhum vizinho e duração dobrada; teste de interface confere a descrição na ficha.               |
+
+### Validação do checkpoint Tragédia de Dante
+
+Passaram 990 testes em 58 arquivos. Cobertura V8: statements 6.092/6.092, branches 6.347/6.347, functions 1.430/1.430 e lines 5.502/5.502 (100%; 61 arquivos cobertos e três vazios ignorados). Typecheck, ESLint, Prettier, validação de conteúdo/changelog, build web, `assembleDebug` e `lintDebug` passaram com Gradle 8.14.3. APK local de 15.258.999 bytes, SHA-256 `65b54861ed758c1b0252304166154dc51da4349d597c4f16f7cdceb73756064d`.

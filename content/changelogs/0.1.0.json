@@ -12,7 +12,7 @@
       "A forma Incompleta de Sem Afinidade aplica +40 aos atributos físicos de combate, redução universal de 20% e ganhos dobrados em treino físico.",
       "Espírito concede +7 de dano às ações mágicas a cada 2 pontos em personagens Mana, incluindo armas mágicas e ações de nós.",
       "Skills de Magia, Arquearia e Tiro ao Alvo aplicam seus marcos de dano e precisão às ações de combate; Alquimia melhora a restauração de poções e tônicos. A ficha exibe os benefícios ativos e futuros.",
-      "Traços raciais executáveis: imunidades de Anões, Bonecos e Gigantes; Fome Eterna e Pressa do Oni; Tragédia de Dante prioriza Nephalem como alvo e dobra a duração de debuffs recebidos; Halo e Genesi do Anjo ampliam Queimadura, reduzem Feridas Dolorosas e reagem a curas e buffs; a fisiologia do Slime rejeita Veneno/Sangramento, perpetua Queimadura/Congelamento e contamina atacantes corpo a corpo; Fantasmas não selecionam ataques físicos comuns sem propriedades espirituais ou telecinéticas.",
+      "Traços raciais executáveis: imunidades de Anões, Bonecos e Gigantes; Fome Eterna e Pressa do Oni; Tragédia de Dante prioriza Nephalem como alvo, dobra a duração de debuffs recebidos e propaga a cópia para seres vivos adjacentes; Halo e Genesi do Anjo ampliam Queimadura, reduzem Feridas Dolorosas e reagem a curas e buffs; a fisiologia do Slime rejeita Veneno/Sangramento, perpetua Queimadura/Congelamento e contamina atacantes corpo a corpo; Fantasmas não selecionam ataques físicos comuns sem propriedades espirituais ou telecinéticas.",
       "A ficha do personagem agora mostra traços raciais, interações de combate, formas e escolhas elementais; a ficha energética mostra afinidades, progressão, reinos, Ego/Superego, técnicas, reservas e benefícios de Prodígio.",
       "Mana libera técnicas automáticas por afinidades e maestria; Aura usa Chi, cinco reinos, estilos de Ego e feitos para Superego; Sem Afinidade permite alcançar a Restrição Celestial no nível 100; três arquétipos de Prodígio ficam disponíveis no nível 20.",
       "No combate, Corações Demoníacos aplicam Escudo e Proteção ao evitar uma morte; Anões e Gigantes transferem propriedades pesadas às armas; Tritões exigem afinidade de Água para o Karatê dos Homens-Peixe.",
@@ -63,7 +63,9 @@
       "Cada derrota élfica para uma criatura marcada base:demonic aplica Soberba Ferida: Redução de Ataque de 10 por Potência, +2 por derrota até 8; a penalidade mantém a contribuição de cada fonte, persiste offline, some ao vencê-la e aparece na ficha.",
       "Anões recebem Redução de Ataque 6/1 antes de golpes com armas marcadas pela propriedade universal fine-weapon; o Sabre de Prata forjável torna o traço verificável.",
       "Sem Vínculo do Anão reduz pela metade o XP obtido em atividades de Magia; o multiplicador fica configurável no registry, a ficha explica a desvantagem e a reconciliação offline preserva o ganho sem duplicá-lo.",
-      "Passo Preciso aproxima Anões de inimigos e acumula Aumento de Velocidade +10 por movimento fino em etapas ilimitadas durante o combate; a ação usa o motor universal de status_stack."
+      "Passo Preciso aproxima Anões de inimigos e acumula Aumento de Velocidade +10 por movimento fino em etapas ilimitadas durante o combate; a ação usa o motor universal de status_stack.",
+      "Tragédia de Dante copia debuffs recebidos pelo Nephalem para seres vivos a uma unidade; imunidades e efeitos mais fortes são respeitados e a cópia não se propaga em cadeia.",
+      "Validação do checkpoint Nephalem: 990 testes em 58 arquivos, 100% de statements (6.092/6.092), branches (6.347/6.347), functions (1.430/1.430) e lines (5.502/5.502); typecheck, lint, formatação, conteúdo, changelog, build web, APK Gradle 8.14.3 e lintDebug passaram. APK local SHA-256 65b54861ed758c1b0252304166154dc51da4349d597c4f16f7cdceb73756064d."
     ],
     "improved": [
       "Interface adaptada para telas Android e áreas seguras do sistema.",

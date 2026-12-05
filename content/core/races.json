@@ -8561,17 +8561,18 @@
       "Tragédia de Dante: inimigos priorizam o Nephalem, debuffs duram o dobro e tragédias recorrentes atingem personagem e próximos."
     ],
     "source": "Notion: Eternity Realms — Sistemas originais do RP (2026-11-08; atualização de Kitsune/2026-11-08)",
-    "adaptationNotes": "Texto canônico resumido; os efeitos marcados como incompletos ou ambíguos permanecem sem valores inventados. A adaptação mecânica aparece em combatTags e activityBonuses. Ficha da raça exposta no perfil e mecânicas quantitativas implementadas em racialMechanics, combatTag e efeitos universais.",
+    "adaptationNotes": "Texto canônico resumido; os efeitos marcados como incompletos ou ambíguos permanecem sem valores inventados. A adaptação mecânica aparece em combatTags e activityBonuses. Ficha da raça exposta no perfil e mecânicas quantitativas implementadas em racialMechanics, combatTag e efeitos universais. A Tragédia de Dante espalha debuffs recebidos para entidades vivas adjacentes, sem recursão.",
     "combatTags": ["base:celestial", "base:demonic"],
     "combatTag": {
       "id": "race:nephalem-tragedy",
       "name": "Tragédia de Dante",
-      "description": "Debuffs recebidos pelo Nephalem têm duração dobrada.",
+      "description": "Debuffs recebidos pelo Nephalem duram o dobro e atingem entidades vivas adjacentes.",
       "category": "behavior",
       "origin": "Notion: Eternity Realms — Sistemas originais do RP",
       "activationConditions": [
         "Ao receber um efeito de categoria debuff",
-        "Quando um inimigo escolhe um alvo"
+        "Quando um inimigo escolhe um alvo",
+        "Ao receber um debuff, a tragédia também atinge entidades adjacentes"
       ],
       "eventsObserved": ["status.incoming", "targeting.check"],
       "modifiers": [
@@ -8594,6 +8595,24 @@
           }
         },
         {
+          "id": "race:nephalem-tragedy:nearby-debuff",
+          "event": "status.incoming",
+          "conditions": [
+            {
+              "path": "status.category",
+              "op": "eq",
+              "value": "debuff"
+            }
+          ],
+          "interactionId": "race:nephalem:nearby-tragedy",
+          "potency": 1,
+          "priority": 0,
+          "effect": {
+            "type": "copy_status",
+            "value": true
+          }
+        },
+        {
           "id": "race:nephalem-tragedy:enemy-priority",
           "event": "targeting.check",
           "conditions": [],
@@ -8609,7 +8628,11 @@
       "interactions": [
         {
           "id": "race:nephalem:double-debuff-duration",
-          "counterplay": "Efeitos que não sejam debuffs mantêm sua duração normal."
+          "counterplay": "Efeitos que não sejam debuffs mantêm sua duração normal. O debuff copiado afeta somente entidades vivas a uma unidade do Nephalem; imunidade e um efeito duplicado de maior Potência valem individualmente, e cópias não se propagam em cadeia."
+        },
+        {
+          "id": "race:nephalem:nearby-tragedy",
+          "counterplay": "A propagação alcança apenas entidades vivas adjacentes ao Nephalem e não se repete a partir das cópias."
         },
         {
           "id": "race:nephalem:enemy-priority",
@@ -8634,7 +8657,7 @@
         {
           "id": "disadvantage-1",
           "name": "Desvantagem",
-          "description": "Tragédia de Dante: inimigos priorizam o Nephalem, debuffs duram o dobro e tragédias recorrentes atingem personagem e próximos."
+          "description": "Tragédia de Dante: inimigos priorizam o Nephalem; debuffs recebidos duram o dobro e se espalham para entidades vivas adjacentes, que recebem a mesma duração."
         }
       ],
       "attributeBonuses": {},

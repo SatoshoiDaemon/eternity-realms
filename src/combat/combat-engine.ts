@@ -2689,6 +2689,40 @@ function runStatusAppliedReactions(
   const applied: string[] = [];
   const used: TagEffect[] = [];
   for (const { rule, owner, counterpart, statusHolder } of rules) {
+    if (rule.type === 'copy_status' && rule.value === true) {
+      const activeStatus = statusHolder.effects.find(({ id }) => id === status.id)!;
+      let copied = false;
+      for (const recipient of state.actors) {
+        if (recipient.id === statusHolder.id || recipient.state !== 'alive') continue;
+        const distance =
+          Math.abs(recipient.position.x - statusHolder.position.x) +
+          Math.abs(recipient.position.y - statusHolder.position.y);
+        if (distance > 1) continue;
+        if (statusIsImmune(recipient, activeStatus, state.tagRegistry, source)) continue;
+        if (
+          !applyStatus(
+            recipient,
+            { ...activeStatus },
+            state.nowMs,
+            source,
+            state.tagRegistry,
+            state.statusRegistry ?? CORE_STATUS_REGISTRY,
+            state.resolvingActorId,
+            1,
+            state,
+            false,
+          )
+        ) {
+          continue;
+        }
+        applied.push(`${recipient.id}:${activeStatus.id}`);
+        copied = true;
+      }
+      if (!copied) continue;
+      if (hasTagUsageConstraint(rule)) recordTagEffectUse(owner, rule);
+      used.push(rule);
+      continue;
+    }
     if (rule.type === 'status_modify' && typeof rule.value === 'object' && rule.value !== null) {
       const value = rule.value as {
         statusId: string;
