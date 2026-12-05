@@ -3050,5 +3050,68 @@
     ],
     "requirements": [],
     "properties": ["unaffiliated", "undetectable", "no-presence"]
+  },
+  {
+    "id": "energy:unaffiliated-chosen-by-death",
+    "category": "movement",
+    "name": "Escolhidos pela Morte — Restrição Celestial",
+    "description": "Atravessa distorções adversas de tempo, espaço e gravidade sem perder ação ou movimento.",
+    "origin": "energy:unaffiliated",
+    "activationConditions": ["celestial-restriction is active in a distorted environment"],
+    "eventsObserved": ["environment.tick"],
+    "modifiers": [
+      {
+        "id": "chosen-by-death-temporal-resistance",
+        "event": "environment.tick",
+        "conditions": [
+          {
+            "path": "environment.hazards",
+            "op": "includes_any",
+            "value": ["time-distortion", "time-stop", "spacetime-domain"]
+          }
+        ],
+        "interactionId": "environment:chosen-by-death-time",
+        "potency": 1,
+        "priority": 100,
+        "effect": {
+          "type": "environment_modifier",
+          "value": {
+            "ignoreActionIntervalMultiplier": true
+          }
+        }
+      },
+      {
+        "id": "chosen-by-death-spatial-resistance",
+        "event": "environment.tick",
+        "conditions": [
+          {
+            "path": "environment.hazards",
+            "op": "includes_any",
+            "value": ["gravity-distortion", "spatial-distortion", "spacetime-domain"]
+          }
+        ],
+        "interactionId": "environment:chosen-by-death-space",
+        "potency": 1,
+        "priority": 100,
+        "effect": {
+          "type": "environment_modifier",
+          "value": {
+            "ignoreMovementDistanceMultiplier": true
+          }
+        }
+      }
+    ],
+    "interactions": [
+      {
+        "id": "environment:chosen-by-death-time",
+        "counterplay": "A resistência temporal só atua contra `actionIntervalMultiplier` em ambientes marcados como distorção temporal, tempo parado ou domínio espaço-temporal."
+      },
+      {
+        "id": "environment:chosen-by-death-space",
+        "counterplay": "A resistência espacial só atua contra `movementDistanceMultiplier` em ambientes marcados como distorção gravitacional, espacial ou domínio espaço-temporal."
+      }
+    ],
+    "requirements": [],
+    "properties": ["unaffiliated", "environment-resistance", "celestial-restriction"]
   }
 ]

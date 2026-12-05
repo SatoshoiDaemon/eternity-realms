@@ -416,7 +416,7 @@ export function simulateExpedition(input: ExpeditionSimulationInput): Expedition
         tags: definition.tags,
         activityKind: input.expedition.activityKind,
         deathCause: dead.lastDamageChannel,
-        environment: input.expedition.environment as Record<string, string | undefined>,
+        environment: { ...input.expedition.environment },
       };
       const rolled = rollLoot(
         table,

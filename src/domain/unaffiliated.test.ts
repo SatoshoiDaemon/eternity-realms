@@ -62,7 +62,11 @@ describe('Sem Afinidade progression effects', () => {
         'core:terror',
         'core:charm',
       ],
-      combatTags: ['base:invisible', 'energy:unaffiliated-invisible'],
+      combatTags: [
+        'base:invisible',
+        'energy:unaffiliated-invisible',
+        'energy:unaffiliated-chosen-by-death',
+      ],
       regionAccessBypassTags: ['mystical-barrier'],
       canAbsorbVitality: true,
       canSenseEnergy: true,

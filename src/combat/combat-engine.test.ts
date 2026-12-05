@@ -6,6 +6,7 @@ import type {
   CombatPolicyCondition,
   CombatStatusDefinition,
   AppliedCombatEffect,
+  CombatEnvironment,
 } from './types';
 import { advanceCombat, comparePolicyCondition, createCombatState } from './combat-engine';
 import { createCharacterCombatActor } from './player-actor';
@@ -10911,6 +10912,134 @@ describe('deterministic event combat', () => {
       customTags,
     );
     expect(advanceCombat(state, 0).log[0]?.kind).toBe('action_skipped');
+  });
+
+  it('lets Chosen by Death act and move through declared spacetime fields', () => {
+    const content = loadOfficialContent();
+    const fieldMultipliers: EnemyTagDefinition = {
+      id: 'mod:field-multipliers',
+      category: 'movement',
+      name: 'Field Multipliers',
+      description: '',
+      origin: 'mod:test',
+      activationConditions: [],
+      eventsObserved: ['environment.tick'],
+      interactions: [],
+      requirements: [],
+      properties: [],
+      modifiers: [
+        {
+          id: 'mod:field-multipliers:rule',
+          event: 'environment.tick',
+          conditions: [],
+          interactionId: 'mod:field-multipliers',
+          potency: 1,
+          priority: 1,
+          effect: {
+            type: 'environment_modifier',
+            value: { actionIntervalMultiplier: 2, movementDistanceMultiplier: 0.5 },
+          },
+        },
+      ],
+    };
+    const tagRegistry = loadTagRegistry([...content.enemyTags.values(), fieldMultipliers]);
+    const move: CombatAction = {
+      id: 'test:advance',
+      name: 'Advance',
+      kind: 'move',
+      target: 'enemy',
+      intervalMs: 1_000,
+      accuracy: 1,
+      movement: { kind: 'advance', distance: 2 },
+    };
+    const runMovement = (tags: string[], environment: CombatEnvironment) =>
+      advanceCombat(
+        createCombatState(
+          `chosen-by-death-movement:${tags.length}`,
+          [
+            actor('a-traveler', 'party', {
+              tags,
+              actions: [move],
+              actionPriority: [move.id],
+            }),
+            actor('z-obstacle', 'enemy', { actions: [], position: { x: 10, y: 0 } }),
+          ],
+          18,
+          environment,
+          tagRegistry,
+        ),
+        0,
+      );
+
+    const ordinary = runMovement([], { hazard: 'gravity-distortion' });
+    const celestial = runMovement(['energy:unaffiliated-chosen-by-death'], {
+      hazard: 'gravity-distortion',
+    });
+    const configuredMovement = runMovement([], {
+      hazards: ['gravity-distortion'],
+      movementDistanceMultiplier: 0.25,
+    });
+    const combinedMovement = runMovement(['mod:field-multipliers'], {
+      hazard: 'gravity-distortion',
+    });
+    expect(ordinary.actors.find(({ id }) => id === 'a-traveler')?.position.x).toBe(1);
+    expect(celestial.actors.find(({ id }) => id === 'a-traveler')?.position.x).toBe(2);
+    expect(configuredMovement.actors.find(({ id }) => id === 'a-traveler')?.position.x).toBe(0.5);
+    expect(combinedMovement.actors.find(({ id }) => id === 'a-traveler')?.position.x).toBe(0.5);
+
+    const nextActionTime = (tags: string[], id: string, environment: CombatEnvironment) =>
+      advanceCombat(
+        createCombatState(
+          id,
+          [
+            actor('a-waiter', 'party', { tags, actions: [] }),
+            actor('z-waiter', 'enemy', { actions: [] }),
+          ],
+          19,
+          environment,
+          tagRegistry,
+        ),
+        0,
+      ).actors.find(({ id }) => id === 'a-waiter')?.nextEventAt;
+
+    expect(nextActionTime([], 'ordinary-time-field', { hazard: 'time-distortion' })).toBe(2_000);
+    expect(
+      nextActionTime(['mod:field-multipliers'], 'combined-time-field', {
+        hazard: 'time-distortion',
+      }),
+    ).toBe(4_000);
+    expect(
+      nextActionTime(['energy:unaffiliated-chosen-by-death'], 'celestial-time-field', {
+        hazard: 'time-distortion',
+      }),
+    ).toBe(1_000);
+    expect(
+      nextActionTime([], 'ordinary-time-stop', {
+        hazards: ['time-stop'],
+        actionIntervalMultiplier: 25,
+      }),
+    ).toBe(25_000);
+    expect(
+      nextActionTime(['energy:unaffiliated-chosen-by-death'], 'celestial-time-stop', {
+        hazards: ['time-stop'],
+        actionIntervalMultiplier: 25,
+      }),
+    ).toBe(1_000);
+    expect(nextActionTime([], 'default-time-stop', { hazard: 'time-stop' })).toBe(100_000);
+  });
+
+  it('validates universal temporal and spatial environment multipliers', () => {
+    const actors = [actor('a-player', 'party'), actor('z-enemy', 'enemy')];
+    for (const actionIntervalMultiplier of [0, Number.NaN, Number.POSITIVE_INFINITY]) {
+      expect(() =>
+        createCombatState('invalid-time-field', actors, 20, { actionIntervalMultiplier }),
+      ).toThrow('Combat action interval multiplier must be finite and positive.');
+    }
+    for (const movementDistanceMultiplier of [-0.1, Number.NaN, Number.POSITIVE_INFINITY]) {
+      expect(() =>
+        createCombatState('invalid-space-field', actors, 21, { movementDistanceMultiplier }),
+      ).toThrow('Combat movement distance multiplier must be finite and non-negative.');
+    }
   });
 
   it('covers targeting, policy, adaptive affinity, and optional state branches', () => {

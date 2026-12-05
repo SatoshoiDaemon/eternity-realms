@@ -2665,7 +2665,11 @@
         "requirementMultiplier": 0.5,
         "directEnergyEffectMultiplier": 0.2,
         "forbiddenAttributes": ["energy:chi", "energy:mana", "energy:spirit"],
-        "combatTags": ["base:invisible", "energy:unaffiliated-invisible"],
+        "combatTags": [
+          "base:invisible",
+          "energy:unaffiliated-invisible",
+          "energy:unaffiliated-chosen-by-death"
+        ],
         "regionAccessBypassTags": ["mystical-barrier"],
         "canon": "RP values; physical body reduces direct Mana/Aura effects by 80%.",
         "requiredLevel": 100,

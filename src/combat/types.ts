@@ -445,6 +445,10 @@ export interface CombatEnvironment {
   nightfallHour?: number;
   hazard?: string;
   hazards?: string[];
+  /** Multiplies action scheduling for entities exposed to the temporal environment. */
+  actionIntervalMultiplier?: number;
+  /** Multiplies movement distance for entities exposed to gravity or spatial distortion. */
+  movementDistanceMultiplier?: number;
   elementOpposites?: Record<string, string[]>;
 }
 

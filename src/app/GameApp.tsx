@@ -2826,7 +2826,7 @@ export function GameApp({
                     <legend>Sem Afinidade</legend>
                     <p className="muted" role="status">
                       {character.energy.unaffiliatedStage === 'celestial-restriction'
-                        ? 'Restrição Celestial ativa: +150 atributos físicos, 40% de redução de dano, efeitos energéticos diretos a 20%, imunidade a ilusão/subordinação/intimidação/sedução, visão de usuários de Mana/Aura e alvos etéreos, Sede Assassina (+10% do maior atributo físico de cada inimigo eliminado), metade dos requisitos numéricos de habilidades e técnicas, invisibilidade sem presença e travessia de barreiras mágicas.'
+                        ? 'Restrição Celestial ativa: +150 atributos físicos, 40% de redução de dano, efeitos energéticos diretos a 20%, imunidade a ilusão/subordinação/intimidação/sedução, visão de usuários de Mana/Aura e alvos etéreos, Sede Assassina (+10% do maior atributo físico de cada inimigo eliminado), Aptidão Intuitiva (metade dos requisitos numéricos), Escolhidos pela Morte (ação e movimento em distorções de tempo/espaço/gravidade), invisibilidade sem presença e travessia de barreiras mágicas.'
                         : 'Forma Incompleta: +40 em cada atributo físico, 20% menos dano recebido, treinamento físico acelerado, metade dos requisitos numéricos de habilidades e técnicas, percepção de energia e alvos etéreos sem revelá-los visualmente, invisibilidade sem presença e travessia de barreiras mágicas.'}
                     </p>
                     {character.energy.unaffiliatedStage !== 'celestial-restriction' && (

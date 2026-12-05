@@ -583,7 +583,7 @@ function updateWorldTimeOfDay(state: CombatState, elapsedMs: number): void {
   );
 }
 
-function validateDaylightWindow(environment: CombatEnvironment): void {
+function validateCombatEnvironment(environment: CombatEnvironment): void {
   const daylightStartHour = environment.daylightStartHour ?? 6;
   const nightfallHour = environment.nightfallHour ?? 18;
   if (
@@ -597,6 +597,52 @@ function validateDaylightWindow(environment: CombatEnvironment): void {
   ) {
     throw new Error('Combat daylight hours must be distinct whole UTC hours between zero and 23.');
   }
+  if (
+    environment.actionIntervalMultiplier !== undefined &&
+    (!Number.isFinite(environment.actionIntervalMultiplier) ||
+      environment.actionIntervalMultiplier <= 0)
+  ) {
+    throw new Error('Combat action interval multiplier must be finite and positive.');
+  }
+  if (
+    environment.movementDistanceMultiplier !== undefined &&
+    (!Number.isFinite(environment.movementDistanceMultiplier) ||
+      environment.movementDistanceMultiplier < 0)
+  ) {
+    throw new Error('Combat movement distance multiplier must be finite and non-negative.');
+  }
+}
+
+function environmentHazards(environment: CombatEnvironment): Set<string> {
+  return new Set([
+    ...(environment.hazards ?? []),
+    ...(environment.hazard ? [environment.hazard] : []),
+  ]);
+}
+
+function environmentalActionIntervalMultiplier(environment: CombatEnvironment): number {
+  if (environment.actionIntervalMultiplier !== undefined) {
+    return environment.actionIntervalMultiplier;
+  }
+  const hazards = environmentHazards(environment);
+  if (hazards.has('time-stop')) return 100;
+  if (hazards.has('time-distortion') || hazards.has('spacetime-domain')) return 2;
+  return 1;
+}
+
+function environmentalMovementDistanceMultiplier(environment: CombatEnvironment): number {
+  if (environment.movementDistanceMultiplier !== undefined) {
+    return environment.movementDistanceMultiplier;
+  }
+  const hazards = environmentHazards(environment);
+  if (
+    hazards.has('gravity-distortion') ||
+    hazards.has('spatial-distortion') ||
+    hazards.has('spacetime-domain')
+  ) {
+    return 0.5;
+  }
+  return 1;
 }
 
 export function createCombatState(
@@ -612,7 +658,7 @@ export function createCombatState(
     throw new Error('Combat id cannot be empty.');
   }
   validateSeed(seed);
-  validateDaylightWindow(environment);
+  validateCombatEnvironment(environment);
   if (!Number.isSafeInteger(worldTimeStartMs) || worldTimeStartMs < 0) {
     throw new Error('Combat world time must be a non-negative safe integer.');
   }
@@ -660,7 +706,10 @@ export function createCombatState(
             ),
           }
         : {}),
-      hazards: environment.hazards && [...environment.hazards],
+      hazards:
+        environment.hazards || environment.hazard
+          ? [...environmentHazards(environment)]
+          : undefined,
       elementOpposites: environment.elementOpposites && { ...environment.elementOpposites },
     },
     winner:
@@ -2009,6 +2058,15 @@ function scheduleNext(
     { actor: actorView(actor, state.actors), environment: state.environment },
     state.tagRegistry,
   );
+  const ignoresEnvironmentTime = dayEffects.some(
+    (effect) =>
+      effect.type === 'environment_modifier' &&
+      typeof effect.value === 'object' &&
+      effect.value !== null &&
+      !Array.isArray(effect.value) &&
+      (effect.value as { ignoreActionIntervalMultiplier?: unknown })
+        .ignoreActionIntervalMultiplier === true,
+  );
   const environmentMultiplier = dayEffects
     .filter(
       (effect) =>
@@ -2024,6 +2082,9 @@ function scheduleNext(
         Number((effect.value as { actionIntervalMultiplier: number }).actionIntervalMultiplier),
       1,
     );
+  const temporalEnvironmentMultiplier = ignoresEnvironmentTime
+    ? 1
+    : environmentalActionIntervalMultiplier(state.environment);
   const speed = Math.max(1, effectiveAttribute(actor, 'speed'));
   const statusIntervalMultiplier = statusModifiedValue(actor, 'action_interval', 1);
   actor.nextEventAt =
@@ -2035,6 +2096,7 @@ function scheduleNext(
           (REFERENCE_SPEED / speed) *
           speedMultiplier *
           environmentMultiplier *
+          temporalEnvironmentMultiplier *
           statusIntervalMultiplier,
       ),
     );
@@ -3533,6 +3595,45 @@ function applyMovement(
         state.tagRegistry,
       )
     : [];
+  const environmentEffects = evaluateTagEffects(
+    mover.tags,
+    'environment.tick',
+    {
+      actor: actorView(mover, state.actors),
+      target: actorView(anchor, state.actors),
+      movement,
+      environment: state.environment,
+    },
+    state.tagRegistry,
+  );
+  const ignoresEnvironmentMovement = environmentEffects.some(
+    (effect) =>
+      effect.type === 'environment_modifier' &&
+      typeof effect.value === 'object' &&
+      effect.value !== null &&
+      !Array.isArray(effect.value) &&
+      (effect.value as { ignoreMovementDistanceMultiplier?: unknown })
+        .ignoreMovementDistanceMultiplier === true,
+  );
+  const tagMovementMultiplier = environmentEffects
+    .filter(
+      (effect) =>
+        effect.type === 'environment_modifier' &&
+        typeof effect.value === 'object' &&
+        effect.value !== null &&
+        !Array.isArray(effect.value) &&
+        typeof (effect.value as { movementDistanceMultiplier?: unknown })
+          .movementDistanceMultiplier === 'number',
+    )
+    .reduce(
+      (product, effect) =>
+        product *
+        Number((effect.value as { movementDistanceMultiplier: number }).movementDistanceMultiplier),
+      1,
+    );
+  const worldMovementMultiplier = ignoresEnvironmentMovement
+    ? 1
+    : environmentalMovementDistanceMultiplier(state.environment);
   const blocked = effects.some(
     (effect) => effect.type === 'displacement_resistance' && effect.value === true,
   );
@@ -3541,7 +3642,12 @@ function applyMovement(
       (effect) => effect.type === 'displacement_resistance' && typeof effect.value === 'number',
     )
     .reduce((highest, effect) => Math.max(highest, Number(effect.value)), 0);
-  const distance = blocked ? 0 : Math.max(0, movement.distance * (1 - resistance));
+  const distance = blocked
+    ? 0
+    : Math.max(
+        0,
+        movement.distance * worldMovementMultiplier * tagMovementMultiplier * (1 - resistance),
+      );
   const away = movement.kind === 'retreat' || movement.kind === 'push';
   const before = { ...mover.position };
   if (movement.kind === 'teleport') {

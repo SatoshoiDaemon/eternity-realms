@@ -10,6 +10,55 @@ import { loadContentPacks, loadOfficialContent } from './registry';
 import { testPack } from '../test/fixtures';
 
 describe('declarative content registry', () => {
+  it('configures Caelum time distortion and unlocks the celestial countermeasure by stage', () => {
+    const content = loadOfficialContent();
+    const energy = content.energies.get('energy:unaffiliated')!;
+    const celestial = energy.progression.find(({ stage }) => stage === 'celestial-restriction')!;
+    const incomplete = energy.progression.find(({ stage }) => stage === 'incomplete')!;
+    const expedition = content.expeditions.get('core:p4-caelum-quest-1')!;
+
+    expect(expedition.environment).toMatchObject({
+      hazard: 'time-distortion',
+      actionIntervalMultiplier: 2,
+    });
+    expect(celestial.combatTags).toContain('energy:unaffiliated-chosen-by-death');
+    expect(incomplete.combatTags).not.toContain('energy:unaffiliated-chosen-by-death');
+  });
+
+  it('validates finite temporal and spatial multipliers for mod expeditions', () => {
+    const record = {
+      id: 'mod:distorted-field',
+      name: 'Distorted Field',
+      description: 'Time and movement vary across this field.',
+      kind: 'expedition',
+      activityKind: 'quest',
+      spawnIntervalMs: 1_000,
+      deathRewardRetention: 0,
+      environment: { actionIntervalMultiplier: 2, movementDistanceMultiplier: 0 },
+      encounters: [{ id: 'mod:field-encounter', enemyId: 'mod:field-enemy', weight: 1 }],
+    };
+
+    expect(ContentRecordSchema.safeParse(record).success).toBe(true);
+    expect(
+      ContentRecordSchema.safeParse({
+        ...record,
+        environment: { actionIntervalMultiplier: 0 },
+      }).success,
+    ).toBe(false);
+    expect(
+      ContentRecordSchema.safeParse({
+        ...record,
+        environment: { actionIntervalMultiplier: Number.POSITIVE_INFINITY },
+      }).success,
+    ).toBe(false);
+    expect(
+      ContentRecordSchema.safeParse({
+        ...record,
+        environment: { movementDistanceMultiplier: -0.1 },
+      }).success,
+    ).toBe(false);
+  });
+
   it('validates executable status operations and rejects unknown mechanics', () => {
     const valid = {
       id: 'mod:burn',

@@ -70,11 +70,53 @@ function matchingContext(conditions: TagCondition[]): Record<string, unknown> {
 const registry = loadTagRegistry(BASE_ENEMY_TAGS);
 
 describe('data driven enemy tags', () => {
-  it('loads the complete namespaced 61 tag core registry including declarative markers', () => {
-    expect(registry).toHaveLength(61);
+  it('loads the complete namespaced 62 tag core registry including declarative markers', () => {
+    expect(registry).toHaveLength(62);
     expect(registry.every((tag) => tag.id.includes(':'))).toBe(true);
     expect(registry.find(({ id }) => id === 'base:malignant')?.modifiers).toEqual([]);
-    expect(new Set(registry.map((tag) => tag.id)).size).toBe(61);
+    expect(new Set(registry.map((tag) => tag.id)).size).toBe(62);
+  });
+
+  it('registers Chosen by Death as a conditional time and movement field immunity', () => {
+    const tagId = 'energy:unaffiliated-chosen-by-death';
+    expect(registry.find(({ id }) => id === tagId)?.modifiers).toHaveLength(2);
+    expect(
+      evaluateTagEffects(
+        [tagId],
+        'environment.tick',
+        { environment: { hazards: ['time-distortion'] } },
+        registry,
+      ),
+    ).toContainEqual(
+      expect.objectContaining({
+        type: 'environment_modifier',
+        value: { ignoreActionIntervalMultiplier: true },
+      }),
+    );
+    expect(
+      evaluateTagEffects(
+        [tagId],
+        'environment.tick',
+        { environment: { hazards: ['gravity-distortion'] } },
+        registry,
+      ),
+    ).toContainEqual(
+      expect.objectContaining({
+        type: 'environment_modifier',
+        value: { ignoreMovementDistanceMultiplier: true },
+      }),
+    );
+    expect(
+      evaluateTagEffects(
+        [tagId],
+        'environment.tick',
+        { environment: { hazards: ['spacetime-domain'] } },
+        registry,
+      ),
+    ).toHaveLength(2);
+    expect(
+      evaluateTagEffects([tagId], 'environment.tick', { environment: { hazards: [] } }, registry),
+    ).toEqual([]);
   });
 
   it('loads marker tags with no modifiers and they emit no tag effects', () => {
@@ -962,7 +1004,26 @@ describe('data driven enemy tags', () => {
     expect(
       loadTagRegistry([tagWithHealingModifier({ actionIntervalMultiplier: 0.8 })]),
     ).toHaveLength(1);
-    for (const invalidValue of [null, [], 'true', { healingBlocked: 'yes' }]) {
+    expect(
+      loadTagRegistry([
+        tagWithHealingModifier({
+          ignoreActionIntervalMultiplier: true,
+          ignoreMovementDistanceMultiplier: true,
+        }),
+      ]),
+    ).toHaveLength(1);
+    expect(
+      loadTagRegistry([tagWithHealingModifier({ movementDistanceMultiplier: 0.5 })]),
+    ).toHaveLength(1);
+    for (const invalidValue of [
+      null,
+      [],
+      'true',
+      { healingBlocked: 'yes' },
+      { ignoreActionIntervalMultiplier: 'yes' },
+      { actionIntervalMultiplier: 0 },
+      { movementDistanceMultiplier: -1 },
+    ]) {
       expect(() => loadTagRegistry([tagWithHealingModifier(invalidValue)])).toThrow(
         'Invalid enemy tag rule',
       );

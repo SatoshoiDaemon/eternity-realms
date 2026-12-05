@@ -1433,6 +1433,7 @@
       "type": "mountain",
       "condition": "alpine",
       "hazard": "time-distortion",
+      "actionIntervalMultiplier": 2,
       "timeOfDay": "day",
       "elementOpposites": {
         "fire": ["frost", "water"],
@@ -1480,6 +1481,7 @@
       "type": "mountain",
       "condition": "alpine",
       "hazard": "time-distortion",
+      "actionIntervalMultiplier": 2,
       "timeOfDay": "day",
       "elementOpposites": {
         "fire": ["frost", "water"],
@@ -1533,6 +1535,7 @@
       "type": "mountain",
       "condition": "alpine",
       "hazard": "time-distortion",
+      "actionIntervalMultiplier": 2,
       "timeOfDay": "day",
       "elementOpposites": {
         "fire": ["frost", "water"],
@@ -1593,6 +1596,7 @@
       "type": "mountain",
       "condition": "alpine",
       "hazard": "time-distortion",
+      "actionIntervalMultiplier": 2,
       "timeOfDay": "day",
       "elementOpposites": {
         "fire": ["frost", "water"],

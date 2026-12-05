@@ -312,6 +312,8 @@ const expeditionSchema = z
         nightfallHour: z.number().int().min(0).max(23).optional(),
         hazard: z.string().optional(),
         hazards: z.array(z.string().trim().min(1)).optional(),
+        actionIntervalMultiplier: z.number().finite().positive().optional(),
+        movementDistanceMultiplier: z.number().finite().nonnegative().optional(),
         elementOpposites: z.record(z.string(), z.array(z.string())).optional(),
       })
       .passthrough()

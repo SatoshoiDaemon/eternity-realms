@@ -192,6 +192,15 @@ const allyEmotionSensingSchema = z.object({
   effectIds: z.array(z.string().trim().min(1)).min(1),
   leader: z.literal('highest_level'),
 });
+const environmentModifierValueSchema = z
+  .object({
+    healingBlocked: z.boolean().optional(),
+    actionIntervalMultiplier: z.number().finite().positive().optional(),
+    movementDistanceMultiplier: z.number().finite().nonnegative().optional(),
+    ignoreActionIntervalMultiplier: z.boolean().optional(),
+    ignoreMovementDistanceMultiplier: z.boolean().optional(),
+  })
+  .passthrough();
 
 const tagEffectSchema = z
   .object({ type: effectType })
@@ -269,15 +278,11 @@ const tagEffectSchema = z
     }
     if (
       effect.type === 'environment_modifier' &&
-      (typeof effect.value !== 'object' ||
-        effect.value === null ||
-        Array.isArray(effect.value) ||
-        ('healingBlocked' in effect.value &&
-          typeof (effect.value as { healingBlocked?: unknown }).healingBlocked !== 'boolean'))
+      !environmentModifierValueSchema.safeParse(effect.value).success
     ) {
       context.addIssue({
         code: 'custom',
-        message: 'Environment modifiers must be objects with a boolean healingBlocked value.',
+        message: 'Environment modifiers must use valid healing, time, or movement properties.',
       });
     }
     if (

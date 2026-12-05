@@ -236,3 +236,9 @@ Incompletos e Restrição Celestial recebem as tags universais `base:invisible` 
 ## Aptidão Intuitiva de Sem Afinidade
 
 Os estágios Incompleto e Restrição Celestial declaram `requirementMultiplier: 0.5`. Pré-requisitos numéricos de skills e técnicas são multiplicados por esse valor e arredondados para baixo; o produto se acumula multiplicativamente com Prodígio. A regra alcança pré-requisitos de skills em atividades, receitas e compras, níveis de ações de combate e maestria/nível de técnicas energéticas. Requisitos qualitativos como afinidade, contagem de elementos e reino continuam intactos. A maestria com qualquer arma permanece para a integração de proficiência de armas, pois o modelo atual ainda não tem essa dimensão.
+
+## Escolhidos pela Morte da Restrição Celestial
+
+O cânone permite que usuários da Restrição Celestial continuem se movimentando em gravidade e espaço adversos, inclusive tempo parado e domínios, sem quantificar intensidade. A adaptação idle adiciona multiplicadores de intervalo de ação e distância de deslocamento a `CombatEnvironment`, reutilizáveis em expedições e mods. Os defaults são configuráveis por ambiente: `time-distortion` ×2, `time-stop` ×100, distorção gravitacional/espacial ×0,5 na distância e `spacetime-domain` aplica ambos. As quatro atividades de Caelum declaram o fator temporal ×2.
+
+A tag declarativa `energy:unaffiliated-chosen-by-death`, ativa somente no estágio Celestial, ignora o multiplicador temporal nos hazards `time-distortion`, `time-stop` e `spacetime-domain`, e ignora o multiplicador de deslocamento em `gravity-distortion`, `spatial-distortion` e `spacetime-domain`. Os valores explícitos do ambiente substituem os defaults e continuam configuráveis por mods. Resistência ambiental não concede imunidade a dano nem a efeitos de status que não venham desses multiplicadores.
