@@ -337,6 +337,27 @@ describe('data driven enemy tags', () => {
     }
   });
 
+  it('requires status-copy rules to explicitly copy the observed status', () => {
+    const copyStatus = (value: unknown) => ({
+      ...registry[0]!,
+      id: 'test:copy-status',
+      modifiers: [
+        {
+          ...registry[0]!.modifiers[0]!,
+          id: 'test:copy-status:rule',
+          event: 'status.nearby_applied',
+          interactionId: 'test:copy-status',
+          effect: { type: 'copy_status', value },
+        },
+      ],
+    });
+
+    expect(loadTagRegistry([copyStatus(true)])).toHaveLength(1);
+    for (const invalidValue of [undefined, false, 'observed']) {
+      expect(() => loadTagRegistry([copyStatus(invalidValue)])).toThrow('Invalid enemy tag rule');
+    }
+  });
+
   it('validates hit cadence as a positive interval on damage dealt rules', () => {
     const template = registry[0]!;
     const cadenceTag = (everyHits: number, event = 'damage.dealt') => ({

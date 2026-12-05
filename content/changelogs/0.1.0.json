@@ -44,7 +44,8 @@
       "Bonecos acumulam Carga em ataques mágicos e imbuídos; o Encanto Mágico consome seis ou doze Cargas para aplicar controle, e a ficha permite configurar a prioridade das técnicas automáticas.",
       "Bonecos recusam buffs aplicados por outros atores e mantêm benefícios próprios; o motor universal compara a identidade da fonte e do alvo em status.incoming.",
       "Fadas podem selecionar Fogo, Água, Terra ou Ar; magias do elemento e de combinações declaradas causam 1,5×, acumulam Carga e liberam Ruptura automática uma vez por combate ao atingir oito.",
-      "Fadas recebem Confusão 12/1 em ambientes urbanos e Frágil 7/3 de ataques tecnológicos; Apexia, Dross e o Núcleo Ferros trazem esses gatilhos ao combate real, com detalhes visíveis na ficha racial."
+      "Fadas recebem Confusão 12/1 em ambientes urbanos e Frágil 7/3 de ataques tecnológicos; Apexia, Dross e o Núcleo Ferros trazem esses gatilhos ao combate real, com detalhes visíveis na ficha racial.",
+      "Fadas adjacentes copiam oito status mentais aplicados por terceiros via evento universal, respeitando imunidades e empilhamento sem propagar cópias recursivamente."
     ],
     "improved": [
       "Interface adaptada para telas Android e áreas seguras do sistema.",
@@ -108,7 +109,8 @@
       "O motor de combate aplica limites declarativos maxUsesPerCombat por ação; a Ruptura da Fada usa essa operação universal e Carga gerada por acertos tipados.",
       "Checkpoint Fada: 906 testes em 58 arquivos; 100% de statements (5664/5664), branches (5808/5808), functions (1357/1357) e lines (5126/5126), com 60 arquivos cobertos e três vazios ignorados. APK Gradle 8.14.3 de 15.258.999 bytes, SHA-256 b7101098b6227a3dc2098bfab68d77e83e58709c0772bfed898db15bc8da64a9.",
       "A propriedade reutilizável technological é avaliada pelo evento damage.received; environment.tick reconhece os ambientes urban e imperial-city para as vulnerabilidades da Fada, sem lógica específica por raça no motor.",
-      "Checkpoint das vulnerabilidades da Fada: 907 testes em 58 arquivos e 100% de statements (5664/5664), branches (5808/5808), functions (1357/1357) e lines (5126/5126); build APK e lint Android com Gradle 8.14.3 passaram."
+      "Checkpoint das vulnerabilidades da Fada: 907 testes em 58 arquivos e 100% de statements (5664/5664), branches (5808/5808), functions (1357/1357) e lines (5126/5126); build APK e lint Android com Gradle 8.14.3 passaram.",
+      "Mentes Perturbadas da Fada usa status.nearby_applied e copy_status para compartilhar oito debuffs mentais por proximidade. Checkpoint: 909 testes em 58 arquivos; 100% de statements (5686/5686), branches (5837/5837), functions (1358/1358) e lines (5144/5144); build web, APK e lint Android com Gradle 8.14.3 passaram. APK de 15.258.999 bytes, SHA-256 ea0c547cadd81b4080cd5f8d384772cb17baad9c8d22818d4adeb88dcc0381e3."
     ]
   },
   "fixed": [

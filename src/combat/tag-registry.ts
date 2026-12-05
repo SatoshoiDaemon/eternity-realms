@@ -71,6 +71,7 @@ const effectType = z.enum([
   'forced_evasion',
   'status_duration_refresh',
   'status_modify',
+  'copy_status',
 ]);
 
 const statusModifyValueSchema = z.object({
@@ -280,6 +281,12 @@ const tagEffectSchema = z
       context.addIssue({
         code: 'custom',
         message: 'Status modification must name an active status and at least one valid change.',
+      });
+    }
+    if (effect.type === 'copy_status' && effect.value !== true) {
+      context.addIssue({
+        code: 'custom',
+        message: 'Status copying must explicitly copy the observed status.',
       });
     }
   });

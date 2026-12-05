@@ -247,6 +247,14 @@ Passaram 885 testes em 57 arquivos. Cobertura V8: statements 5.604/5.604, branch
 
 Atividades nas regiões urbanas de Apexia e Dross e na Cidade Imperial expõem a Fada a Confusão 12/1 a cada ação própria. Ataques marcados com a propriedade `technological` aplicam Frágil 7/3 quando acertam. Clockwork Saboteur, Cão Hextech, Executor de Fábrica e Núcleo Ferros usam a propriedade comum; a habilidade de área do Núcleo também tem alcance para atingir alvos voadores. A regra usa `environment.tick` e `damage.received` do registry universal, aparece na ficha racial e tem teste de combate com atividade urbana, ataque oficial e controle negativo de ataque comum. Comunicação, efeitos mentais compartilhados por proximidade e animais/monstros que não atacam naturalmente continuam pendentes.
 
+### Fase 4.1 — Mentes Perturbadas da Fada (05/12/2026)
+
+O evento universal `status.nearby_applied` agora permite copiar status por tags declarativas. Fadas adjacentes recebem Confusão, Ilusão (DoT), Provocar, Domínio mental, Terror, Charme, Ilusão (CC) e Enlouquecido quando outra entidade aplica o status; imunidades, potência/duração e substituição por Potência maior são respeitadas. A Fada não copia efeitos que ela mesma aplica e cópias não voltam a propagar o evento. O raio Manhattan 1 é uma adaptação configurável para “próximo”; comunicação e comportamento animal seguem pendentes.
+
 ### Validação do checkpoint das vulnerabilidades da Fada (05/12/2026)
 
 Passaram 907 testes em 58 arquivos. Cobertura V8: statements 5.664/5.664, branches 5.808/5.808, functions 1.357/1.357 e lines 5.126/5.126 (100%; 60 arquivos instrumentados cobertos e três vazios ignorados). Typecheck, lint, Prettier, validação de conteúdo/changelog, build web, `assembleDebug` via `npm run android:apk` com Gradle 8.14.3 e `lintDebug` passaram. APK debug local: 15.258.999 bytes, SHA-256 `d9d71a4a54c3cd08f05cd62195cb9a5ec5fd126c108cfc90b0da381694e8435f`. A Fada continua parcial e a Fase 4.1 continua aberta.
+
+### Validação do compartilhamento mental da Fada (05/12/2026)
+
+Passaram 909 testes em 58 arquivos. Cobertura V8: statements 5.686/5.686, branches 5.837/5.837, functions 1.358/1.358 e lines 5.144/5.144 (100%; 60 arquivos instrumentados cobertos e três vazios ignorados). Typecheck, ESLint, Prettier, validação de conteúdo e changelog, build web, `assembleDebug` via `npm run android:apk` e `lintDebug` passaram com Gradle 8.14.3. APK debug local: 15.258.999 bytes, SHA-256 `ea0c547cadd81b4080cd5f8d384772cb17baad9c8d22818d4adeb88dcc0381e3`. A Fada continua parcial e a Fase 4.1 continua aberta.

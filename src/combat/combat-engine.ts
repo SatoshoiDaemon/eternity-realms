@@ -640,7 +640,17 @@ export function createCombatState(
         const status = sourcedStatus(value.status, { kind: 'race', id: entry.tagId });
         if (
           statusIsImmune(recipient, status, state.tagRegistry, actor) ||
-          !applyStatus(recipient, status, 0, actor, state.tagRegistry, state.statusRegistry)
+          !applyStatus(
+            recipient,
+            status,
+            0,
+            actor,
+            state.tagRegistry,
+            state.statusRegistry,
+            undefined,
+            1,
+            state,
+          )
         )
           continue;
         createLog(state, {
@@ -1324,6 +1334,8 @@ function applyStatus(
   statusRegistry: CombatStatusDefinition[] = CORE_STATUS_REGISTRY,
   resolvingActorId?: string,
   directEnergyEffectMultiplier = 1,
+  state?: CombatState,
+  notifyNearby = true,
 ): boolean {
   const statusContext = {
     status: effect,
@@ -1456,6 +1468,9 @@ function applyStatus(
     target.effects.push(incoming);
     applyStatusTransformations(target, sourceActor, incoming, mechanics);
     reconcileStatusDerivedBars(target);
+    if (state && notifyNearby) {
+      shareNearbyStatus(state, sourceActor, target, incoming, nowMs);
+    }
     return true;
   }
   const current = target.effects[currentIndex]!;
@@ -1468,6 +1483,9 @@ function applyStatus(
     target.effects[currentIndex] = incoming;
     applyStatusTransformations(target, sourceActor, incoming, mechanics);
     reconcileStatusDerivedBars(target);
+    if (state && notifyNearby) {
+      shareNearbyStatus(state, sourceActor, target, incoming, nowMs);
+    }
     return true;
   }
   return false;
@@ -1550,6 +1568,78 @@ function statusIsImmune(
         rule.value === effect.category ||
         (rule.value === 'energy' && effect.source?.kind === 'effect')),
   );
+}
+
+function shareNearbyStatus(
+  state: CombatState,
+  source: CombatActor,
+  target: CombatActor,
+  status: AppliedCombatEffect,
+  nowMs: number,
+): void {
+  for (const observer of state.actors) {
+    if (observer.id === target.id || observer.state !== 'alive') continue;
+    const distance =
+      Math.abs(observer.position.x - source.position.x) +
+      Math.abs(observer.position.y - source.position.y);
+    if (distance > 1) continue;
+    const rules = onlyAvailableTagEffects(
+      observer,
+      evaluateTagEffects(
+        observer.tags,
+        'status.nearby_applied',
+        {
+          actor: observer,
+          source,
+          applier: source,
+          target,
+          status,
+          distance,
+          environment: state.environment,
+        },
+        state.tagRegistry,
+      ),
+    );
+    for (const rule of rules) {
+      if (rule.type !== 'copy_status' || rule.value !== true) continue;
+      // applyStatus has already assigned the original applier before this observer event.
+      const copied = { ...status };
+      if (statusIsImmune(observer, copied, state.tagRegistry, source)) continue;
+      if (
+        !applyStatus(
+          observer,
+          copied,
+          nowMs,
+          source,
+          state.tagRegistry,
+          state.statusRegistry ?? CORE_STATUS_REGISTRY,
+          state.resolvingActorId,
+          1,
+          state,
+          false,
+        )
+      ) {
+        continue;
+      }
+      createLog(state, {
+        timeMs: nowMs,
+        kind: 'action_skipped',
+        actorId: source.id,
+        targetId: observer.id,
+        hit: true,
+        evaded: false,
+        blocked: false,
+        damageInitial: 0,
+        damageFinal: 0,
+        modifiers: [],
+        tagInteractions: interactionLogs([rule]),
+        resourceChanges: [],
+        effectsApplied: [`copied:${status.id}`],
+        killed: false,
+        message: `${observer.name} compartilha ${status.id} de ${source.name}.`,
+      });
+    }
+  }
 }
 
 function damageToBars(
@@ -1762,6 +1852,8 @@ function applyEnvironmentalEffects(state: CombatState, actor: CombatActor): stri
           state.tagRegistry,
           state.statusRegistry ?? CORE_STATUS_REGISTRY,
           state.resolvingActorId,
+          1,
+          state,
         )
       ) {
         applied.push(`${actor.id}:${status.id}`);
@@ -2134,6 +2226,8 @@ function applyDamage(
           state.tagRegistry,
           state.statusRegistry ?? CORE_STATUS_REGISTRY,
           state.resolvingActorId,
+          1,
+          state,
         )
       ) {
         absorptionEffects.push(status.id);
@@ -2155,6 +2249,8 @@ function applyDamage(
           state.tagRegistry,
           state.statusRegistry ?? CORE_STATUS_REGISTRY,
           state.resolvingActorId,
+          1,
+          state,
         )
       ) {
         racialRevivalEffects.push(effect.id);
@@ -2233,6 +2329,7 @@ function runEffects(
         state.statusRegistry ?? CORE_STATUS_REGISTRY,
         state.resolvingActorId,
         directEnergyEffectMultiplier,
+        state,
       )
     ) {
       applied.push(effect.id);
@@ -2280,6 +2377,8 @@ function runEffects(
           state.tagRegistry,
           state.statusRegistry ?? CORE_STATUS_REGISTRY,
           state.resolvingActorId,
+          1,
+          state,
         )
       ) {
         applied.push(payload.id);
@@ -2302,6 +2401,8 @@ function runEffects(
           state.tagRegistry,
           state.statusRegistry ?? CORE_STATUS_REGISTRY,
           state.resolvingActorId,
+          1,
+          state,
         )
       ) {
         applied.push(`${attacker.id}:${payload.id}`);
@@ -2367,6 +2468,8 @@ function runEffects(
           state.tagRegistry,
           state.statusRegistry ?? CORE_STATUS_REGISTRY,
           state.resolvingActorId,
+          1,
+          state,
         )
       ) {
         applied.push(`${recipient.id}:${payload.id}`);
@@ -2504,6 +2607,8 @@ function runStatusAppliedReactions(
         state.tagRegistry,
         state.statusRegistry ?? CORE_STATUS_REGISTRY,
         state.resolvingActorId,
+        1,
+        state,
       )
     ) {
       continue;
@@ -2588,6 +2693,8 @@ function processDamageReactions(
             state.tagRegistry,
             state.statusRegistry ?? CORE_STATUS_REGISTRY,
             state.resolvingActorId,
+            1,
+            state,
           )
         ) {
           entry.effectsApplied.push(`${attacker.id}:${payload.id}`);
@@ -2624,6 +2731,8 @@ function processDamageReactions(
           state.tagRegistry,
           state.statusRegistry ?? CORE_STATUS_REGISTRY,
           state.resolvingActorId,
+          1,
+          state,
         )
       ) {
         entry.effectsApplied.push(`${defender.id}:${status.id}`);
@@ -3257,6 +3366,8 @@ function processStatusMechanics(
             state.tagRegistry,
             state.statusRegistry ?? CORE_STATUS_REGISTRY,
             state.resolvingActorId,
+            1,
+            state,
           )
         ) {
           createLog(state, {

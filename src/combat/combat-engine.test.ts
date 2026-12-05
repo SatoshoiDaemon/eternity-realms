@@ -355,6 +355,159 @@ describe('deterministic event combat', () => {
     ).not.toContainEqual(expect.objectContaining({ id: 'core:fragile' }));
   });
 
+  it('shares nearby mental debuffs with Fairies that did not apply them', () => {
+    const content = loadOfficialContent();
+    const race = content.races.get('fairy')!;
+    const fairyTags = [...race.combatTags!, race.combatTag!.id];
+    const unrelatedNearbyTag = loadTagRegistry([
+      {
+        id: 'test:nearby-status-observer',
+        category: 'behavior',
+        name: 'Nearby status observer',
+        description: '',
+        origin: 'test',
+        activationConditions: [],
+        eventsObserved: ['status.nearby_applied'],
+        modifiers: [
+          {
+            id: 'test:nearby-status-observer:rule',
+            event: 'status.nearby_applied',
+            conditions: [],
+            interactionId: 'test:nearby-status-observer',
+            potency: 1,
+            priority: 1,
+            effect: { type: 'policy_bias', value: 1 },
+          },
+        ],
+        interactions: [{ id: 'test:nearby-status-observer', counterplay: 'test' }],
+        requirements: [],
+        properties: [],
+      },
+    ])[0]!;
+    const tagRegistry = [...content.enemyTags.values(), unrelatedNearbyTag];
+    const tagsWithObserver = [...fairyTags, unrelatedNearbyTag.id];
+    const statusRegistry = [...content.effects.values()] as unknown as CombatStatusDefinition[];
+    const run = (
+      sourceDistance: number,
+      statusId = 'core:charm',
+      fairyOverrides: Partial<CombatActor> = {},
+      sourceIsFairy = false,
+      omitStatusRegistry = false,
+    ) => {
+      const mentalAction: CombatAction = {
+        id: `test:nearby-status:${sourceDistance}:${statusId}`,
+        name: 'Nearby status',
+        kind: 'magic',
+        target: 'enemy',
+        intervalMs: 1_000,
+        accuracy: 1,
+        effects: [
+          {
+            id: statusId,
+            category: statusId === 'core:burn' ? 'dot' : 'control',
+            potency: 4,
+            counter: 3,
+          },
+        ],
+      };
+      const caster = actor('a-caster', 'party', {
+        tags: sourceIsFairy ? tagsWithObserver : [],
+        actions: [mentalAction],
+        actionPriority: [mentalAction.id],
+      });
+      const fairy = actor('b-fairy', 'party', {
+        tags: tagsWithObserver,
+        actions: [],
+        nextEventAt: 1_000,
+        position: { x: sourceDistance, y: 0 },
+        ...fairyOverrides,
+      });
+      const state = createCombatState(
+        `fairy-nearby-status:${sourceDistance}:${statusId}`,
+        [caster, fairy, actor('z-target', 'enemy', { actions: [], nextEventAt: 1_000 })],
+        327 + sourceDistance,
+        {},
+        tagRegistry,
+        statusRegistry,
+      );
+      if (omitStatusRegistry) delete state.statusRegistry;
+      const result = advanceCombat(state, 0);
+      return {
+        fairyEffects: result.actors.find(({ id }) => id === fairy.id)!.effects,
+        sourceEffects: result.actors.find(({ id }) => id === caster.id)!.effects,
+      };
+    };
+
+    expect(run(1).fairyEffects).toContainEqual(
+      expect.objectContaining({
+        id: 'core:charm',
+        potency: 4,
+        counter: 3,
+        sourceActorId: 'a-caster',
+      }),
+    );
+    expect(run(2).fairyEffects).not.toContainEqual(expect.objectContaining({ id: 'core:charm' }));
+    expect(run(1, 'core:burn').fairyEffects).not.toContainEqual(
+      expect.objectContaining({ id: 'core:burn' }),
+    );
+    for (const mentalStatus of [
+      'core:confusion',
+      'core:illusion-dot',
+      'core:taunt',
+      'core:mental-control',
+      'core:terror',
+      'core:charm',
+      'core:illusion-cc',
+      'core:madness',
+    ]) {
+      expect(run(1, mentalStatus).fairyEffects).toContainEqual(
+        expect.objectContaining({
+          id: mentalStatus,
+          potency: 4,
+          counter: 3,
+          sourceActorId: 'a-caster',
+        }),
+      );
+    }
+    expect(
+      run(1, 'core:charm', { statusImmunities: ['core:charm'] }).fairyEffects,
+    ).not.toContainEqual(expect.objectContaining({ id: 'core:charm' }));
+    expect(
+      run(1, 'core:charm', {
+        effects: [
+          {
+            id: 'core:charm',
+            category: 'control',
+            potency: 2,
+            counter: 1,
+            source: { kind: 'race', id: 'test:existing' },
+          },
+        ],
+      }).fairyEffects,
+    ).toContainEqual(expect.objectContaining({ id: 'core:charm', potency: 4, counter: 3 }));
+    expect(
+      run(1, 'core:charm', {
+        effects: [
+          {
+            id: 'core:charm',
+            category: 'control',
+            potency: 5,
+            counter: 1,
+            source: { kind: 'item', id: 'test:existing' },
+          },
+        ],
+      }).fairyEffects,
+    ).toContainEqual(expect.objectContaining({ id: 'core:charm', potency: 5, counter: 1 }));
+    const fairySource = run(1, 'core:charm', {}, true);
+    expect(fairySource.sourceEffects).not.toContainEqual(
+      expect.objectContaining({ id: 'core:charm' }),
+    );
+    expect(fairySource.fairyEffects).toContainEqual(expect.objectContaining({ id: 'core:charm' }));
+    expect(run(1, 'core:charm', {}, false, true).fairyEffects).toContainEqual(
+      expect.objectContaining({ id: 'core:charm' }),
+    );
+  });
+
   it('executes Vampire hypnosis and only dominates targets at least fifty levels below', () => {
     const race = loadOfficialContent().races.get('vampire')!;
     const actions = race.combatActions ?? [];
