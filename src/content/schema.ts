@@ -551,6 +551,10 @@ const racialCombatTagMilestoneSchema = z.object({
   requiredLevel: z.number().int().positive().safe(),
   tags: z.array(id).min(1),
 });
+const racialTalentSlotSchema = z.object({
+  id,
+  requiredLevel: z.number().int().positive().safe(),
+});
 const racialMechanicsSchema = z.object({
   features: z
     .array(z.object({ id, name: z.string().trim().min(1), description: z.string() }))
@@ -598,6 +602,8 @@ const racialMechanicsSchema = z.object({
     )
     .default([]),
   attributeMilestones: z.array(racialAttributeMilestoneSchema).default([]),
+  talentSlots: z.array(racialTalentSlotSchema).default([]),
+  prodigyTalentSlot: racialTalentSlotSchema.optional(),
   permanentEffectMilestones: z
     .array(
       z.object({

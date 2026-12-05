@@ -21,11 +21,44 @@ const SessionSchema = z
   })
   .passthrough();
 
+const physicalTalentAttribute = z.enum([
+  'physical:vigor',
+  'physical:resistance',
+  'physical:speed',
+  'physical:dexterity',
+  'physical:precision',
+  'physical:strength',
+]);
+const RacialTalentSchema = z.object({
+  id: z.string().min(1),
+  slotId: z.string().min(1),
+  name: z.string().trim().min(1),
+  description: z.string().trim().min(1),
+  effect: z.discriminatedUnion('type', [
+    z.object({
+      type: z.literal('attribute_bonus'),
+      attributeId: physicalTalentAttribute,
+      amount: z.number().int().positive().safe(),
+    }),
+    z.object({
+      type: z.literal('training_multiplier'),
+      attributeId: physicalTalentAttribute,
+      multiplier: z.number().finite().gt(1),
+    }),
+    z.object({
+      type: z.literal('skill_experience_multiplier'),
+      skillId: z.string().min(1),
+      multiplier: z.number().finite().gt(1),
+    }),
+  ]),
+});
+
 const CharacterSaveSchema = z
   .object({
     id: z.string().min(1),
     name: z.string().min(1),
     level: z.number().int().positive().safe(),
+    racialTalents: z.array(RacialTalentSchema).optional(),
     experience: z.object({
       current: z.number().int().nonnegative().safe(),
       total: z.number().int().nonnegative().safe(),

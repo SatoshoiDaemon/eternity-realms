@@ -11,6 +11,19 @@ export interface PhysicalAttributes {
   [key: string]: number;
 }
 
+export type RacialTalentEffect =
+  | { type: 'attribute_bonus'; attributeId: string; amount: number }
+  | { type: 'training_multiplier'; attributeId: string; multiplier: number }
+  | { type: 'skill_experience_multiplier'; skillId: string; multiplier: number };
+
+export interface RacialTalent {
+  id: string;
+  slotId: string;
+  name: string;
+  description: string;
+  effect: RacialTalentEffect;
+}
+
 export interface Character {
   id: string;
   name: string;
@@ -44,6 +57,8 @@ export interface Character {
   racialForm?: string;
   /** Element selected from the race's own elemental repertoire, if one is defined. */
   racialElement?: string;
+  /** Custom, persistent talents claimed from the character's declarative race slots. */
+  racialTalents?: RacialTalent[];
   /** Player choices for data-driven racial attribute milestones, keyed by milestone registry ID. */
   racialAttributeChoices?: Record<string, string[]>;
   equipment: {

@@ -16,6 +16,7 @@ import { getUnaffiliatedEffects } from '../domain/unaffiliated';
 import { getAuraBenefits, getAvailableEnergyTechniques } from '../domain/energy-progression';
 import { getProdigyBenefits } from '../domain/prodigies';
 import { getRacialNeedPenalties, getRacialNeedStatusEffects } from '../domain/racial-needs';
+import { getRacialTalentBonuses } from '../domain/racial-talents';
 import { getRacialCombatActionPriority } from '../domain/racial-action-priority';
 import { getPersistentCombatEffects } from '../domain/persistent-combat-effects';
 import { isCharacterDead } from '../domain/sacrificial-wishes';
@@ -188,6 +189,7 @@ export function createCharacterCombatActor(
   const auraDefinition = energyDefinitions.find((definition) => definition.id === 'energy:aura');
   const auraBenefits = getAuraBenefits(character, auraDefinition);
   const prodigyBenefits = getProdigyBenefits(character, systems ?? new Map());
+  const racialTalentBonuses = getRacialTalentBonuses(character);
   const racialMechanics = race?.racialMechanics;
   const racialNeedPenalties = race
     ? getRacialNeedPenalties(character, race)
@@ -233,6 +235,7 @@ export function createCharacterCombatActor(
     physical[key] = Math.floor(
       (baseValue +
         unaffiliated.physicalAttributeBonus +
+        (racialTalentBonuses.attributeBonuses[`physical:${key}`] ?? 0) +
         (implantModifiers.flat[key] ?? 0) +
         (racialMechanics?.attributeBonuses[key] ?? 0) +
         (racialForm?.attributeBonuses[key] ?? 0)) *

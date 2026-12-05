@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createCharacter } from '../domain/model';
 import { selectRacialAttribute } from '../domain/racial-progression';
+import { createRacialTalent } from '../domain/racial-talents';
 import { loadOfficialContent } from '../content/registry';
 import type { ItemDefinition, RaceDefinition, SystemDefinition } from '../content/schema';
 import { createCharacterCombatActor } from './player-actor';
@@ -39,6 +40,19 @@ const targetDummy = (id = 'z-dummy', damage?: CombatAction): CombatActor => ({
 });
 
 describe('shared character combat contract', () => {
+  it('applies an authored racial talent attribute bonus to the combat actor', () => {
+    const human = content.races.get('human')!;
+    const talented = createRacialTalent(character(), human, content, {
+      slotId: 'human:talent:level-1',
+      name: 'Hiperforça',
+      description: 'Potência física excepcional.',
+      effect: { type: 'attribute_bonus', attributeId: 'physical:strength', amount: 20 },
+    });
+    const actor = createCharacterCombatActor(talented, content.items, defaults, [], human);
+
+    expect(actor.attributes.strength).toBe(30);
+  });
+
   it('does not create a combat actor for a character who died to an irreversible racial cost', () => {
     const dead = { ...character(), extensions: { characterDead: true } };
     expect(() => createCharacterCombatActor(dead, content.items, defaults)).toThrow(

@@ -15,6 +15,7 @@ import { equipConstruction, saveConstruction, unlockNodes } from '../nodes/libra
 import type { NodeGraph } from '../nodes/graph';
 import { selectEnergyPath } from './mana-affinities';
 import { getRacialNeedPenalties, getRacialNeedStatusEffects } from './racial-needs';
+import { createRacialTalent } from './racial-talents';
 import { getSacrificialWishEffects, grantSacrificialWish } from './sacrificial-wishes';
 import { createCharacterCombatActor } from '../combat/player-actor';
 
@@ -674,6 +675,19 @@ describe('universal timed session engine', () => {
     const initial = createTestState();
     initial.character!.level = 20;
     initial.character!.prodigy = { archetype: 'intellectual', unlockedAtLevel: 20 };
+    const human = content.races.get('human')!;
+    const trainingTalent = createRacialTalent(initial.character!, human, content, {
+      slotId: 'human:talent:level-1',
+      name: 'Aceleração do Treino',
+      description: 'O treino físico produz maior adaptação.',
+      effect: { type: 'training_multiplier', attributeId: 'physical:strength', multiplier: 1.5 },
+    });
+    initial.character = createRacialTalent(trainingTalent, human, content, {
+      slotId: 'human:talent:prodigy',
+      name: 'Aprendizado Acelerado',
+      description: 'Técnicas de treino são aprendidas rapidamente.',
+      effect: { type: 'skill_experience_multiplier', skillId: 'physical-training', multiplier: 2 },
+    });
     const started = enqueueSession(
       initial,
       { id: 'prodigy-training', activityId: activity.id, durationMs: 60_000 },
@@ -687,9 +701,9 @@ describe('universal timed session engine', () => {
     });
     const completed = reconcileSessions(started, 30_000, trainingContent);
     expect(completed.character!.attributes.physical.strength).toBe(
-      initial.character!.attributes.physical.strength + 6,
+      initial.character!.attributes.physical.strength + 9,
     );
-    expect(completed.character!.skills['physical-training']?.experience).toBe(30);
+    expect(completed.character!.skills['physical-training']?.experience).toBe(60);
 
     const queued = enqueueSession(
       started,

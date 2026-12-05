@@ -301,6 +301,61 @@ describe('Eternity Realms navigation and play flow', () => {
     );
   });
 
+  it('lets Humans author a persistent talent with an executable attribute effect', async () => {
+    const state = gameWithCharacter('Aria');
+    state.character!.level = 200;
+    state.character!.prodigy = { archetype: 'intellectual', unlockedAtLevel: 20 };
+    const { repository } = await mountApp({ state, content: loadOfficialContent() });
+    tab('Personagem');
+
+    expect(screen.getByRole('heading', { name: 'Talentos autorais' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Criar talento' })).toBeDisabled();
+    fireEvent.change(screen.getByLabelText('Nome do talento'), {
+      target: { value: 'Hiperforça de Aria' },
+    });
+    fireEvent.change(screen.getByLabelText('Descrição autoral'), {
+      target: { value: 'A personagem concentra potência nos golpes.' },
+    });
+    fireEvent.change(screen.getByLabelText('Bônus permanente'), { target: { value: '20' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Criar talento' }));
+
+    await waitFor(() => expect(repository.state?.character?.racialTalents).toHaveLength(1));
+    expect(repository.state?.character?.racialTalents?.[0]).toMatchObject({
+      name: 'Hiperforça de Aria',
+      effect: { type: 'attribute_bonus', attributeId: 'physical:strength', amount: 20 },
+    });
+    expect(screen.getByRole('button', { name: /Talento nível 1 · escolhido/ })).toBeDisabled();
+    expect(screen.getByText(/Bônus ativo physical:strength: \+20/)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Talento nível 200' }));
+    fireEvent.change(screen.getByLabelText('Nome do talento'), {
+      target: { value: 'Aceleração Cognitiva' },
+    });
+    fireEvent.change(screen.getByLabelText('Descrição autoral'), {
+      target: { value: 'Treina Velocidade de forma concentrada.' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Treinamento' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Velocidade' }));
+    fireEvent.change(screen.getByLabelText('Multiplicador'), { target: { value: '1.5' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Criar talento' }));
+    await waitFor(() => expect(repository.state?.character?.racialTalents).toHaveLength(2));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Talento adicional de Prodígio' }));
+    fireEvent.change(screen.getByLabelText('Nome do talento'), {
+      target: { value: 'Memória de Forja' },
+    });
+    fireEvent.change(screen.getByLabelText('Descrição autoral'), {
+      target: { value: 'Aprende técnicas de forja rapidamente.' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Aprendizado' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Forja' }));
+    fireEvent.change(screen.getByLabelText('Multiplicador'), { target: { value: '2' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Criar talento' }));
+    await waitFor(() => expect(repository.state?.character?.racialTalents).toHaveLength(3));
+    expect(screen.getByText(/Treinamento Velocidade ×1.5/)).toBeInTheDocument();
+    expect(screen.getByText(/XP de Forja ×2/)).toBeInTheDocument();
+  });
+
   it('shows racial immunities, transformations, and element choices in the character sheet', async () => {
     const state = gameWithCharacter('Vera');
     state.character!.raceId = 'vampire';

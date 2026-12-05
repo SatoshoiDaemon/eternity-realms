@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { loadOfficialContent } from '../content/registry';
 import { createTestState } from '../test/fixtures';
+import { createRacialTalent } from './racial-talents';
 import { craftRecipe } from './crafting';
 
 const content = loadOfficialContent();
@@ -35,6 +36,26 @@ describe('crafting progression', () => {
     expect(crafted.events).toContainEqual(
       expect.objectContaining({ type: 'item.acquired', quantity: 3 }),
     );
+  });
+
+  it('applies authored talent and Prodigy skill experience to profession crafting', () => {
+    const state = createTestState();
+    state.character!.level = 20;
+    state.character!.prodigy = { archetype: 'intellectual', unlockedAtLevel: 20 };
+    state.character!.inventory['material-iron'] = 4;
+    state.character!.skills['forging-skill'] = { level: 3, experience: 0, extensions: {} };
+    const human = content.races.get('human')!;
+    state.character = createRacialTalent(state.character!, human, content, {
+      slotId: 'human:talent:level-1',
+      name: 'Memória de Forja',
+      description: 'Aprende técnicas de forja com facilidade.',
+      effect: { type: 'skill_experience_multiplier', skillId: 'forging-skill', multiplier: 2 },
+    });
+
+    const crafted = craftRecipe(state, content, 'forge:iron-weapon', 'talented-craft', 123);
+
+    expect(crafted.character?.inventory['gear:iron-weapon']).toBe(3);
+    expect(crafted.character?.skills['forging-skill']?.experience).toBe(60);
   });
 
   it('rejects unsafe racial craft yields before consuming materials', () => {

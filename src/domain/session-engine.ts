@@ -12,6 +12,7 @@ import { createCharacterCombatActor } from '../combat/player-actor';
 import { simulateExpedition } from '../combat/expedition';
 import { getAuraBenefits, recordAuraCombat } from './energy-progression';
 import { getProdigyBenefits } from './prodigies';
+import { getRacialTalentBonuses } from './racial-talents';
 import { reconcileRacialNeeds, satisfyRacialNeed } from './racial-needs';
 import { isCharacterProgressionLocked, reconcileSacrificialWishes } from './sacrificial-wishes';
 import { loadControlledCombatants } from './controlled-entities';
@@ -226,6 +227,7 @@ function activityTrainingEffect(
     content.energies.get('energy:unaffiliated'),
   );
   const prodigy = getProdigyBenefits(character, content.systems);
+  const racialTalentBenefits = getRacialTalentBonuses(character);
   const aura = getAuraBenefits(character, content.energies.get('energy:aura'));
   const trainingMultiplier = trainingEffect.attributeId.startsWith('physical:')
     ? unaffiliated.trainingGainMultiplier
@@ -241,7 +243,8 @@ function activityTrainingEffect(
           skillMultiplier *
           trainingMultiplier *
           auraTrainingMultiplier *
-          prodigy.trainingGainMultiplier,
+          prodigy.trainingGainMultiplier *
+          (racialTalentBenefits.trainingMultipliers[trainingEffect.attributeId] ?? 1),
       ),
     ),
   };
@@ -579,6 +582,10 @@ export function reconcileSessions(
         .get(trainingUpdate.character.raceId)
         ?.activityBonuses?.find((bonus) => bonus.skillId === activity.skillId)
         ?.skillExperienceMultiplier ?? 1;
+    const racialTalentSkillExperienceMultiplier =
+      getRacialTalentBonuses(trainingUpdate.character).skillExperienceMultipliers[
+        activity.skillId ?? ''
+      ] ?? 1;
     const skillUpdate = activity.skillId
       ? awardSkillExperience(
           trainingUpdate.character,
@@ -586,6 +593,7 @@ export function reconcileSessions(
           Math.floor(
             (activity.skillExperience ?? 0) *
               racialSkillExperienceMultiplier *
+              racialTalentSkillExperienceMultiplier *
               getProdigyBenefits(trainingUpdate.character, content.systems)
                 .skillExperienceMultiplier,
           ),

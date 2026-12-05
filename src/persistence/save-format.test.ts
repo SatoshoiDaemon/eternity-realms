@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createTestState } from '../test/fixtures';
 import { loadOfficialContent } from '../content/registry';
 import { grantSacrificialWish } from '../domain/sacrificial-wishes';
+import { createRacialTalent } from '../domain/racial-talents';
 import { createSaveFile, parseSaveFile, SAVE_FORMAT_VERSION } from './save-format';
 import type { GameState } from '../domain/types';
 
@@ -70,6 +71,30 @@ describe('versioned save files', () => {
       requestedDurationMs: 60_000,
       durationMs: 30_000,
     });
+  });
+
+  it('persists authored racial talents and still accepts saves without the optional field', () => {
+    const content = loadOfficialContent();
+    const state = createTestState();
+    state.character!.racialTalents = createRacialTalent(
+      state.character!,
+      content.races.get('human')!,
+      content,
+      {
+        slotId: 'human:talent:level-1',
+        name: 'Hiperforça',
+        description: 'Concentra força nos ataques.',
+        effect: { type: 'attribute_bonus', attributeId: 'physical:strength', amount: 20 },
+      },
+    ).racialTalents;
+
+    const parsed = parseSaveFile(createSaveFile(state, metadata));
+    const legacy = { ...createTestState() } as Record<string, unknown>;
+    delete (legacy.character as Record<string, unknown>).racialTalents;
+    const migrated = parseSaveFile(JSON.stringify(legacy));
+
+    expect(parsed.gameState.character?.racialTalents).toEqual(state.character!.racialTalents);
+    expect(migrated.gameState.character?.racialTalents).toBeUndefined();
   });
 
   it('preserves selected racial attribute milestones through save export and import', () => {

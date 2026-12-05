@@ -15,7 +15,7 @@
       "Magicamente Ineficazes. O texto original não fixa números para essas limitações."
     ],
     "source": "Notion: Eternity Realms — Sistemas originais do RP (2026-11-08; atualização de Kitsune/2026-11-08)",
-    "adaptationNotes": "Texto canônico resumido; os efeitos marcados como incompletos ou ambíguos permanecem sem valores inventados. A adaptação mecânica aparece em combatTags e activityBonuses. Trabalho Duro aplica produção triplicada em atividades e criação vinculadas às profissões declaradas; a ficha mostra os multiplicadores. Talentos autorais e limitações sem valores numéricos permanecem pendentes.",
+    "adaptationNotes": "Texto canônico resumido; os efeitos marcados como incompletos ou ambíguos permanecem sem valores inventados. Trabalho Duro aplica produção triplicada em atividades e criação vinculadas às profissões declaradas; a ficha mostra os multiplicadores. Talentos autorais têm slots nos níveis 1, 200, 500 e 700, além de um slot extra quando o Humano escolhe Prodígio; o jogador nomeia e descreve o talento e escolhe bônus físico, de treinamento ou de XP de uma skill. Valores são configuráveis por talento e persistem no save. Elo Fraco, Biologia Comum e Magicamente Ineficazes continuam sem números inventados.",
     "combatTags": ["base:human"],
     "activityBonuses": [
       {
@@ -87,6 +87,13 @@
           "description": "Magicamente Ineficazes. O texto original não fixa números para essas limitações."
         }
       ],
+      "talentSlots": [
+        { "id": "human:talent:level-1", "requiredLevel": 1 },
+        { "id": "human:talent:level-200", "requiredLevel": 200 },
+        { "id": "human:talent:level-500", "requiredLevel": 500 },
+        { "id": "human:talent:level-700", "requiredLevel": 700 }
+      ],
+      "prodigyTalentSlot": { "id": "human:talent:prodigy", "requiredLevel": 1 },
       "attributeBonuses": {},
       "attributeMultipliers": {},
       "mitigation": {},

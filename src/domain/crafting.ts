@@ -1,6 +1,8 @@
 import type { ContentCatalog } from '../content/registry';
 import { forgeItem } from './forge';
 import { awardSkillExperience } from './progression';
+import { getProdigyBenefits } from './prodigies';
+import { getRacialTalentBonuses } from './racial-talents';
 import type { DomainEvent, GameState } from './types';
 
 export function craftRecipe(
@@ -66,10 +68,14 @@ export function craftRecipe(
   ];
   if (skillId) {
     const skill = content.skills.get(skillId);
+    const skillExperienceMultiplier =
+      (activityBonus?.skillExperienceMultiplier ?? 1) *
+      (getRacialTalentBonuses(character).skillExperienceMultipliers[skillId] ?? 1) *
+      getProdigyBenefits(character, content.systems).skillExperienceMultiplier;
     const skillUpdate = awardSkillExperience(
       character,
       skillId,
-      recipe.experience ?? 20,
+      Math.floor((recipe.experience ?? 20) * skillExperienceMultiplier),
       skill?.experiencePerLevel ?? 100,
       craftId,
     );

@@ -68,7 +68,8 @@
       "A operação universal copy_status aceita alcance Manhattan, escopo por lado e propagação recursiva opcional; seu padrão copia a uma unidade para todos os lados sem recursão.",
       "Validação da cópia de status configurável: 992 testes em 58 arquivos, 100% de statements (6.104/6.104), branches (6.364/6.364), functions (1.431/1.431) e lines (5.513/5.513); typecheck, lint, formatação, conteúdo, changelog, build web, APK Gradle 8.14.3 e lintDebug passaram. APK local SHA-256 be443b5a9878eaa0d5b1f59f42ceb241269ec52e0841043e666de1da39218c9a.",
       "Validação do checkpoint Nephalem: 990 testes em 58 arquivos, 100% de statements (6.092/6.092), branches (6.347/6.347), functions (1.430/1.430) e lines (5.502/5.502); typecheck, lint, formatação, conteúdo, changelog, build web, APK Gradle 8.14.3 e lintDebug passaram. APK local SHA-256 65b54861ed758c1b0252304166154dc51da4349d597c4f16f7cdceb73756064d.",
-      "A ficha racial lista bônus de atividade; Trabalho Duro Humano triplica a produção profissional em atividades e receitas da forja."
+      "A ficha racial lista bônus de atividade; Trabalho Duro Humano triplica a produção profissional em atividades e receitas da forja.",
+      "Humanos podem criar Talentos autorais nos níveis 1, 200, 500 e 700; Prodígios Humanos recebem um slot adicional com bônus de atributos, treino ou experiência de skill."
     ],
     "improved": [
       "Interface adaptada para telas Android e áreas seguras do sistema.",
@@ -160,7 +161,9 @@
       "Prodígios executam treino em metade do tempo sem remover o ganho de +20%; requisitos numéricos de técnicas são reduzidos à metade; cada arquétipo integra XP de skills, custos energéticos ou atributos físicos. Ataques percebidos até 2× a velocidade própria são identificados no log sem conceder esquiva automática; escolha, duração base da sessão e arquétipo persistem no save.",
       "Checkpoint Prodígios: 1.040 testes em 60 arquivos; cobertura V8 100% — statements 6.423/6.423, branches 6.757/6.757, functions 1.510/1.510 e lines 5.804/5.804 (63 arquivos cobertos e três vazios ignorados). Typecheck, ESLint, Prettier, registries/changelog, build web, APK debug com Gradle 8.14.3 e lintDebug passaram. APK local de 15.258.999 bytes, SHA-256 78c2cc60c9f57db9a0adbe33258db15a64e8b593e21cb42cb60f7932db946439.",
       "Bônus raciais declarativos de produção também se aplicam ao resultado e aos eventos de receita forjada, sem condicionais por raça no domínio de crafting.",
-      "Checkpoint Trabalho Duro: 1.043 testes em 60 arquivos; 100% de statements (6.436), branches (6.783), functions (1.512) e lines (5.817); typecheck, lint, format, registry, changelog, build web, APK Gradle 8.14.3 e lintDebug passaram. APK local de 15.258.999 bytes, SHA-256 6920e9f0c52226c4b4bfc61156f1a8552d49a261481811b467e3287d1f67a752."
+      "Checkpoint Trabalho Duro: 1.043 testes em 60 arquivos; 100% de statements (6.436), branches (6.783), functions (1.512) e lines (5.817); typecheck, lint, format, registry, changelog, build web, APK Gradle 8.14.3 e lintDebug passaram. APK local de 15.258.999 bytes, SHA-256 6920e9f0c52226c4b4bfc61156f1a8552d49a261481811b467e3287d1f67a752.",
+      "Talentos autorais Humanos podem ser escolhidos nos níveis 1, 200, 500 e 700; Prodígios Humanos recebem um slot adicional. Bônus físicos, treinamento e XP de skill têm consequências em combate, sessões offline e forja e permanecem no save.",
+      "Checkpoint Talentos Humanos: 1.054 testes em 62 arquivos; cobertura V8 100% — statements 6.554/6.554, branches 6.918/6.918, functions 1.545/1.545 e lines 5.928/5.928 (65 arquivos cobertos e três vazios ignorados). Typecheck, ESLint, Prettier, registries/changelog, build web, APK debug com Gradle 8.14.3 e lintDebug passaram. APK local de 15.258.999 bytes, SHA-256 04a90c893d28ba2ac08ff6b07671a02f00a2fb5315c705e7f638a4cc66952206."
     ]
   },
   "fixed": [

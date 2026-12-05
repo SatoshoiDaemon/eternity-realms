@@ -135,6 +135,16 @@ describe('declarative content registry', () => {
     expect(official.regions.size).toBe(9);
     expect(official.skills.size).toBeGreaterThanOrEqual(16);
     expect(official.races.get('human')?.name).toBe('Humano');
+    expect(official.races.get('human')?.racialMechanics?.talentSlots).toEqual([
+      { id: 'human:talent:level-1', requiredLevel: 1 },
+      { id: 'human:talent:level-200', requiredLevel: 200 },
+      { id: 'human:talent:level-500', requiredLevel: 500 },
+      { id: 'human:talent:level-700', requiredLevel: 700 },
+    ]);
+    expect(official.races.get('human')?.racialMechanics?.prodigyTalentSlot).toEqual({
+      id: 'human:talent:prodigy',
+      requiredLevel: 1,
+    });
     expect(official.activities.get('mining')?.rewardId).toBe('mining-iron');
     expect(official.activities.get('foraging')?.rewardId).toBe('foraging-herbs');
     expect(official.rewards.get('mining-iron')?.items[0]?.itemId).toBe('iron-ore');

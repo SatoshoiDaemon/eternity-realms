@@ -46,6 +46,7 @@ import {
 import { loadControlledCombatants } from '../domain/controlled-entities';
 import { getPersistentCombatEffects } from '../domain/persistent-combat-effects';
 import { grantSacrificialWish, isCharacterProgressionLocked } from '../domain/sacrificial-wishes';
+import { createRacialTalent } from '../domain/racial-talents';
 import { awardExperience, grantItems, spendAttributePoint } from '../domain/progression';
 import {
   selectEnergyPath,
@@ -78,6 +79,7 @@ import {
   syncSessionNotification,
 } from '../native/session-notifications';
 import { createLocalBackup, listLocalBackups, restoreLocalBackup } from './local-backups';
+import { RacialTalentPanel } from './RacialTalentPanel';
 import {
   assertModDependenciesAvailable,
   importContentMod,
@@ -2350,6 +2352,24 @@ export function GameApp({
                     })}
                   </div>
                 )}
+                {activeRace &&
+                  !!(
+                    activeRace.racialMechanics?.talentSlots.length ||
+                    activeRace.racialMechanics?.prodigyTalentSlot
+                  ) && (
+                    <RacialTalentPanel
+                      character={character}
+                      race={activeRace}
+                      content={activeContent}
+                      onCreate={(talent) =>
+                        void runSafely(() =>
+                          updateCharacterAction((current) =>
+                            createRacialTalent(current, activeRace, activeContent, talent),
+                          ),
+                        )
+                      }
+                    />
+                  )}
                 {!!activeRace?.combatActions?.length && (
                   <div className="racial-trait-group">
                     <h3>Técnicas raciais automáticas</h3>
