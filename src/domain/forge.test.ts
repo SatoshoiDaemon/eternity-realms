@@ -264,4 +264,25 @@ describe('material-based forging and equipment', () => {
       'has no result item',
     );
   });
+
+  it('rejects race-incompatible equipment while allowing compatible accessories', () => {
+    const ghost = {
+      ...character(),
+      raceId: 'ghost',
+      inventory: {
+        ...character().inventory,
+        'gear:iron-maul': 1,
+        'gear:iron-plate': 1,
+        'silver-ring': 1,
+      },
+    };
+
+    expect(() => equipItem(ghost, content, 'gear:iron-maul')).toThrow(
+      'Race ghost cannot equip item gear:iron-maul.',
+    );
+    expect(() => equipItem(ghost, content, 'gear:iron-plate')).toThrow(
+      'Race ghost cannot equip item gear:iron-plate.',
+    );
+    expect(equipItem(ghost, content, 'silver-ring').equipment.accessories).toEqual(['silver-ring']);
+  });
 });

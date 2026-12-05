@@ -232,6 +232,7 @@
     "stackable": false,
     "slot": "primary",
     "properties": ["iron"],
+    "equipmentProperties": ["corporeal-weapon"],
     "combat": {
       "damage": {
         "amount": 25,
@@ -253,6 +254,7 @@
     "stackable": false,
     "slot": "primary",
     "properties": ["silver"],
+    "equipmentProperties": ["corporeal-weapon"],
     "combat": {
       "damage": {
         "amount": 18,
@@ -274,6 +276,7 @@
     "stackable": false,
     "slot": "primary",
     "properties": ["lightweight", "piercing"],
+    "equipmentProperties": ["corporeal-weapon"],
     "combat": {
       "damage": {
         "amount": 20,
@@ -296,6 +299,7 @@
     "stackable": false,
     "slot": "primary",
     "properties": ["armor-penetrating", "adamantite"],
+    "equipmentProperties": ["corporeal-weapon"],
     "combat": {
       "damage": {
         "amount": 22,
@@ -317,6 +321,7 @@
     "stackable": false,
     "slot": "primary",
     "properties": ["holy", "anchoring"],
+    "equipmentProperties": ["corporeal-weapon"],
     "combat": {
       "damage": {
         "amount": 16,
@@ -339,6 +344,7 @@
     "stackable": false,
     "slot": "chest",
     "properties": ["impact-absorbing", "metallic-armor"],
+    "equipmentProperties": ["corporeal-armor"],
     "combat": {
       "mitigation": {
         "physical": 0.2,
@@ -354,6 +360,7 @@
     "stackable": false,
     "slot": "chest",
     "properties": ["reinforced", "metallic-armor"],
+    "equipmentProperties": ["corporeal-armor"],
     "combat": {
       "mitigation": {
         "physical": 0.1,
@@ -369,6 +376,7 @@
     "stackable": false,
     "slot": "primary",
     "properties": ["gold", "conductive"],
+    "equipmentProperties": ["corporeal-weapon"],
     "combat": {
       "damage": {
         "amount": 15,
@@ -390,6 +398,7 @@
     "stackable": false,
     "slot": "primary",
     "properties": ["orichalcum", "arcane-conduit"],
+    "equipmentProperties": ["corporeal-weapon"],
     "combat": {
       "damage": {
         "amount": 22,
@@ -415,6 +424,7 @@
     "stackable": false,
     "slot": "primary",
     "properties": ["unobtanio", "anchoring"],
+    "equipmentProperties": ["corporeal-weapon"],
     "combat": {
       "damage": {
         "amount": 16,
@@ -436,6 +446,7 @@
     "stackable": false,
     "slot": "primary",
     "properties": ["dilthio", "energy-conductive"],
+    "equipmentProperties": ["corporeal-weapon"],
     "combat": {
       "damage": {
         "amount": 14,
@@ -464,6 +475,7 @@
     "stackable": false,
     "slot": "chest",
     "properties": ["chlorophyte", "regenerative", "lightweight"],
+    "equipmentProperties": ["corporeal-armor"],
     "combat": {
       "mitigation": {
         "physical": 0.08,
@@ -866,6 +878,7 @@
     "stackable": false,
     "slot": "primary",
     "properties": ["iron"],
+    "equipmentProperties": ["corporeal-weapon"],
     "combat": {
       "damage": {
         "amount": 36,
@@ -887,6 +900,7 @@
     "stackable": false,
     "slot": "chest",
     "properties": ["iron", "reinforced", "metallic-armor"],
+    "equipmentProperties": ["corporeal-armor"],
     "combat": {
       "mitigation": {
         "physical": 0.27,
@@ -902,6 +916,7 @@
     "stackable": false,
     "slot": "primary",
     "properties": ["silver"],
+    "equipmentProperties": ["corporeal-weapon"],
     "combat": {
       "damage": {
         "amount": 40,
@@ -923,6 +938,7 @@
     "stackable": false,
     "slot": "chest",
     "properties": ["silver", "silver-inlaid", "metallic-armor"],
+    "equipmentProperties": ["corporeal-armor"],
     "combat": {
       "mitigation": {
         "physical": 0.31,
@@ -938,6 +954,7 @@
     "stackable": false,
     "slot": "primary",
     "properties": ["gold", "conductive"],
+    "equipmentProperties": ["corporeal-weapon"],
     "combat": {
       "damage": {
         "amount": 44,
@@ -959,6 +976,7 @@
     "stackable": false,
     "slot": "chest",
     "properties": ["gold", "conductive", "metallic-armor"],
+    "equipmentProperties": ["corporeal-armor"],
     "combat": {
       "mitigation": {
         "physical": 0.35,
@@ -974,6 +992,7 @@
     "stackable": false,
     "slot": "primary",
     "properties": ["orichalcum", "arcane-conduit"],
+    "equipmentProperties": ["corporeal-weapon"],
     "combat": {
       "damage": {
         "amount": 48,
@@ -995,6 +1014,7 @@
     "stackable": false,
     "slot": "chest",
     "properties": ["orichalcum", "arcane-conduit", "metallic-armor"],
+    "equipmentProperties": ["corporeal-armor"],
     "combat": {
       "mitigation": {
         "physical": 0.39,
@@ -1010,6 +1030,7 @@
     "stackable": false,
     "slot": "primary",
     "properties": ["adamantite", "armor-penetrating"],
+    "equipmentProperties": ["corporeal-weapon"],
     "combat": {
       "damage": {
         "amount": 52,
@@ -1031,6 +1052,7 @@
     "stackable": false,
     "slot": "chest",
     "properties": ["adamantite", "reinforced", "metallic-armor"],
+    "equipmentProperties": ["corporeal-armor"],
     "combat": {
       "mitigation": {
         "physical": 0.43,
@@ -1046,6 +1068,7 @@
     "stackable": false,
     "slot": "primary",
     "properties": ["mithril", "lightweight"],
+    "equipmentProperties": ["corporeal-weapon"],
     "combat": {
       "damage": {
         "amount": 56,
@@ -1067,6 +1090,7 @@
     "stackable": false,
     "slot": "chest",
     "properties": ["mithril", "lightweight", "metallic-armor"],
+    "equipmentProperties": ["corporeal-armor"],
     "combat": {
       "mitigation": {
         "physical": 0.47,
@@ -1082,6 +1106,7 @@
     "stackable": false,
     "slot": "primary",
     "properties": ["unobtanio", "anchoring"],
+    "equipmentProperties": ["corporeal-weapon"],
     "combat": {
       "damage": {
         "amount": 60,
@@ -1103,6 +1128,7 @@
     "stackable": false,
     "slot": "chest",
     "properties": ["unobtanio", "anchoring", "metallic-armor"],
+    "equipmentProperties": ["corporeal-armor"],
     "combat": {
       "mitigation": {
         "physical": 0.51,
@@ -1118,6 +1144,7 @@
     "stackable": false,
     "slot": "primary",
     "properties": ["vibranium", "impact-absorbing"],
+    "equipmentProperties": ["corporeal-weapon"],
     "combat": {
       "damage": {
         "amount": 64,
@@ -1139,6 +1166,7 @@
     "stackable": false,
     "slot": "chest",
     "properties": ["vibranium", "impact-absorbing", "metallic-armor"],
+    "equipmentProperties": ["corporeal-armor"],
     "combat": {
       "mitigation": {
         "physical": 0.55,
@@ -1154,6 +1182,7 @@
     "stackable": false,
     "slot": "primary",
     "properties": ["dilthio", "energy-conductive"],
+    "equipmentProperties": ["corporeal-weapon"],
     "combat": {
       "damage": {
         "amount": 68,
@@ -1175,6 +1204,7 @@
     "stackable": false,
     "slot": "chest",
     "properties": ["dilthio", "energy-conductive", "metallic-armor"],
+    "equipmentProperties": ["corporeal-armor"],
     "combat": {
       "mitigation": {
         "physical": 0.5900000000000001,
@@ -1190,6 +1220,7 @@
     "stackable": false,
     "slot": "primary",
     "properties": ["chlorophyte", "regenerative"],
+    "equipmentProperties": ["corporeal-weapon"],
     "combat": {
       "damage": {
         "amount": 72,
@@ -1211,6 +1242,7 @@
     "stackable": false,
     "slot": "chest",
     "properties": ["chlorophyte", "regenerative"],
+    "equipmentProperties": ["corporeal-armor"],
     "combat": {
       "mitigation": {
         "physical": 0.63,
@@ -1226,6 +1258,7 @@
     "stackable": false,
     "slot": "primary",
     "properties": ["sacrite", "holy", "anchoring"],
+    "equipmentProperties": ["corporeal-weapon"],
     "combat": {
       "damage": {
         "amount": 76,
@@ -1247,6 +1280,7 @@
     "stackable": false,
     "slot": "chest",
     "properties": ["sacrite", "holy", "anchoring", "metallic-armor"],
+    "equipmentProperties": ["corporeal-armor"],
     "combat": {
       "mitigation": {
         "physical": 0.67,
@@ -1490,6 +1524,7 @@
     "stackable": false,
     "slot": "primary",
     "properties": ["wooden", "stake"],
+    "equipmentProperties": ["corporeal-weapon"],
     "combat": {
       "damage": {
         "amount": 10,
@@ -1512,6 +1547,7 @@
     "stackable": false,
     "slot": "primary",
     "properties": ["soul-strike"],
+    "equipmentProperties": ["corporeal-weapon"],
     "combat": {
       "damage": {
         "amount": 20,

@@ -1,6 +1,7 @@
 import { memo, useMemo, useRef, useState } from 'react';
 import { GameSelect } from './GameSelect';
 import type { ContentCatalog } from '../content/registry';
+import { isEquipmentCompatibleWithRace } from '../content/equipment';
 import { advanceCombat, createCombatState } from '../combat/combat-engine';
 import type { CombatActor, CombatState } from '../combat/types';
 import { createCharacterCombatActor } from '../combat/player-actor';
@@ -489,7 +490,14 @@ export const PhaseTwoPanels = memo(function PhaseTwoPanels({
           <h3>{t('phase.equippableInventory')}</h3>
           <ul className="inventory-list">
             {Object.entries(character!.inventory)
-              .filter(([id, count]) => count > 0 && content.items.get(id)?.slot)
+              .filter(([id, count]) => {
+                const item = content.items.get(id);
+                return (
+                  count > 0 &&
+                  !!item?.slot &&
+                  isEquipmentCompatibleWithRace(item, content.races.get(character!.raceId))
+                );
+              })
               .map(([id, count]) => (
                 <li key={id}>
                   <span>

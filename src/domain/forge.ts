@@ -1,4 +1,5 @@
 import type { ContentCatalog } from '../content/registry';
+import { isEquipmentCompatibleWithRace } from '../content/equipment';
 import type { Character } from './types';
 
 export type EquipmentSlot =
@@ -56,6 +57,9 @@ export function equipItem(
   const slot = requestedSlot ?? item.slot;
   if (slot !== item.slot) {
     throw new Error(`Item ${itemId} does not fit slot ${slot}.`);
+  }
+  if (!isEquipmentCompatibleWithRace(item, content.races.get(character.raceId))) {
+    throw new Error(`Race ${character.raceId} cannot equip item ${itemId}.`);
   }
   const primaryId = character.equipment.primary;
   if (

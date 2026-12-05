@@ -407,7 +407,7 @@
       "vulnerável ao sagrado e ataques espirituais."
     ],
     "source": "Notion: Eternity Realms — Sistemas originais do RP (2026-11-08; atualização de Kitsune/2026-11-08)",
-    "adaptationNotes": "Voo e invisibilidade são tags de combate; o Fantasma também não escolhe ataques físicos comuns, salvo ações marcadas espiritual/telecinética. Poltergeist ergue alvos com massa de até 1 kg por ponto de Poder Energético e causa dano físico igual ao Poder Energético; 70 kg é a massa inicial configurável para entidades sem massa declarada. Dano sagrado é super efetivo (2×), ataques espirituais causam crítico de 1,75×, e ver o hazard sacred-symbol aplica Atordoamento 1/2. Possessão usa alvo com até 10% do HP máximo, converte a facção temporariamente por cinco turnos do alvo e respeita imunidades de status. Travessia sólida, restrição de equipamento e Rancor geográfico permanecem pendentes. Ficha da raça exposta no perfil e mecânicas executadas por operações e tags universais.",
+    "adaptationNotes": "Voo e invisibilidade são tags de combate; o Fantasma também não escolhe ataques físicos comuns, salvo ações marcadas espiritual/telecinética. Poltergeist ergue alvos com massa de até 1 kg por ponto de Poder Energético e causa dano físico igual ao Poder Energético; 70 kg é a massa inicial configurável para entidades sem massa declarada. Dano sagrado é super efetivo (2×), ataques espirituais causam crítico de 1,75×, e ver o hazard sacred-symbol aplica Atordoamento 1/2. Possessão usa alvo com até 10% do HP máximo, converte a facção temporariamente por cinco turnos do alvo e respeita imunidades de status. Armas e armaduras corporais usam propriedades universais bloqueadas para o Fantasma. Travessia sólida e Rancor geográfico permanecem pendentes. Ficha da raça exposta no perfil e mecânicas executadas por operações e tags universais.",
     "combatTags": ["base:ghost", "base:ethereal", "base:flying", "base:invisible"],
     "combatTag": {
       "id": "race:ghost-physical-anchor",
@@ -587,7 +587,7 @@
       "statusCategoryPotencyMultipliers": {},
       "statusCategoryDurationMultipliers": {},
       "repeatStatusCategories": [],
-      "forbiddenEquipmentProperties": [],
+      "forbiddenEquipmentProperties": ["corporeal-weapon", "corporeal-armor"],
       "forms": []
     }
   },

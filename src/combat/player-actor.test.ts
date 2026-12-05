@@ -114,6 +114,27 @@ describe('shared character combat contract', () => {
     expect(actor.effects).toEqual([]);
   });
 
+  it('prevents a Ghost from equipping corporeal weapons and armor while keeping compatible accessories', () => {
+    const ghost = content.races.get('ghost')!;
+    const ghostCharacter = {
+      ...character(),
+      id: 'ghost-equipment',
+      raceId: 'ghost',
+      equipment: {
+        ...character().equipment,
+        primary: 'gear:iron-maul',
+        chest: 'gear:iron-plate',
+        accessories: ['silver-ring'],
+      },
+    };
+
+    const actor = createCharacterCombatActor(ghostCharacter, content.items, defaults, [], ghost);
+
+    expect(actor.equipment.map(({ id }) => id)).toEqual(['silver-ring']);
+    expect(actor.actions.map(({ id }) => id)).toContain('base:unarmed-strike');
+    expect(actor.actions.map(({ id }) => id)).toContain('race:ghost-poltergeist');
+  });
+
   it('exposes Vampire hypnosis and level-gated domination to the real character actor', () => {
     const vampireDefinition = content.races.get('vampire')!;
     const vampire = createCharacterCombatActor(

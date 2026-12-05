@@ -423,6 +423,9 @@ describe('Eternity Realms navigation and play flow', () => {
           item.textContent?.includes('Possessão controla alvo debilitado por até cinco turnos'),
         ),
     ).toBe(true);
+    expect(
+      screen.getByText(/Equipamentos incompatíveis: corporeal-weapon, corporeal-armor/),
+    ).toBeInTheDocument();
   });
 
   it('shows racial and energy fallbacks for legacy identifiers and missing reserves', async () => {

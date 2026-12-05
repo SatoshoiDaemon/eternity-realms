@@ -127,7 +127,7 @@ Justificativas e efeitos das decisões necessárias à conversão do RP para ses
 
 ### Fase 4.1 — traços de combate do Fantasma (05/12/2026)
 
-O Fantasma recebe as tags compartilhadas de voo e invisibilidade: voo exige alcance, e invisibilidade bloqueia a seleção de alvo sem revelação, rastreamento ou área. A tag `base:ghost` multiplica dano sagrado por 2 e aplica acerto crítico configurável de 1,75× contra ataques com a propriedade espiritual. O registro racial segue parcial: Poltergeist, Possessão, travessia sólida, equipamento, Rancor e o gatilho de símbolo sagrado ainda não têm runtime completo. A mecânica de ataque espiritual reutiliza o evento `attack.hit` e a operação `forced_critical` do registry de tags; testes cobrem contrajogo de invisibilidade, dano sagrado e crítico.
+O Fantasma recebe voo e invisibilidade pelas tags compartilhadas; voo exige alcance, e invisibilidade bloqueia a seleção de alvo sem revelação, rastreamento ou área. `base:ghost` duplica dano sagrado, aplica crítico de 1,75× contra ataques espirituais e reage a símbolos sagrados com Atordoamento 1/2. Poltergeist usa Poder Energético e massa do alvo; Possessão controla inimigos debilitados por cinco turnos e restaura seus dados originais. O Fantasma não pode equipar itens com `corporeal-weapon` ou `corporeal-armor`: a ficha mostra a restrição, o forge rejeita o equipamento e a lista de itens equipáveis o oculta. Travessia sólida e Rancor geográfico seguem pendentes, então a raça permanece parcial. Testes cobrem combate, regras de equipamento, interface e dados.
 
 ### Fase 4.1 — regra sem alma do Vampiro (05/12/2026)
 
@@ -225,7 +225,7 @@ Passaram 880 testes em 57 arquivos. Cobertura V8: statements 5.601/5.601, branch
 
 ### Fase 4.1 — Poltergeist e fraqueza a símbolos sagrados (05/12/2026)
 
-O ataque automático Poltergeist só seleciona alvos cuja massa seja suportada: 1 kg por ponto de Poder Energético ativo. O arremesso causa dano físico de esmagamento igual a esse poder e empurra o alvo uma unidade de distância do combate. Para Entidades sem massa explícita, o valor inicial configurável é 70 kg; conteúdo pode sobrescrevê-lo em JSON. O dano usa o campo universal `energyPower` e o `attributeScaling` de ataques, em vez de uma regra exclusiva do Fantasma. A tag compartilhada `base:ghost` reage ao hazard `sacred-symbol`, que representa contato visual, e aplica Atordoamento 1/2. Travessia sólida, equipamento e Rancor continuam pendentes; a ficha do Fantasma permanece parcial.
+O ataque automático Poltergeist só seleciona alvos cuja massa seja suportada: 1 kg por ponto de Poder Energético ativo. O arremesso causa dano físico de esmagamento igual a esse poder e empurra o alvo uma unidade de distância do combate. Para Entidades sem massa explícita, o valor inicial configurável é 70 kg; conteúdo pode sobrescrevê-lo em JSON. O dano usa o campo universal `energyPower` e o `attributeScaling` de ataques, em vez de uma regra exclusiva do Fantasma. A tag compartilhada `base:ghost` reage ao hazard `sacred-symbol`, que representa contato visual, e aplica Atordoamento 1/2. O campo genérico `equipmentProperties` classifica armas corporais e armaduras; as propriedades proibidas da ficha racial são verificadas no forge, na ficha do ator de combate e na lista de itens equipáveis. Travessia sólida e Rancor continuam pendentes; a ficha do Fantasma permanece parcial.
 
 ### Validação do checkpoint de Poltergeist e símbolo sagrado (05/12/2026)
 

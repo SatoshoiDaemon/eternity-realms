@@ -624,6 +624,7 @@ export const ItemSchema = z
       .enum(['head', 'chest', 'legs', 'hands', 'feet', 'primary', 'secondary', 'accessory'])
       .optional(),
     properties: z.array(z.string()).optional(),
+    equipmentProperties: z.array(z.string()).optional(),
     combat: z
       .object({
         damage: damageSchema.optional(),

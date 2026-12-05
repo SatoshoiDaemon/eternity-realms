@@ -228,6 +228,27 @@ describe('phase two gameplay panels', () => {
     expect(updateCharacter).toHaveBeenCalledTimes(3);
   });
 
+  it('hides race-incompatible equipment from the equippable inventory list', () => {
+    const state = game();
+    state.character!.raceId = 'ghost';
+    state.character!.inventory['gear:iron-maul'] = 1;
+    state.character!.inventory['gear:iron-plate'] = 1;
+    state.character!.inventory['silver-ring'] = 1;
+    render(
+      <PhaseTwoPanels
+        state={state}
+        content={content}
+        clock={() => 10}
+        updateCharacter={vi.fn(async () => undefined)}
+        view="forge"
+      />,
+    );
+
+    expect(screen.getByText('Anel de prata ×1')).toBeInTheDocument();
+    expect(screen.queryByText('Malho de ferro ×1')).not.toBeInTheDocument();
+    expect(screen.queryByText('Peitoral de ferro ×1')).not.toBeInTheDocument();
+  });
+
   it('drives touch, search, filter, zoom, node add/remove, parameter and glyph controls', () => {
     const unlockedState = game();
     unlockedState.character!.nodeLibrary!.unlockedNodeIds = content.nodes.map((node) => node.id);

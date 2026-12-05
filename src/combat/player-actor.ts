@@ -6,6 +6,7 @@ import type {
   SystemDefinition,
 } from '../content/schema';
 import type { Character } from '../domain/types';
+import { isEquipmentCompatibleWithRace } from '../content/equipment';
 import { getInstalledImplantStatModifiers } from '../domain/implants';
 import { selectedCombatAffinities } from '../domain/mana-affinities';
 import { getManaSpiritDamageBonus } from '../domain/mana-progression';
@@ -252,14 +253,8 @@ export function createCharacterCombatActor(
   if (physical.speed <= 0) {
     throw new Error('Character needs positive Speed for combat.');
   }
-  const forbiddenEquipmentProperties = new Set(racialMechanics?.forbiddenEquipmentProperties ?? []);
   const equipped = equippedItems(character, items).filter(({ definition }) => {
-    const properties = [
-      ...(definition.properties ?? []),
-      ...(definition.materialProfile?.weaponProperties ?? []),
-      ...(definition.materialProfile?.armorProperties ?? []),
-    ];
-    return !properties.some((property) => forbiddenEquipmentProperties.has(property));
+    return isEquipmentCompatibleWithRace(definition, race);
   });
   const primary =
     equipped.find(({ id }) => character.equipment.primary === id) ??

@@ -167,6 +167,20 @@ describe('declarative content registry', () => {
     expect(official.races.get('ghost')?.combatActions?.map(({ id }) => id)).toContain(
       'race:ghost-possession',
     );
+    expect(official.races.get('ghost')?.racialMechanics?.forbiddenEquipmentProperties).toEqual([
+      'corporeal-weapon',
+      'corporeal-armor',
+    ]);
+    expect(
+      [...official.items.values()]
+        .filter(({ slot }) => slot === 'primary' || slot === 'secondary')
+        .every(({ equipmentProperties }) => equipmentProperties?.includes('corporeal-weapon')),
+    ).toBe(true);
+    expect(
+      [...official.items.values()]
+        .filter(({ slot }) => ['head', 'chest', 'legs', 'hands', 'feet'].includes(slot ?? ''))
+        .every(({ equipmentProperties }) => equipmentProperties?.includes('corporeal-armor')),
+    ).toBe(true);
     const poltergeist = official.races
       .get('ghost')
       ?.combatActions?.find(({ id }) => id === 'race:ghost-poltergeist');
