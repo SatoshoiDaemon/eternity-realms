@@ -2439,14 +2439,24 @@ export function GameApp({
                     >
                       {racialActionPriority.map((actionId, index) => {
                         const action = activeRacialActions.find(({ id }) => id === actionId)!;
-                        const chargeRequirement = action.properties
-                          ?.find((property) => property.startsWith('requires-charge-'))
-                          ?.slice('requires-charge-'.length);
+                        const statusRequirement = action.properties?.find(
+                          (property) =>
+                            property.startsWith('requires-charge-') ||
+                            property.startsWith('requires-fury-'),
+                        );
+                        const requirementAmount = statusRequirement?.slice(
+                          statusRequirement.lastIndexOf('-') + 1,
+                        );
+                        const requirementResource = statusRequirement?.startsWith('requires-fury-')
+                          ? 'Fúria'
+                          : 'Cargas';
                         return (
                           <li key={action.id}>
                             <div>
                               <strong>{action.name}:</strong>{' '}
-                              {chargeRequirement ? `exige ${chargeRequirement} Cargas; ` : ''}
+                              {statusRequirement
+                                ? `exige ${requirementAmount} ${requirementResource}; `
+                                : ''}
                               {action.requiredLevel && character.level < action.requiredLevel
                                 ? `desbloqueia no nível ${action.requiredLevel}`
                                 : 'disponível no combate automático'}

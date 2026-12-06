@@ -3841,6 +3841,29 @@ function processStatusMechanics(
     );
     for (const operation of operations) {
       if (target.state !== 'alive') break;
+      if (operation.operation === 'status_consume') {
+        const costStatus = target.effects.find((candidate) => candidate.id === operation.statusId);
+        const availableCost = costStatus ? Math.max(1, costStatus.potency ?? 1) : 0;
+        if (costStatus && availableCost >= operation.amount) {
+          const remaining = Math.floor(availableCost - operation.amount);
+          if (remaining <= 0) {
+            removeActorEffects(target, (candidate) => candidate === costStatus);
+          } else {
+            costStatus.potency = remaining;
+          }
+        } else if (operation.removeSelfWhenInsufficient) {
+          const removableStatusIds = new Set(operation.removeStatusIds ?? []);
+          removeActorEffects(
+            target,
+            (candidate) =>
+              candidate === effect ||
+              (removableStatusIds.has(candidate.id) &&
+                candidate.source?.id === operation.removeSourceId),
+          );
+        }
+        if (!target.effects.includes(effect)) break;
+        continue;
+      }
       if (operation.operation === 'damage') {
         if (operation.requiresResourceCost && !action?.cost) continue;
         if (operation.actionKinds && (!action || !operation.actionKinds.includes(action.kind))) {

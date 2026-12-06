@@ -135,6 +135,20 @@ describe('activity and region progression access', () => {
     expect(getTraversalCapabilityLabel('mod:gliding')).toBe('mod:gliding');
   });
 
+  it('grants Dragonborn flight from selected winged forms only', () => {
+    const character = { ...createTestState().character!, raceId: 'dragonborn' };
+    expect(getCharacterTraversalCapabilities(character, content)).not.toContain('flight');
+    expect(
+      getCharacterTraversalCapabilities({ ...character, racialForm: 'scales' }, content),
+    ).not.toContain('flight');
+    expect(
+      getCharacterTraversalCapabilities({ ...character, racialForm: 'winged' }, content),
+    ).toContain('flight');
+    expect(
+      getCharacterTraversalCapabilities({ ...character, racialForm: 'hybrid' }, content),
+    ).toContain('flight');
+  });
+
   it('supports combined all-of and any-of traversal requirements and reports missing all-of capabilities', () => {
     const base = createTestState().character!;
     const activity = {

@@ -67,6 +67,15 @@ export type StatusMechanicOperation =
     }
   | {
       trigger: StatusMechanicTrigger;
+      operation: 'status_consume';
+      statusId: string;
+      amount: number;
+      removeSelfWhenInsufficient: boolean;
+      removeStatusIds?: string[];
+      removeSourceId?: string;
+    }
+  | {
+      trigger: StatusMechanicTrigger;
       operation: 'status_apply';
       target: 'self' | 'source';
       status: AppliedCombatEffect;
@@ -331,6 +340,8 @@ export interface CombatActor {
   level?: number;
   name: string;
   speciesId: string;
+  /** Selected declarative racial form, available to action and tag conditions. */
+  racialForm?: string;
   tags: string[];
   side: CombatSide;
   attributes: CombatAttributes;

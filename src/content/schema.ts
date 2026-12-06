@@ -571,6 +571,7 @@ const racialFormSchema = z.object({
   damageReduction: z.number().finite().min(0).lt(1).optional(),
   regenerationPerAction: z.number().int().nonnegative().safe().optional(),
   guaranteedEvasions: z.number().int().nonnegative().safe().optional(),
+  traversalCapabilities: z.array(id).default([]),
   effects: z.array(appliedEffectSchema).default([]),
 });
 const racialAttributeMilestoneSchema = z.object({
@@ -895,6 +896,26 @@ const statusResourceTransferOperationSchema = z
     amountPerPotency: z.number().finite().nonnegative(),
   })
   .passthrough();
+const statusConsumeOperationSchema = z
+  .object({
+    trigger: z.enum(['turn_end', 'action_start']),
+    operation: z.literal('status_consume'),
+    statusId: id,
+    amount: z.number().finite().positive(),
+    removeSelfWhenInsufficient: z.boolean().default(false),
+    removeStatusIds: z.array(id).optional(),
+    removeSourceId: id.optional(),
+  })
+  .passthrough()
+  .superRefine((operation, context) => {
+    if ((operation.removeStatusIds?.length ?? 0) > 0 && !operation.removeSourceId) {
+      context.addIssue({
+        code: 'custom',
+        message: 'Status cleanup must be scoped to the effect source.',
+        path: ['removeSourceId'],
+      });
+    }
+  });
 const statusApplyOperationSchema = z
   .object({
     trigger: z.enum(['turn_end', 'action_start']),
@@ -1019,6 +1040,7 @@ export const statusMechanicsSchema = z
         statusHealOperationSchema,
         statusResourceRestoreOperationSchema,
         statusResourceTransferOperationSchema,
+        statusConsumeOperationSchema,
         statusApplyOperationSchema,
         statusDecayOperationSchema,
         statusTransformActorOperationSchema,

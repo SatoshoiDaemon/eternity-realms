@@ -519,12 +519,29 @@ describe('Eternity Realms navigation and play flow', () => {
     cleanup();
     const dragonborn = gameWithCharacter('Saphira');
     dragonborn.character!.raceId = 'dragonborn';
-    await mountApp({ state: dragonborn, content: loadOfficialContent() });
+    const { repository: dragonbornRepository } = await mountApp({
+      state: dragonborn,
+      content: loadOfficialContent(),
+    });
     tab('Personagem');
     fireEvent.click(screen.getByRole('button', { name: 'Fogo' }));
     await waitFor(() => expect(screen.getByText(/sopro e garras/)).toBeInTheDocument());
     fireEvent.click(screen.getByRole('button', { name: 'Fogo' }));
     await waitFor(() => expect(screen.queryByText(/sopro e garras/)).toBeNull());
+    const dragonbornForms = screen.getByRole('group', { name: 'Transformações raciais' });
+    expect(within(dragonbornForms).getByRole('button', { name: 'Escamas' })).toBeInTheDocument();
+    expect(
+      within(dragonbornForms).getByRole('button', { name: 'Forma Alada' }),
+    ).toBeInTheDocument();
+    expect(
+      within(dragonbornForms).getByRole('button', { name: 'Forma Híbrida' }),
+    ).toBeInTheDocument();
+    const dragonbornActions = screen.getByRole('list', { name: 'Prioridade das técnicas raciais' });
+    expect(dragonbornActions).toHaveTextContent('exige 2 Fúria');
+    expect(dragonbornActions).toHaveTextContent('exige 4 Fúria');
+    expect(dragonbornActions).toHaveTextContent('exige 6 Fúria');
+    fireEvent.click(within(dragonbornForms).getByRole('button', { name: 'Forma Híbrida' }));
+    await waitFor(() => expect(dragonbornRepository.state?.character?.racialForm).toBe('hybrid'));
   });
 
   it('explains the Nephalem tragedy spread on the character sheet', async () => {
@@ -1233,15 +1250,17 @@ describe('Eternity Realms navigation and play flow', () => {
     await waitFor(() =>
       expect(repository.state?.character?.energy.auraDensityConcealed).toBe(true),
     );
-    expect(screen.getByRole('button', { name: 'Revelar densidade de Aura' })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    );
+    expect(
+      await screen.findByRole('button', { name: 'Revelar densidade de Aura' }),
+    ).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByText(/parece um usuário iniciante de Aura/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Revelar densidade de Aura' }));
     await waitFor(() =>
       expect(repository.state?.character?.energy.auraDensityConcealed).toBe(false),
     );
+    expect(
+      await screen.findByRole('button', { name: 'Ocultar densidade de Aura' }),
+    ).toHaveAttribute('aria-pressed', 'false');
     expect(screen.getByText(/Armazenamento externo: \+10 Aura\/min/)).toBeInTheDocument();
     expect(screen.getByText(/Todos os reinos de Aura alcançados/)).toBeInTheDocument();
     expect(screen.getByText(/Técnicas automáticas:/)).toBeInTheDocument();

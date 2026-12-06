@@ -2307,6 +2307,14 @@
             }
           }
         ],
+        "actionRules": {
+          "grantsForProperties": ["requires-fury-2", "requires-fury-4", "requires-fury-6"],
+          "consumePotencyForProperties": {
+            "requires-fury-2": 2,
+            "requires-fury-4": 4,
+            "requires-fury-6": 6
+          }
+        },
         "modifiers": [
           {
             "target": "attribute",
@@ -2355,6 +2363,77 @@
               "mode": "subtract",
               "amount": 1
             }
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "race:dragonborn-winged-form",
+    "kind": "effect",
+    "name": "Forma Alada Dragonborn",
+    "description": "Concede asas enquanto Proteção e Pressa 4/4 permanecem ativas.",
+    "payload": {
+      "system": "status-effect",
+      "family": "transformation",
+      "canonicalRule": "Escamas consomem 4 Fúria para conceder asas, Proteção 4/4 e Pressa 4/4.",
+      "engineSupport": "implemented: selected automatic form action, temporary flight tags, and expiry restoration",
+      "source": "Notion: Eternity Realms — Sistemas originais do RP, ficha de Dragonborn (2026-11-08).",
+      "mechanics": {
+        "durationUnit": "turns",
+        "maxDuration": 4,
+        "operations": [
+          {
+            "trigger": "on_apply",
+            "operation": "transform_actor",
+            "side": "unchanged",
+            "tags": ["base:flying"],
+            "restoreOnExpire": true
+          },
+          {
+            "trigger": "turn_end",
+            "operation": "decay",
+            "counter": { "mode": "subtract", "amount": 1 }
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "race:dragonborn-hybrid-form",
+    "kind": "effect",
+    "name": "Forma Híbrida Dragonborn",
+    "description": "Concede voo e mantém Aumento de Cura, Proteção e Pressa 6/6 por 2 Fúria a cada turno.",
+    "payload": {
+      "system": "status-effect",
+      "family": "transformation",
+      "canonicalRule": "Escamas consomem 6 Fúria para a forma híbrida, Aumento de Cura, Proteção 6/6 e Pressa 6/6; custa mais 2 Fúria a cada turno.",
+      "engineSupport": "implemented: per-turn status upkeep, source-scoped cleanup, temporary flight tags, and expiry restoration",
+      "source": "Notion: Eternity Realms — Sistemas originais do RP, ficha de Dragonborn (2026-11-08).",
+      "mechanics": {
+        "durationUnit": "turns",
+        "maxDuration": 6,
+        "operations": [
+          {
+            "trigger": "on_apply",
+            "operation": "transform_actor",
+            "side": "unchanged",
+            "tags": ["base:flying"],
+            "restoreOnExpire": true
+          },
+          {
+            "trigger": "turn_end",
+            "operation": "status_consume",
+            "statusId": "race:dragonborn-fury",
+            "amount": 2,
+            "removeSelfWhenInsufficient": true,
+            "removeStatusIds": ["core:protection", "core:haste", "core:blessing"],
+            "removeSourceId": "race:dragonborn-hybrid-form"
+          },
+          {
+            "trigger": "turn_end",
+            "operation": "decay",
+            "counter": { "mode": "subtract", "amount": 1 }
           }
         ]
       }

@@ -1090,4 +1090,119 @@ describe('official status mechanics in combat', () => {
     expect(emptyDonor.actors.find(({ id }) => id === 'a-carrier')?.energy.mana).toBe(0);
     expect(fullRecipient.actors.find(({ id }) => id === 'z-source')?.energy.aura).toBe(5);
   });
+
+  it('consumes status costs and scopes cleanup when upkeep cannot be paid', () => {
+    const maintainedForm = (
+      id: string,
+      removeSelfWhenInsufficient: boolean,
+      amount = 2,
+      cleanupStatuses = true,
+    ): AppliedCombatEffect => ({
+      id,
+      category: 'buff',
+      counter: 5,
+      mechanics: {
+        operations: [
+          {
+            trigger: 'turn_end',
+            operation: 'status_consume',
+            statusId: 'test:cost',
+            amount,
+            removeSelfWhenInsufficient,
+            ...(removeSelfWhenInsufficient && cleanupStatuses
+              ? { removeStatusIds: ['core:protection'], removeSourceId: id }
+              : {}),
+          },
+        ],
+      },
+    });
+    const resolveUpkeep = (
+      id: string,
+      effects: AppliedCombatEffect[],
+      omitCostPotencyAfterNormalization = false,
+    ) => {
+      const state = createCombatState(
+        id,
+        [
+          actor('a-carrier', 'party', { effects }),
+          actor('z-target', 'enemy', { actions: [], nextEventAt: 10_000 }),
+        ],
+        31,
+      );
+      if (omitCostPotencyAfterNormalization) {
+        const costStatus = state.actors
+          .find(({ id: actorId }) => actorId === 'a-carrier')!
+          .effects.find(({ id }) => id === 'test:cost')!;
+        costStatus.potency = undefined;
+      }
+      return advanceCombat(state, 0);
+    };
+
+    const affordable = resolveUpkeep('status-consume-affordable', [
+      { id: 'test:cost', category: 'buff', potency: 5, counter: 5 },
+      maintainedForm('test:affordable-form', true),
+    ]);
+    expect(affordable.actors.find(({ id }) => id === 'a-carrier')?.effects).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: 'test:cost', potency: 3 }),
+        expect.objectContaining({ id: 'test:affordable-form' }),
+      ]),
+    );
+
+    const defaultPotency = resolveUpkeep(
+      'status-consume-default-potency',
+      [
+        { id: 'test:cost', category: 'buff', potency: 1, counter: 5 },
+        maintainedForm('test:default-potency-form', true, 1),
+      ],
+      true,
+    );
+    expect(defaultPotency.actors.find(({ id }) => id === 'a-carrier')?.effects).toContainEqual(
+      expect.objectContaining({ id: 'test:default-potency-form' }),
+    );
+    expect(defaultPotency.actors.find(({ id }) => id === 'a-carrier')?.effects).not.toContainEqual(
+      expect.objectContaining({ id: 'test:cost' }),
+    );
+
+    const preserveWhenUnpaid = resolveUpkeep('status-consume-preserve', [
+      maintainedForm('test:preserved-form', false),
+    ]);
+    expect(preserveWhenUnpaid.actors.find(({ id }) => id === 'a-carrier')?.effects).toContainEqual(
+      expect.objectContaining({ id: 'test:preserved-form' }),
+    );
+
+    const discardSelfWithoutCleanupList = resolveUpkeep('status-consume-empty-cleanup', [
+      maintainedForm('test:self-only-form', true, 2, false),
+      {
+        id: 'core:protection',
+        category: 'buff',
+        potency: 4,
+        counter: 5,
+        source: { kind: 'item', id: 'external:shield' },
+      },
+    ]);
+    expect(
+      discardSelfWithoutCleanupList.actors.find(({ id }) => id === 'a-carrier')?.effects,
+    ).not.toContainEqual(expect.objectContaining({ id: 'test:self-only-form' }));
+    expect(
+      discardSelfWithoutCleanupList.actors.find(({ id }) => id === 'a-carrier')?.effects,
+    ).toContainEqual(expect.objectContaining({ id: 'core:protection', potency: 4 }));
+
+    const discardWhenUnpaid = resolveUpkeep('status-consume-discard', [
+      maintainedForm('test:discarded-form', true),
+      {
+        id: 'core:protection',
+        category: 'buff',
+        potency: 4,
+        counter: 5,
+        source: { kind: 'item', id: 'external:shield' },
+      },
+    ]);
+    expect(
+      discardWhenUnpaid.actors.find(({ id }) => id === 'a-carrier')?.effects,
+    ).not.toContainEqual(expect.objectContaining({ id: 'test:discarded-form' }));
+    expect(discardWhenUnpaid.actors.find(({ id }) => id === 'a-carrier')?.effects).toContainEqual(
+      expect.objectContaining({ id: 'core:protection', potency: 4 }),
+    );
+  });
 });

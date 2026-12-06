@@ -12,7 +12,12 @@ import type {
 } from '../content/schema';
 import { createCharacterCombatActor } from './player-actor';
 import { advanceCombat, createCombatState } from './combat-engine';
-import type { CombatAction, CombatActor, CombatStatusMechanics } from './types';
+import type {
+  CombatAction,
+  CombatActor,
+  CombatStatusDefinition,
+  CombatStatusMechanics,
+} from './types';
 
 const content = loadOfficialContent();
 const character = () => ({
@@ -1698,6 +1703,137 @@ describe('shared character combat contract', () => {
     expect(
       spent.log.find((entry) => entry.actionId === 'race:dragonborn-elemental-claw'),
     ).toBeDefined();
+  });
+
+  it('prepares selectable Dragonborn scale forms as automatic combat actions', () => {
+    const race = content.races.get('dragonborn')!;
+    const dragonborn = createCharacterCombatActor(
+      { ...character(), raceId: 'dragonborn', racialForm: 'hybrid' },
+      content.items,
+      defaults,
+      [],
+      race,
+    );
+
+    expect(race.racialMechanics?.forms.map(({ id }) => id)).toEqual(['scales', 'winged', 'hybrid']);
+    expect(dragonborn.racialForm).toBe('hybrid');
+    expect(dragonborn.actions).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: 'race:dragonborn-scales-form',
+          target: 'self',
+          properties: expect.arrayContaining(['requires-fury-2']),
+        }),
+        expect.objectContaining({
+          id: 'race:dragonborn-winged-form',
+          target: 'self',
+          properties: expect.arrayContaining(['requires-fury-4']),
+        }),
+        expect.objectContaining({
+          id: 'race:dragonborn-hybrid-form',
+          target: 'self',
+          properties: expect.arrayContaining(['requires-fury-6']),
+        }),
+      ]),
+    );
+    expect(dragonborn.effects).toEqual(
+      expect.arrayContaining([expect.objectContaining({ id: 'core:protection', potency: 1 })]),
+    );
+  });
+
+  it('spends Fúria on the selected Dragonborn form and maintains the hybrid form', () => {
+    const race = content.races.get('dragonborn')!;
+    const statusRegistry = [...content.effects.values()] as unknown as CombatStatusDefinition[];
+    const furyMechanics = content.effects.get('race:dragonborn-fury')!.payload.mechanics as
+      CombatStatusMechanics | undefined;
+    const startForm = (form: string, fury: number) => {
+      const dragonborn = createCharacterCombatActor(
+        { ...character(), raceId: 'dragonborn', racialForm: form },
+        content.items,
+        defaults,
+        [],
+        race,
+      );
+      dragonborn.effects.push({
+        id: 'race:dragonborn-fury',
+        category: 'buff',
+        potency: fury,
+        counter: 99,
+        mechanics: furyMechanics,
+      });
+      const dummy = { ...targetDummy(), nextEventAt: 1_000_000 };
+      return advanceCombat(
+        createCombatState(
+          `dragonborn-form:${form}`,
+          [dragonborn, dummy],
+          883,
+          {},
+          [...content.enemyTags.values()],
+          statusRegistry,
+        ),
+        0,
+      );
+    };
+
+    const scales = startForm('scales', 2);
+    expect(scales.log.find(({ actorId }) => actorId === 'player:hero')?.actionId).toBe(
+      'race:dragonborn-scales-form',
+    );
+    expect(scales.actors.find(({ id }) => id === 'player:hero')?.effects).toContainEqual(
+      expect.objectContaining({ id: 'core:protection', potency: 3 }),
+    );
+
+    const winged = startForm('winged', 4);
+    expect(winged.log.find(({ actorId }) => actorId === 'player:hero')?.actionId).toBe(
+      'race:dragonborn-winged-form',
+    );
+    expect(winged.actors.find(({ id }) => id === 'player:hero')).toMatchObject({
+      tags: expect.arrayContaining(['base:flying']),
+      effects: expect.arrayContaining([
+        expect.objectContaining({ id: 'core:protection', potency: 4 }),
+        expect.objectContaining({ id: 'core:haste', potency: 4 }),
+      ]),
+    });
+
+    const hybrid = startForm('hybrid', 9);
+    expect(hybrid.log.find(({ actorId }) => actorId === 'player:hero')?.actionId).toBe(
+      'race:dragonborn-hybrid-form',
+    );
+    const hybridActor = hybrid.actors.find(({ id }) => id === 'player:hero')!;
+    expect(hybridActor.effects).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: 'core:protection', potency: 6 }),
+        expect.objectContaining({ id: 'core:haste', potency: 6 }),
+        expect.objectContaining({ id: 'core:blessing', potency: 6 }),
+        expect.objectContaining({ id: 'race:dragonborn-hybrid-form' }),
+      ]),
+    );
+    expect(hybridActor.effects).toContainEqual(
+      expect.objectContaining({ id: 'race:dragonborn-fury', potency: 2 }),
+    );
+
+    const maintained = advanceCombat(hybrid, 1_000);
+    const maintainedActor = maintained.actors.find(({ id }) => id === 'player:hero')!;
+    expect(maintainedActor.effects).toContainEqual(
+      expect.objectContaining({ id: 'race:dragonborn-hybrid-form' }),
+    );
+    expect(maintainedActor.effects).not.toContainEqual(
+      expect.objectContaining({ id: 'race:dragonborn-fury' }),
+    );
+    const unaffordable = advanceCombat(maintained, 4_000);
+    const unaffordableActor = unaffordable.actors.find(({ id }) => id === 'player:hero')!;
+    expect(unaffordableActor.effects).not.toContainEqual(
+      expect.objectContaining({ id: 'race:dragonborn-hybrid-form' }),
+    );
+    expect(unaffordableActor.effects).not.toContainEqual(
+      expect.objectContaining({ id: 'core:protection', potency: 6 }),
+    );
+    expect(unaffordableActor.effects).not.toContainEqual(
+      expect.objectContaining({ id: 'core:haste', potency: 6 }),
+    );
+    expect(unaffordableActor.effects).not.toContainEqual(
+      expect.objectContaining({ id: 'core:blessing', potency: 6 }),
+    );
   });
 
   it('stacks Doll puppet strings and applies Fragility after a heavy hit', () => {

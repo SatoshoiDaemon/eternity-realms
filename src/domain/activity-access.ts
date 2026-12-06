@@ -6,6 +6,7 @@ import { getUnaffiliatedEffects } from './unaffiliated';
 import { getSkillAndTechniqueRequirementMultiplier } from './character-requirements';
 import { getProdigyBenefits } from './prodigies';
 import { isCharacterDead } from './sacrificial-wishes';
+import { getRacialNeedPenalties } from './racial-needs';
 
 export function getUnlockedRegionIds(
   character: Character,
@@ -43,7 +44,19 @@ export function getCharacterTraversalCapabilities(
   character: Character,
   content: Pick<ContentCatalog, 'races' | 'energies'>,
 ): string[] {
-  const capabilities = new Set(content.races.get(character.raceId)?.traversalCapabilities ?? []);
+  const race = content.races.get(character.raceId);
+  const capabilities = new Set(race?.traversalCapabilities ?? []);
+  const selectedForm = race?.racialMechanics?.forms.find(
+    (form) =>
+      form.id === character.racialForm &&
+      character.level >= form.requiredLevel &&
+      !getRacialNeedPenalties(character, race).suppressedPowerIds.includes(
+        `racial-form:${form.id}`,
+      ),
+  );
+  for (const capability of selectedForm?.traversalCapabilities ?? []) {
+    capabilities.add(capability);
+  }
   const energy = content.energies.get(`energy:${character.energy.affinity}`);
   if (energy?.id === 'energy:unaffiliated') {
     const stageId = character.energy.unaffiliatedStage ?? 'incomplete';

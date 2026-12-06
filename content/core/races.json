@@ -656,8 +656,11 @@
       "dependência de Energia causa Fragilidade quando Fúria e Carga faltam por mais de dois turnos."
     ],
     "source": "Notion: Eternity Realms — Sistemas originais do RP (2026-11-08; atualização de Kitsune/2026-11-08)",
-    "adaptationNotes": "Fúria Escaldante cresce com acertos; a Garra Elemental é executada automaticamente com Carga e acompanha o elemento escolhido. Devora uma vez a cada três ações do Dragonborn um ataque mágico marcado como energia cujo dano seja menor que seu Poder Energético, anulando o dano, restaurando o mesmo valor no caminho energético atual e aplicando Benção 7/1. O comparador numérico entre campos e a absorção são operações universais disponíveis a conteúdo e mods.",
+    "adaptationNotes": "Fúria Escaldante cresce com acertos; a ficha permite selecionar Escamas, Forma Alada ou Forma Híbrida. A ação automática escolhida consome 2, 4 ou 6 Fúria; a Forma Híbrida também consome 2 Fúria a cada turno próprio e termina com os benefícios vinculados quando não puder pagar. A Fúria continua decaindo normalmente ao fim do turno. Proteção natural 1/1 é aplicada no início do combate. Aumentar Cura usa Benção, cujo modificador universal amplia cura recebida e escudos. A Garra Elemental acompanha o elemento escolhido e consome 10 Cargas. Devora uma vez a cada três ações do Dragonborn um ataque mágico marcado como energia cujo dano seja menor que seu Poder Energético, anulando o dano, restaurando o mesmo valor no caminho energético atual e aplicando Benção 7/1. O comparador numérico entre campos, o consumo de status e a absorção são operações universais disponíveis a conteúdo e mods.",
     "combatTags": ["base:draconic"],
+    "combatStartEffects": [
+      { "id": "core:protection", "category": "buff", "potency": 1, "counter": 1 }
+    ],
     "racialMechanics": {
       "features": [
         {
@@ -668,7 +671,7 @@
         {
           "id": "advantage-2",
           "name": "Vantagem",
-          "description": "Escamas podem consumir Fúria para proteção, asas e forma híbrida"
+          "description": "Selecione Escamas (2 Fúria, Proteção 3/3), Forma Alada (4 Fúria, asas, Proteção e Pressa 4/4) ou Forma Híbrida (6 Fúria, Aumento de Cura, Proteção e Pressa 6/6; manutenção 2 Fúria por turno)."
         },
         {
           "id": "advantage-3",
@@ -710,7 +713,25 @@
       "statusCategoryDurationMultipliers": {},
       "repeatStatusCategories": [],
       "forbiddenEquipmentProperties": [],
-      "forms": [],
+      "forms": [
+        {
+          "id": "scales",
+          "name": "Escamas",
+          "description": "A forma automática consome 2 Fúria e aumenta Proteção para 3/3."
+        },
+        {
+          "id": "winged",
+          "name": "Forma Alada",
+          "description": "A forma automática consome 4 Fúria, concede voo e aplica Proteção e Pressa 4/4.",
+          "traversalCapabilities": ["flight"]
+        },
+        {
+          "id": "hybrid",
+          "name": "Forma Híbrida",
+          "description": "A forma automática consome 6 Fúria, aplica Aumento de Cura, Proteção e Pressa 6/6, concede voo e exige 2 Fúria por turno para manutenção.",
+          "traversalCapabilities": ["flight"]
+        }
+      ],
       "elementChoices": [
         {
           "id": "fire",
@@ -738,7 +759,7 @@
       "id": "race:dragonborn-fury",
       "name": "Fúria Escaldante",
       "category": "behavior",
-      "description": "Acertos geram Carga; a garra elemental consome uma Carga para atacar com o elemento racial.",
+      "description": "Acertos geram Fúria e Carga; transformações consomem Fúria e a Garra Elemental consome Carga.",
       "origin": "Notion: Sistemas originais do RP — Dragonborn",
       "activationConditions": ["acerto realizado"],
       "eventsObserved": ["damage.dealt", "damage.incoming"],
@@ -879,6 +900,63 @@
     },
     "combatActions": [
       {
+        "id": "race:dragonborn-scales-form",
+        "name": "Escamas Reforçadas",
+        "origin": { "kind": "race", "id": "race:dragonborn-scales-form" },
+        "kind": "guard",
+        "target": "self",
+        "intervalMs": 1000,
+        "accuracy": 1,
+        "maxUsesPerCombat": 1,
+        "properties": ["racial", "requires-fury-2"],
+        "requirements": [
+          { "path": "actor.racialForm", "operator": "eq", "value": "scales" },
+          { "path": "actor.statusPotencies.race:dragonborn-fury", "operator": "gte", "value": 2 }
+        ],
+        "effects": [{ "id": "core:protection", "category": "buff", "potency": 3, "counter": 3 }]
+      },
+      {
+        "id": "race:dragonborn-winged-form",
+        "name": "Forma Alada",
+        "origin": { "kind": "race", "id": "race:dragonborn-winged-form" },
+        "kind": "guard",
+        "target": "self",
+        "intervalMs": 1000,
+        "accuracy": 1,
+        "maxUsesPerCombat": 1,
+        "properties": ["racial", "requires-fury-4"],
+        "requirements": [
+          { "path": "actor.racialForm", "operator": "eq", "value": "winged" },
+          { "path": "actor.statusPotencies.race:dragonborn-fury", "operator": "gte", "value": 4 }
+        ],
+        "effects": [
+          { "id": "core:protection", "category": "buff", "potency": 4, "counter": 4 },
+          { "id": "core:haste", "category": "buff", "potency": 4, "counter": 4 },
+          { "id": "race:dragonborn-winged-form", "category": "buff", "potency": 1, "counter": 4 }
+        ]
+      },
+      {
+        "id": "race:dragonborn-hybrid-form",
+        "name": "Forma Híbrida",
+        "origin": { "kind": "race", "id": "race:dragonborn-hybrid-form" },
+        "kind": "guard",
+        "target": "self",
+        "intervalMs": 1000,
+        "accuracy": 1,
+        "maxUsesPerCombat": 1,
+        "properties": ["racial", "requires-fury-6"],
+        "requirements": [
+          { "path": "actor.racialForm", "operator": "eq", "value": "hybrid" },
+          { "path": "actor.statusPotencies.race:dragonborn-fury", "operator": "gte", "value": 6 }
+        ],
+        "effects": [
+          { "id": "core:protection", "category": "buff", "potency": 6, "counter": 6 },
+          { "id": "core:haste", "category": "buff", "potency": 6, "counter": 6 },
+          { "id": "core:blessing", "category": "buff", "potency": 6, "counter": 6 },
+          { "id": "race:dragonborn-hybrid-form", "category": "buff", "potency": 1, "counter": 6 }
+        ]
+      },
+      {
         "id": "race:dragonborn-elemental-claw",
         "name": "Garra Elemental",
         "origin": {
@@ -919,6 +997,9 @@
     "combatPolicy": {
       "id": "race:dragonborn-automatic-priorities",
       "rules": [
+        { "actionId": "race:dragonborn-scales-form", "priority": 300 },
+        { "actionId": "race:dragonborn-winged-form", "priority": 300 },
+        { "actionId": "race:dragonborn-hybrid-form", "priority": 300 },
         {
           "actionId": "race:dragonborn-elemental-claw",
           "priority": 100,

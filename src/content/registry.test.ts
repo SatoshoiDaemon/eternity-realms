@@ -263,6 +263,95 @@ describe('declarative content registry', () => {
     ).toBe(false);
   });
 
+  it('validates status upkeep and source-scoped effect cleanup operations', () => {
+    const valid = {
+      id: 'mod:maintained-form',
+      name: 'Maintained form',
+      description: 'Consumes a status on each action.',
+      kind: 'effect',
+      payload: {
+        system: 'status-effect',
+        mechanics: {
+          durationUnit: 'turns',
+          operations: [
+            {
+              trigger: 'action_start',
+              operation: 'status_consume',
+              statusId: 'mod:fury',
+              amount: 2,
+              removeSelfWhenInsufficient: true,
+              removeStatusIds: ['mod:protection'],
+              removeSourceId: 'mod:maintained-form',
+            },
+          ],
+        },
+      },
+    };
+
+    expect(EffectSchema.safeParse(valid).success).toBe(true);
+    expect(
+      EffectSchema.safeParse({
+        ...valid,
+        payload: {
+          ...valid.payload,
+          mechanics: {
+            operations: [
+              {
+                ...valid.payload.mechanics.operations[0],
+                removeStatusIds: undefined,
+                removeSourceId: undefined,
+              },
+            ],
+          },
+        },
+      }).success,
+    ).toBe(true);
+    expect(
+      EffectSchema.safeParse({
+        ...valid,
+        payload: {
+          ...valid.payload,
+          mechanics: {
+            operations: [
+              {
+                ...valid.payload.mechanics.operations[0],
+                removeStatusIds: [],
+                removeSourceId: undefined,
+              },
+            ],
+          },
+        },
+      }).success,
+    ).toBe(true);
+    expect(
+      EffectSchema.safeParse({
+        ...valid,
+        payload: {
+          ...valid.payload,
+          mechanics: {
+            operations: [{ ...valid.payload.mechanics.operations[0], amount: 0 }],
+          },
+        },
+      }).success,
+    ).toBe(false);
+    expect(
+      EffectSchema.safeParse({
+        ...valid,
+        payload: {
+          ...valid.payload,
+          mechanics: {
+            operations: [
+              {
+                ...valid.payload.mechanics.operations[0],
+                removeSourceId: undefined,
+              },
+            ],
+          },
+        },
+      }).success,
+    ).toBe(false);
+  });
+
   it('loads official content through the same validation pipeline as external packs', () => {
     const official = loadOfficialContent();
 

@@ -493,6 +493,7 @@ export function createCharacterCombatActor(
     level: character.level,
     name: character.name,
     speciesId: character.raceId,
+    ...(racialForm ? { racialForm: racialForm.id } : {}),
     tags: [
       ...new Set([
         ...(race?.combatTags ?? []),

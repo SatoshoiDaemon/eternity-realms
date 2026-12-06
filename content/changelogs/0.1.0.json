@@ -23,6 +23,8 @@
       "A Banca diária alterna quatro ofertas entre doze produtos úteis, com estoque, requisitos e seleção determinística offline.",
       "Vampiros regeneram dois níveis por turno, recuperam 1% do HP máximo perto de oponentes sangrando e sofrem Queimadura 99/99 durante o dia; proximidade e luz solar baseada no período diurno estão registradas como adaptações.",
       "Dragonborn absorvem ataques mágicos de energia abaixo do próprio Poder Energético, restauram o caminho de Mana/Aura ativo e recebem Benção 7/1; o gatilho usa três ações próprias de intervalo.",
+      "Dragonborn selecionam Escamas, Forma Alada ou Forma Híbrida na ficha; ações automáticas consomem 2/4/6 Fúria, habilitam Proteção/Pressa e voo, e a forma híbrida exige 2 Fúria por turno.",
+      "A operação universal status_consume consome status declarativamente e remove efeitos vinculados à origem se a manutenção não puder ser paga.",
       "Warforged recebem +1 Potência permanente de Proteção a cada 100 níveis até 500 e escolhem um atributo físico para +25% a cada 200 níveis até 1000; a progressão aparece na ficha e é aplicada no combate.",
       "Onis acumulam Carga ao acertar e ativam Kekkijutsu automaticamente ao atingir quatro cargas, aplicando Sangramento 15/1 e Feridas Dolorosas 5/3.",
       "Ações de combate podem declarar condições de disponibilidade sobre ator, alvo e estado do encontro; o Karatê dos Homens-Peixe exige uma afinidade Água ativa.",
