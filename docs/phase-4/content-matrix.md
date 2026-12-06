@@ -755,7 +755,7 @@ Passaram 1.172 testes em 65 arquivos; cobertura V8: statements 6.976/6.976, bran
 | Documentado | Caminho Aura absorve 100 Chi ao eliminar usuário sem Aura, 20% do Chi de usuário Aura eliminado e 10% ao derrotar um usuário Aura que permaneça vivo.                                                                                                             |
 | Registrado  | `energy:aura.combatRewards` declara fórmula, estado terminal, caminho do oponente e atributo; `EnergySchema` valida regras reutilizáveis de recompensa fixa ou fração do Poder Energético.                                                                        |
 | Mecânica    | Só a vitória da personagem ativa recompensas. Morte rende 20% para Aura e banimento sobrevivido 10%; os valores não se acumulam para a mesma derrota. Não-Aura morto rende 100 Chi. Arredondamento para baixo; aliados, sobreviventes e derrotas não recompensam. |
-| Interface   | Chi e reserva Aura atualizados aparecem na ficha após a sessão; o ganho usa o evento normal de atributo energético.                                                                                                                                               |
+| Interface   | A ficha mostra Chi e reserva Aura após a sessão; o histórico recente da home também exibe ganhos de atributos com nomes localizados, inclusive Chi.                                                                                                               |
 | Obtenível   | Automaticamente em qualquer atividade com combate simulado vencido por personagem Aura, inclusive sessões offline.                                                                                                                                                |
 | Testado     | Regras por caminho e estado, comparação de vitória, aliados, ausência de jogador/caminho/poder, arredondamento, segurança de inteiros, integração offline, atualização de reserva e idempotência da reconciliação.                                                |
 
@@ -764,3 +764,7 @@ A fonte não define se a recompensa de 10% por derrota e a de 20% por eliminaç�
 ### Validação técnica da Absorção de Chi (06/12/2026)
 
 Passaram 1.175 testes em 65 arquivos. Cobertura V8: statements 7.013/7.013, branches 7.575/7.575, functions 1.671/1.671 e lines 6.348/6.348 (100%; 69 arquivos cobertos e três vazios ignorados). Typecheck, ESLint, Prettier, registry, changelog, build web, `assembleDebug` e `lintDebug` passaram com Gradle 8.14.3. APK local de 15.652.798 bytes, SHA-256 `5c20b7a407e6b3c334ab8f35e1f6cc143fa971183b34e868baaf99317508e9a7`. A Fase 4.1 permanece em andamento.
+
+### Validação do histórico de atributos na home (06/12/2026)
+
+A home renderiza ganhos de `attribute.increased`, incluindo Chi, atributos físicos localizados e IDs adicionados por mods; recompensas de atividade mantêm a descrição de sessão concluída. A suíte passou com 1.176 testes em 65 arquivos e cobertura V8 de 100%: statements 7.013/7.013, branches 7.579/7.579, functions 1.671/1.671 e lines 6.348/6.348 (69 arquivos cobertos e três vazios ignorados). Typecheck, ESLint, Prettier, validação de conteúdo/changelog, build web, `assembleDebug` e `lintDebug` passaram com Gradle 8.14.3. APK local de 15.652.989 bytes, SHA-256 `1c642dfd6c58ffc15a6a251b14b574ff3d704e3d03e2a3154286ba49e6941993`. A Fase 4.1 permanece em andamento.

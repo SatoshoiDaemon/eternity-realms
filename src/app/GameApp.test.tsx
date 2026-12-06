@@ -210,6 +210,50 @@ afterEach(() => {
 });
 
 describe('Eternity Realms navigation and play flow', () => {
+  it('shows absorbed Chi among recent activity events', async () => {
+    const state = gameWithCharacter();
+    state.events.push(
+      {
+        id: 'aura-chi-reward',
+        type: 'attribute.increased',
+        occurredAt: 999,
+        attributeId: 'energy:chi',
+        amount: 200,
+        total: 215,
+      },
+      {
+        id: 'physical-reward',
+        type: 'attribute.increased',
+        occurredAt: 998,
+        attributeId: 'physical:strength',
+        amount: 5,
+        total: 15,
+      },
+      {
+        id: 'mod-attribute-reward',
+        type: 'attribute.increased',
+        occurredAt: 997,
+        attributeId: 'unknown',
+        amount: 1,
+        total: 1,
+      },
+      {
+        id: 'activity-reward',
+        type: 'reward.granted',
+        occurredAt: 996,
+        sessionId: 'activity-session',
+        rewardId: 'activity-reward',
+      },
+    );
+
+    await mountApp({ state });
+
+    expect(await screen.findByText('+200 Chi')).toBeInTheDocument();
+    expect(screen.getByText('+5 Força')).toBeInTheDocument();
+    expect(screen.getByText('+1 unknown')).toBeInTheDocument();
+    expect(screen.getByText('Sessão concluída')).toBeInTheDocument();
+  });
+
   it('lets a Slime digest organic inventory materials and persists the recovered HP', async () => {
     const state = gameWithCharacter('Gel');
     state.character!.raceId = 'slime';

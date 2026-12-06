@@ -1498,7 +1498,8 @@ export function GameApp({
                     (event) =>
                       event.type === 'item.acquired' ||
                       event.type === 'reward.granted' ||
-                      event.type === 'experience.gained',
+                      event.type === 'experience.gained' ||
+                      event.type === 'attribute.increased',
                   )
                   .slice(-4)
                   .reverse()
@@ -1509,7 +1510,9 @@ export function GameApp({
                           ? (activeContent.items.get(event.itemId)?.name ?? event.itemId)
                           : event.type === 'experience.gained'
                             ? `+${event.amount} XP`
-                            : 'Sessão concluída'}
+                            : event.type === 'attribute.increased'
+                              ? `+${event.amount.toLocaleString('pt-BR')} ${localizedStatLabel(event.attributeId.slice(event.attributeId.lastIndexOf(':') + 1))}`
+                              : 'Sessão concluída'}
                       </span>
                       <time dateTime={new Date(event.occurredAt).toISOString()}>
                         {new Date(event.occurredAt).toLocaleTimeString('pt-BR', {
@@ -1524,7 +1527,8 @@ export function GameApp({
                 (event) =>
                   event.type === 'item.acquired' ||
                   event.type === 'reward.granted' ||
-                  event.type === 'experience.gained',
+                  event.type === 'experience.gained' ||
+                  event.type === 'attribute.increased',
               ) && <p className="empty-state">{t('home.nextAchievements')}</p>}
             </section>
           </div>
