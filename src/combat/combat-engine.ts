@@ -1,5 +1,6 @@
 import {
   evaluateTagEffects,
+  matchesStatusModifier,
   type AreaEffectConfiguration,
   type EnemyTagDefinition,
   type TagEffect,
@@ -272,6 +273,15 @@ function statusModifiedValue(
       const valuePerPotency = modifier.valuePerPotencyPath
         ? pathValue(actor, modifier.valuePerPotencyPath)
         : modifier.valuePerPotency;
+      if (modifier.valueByPotency?.length) {
+        // Combat state creation and status application normalize omitted or zero potency to one.
+        const potency = Math.max(1, Math.floor(effect.potency!));
+        const valueAtPotency =
+          modifier.valueByPotency[Math.min(potency - 1, modifier.valueByPotency.length - 1)];
+        if (valueAtPotency === undefined) continue;
+        next = modifier.mode === 'add' ? next + valueAtPotency : next * valueAtPotency;
+        continue;
+      }
       if (typeof valuePerPotency !== 'number' || !Number.isFinite(valuePerPotency)) continue;
       const delta = valuePerPotency * statusModifierUnits(effect, modifier);
       next = modifier.mode === 'add' ? next + delta : next * (1 + delta);
@@ -776,7 +786,7 @@ export function createCombatState(
       for (const recipient of recipients) {
         const status = sourcedStatus(value.status, { kind: 'race', id: entry.tagId });
         if (
-          statusIsImmune(recipient, status, state.tagRegistry, actor) ||
+          statusIsImmune(recipient, status, state.tagRegistry, actor, state.statusRegistry) ||
           !applyStatus(
             recipient,
             status,
@@ -1658,7 +1668,7 @@ function rollAttack(
 
 function applyStatus(
   target: CombatActor,
-  effect: AppliedCombatEffect,
+  incomingEffect: AppliedCombatEffect,
   nowMs: number,
   sourceActor: CombatActor,
   tagRegistry?: EnemyTagDefinition[],
@@ -1668,8 +1678,10 @@ function applyStatus(
   state?: CombatState,
   notifyNearby = true,
 ): boolean {
+  let effect = incomingEffect;
+  const originalMechanics = resolveStatusMechanics(effect, statusRegistry);
   const statusContext = {
-    status: effect,
+    status: originalMechanics ? { ...effect, mechanics: originalMechanics } : effect,
     actor: sourceActor,
     source: sourceActor,
     attacker: sourceActor,
@@ -1682,6 +1694,18 @@ function applyStatus(
     statusContext,
     tagRegistry,
   );
+  if (originalMechanics?.modifiers?.length) {
+    const immunities = incomingEffects.filter((rule) => rule.type === 'status_modifier_immunity');
+    if (immunities.length) {
+      const modifiers = originalMechanics.modifiers.filter(
+        (modifier) =>
+          !immunities.some((immunity) =>
+            matchesStatusModifier([modifier], immunity.value, statusContext),
+          ),
+      );
+      effect = { ...effect, mechanics: { ...originalMechanics, modifiers } };
+    }
+  }
   const appliedEffects = evaluateTagEffects(
     sourceActor.tags,
     'status.applied',
@@ -1871,6 +1895,7 @@ function statusIsImmune(
   effect: AppliedCombatEffect,
   tagRegistry: EnemyTagDefinition[] | undefined,
   sourceActor: CombatActor,
+  statusRegistry: CombatStatusDefinition[] = CORE_STATUS_REGISTRY,
 ): boolean {
   if (
     !target.statusImmunityExemptions?.includes(effect.id) &&
@@ -1879,11 +1904,12 @@ function statusIsImmune(
   ) {
     return true;
   }
+  const mechanics = resolveStatusMechanics(effect, statusRegistry);
   const rules = evaluateTagEffects(
     target.tags,
     'status.incoming',
     {
-      status: effect,
+      status: mechanics ? { ...effect, mechanics } : effect,
       actor: sourceActor,
       source: sourceActor,
       attacker: sourceActor,
@@ -1935,7 +1961,8 @@ function shareNearbyStatus(
       if (rule.type !== 'copy_status' || rule.value !== true) continue;
       // applyStatus has already assigned the original applier before this observer event.
       const copied = { ...status };
-      if (statusIsImmune(observer, copied, state.tagRegistry, source)) continue;
+      if (statusIsImmune(observer, copied, state.tagRegistry, source, state.statusRegistry))
+        continue;
       if (
         !applyStatus(
           observer,
@@ -2137,7 +2164,9 @@ function scheduleNext(
     ? 1
     : environmentalActionIntervalMultiplier(state.environment);
   const speed = Math.max(1, effectiveAttribute(actor, 'speed'));
-  const statusIntervalMultiplier = statusModifiedValue(actor, 'action_interval', 1);
+  const statusIntervalMultiplier = statusModifiedValue(actor, 'action_interval', 1, {
+    actionProperties: action?.properties ?? [],
+  });
   actor.nextEventAt =
     state.nowMs +
     Math.max(
@@ -2226,7 +2255,7 @@ function applyAreaEffect(state: CombatState, source: CombatActor, effect: TagEff
         { kind: 'race', id: effect.tagId },
       );
       if (
-        statusIsImmune(target, status, state.tagRegistry, source) ||
+        statusIsImmune(target, status, state.tagRegistry, source, state.statusRegistry) ||
         !applyStatus(
           target,
           status,
@@ -2287,7 +2316,7 @@ function applyEnvironmentalEffects(state: CombatState, actor: CombatActor): stri
         id: effect.tagId,
       });
       if (
-        !statusIsImmune(actor, status, state.tagRegistry, actor) &&
+        !statusIsImmune(actor, status, state.tagRegistry, actor, state.statusRegistry) &&
         applyStatus(
           actor,
           status,
@@ -2737,7 +2766,7 @@ function applyDamage(
     if (payload.status) {
       const status = sourcedStatus(payload.status, { kind: 'race', id: absorption.tagId });
       if (
-        !statusIsImmune(defender, status, state.tagRegistry, defender) &&
+        !statusIsImmune(defender, status, state.tagRegistry, defender, state.statusRegistry) &&
         applyStatus(
           defender,
           status,
@@ -2843,7 +2872,7 @@ function runEffects(
     : 1;
   for (const effect of action.effects ?? []) {
     const incoming = sourcedStatus(effect, actionOrigin);
-    if (statusIsImmune(defender, incoming, state.tagRegistry, attacker)) {
+    if (statusIsImmune(defender, incoming, state.tagRegistry, attacker, state.statusRegistry)) {
       continue;
     }
     if (
@@ -2896,7 +2925,7 @@ function runEffects(
         const payload = sourcedStatus(status, { kind: 'race', id: effect.tagId });
         if (
           typeof payload.id === 'string' &&
-          !statusIsImmune(defender, payload, state.tagRegistry, attacker) &&
+          !statusIsImmune(defender, payload, state.tagRegistry, attacker, state.statusRegistry) &&
           applyStatus(
             defender,
             payload,
@@ -2921,7 +2950,7 @@ function runEffects(
         });
         if (
           typeof payload.id === 'string' &&
-          !statusIsImmune(defender, payload, state.tagRegistry, attacker) &&
+          !statusIsImmune(defender, payload, state.tagRegistry, attacker, state.statusRegistry) &&
           applyStatus(
             defender,
             payload,
@@ -3015,7 +3044,8 @@ function runEffects(
       ).values(),
     ];
     for (const recipient of recipients) {
-      if (statusIsImmune(recipient, payload, state.tagRegistry, attacker)) continue;
+      if (statusIsImmune(recipient, payload, state.tagRegistry, attacker, state.statusRegistry))
+        continue;
       if (
         applyStatus(
           recipient,
@@ -3096,7 +3126,10 @@ function runStatusAppliedReactions(
           Math.abs(recipient.position.x - statusHolder.position.x) +
           Math.abs(recipient.position.y - statusHolder.position.y);
         if (distance > options.range) continue;
-        if (statusIsImmune(recipient, activeStatus, state.tagRegistry, source)) continue;
+        if (
+          statusIsImmune(recipient, activeStatus, state.tagRegistry, source, state.statusRegistry)
+        )
+          continue;
         if (
           !applyStatus(
             recipient,
@@ -3210,7 +3243,7 @@ function runStatusAppliedReactions(
       { kind: 'race', id: rule.tagId },
     );
     if (
-      statusIsImmune(recipient, payload, state.tagRegistry, owner) ||
+      statusIsImmune(recipient, payload, state.tagRegistry, owner, state.statusRegistry) ||
       !applyStatus(
         recipient,
         payload,
@@ -3296,7 +3329,7 @@ function processDamageReactions(
           id: effect.tagId,
         },
       );
-      if (!statusIsImmune(attacker, payload, state.tagRegistry, attacker)) {
+      if (!statusIsImmune(attacker, payload, state.tagRegistry, attacker, state.statusRegistry)) {
         if (
           applyStatus(
             attacker,
@@ -3340,7 +3373,8 @@ function processDamageReactions(
         },
         { kind: 'race', id: effect.tagId },
       );
-      if (statusIsImmune(defender, status, state.tagRegistry, attacker)) continue;
+      if (statusIsImmune(defender, status, state.tagRegistry, attacker, state.statusRegistry))
+        continue;
       if (
         applyStatus(
           defender,
@@ -3981,7 +4015,8 @@ function processStatusMechanics(
           },
           statusSource,
         );
-        if (statusIsImmune(target, penaltyStatus, state.tagRegistry, target)) continue;
+        if (statusIsImmune(target, penaltyStatus, state.tagRegistry, target, state.statusRegistry))
+          continue;
         const beforePotency = activePenalty?.potency ?? 0;
         applyStatus(
           target,
@@ -4246,7 +4281,7 @@ function processStatusMechanics(
           effect.source ?? { kind: 'effect', id: effect.id },
         );
         if (
-          !statusIsImmune(recipient, status, state.tagRegistry, source) &&
+          !statusIsImmune(recipient, status, state.tagRegistry, source, state.statusRegistry) &&
           applyStatus(
             recipient,
             status,
@@ -4698,7 +4733,8 @@ function runActionUsedReactions(
     );
     let appliedAny = false;
     for (const payload of payloads) {
-      if (statusIsImmune(statusOwner, payload, state.tagRegistry, actor)) continue;
+      if (statusIsImmune(statusOwner, payload, state.tagRegistry, actor, state.statusRegistry))
+        continue;
       if (
         !applyStatus(
           statusOwner,
@@ -5054,7 +5090,8 @@ function applyStatusStackReaction(
     },
     { kind: 'race', id: effect.tagId },
   );
-  if (statusIsImmune(target, status, state.tagRegistry, sourceActor)) return false;
+  if (statusIsImmune(target, status, state.tagRegistry, sourceActor, state.statusRegistry))
+    return false;
   const previousPotency = active?.potency ?? untrackedPotency;
   const applied = applyStatus(
     target,

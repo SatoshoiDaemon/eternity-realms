@@ -1216,22 +1216,23 @@
       "Arma de Dúrrin imbui equipamento para atingir incorpóreos."
     ],
     "disadvantages": [
-      "Corpo Lento: não recebe Pressa",
-      "movimentos finos aceleram em etapas",
+      "Corpo Lento: altura máxima de 1,40 m; não recebe Pressa nem efeitos que aumentam Velocidade",
+      "Passo Preciso acelera movimentos finos de 40% até 100%, em etapas de 20 pontos percentuais; explosões de velocidade não são limitadas",
       "Desprezo pelo Rebuscado: armas refinadas causam Redução de Ataque 6/1",
       "Sem Vínculo: não recebe vantagem mágica e aprende Magia mais lentamente (50% do XP por atividade)."
     ],
     "source": "Notion: Eternity Realms — Sistemas originais do RP (2026-11-08; atualização de Kitsune/2026-11-08)",
-    "adaptationNotes": "Texto canônico resumido; os efeitos marcados como incompletos ou ambíguos permanecem sem valores inventados. A adaptação mecânica aparece em combatTags e activityBonuses. Mótsognir concede Proteção 6/6 ao receber até três ataques corporais diretos por combate; o primeiro golpe com arma pesada em cada combate aplica Ruptura 20/1 e Atordoamento 1/1, e golpes pesados seguintes aplicam Fragmentação 7/3. O evento action.used aplica Redução de Ataque 6/1 antes do golpe quando a ação usa fine-weapon. Sem Vínculo reduz para 0,5× o XP obtido em atividades da skill magic-skill; o multiplicador é uma configuração inicial até haver valor canônico numérico. Passo Preciso acelera cada movimento fino em 10 de Velocidade por estágio usando core:speed-increase, sem teto artificial dentro do combate. Arma de Dúrrin imbui armas com as propriedades espiritual e de ancoragem para atingirem incorpóreos; armadura reduz danos `internal` em 50%, configuração inicial porque a ficha não define o percentual. Ao receber dano, armadura concede Proteção 2/1, armadura e escudo 3/1, ou apenas escudo 1/1. O escudo de ferro pode ser forjado com quatro unidades de ferro.",
+    "adaptationNotes": "Texto canônico resumido; os efeitos marcados como incompletos ou ambíguos permanecem sem valores inventados. A adaptação mecânica aparece em combatTags e activityBonuses. Mótsognir concede Proteção 6/6 ao receber até três ataques corporais diretos por combate; o primeiro golpe com arma pesada em cada combate aplica Ruptura 20/1 e Atordoamento 1/1, e golpes pesados seguintes aplicam Fragmentação 7/3. O evento action.used aplica Redução de Ataque 6/1 antes do golpe quando a ação usa fine-weapon. Sem Vínculo reduz para 0,5× o XP obtido em atividades da skill magic-skill; o multiplicador é uma configuração inicial até haver valor canônico numérico. Corpo Lento impede status que aumentem Velocidade; a ficha não inclui altura do personagem, então o limite de 1,40 m é exibido como característica fisiológica. Passo Preciso acumula race:dwarf-fine-movement até quatro estágios; eventos de ação fina usam 40%, 60%, 80% e 100% da Velocidade normal, enquanto outras ações e explosões não recebem a penalidade. Arma de Dúrrin imbui armas com as propriedades espiritual e de ancoragem para atingirem incorpóreos; armadura reduz danos `internal` em 50%, configuração inicial porque a ficha não define o percentual. Ao receber dano, armadura concede Proteção 2/1, armadura e escudo 3/1, ou apenas escudo 1/1. O escudo de ferro pode ser forjado com quatro unidades de ferro.",
     "combatTags": ["base:metallic", "base:subterranean"],
     "combatTag": {
       "id": "race:dwarf-resilience",
       "category": "behavior",
       "name": "Trabalho Persistente e Corpo Lento",
-      "description": "Anões não sofrem Exaustão ou Confusão nem recebem Pressa; Mótsognir reage a ataques corporais e golpes pesados; Arma de Dúrrin imbui armas e armadura/escudo reagem com Proteção; Passo Preciso acelera movimentos finos e armas refinadas aplicam Redução de Ataque 6/1 antes do golpe.",
+      "description": "Anões não sofrem Exaustão ou Confusão, rejeitam Pressa e outros efeitos que aumentem Velocidade; Mótsognir reage a ataques corporais e golpes pesados; Arma de Dúrrin imbui armas e armadura/escudo reagem com Proteção; Passo Preciso limita aceleração de movimentos finos a 40%, +20 pontos percentuais por turno, até 100%, sem limitar explosões de velocidade; armas refinadas causam Redução de Ataque 6/1 antes do golpe.",
       "origin": "Notion: Sistemas originais do RP — Anões, Trabalho Persistente e Corpo Lento (2026-11-08)",
       "activationConditions": [
         "efeito de status recebido",
+        "efeito recebido que aumentaria Velocidade",
         "usar arma refinada",
         "usar Passo Preciso",
         "receber dano interno com armadura equipada",
@@ -1391,6 +1392,60 @@
           }
         },
         {
+          "id": "slow-body-speed-increase-immunity",
+          "event": "status.incoming",
+          "conditions": [
+            {
+              "path": "status.id",
+              "op": "eq",
+              "value": "core:speed-increase"
+            }
+          ],
+          "interactionId": "race:dwarf:speed-increase-immunity",
+          "potency": 100,
+          "priority": 100,
+          "effect": {
+            "type": "status_immunity",
+            "value": "core:speed-increase"
+          }
+        },
+        {
+          "id": "slow-body-speed-buff-immunity",
+          "event": "status.incoming",
+          "conditions": [
+            {
+              "path": "status.mechanics.modifiers",
+              "op": "has_status_modifier",
+              "value": { "target": "attribute", "attribute": "speed", "direction": "increase" }
+            }
+          ],
+          "interactionId": "race:dwarf:speed-buff-immunity",
+          "potency": 100,
+          "priority": 100,
+          "effect": {
+            "type": "status_modifier_immunity",
+            "value": { "target": "attribute", "attribute": "speed", "direction": "increase" }
+          }
+        },
+        {
+          "id": "slow-body-action-speed-buff-immunity",
+          "event": "status.incoming",
+          "conditions": [
+            {
+              "path": "status.mechanics.modifiers",
+              "op": "has_status_modifier",
+              "value": { "target": "action_interval", "direction": "increase" }
+            }
+          ],
+          "interactionId": "race:dwarf:action-speed-buff-immunity",
+          "potency": 100,
+          "priority": 100,
+          "effect": {
+            "type": "status_modifier_immunity",
+            "value": { "target": "action_interval", "direction": "increase" }
+          }
+        },
+        {
           "id": "dwarf-refined-weapon-reduction",
           "event": "action.used",
           "conditions": [
@@ -1434,13 +1489,14 @@
             "type": "status_stack",
             "value": {
               "status": {
-                "id": "core:speed-increase",
-                "category": "buff",
+                "id": "race:dwarf-fine-movement",
+                "category": "racial",
                 "potency": 1,
                 "counter": 0,
                 "persistent": true
               },
               "potencyPerTrigger": 1,
+              "maximumPotency": 4,
               "sourcePath": "source.id"
             }
           }
@@ -1551,7 +1607,7 @@
       "interactions": [
         {
           "id": "status-immunity",
-          "counterplay": "Aplicar outros efeitos que não sejam Exaustão, Confusão ou Pressa."
+          "counterplay": "Aplicar efeitos que não sejam Exaustão, Confusão, Pressa ou outros efeitos que aumentem Velocidade."
         }
       ],
       "requirements": [],
@@ -1624,12 +1680,12 @@
         {
           "id": "disadvantage-1",
           "name": "Desvantagem",
-          "description": "Corpo Lento: não recebe Pressa"
+          "description": "Corpo Lento: altura máxima de 1,40 m; não recebe Pressa nem status que aumentem Velocidade. A altura é uma característica fisiológica exibida, pois personagens ainda não armazenam altura numérica."
         },
         {
           "id": "disadvantage-2",
           "name": "Desvantagem",
-          "description": "Movimentos finos usam Passo Preciso: cada deslocamento aumenta Velocidade em 10 por estágio até o fim do combate, sem teto adicional."
+          "description": "Passo Preciso: movimentos finos aceleram 40% no primeiro turno, depois +20 pontos percentuais por turno até 100%; explosões de velocidade não são limitadas."
         },
         {
           "id": "disadvantage-3",
@@ -1647,7 +1703,12 @@
       "mitigation": {},
       "damageReduction": 0,
       "regenerationPerAction": 0,
-      "statusImmunities": ["core:confusion", "core:exhaustion", "core:haste"],
+      "statusImmunities": [
+        "core:confusion",
+        "core:exhaustion",
+        "core:haste",
+        "core:speed-increase"
+      ],
       "statusImmunityCategories": [],
       "statusImmunityExemptions": [],
       "statusPotencyMultipliers": {},

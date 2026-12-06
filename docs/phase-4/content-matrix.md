@@ -82,7 +82,7 @@ Alquimia também aplica os marcos declarados a todo efeito positivo de poções 
 
 ### Traços raciais executáveis — checkpoint de 26 de novembro de 2026
 
-O motor de tags agora avalia presença de status por identificador e comparações inclusivas, permitindo traços condicionais declarativos. O Anão rejeita Exaustão, Confusão e Pressa; o Boneco rejeita Confusão e Charme; o Gigante rejeita Pressa. Essas imunidades são específicas e não bloqueiam Veneno ou outros status fora da lista de cada raça.
+O motor de tags avalia status por identificador, modificadores de atributos e comparações inclusivas. O Anão rejeita Exaustão, Confusão, Pressa e Aumento de Velocidade; buffs compostos têm apenas o modificador positivo de Velocidade removido, enquanto outros efeitos continuam ativos. Passo Preciso agenda movimento fino em quatro estágios de 40%, 60%, 80% e 100%, sem penalizar explosões. O Boneco rejeita Confusão e Charme; o Gigante rejeita Pressa. Essas regras não bloqueiam Veneno ou outros status não declarados.
 
 O Oni aplica Fome Eterna ao acertar: cura 10 HP por padrão; o patamar sobe para 20 HP contra alvo sangrando, 40 HP após perder 25% de HP, 50 HP após perder 50%, ou 80 HP com 10% de HP restante. Se várias condições coincidirem, o jogo aplica apenas o maior patamar. Essa prioridade é uma adaptação explícita porque o documento original informa os multiplicadores, mas não define acúmulo ou prioridade. O Predador também concede Pressa 2/1 por acerto e Pressa 4/4 ao acertar alvo sangrando. À luz diurna, o evento ambiental aplica Queimadura 10/10 e bloqueia todas as fontes de cura/regeneração de combate; o ciclo UTC é derivado do relógio mundial e os limites de início do dia/noite podem ser configurados por expedição.
 
@@ -470,18 +470,18 @@ Passaram 984 testes em 58 arquivos. Cobertura V8: statements 6.057/6.057, branch
 
 ### Fase 4.1 — Movimentos finos do Anão
 
-| Estado            | Situação                                                                                                                                                                             |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Documentado       | Movimentos finos aceleram em etapas; a ficha não define magnitude, quantidade ou duração.                                                                                            |
-| Registrado        | A ação `race:dwarf-fine-step` tem `fine-movement`; `action.used` acumula `core:speed-increase` com Potência ilimitada e sem duração de combate.                                      |
-| Mecânica integral | Passo Preciso aproxima Anões de alvos além de uma unidade. Cada deslocamento acrescenta 10 de Velocidade, recalculando o intervalo das ações seguintes; o efeito encerra no combate. |
-| Interface         | A ficha racial explica o ganho de Velocidade por estágio; a lista de técnicas raciais mostra Passo Preciso e sua prioridade automática.                                              |
-| Obtenível         | A ação racial Passo Preciso está disponível no combate automático para todo personagem Anão.                                                                                         |
-| Testado           | Anão real aproxima-se em duas etapas; cada uso aumenta `core:speed-increase` em 1 sem teto e reduz o intervalo da próxima ação.                                                      |
+| Estado            | Situação                                                                                                                                                                                                                                                                               |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Documentado       | Corpo Lento define altura máxima de 1,40 m, rejeita Pressa/buffs de Velocidade, limita movimento fino a 40% no primeiro turno e acrescenta 20 pontos percentuais por turno; explosões são isentas.                                                                                     |
+| Registrado        | `race:dwarf-fine-step` acumula `race:dwarf-fine-movement` até Potência 4. `valueByPotency` declara os intervalos 2,5×, 1,667×, 1,25× e 1× apenas para `fine-movement`; `status_modifier_immunity` retira o modificador de Velocidade e preserva outros benefícios de status compostos. |
+| Mecânica integral | Passo Preciso aproxima Anões automaticamente e resolve a progressão 40%, 60%, 80%, 100% pelo intervalo da ação fina. Buffs simples de Velocidade são rejeitados; em status compostos, somente o modificador de Velocidade é suprimido.                                                 |
+| Interface         | A ficha racial apresenta limite fisiológico, imunidade dinâmica a aumentos de Velocidade e os quatro estágios. Como personagens não armazenam altura numérica, o limite de 1,40 m é descritivo.                                                                                        |
+| Obtenível         | A ação racial Passo Preciso está disponível no combate automático para todo personagem Anão; a imunidade se aplica automaticamente ao receber status.                                                                                                                                  |
+| Testado           | Combate real verifica os quatro intervalos e o teto no quarto estágio, movimento de explosão sem penalidade, bloqueio de Pressa/Aumento de Velocidade, aceitação de debuffs e preservação dos demais efeitos de Aura.                                                                  |
 
 ### Validação do checkpoint Passo Preciso
 
-Passaram 987 testes em 58 arquivos. Cobertura V8: statements 6.070/6.070, branches 6.327/6.327, functions 1.429/1.429 e lines 5.486/5.486 (100%; 61 arquivos cobertos e três vazios ignorados). Typecheck, ESLint, Prettier, validação de conteúdo/changelog, build web, APK debug e `lintDebug` passaram com Gradle 8.14.3. APK local de 15.258.999 bytes, SHA-256 `2bbaded9a2b63c46dfa1a097d1b5ecf3a075d2a515c6b13ffa96768a3013b311`.
+Passaram 1.220 testes em 65 arquivos. Cobertura V8: statements 7.191/7.191, branches 7.791/7.791, functions 1.710/1.710 e lines 6.515/6.515 (100%; 69 arquivos instrumentados, três vazios ignorados). Typecheck, ESLint, Prettier, validação de conteúdo (28 testes), changelog, build web, `assembleDebug` com Gradle 8.14.3 e `lintDebug` passaram. O build web mantém os avisos de `crypto` externalizado pelo jeep-sqlite e do bundle principal acima de 500 kB. APK debug local: 15.664.390 bytes, SHA-256 `ed272db4c373ff6ab5257b153c138ff5c52477bf2c3f897e8dba3bfaa57570c1`. A validação de execução sem rede fica associada aos testes de persistência offline; este checkpoint não executou o APK em um dispositivo sem conexão.
 
 ### Fase 4.1 — Tragédia de Dante: propagação adjacente
 

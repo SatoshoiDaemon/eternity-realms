@@ -11,6 +11,7 @@ const conditionOperator = z.enum([
   'includes',
   'includes_id',
   'has_equipment_property',
+  'has_status_modifier',
   'not_includes',
   'not_includes_field',
   'includes_any',
@@ -50,6 +51,29 @@ const conditionSchema = z
         message: 'Equipment property comparisons must name a property.',
       });
     }
+    if (
+      condition.op === 'has_status_modifier' &&
+      !z
+        .object({
+          target: z.string().trim().min(1),
+          attribute: z.string().trim().min(1).optional(),
+          direction: z.enum(['increase', 'decrease']),
+        })
+        .superRefine((value, refinement) => {
+          if (value.target === 'attribute' && !value.attribute) {
+            refinement.addIssue({
+              code: 'custom',
+              message: 'Attribute modifiers need an attribute.',
+            });
+          }
+        })
+        .safeParse(condition.value).success
+    ) {
+      context.addIssue({
+        code: 'custom',
+        message: 'Status modifier comparisons need a target and direction.',
+      });
+    }
   });
 
 const effectType = z.enum([
@@ -60,6 +84,7 @@ const effectType = z.enum([
   'forced_critical',
   'revival_forbidden',
   'status_immunity',
+  'status_modifier_immunity',
   'action_interval_multiplier',
   'regeneration',
   'max_hp_regeneration',
@@ -216,11 +241,34 @@ const environmentModifierValueSchema = z
     ignoreMovementDistanceMultiplier: z.boolean().optional(),
   })
   .passthrough();
+const statusModifierImmunityValueSchema = z
+  .object({
+    target: z.string().trim().min(1),
+    attribute: z.string().trim().min(1).optional(),
+    direction: z.enum(['increase', 'decrease']),
+  })
+  .superRefine((value, context) => {
+    if (value.target === 'attribute' && !value.attribute) {
+      context.addIssue({
+        code: 'custom',
+        message: 'Attribute modifier immunity needs an attribute.',
+      });
+    }
+  });
 
 const tagEffectSchema = z
   .object({ type: effectType })
   .passthrough()
   .superRefine((effect, context) => {
+    if (
+      effect.type === 'status_modifier_immunity' &&
+      !statusModifierImmunityValueSchema.safeParse(effect.value).success
+    ) {
+      context.addIssue({
+        code: 'custom',
+        message: 'Status modifier immunity needs a target and direction.',
+      });
+    }
     if (
       effect.type === 'targeting_modifier' &&
       typeof effect.value === 'object' &&
@@ -692,6 +740,61 @@ function hasNonNuloEnergy(value: unknown): boolean {
   });
 }
 
+export function matchesStatusModifier(
+  modifiers: unknown,
+  descriptor: unknown,
+  context: unknown,
+): boolean {
+  if (!Array.isArray(modifiers) || typeof descriptor !== 'object' || descriptor === null) {
+    return false;
+  }
+  const requested = descriptor as { target?: unknown; attribute?: unknown; direction?: unknown };
+  if (
+    typeof requested.target !== 'string' ||
+    (requested.attribute !== undefined && typeof requested.attribute !== 'string') ||
+    (requested.direction !== 'increase' && requested.direction !== 'decrease')
+  ) {
+    return false;
+  }
+  const actors = ['defender', 'target', 'actor', 'source'].map((path) => readPath(context, path));
+  return modifiers.some((candidate) => {
+    if (typeof candidate !== 'object' || candidate === null) return false;
+    const modifier = candidate as Record<string, unknown>;
+    if (modifier.target !== requested.target) return false;
+    if (requested.attribute !== undefined) {
+      const staticAttribute = modifier.attribute;
+      const dynamicAttribute =
+        typeof modifier.attributePath === 'string'
+          ? actors
+              .map((actor) => readPath(actor, modifier.attributePath as string))
+              .find((value) => value !== undefined)
+          : undefined;
+      if (staticAttribute !== requested.attribute && dynamicAttribute !== requested.attribute) {
+        return false;
+      }
+    }
+    const dynamicValue =
+      typeof modifier.valuePerPotencyPath === 'string'
+        ? actors
+            .map((actor) => readPath(actor, modifier.valuePerPotencyPath as string))
+            .find((value) => typeof value === 'number')
+        : undefined;
+    const values = Array.isArray(modifier.valueByPotency)
+      ? modifier.valueByPotency
+      : [typeof modifier.valuePerPotency === 'number' ? modifier.valuePerPotency : dynamicValue];
+    const directValues = Array.isArray(modifier.valueByPotency);
+    const decreasesSpeed = modifier.target === 'action_interval';
+    const direction = requested.direction === 'increase' ? 1 : -1;
+    return values.some((value) => {
+      if (typeof value !== 'number' || !Number.isFinite(value)) return false;
+      const threshold = modifier.mode === 'multiply' && directValues ? 1 : 0;
+      const changeSign = Math.sign(value - threshold) * (decreasesSpeed ? -1 : 1);
+      const sign = changeSign;
+      return sign === direction;
+    });
+  });
+}
+
 function matchesCondition(condition: TagCondition, context: unknown): boolean {
   const actual = readPath(context, condition.path);
   switch (condition.op) {
@@ -730,6 +833,8 @@ function matchesCondition(condition: TagCondition, context: unknown): boolean {
             (entry as { properties: unknown[] }).properties.includes(condition.value),
         )
       );
+    case 'has_status_modifier':
+      return matchesStatusModifier(actual, condition.value, context);
     case 'not_includes':
       return !Array.isArray(actual) || !actual.includes(condition.value);
     case 'not_includes_field':

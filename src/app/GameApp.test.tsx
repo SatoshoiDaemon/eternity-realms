@@ -362,7 +362,7 @@ describe('Eternity Realms navigation and play flow', () => {
     expect(screen.getAllByText(/Redução de Ataque 6\/1 antes do golpe/)).toHaveLength(2);
     expect(screen.getByText(/Magia progride com metade do XP por atividade/)).toBeInTheDocument();
     expect(
-      screen.getByText(/Movimentos finos usam Passo Preciso: cada deslocamento aumenta Velocidade/),
+      screen.getByText(/Passo Preciso: movimentos finos aceleram 40% no primeiro turno/),
     ).toBeInTheDocument();
     expect(screen.getByText('Magia:').parentElement).toHaveTextContent(/XP de skill ×0.5 \(-50%\)/);
   });

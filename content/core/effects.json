@@ -2535,5 +2535,34 @@
         "actionRules": { "keepUntilConsumed": true }
       }
     }
+  },
+  {
+    "id": "race:dwarf-fine-movement",
+    "kind": "effect",
+    "name": "Passo Preciso",
+    "description": "A aceleração de movimentos finos começa em 40% da Velocidade; cada movimento fino posterior acrescenta 20 pontos percentuais, até 100%.",
+    "payload": {
+      "system": "status-effect",
+      "family": "racial",
+      "canonicalRule": "Corpo Lento: aceleração de movimentos finos limitada a 40% da velocidade no primeiro turno, com +20% em cada turno posterior; explosões de velocidade não sofrem esse limite.",
+      "engineSupport": "status potency selects a declarative action-interval multiplier for fine-movement actions",
+      "source": "Notion: Eternity Realms — Sistemas originais do RP, Anões, Corpo Lento (2026-11-08).",
+      "adaptationNotes": "A ação automática Passo Preciso aproxima o Anão. Como o motor idle resolve ações em eventos, cada uso de movimento fino representa um turno de aceleração. Os quatro estágios aplicam 40%, 60%, 80% e 100% da velocidade normal apenas ao agendamento de ações marcadas como fine-movement. O estado persiste até o fim do combate; explosões não recebem o modificador.",
+      "mechanics": {
+        "durationUnit": "turns",
+        "maxPotency": 4,
+        "operations": [],
+        "modifiers": [
+          {
+            "target": "action_interval",
+            "mode": "multiply",
+            "valueByPotency": [2.5, 1.6666666667, 1.25, 1],
+            "requiredActionProperties": ["fine-movement"]
+          }
+        ]
+      }
+    },
+    "source": "Notion: Eternity Realms — Sistemas originais do RP, Anões, Corpo Lento (2026-11-08).",
+    "adaptationNotes": "A mecânica está ligada à ação racial automática e ao agendamento de movimento fino no combate offline."
   }
 ]

@@ -156,6 +156,8 @@ export interface CombatStatusModifier {
   channel?: DamageChannel;
   mode: 'add' | 'multiply';
   valuePerPotency?: number;
+  /** Direct modifier value indexed by integer status potency (last entry repeats). */
+  valueByPotency?: number[];
   everyPotency?: number;
   onlyAgainstSource?: boolean;
 }

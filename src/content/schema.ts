@@ -1043,6 +1043,7 @@ export const statusMechanicsSchema = z
             mode: z.enum(['add', 'multiply']),
             valuePerPotency: z.number().finite().optional(),
             valuePerPotencyPath: z.string().trim().min(1).optional(),
+            valueByPotency: z.array(z.number().finite()).min(1).optional(),
             requiredActionProperties: z.array(z.string().trim().min(1)).optional(),
             everyPotency: z.number().finite().positive().optional(),
             onlyAgainstSource: z.boolean().optional(),
@@ -1056,7 +1057,9 @@ export const statusMechanicsSchema = z
           )
           .refine(
             (modifier) =>
-              modifier.valuePerPotency !== undefined || modifier.valuePerPotencyPath !== undefined,
+              modifier.valuePerPotency !== undefined ||
+              modifier.valuePerPotencyPath !== undefined ||
+              modifier.valueByPotency !== undefined,
           ),
       )
       .optional(),

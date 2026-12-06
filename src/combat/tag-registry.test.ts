@@ -4,6 +4,7 @@ import {
   BASE_ENEMY_TAGS,
   evaluateTagEffects,
   loadTagRegistry,
+  matchesStatusModifier,
   type EnemyTagDefinition,
   type TagCondition,
 } from './tag-registry';
@@ -156,6 +157,211 @@ describe('data driven enemy tags', () => {
         ]),
       ).toThrow('Invalid enemy tag rule');
     }
+  });
+
+  it('matches status modifiers by affected attribute and direction', () => {
+    const template = registry[0]!;
+    const speedImmunity: EnemyTagDefinition = {
+      ...template,
+      id: 'mod:slow-body-status-immunity',
+      modifiers: [
+        {
+          id: 'reject-speed-increases',
+          event: 'status.incoming',
+          conditions: [
+            {
+              path: 'status.mechanics.modifiers',
+              op: 'has_status_modifier',
+              value: { target: 'attribute', attribute: 'speed', direction: 'increase' },
+            },
+          ],
+          interactionId: 'mod:slow-body-speed-immunity',
+          potency: 100,
+          priority: 100,
+          effect: { type: 'status_immunity', value: 'buff' },
+        },
+      ],
+    };
+    const speedRegistry = loadTagRegistry([speedImmunity]);
+    const speedBuff = {
+      category: 'buff',
+      mechanics: {
+        modifiers: [{ target: 'attribute', attribute: 'speed', mode: 'add', valuePerPotency: 10 }],
+      },
+    };
+    const speedDebuff = {
+      category: 'debuff',
+      mechanics: {
+        modifiers: [
+          { target: 'attribute', attribute: 'speed', mode: 'multiply', valuePerPotency: -0.1 },
+        ],
+      },
+    };
+
+    expect(
+      evaluateTagEffects(
+        [speedImmunity.id],
+        'status.incoming',
+        { status: speedBuff },
+        speedRegistry,
+      ),
+    ).toEqual([expect.objectContaining({ type: 'status_immunity', value: 'buff' })]);
+    expect(
+      evaluateTagEffects(
+        [speedImmunity.id],
+        'status.incoming',
+        { status: speedDebuff },
+        speedRegistry,
+      ),
+    ).toEqual([]);
+    expect(() =>
+      loadTagRegistry([
+        {
+          ...speedImmunity,
+          modifiers: [
+            {
+              ...speedImmunity.modifiers[0]!,
+              conditions: [
+                {
+                  path: 'status.mechanics.modifiers',
+                  op: 'has_status_modifier',
+                  value: { target: 'attribute', attribute: 'speed' },
+                },
+              ],
+            },
+          ],
+        },
+      ]),
+    ).toThrow('Invalid enemy tag rule');
+  });
+
+  it('requires attributes for speed modifier conditions and modifier immunities', () => {
+    const template = registry[0]!;
+    const conditionRule = (value: unknown) => ({
+      ...template,
+      id: 'test:status-modifier-condition',
+      modifiers: [
+        {
+          ...template.modifiers[0]!,
+          id: 'test:status-modifier-condition:rule',
+          event: 'status.incoming',
+          conditions: [{ path: 'status.mechanics.modifiers', op: 'has_status_modifier', value }],
+        },
+      ],
+    });
+    const immunityRule = (value: unknown) => ({
+      ...template,
+      id: 'test:status-modifier-immunity',
+      modifiers: [
+        {
+          ...template.modifiers[0]!,
+          id: 'test:status-modifier-immunity:rule',
+          event: 'status.incoming',
+          conditions: [],
+          effect: { type: 'status_modifier_immunity', value },
+        },
+      ],
+    });
+
+    expect(() =>
+      loadTagRegistry([conditionRule({ target: 'attribute', direction: 'increase' })]),
+    ).toThrow('Invalid enemy tag rule');
+    expect(() =>
+      loadTagRegistry([immunityRule({ target: 'attribute', direction: 'increase' })]),
+    ).toThrow('Invalid enemy tag rule');
+  });
+
+  it('resolves dynamic status modifiers and action-interval speed changes', () => {
+    const descriptor = { target: 'attribute', attribute: 'speed', direction: 'increase' };
+    const dynamicSpeedModifier = {
+      target: 'attribute',
+      attributePath: 'feralBodyAttribute',
+      mode: 'add',
+      valuePerPotencyPath: 'feralBodyBonus',
+    };
+    expect(
+      matchesStatusModifier([dynamicSpeedModifier], descriptor, {
+        defender: { feralBodyAttribute: 'speed', feralBodyBonus: 5 },
+      }),
+    ).toBe(true);
+    expect(
+      matchesStatusModifier(
+        [{ target: 'action_interval', mode: 'multiply', valuePerPotency: -0.2 }],
+        { target: 'action_interval', direction: 'increase' },
+        {},
+      ),
+    ).toBe(true);
+    expect(
+      matchesStatusModifier(
+        [{ target: 'action_interval', mode: 'multiply', valueByPotency: [1.2] }],
+        { target: 'action_interval', direction: 'decrease' },
+        {},
+      ),
+    ).toBe(true);
+    expect(
+      matchesStatusModifier(
+        [{ target: 'action_interval', mode: 'multiply', valueByPotency: [0.8] }],
+        { target: 'action_interval', direction: 'decrease' },
+        {},
+      ),
+    ).toBe(false);
+  });
+
+  it('returns false for malformed or unrelated status modifier descriptors', () => {
+    const descriptor = { target: 'attribute', attribute: 'speed', direction: 'increase' };
+    expect(matchesStatusModifier(undefined, descriptor, {})).toBe(false);
+    expect(matchesStatusModifier([], undefined, {})).toBe(false);
+    expect(matchesStatusModifier([], { ...descriptor, target: 1 }, {})).toBe(false);
+    expect(matchesStatusModifier([null, { target: 'movement' }], descriptor, {})).toBe(false);
+    expect(
+      matchesStatusModifier(
+        [{ target: 'attribute', attribute: 'strength', mode: 'add', valuePerPotency: 2 }],
+        descriptor,
+        {},
+      ),
+    ).toBe(false);
+    expect(
+      matchesStatusModifier(
+        [{ target: 'attribute', attribute: 'speed', mode: 'add', valuePerPotency: 'fast' }],
+        { ...descriptor, direction: 'sideways' },
+        {},
+      ),
+    ).toBe(false);
+    expect(
+      matchesStatusModifier(
+        [{ target: 'attribute', attribute: 'speed', mode: 'add', valuePerPotency: 'fast' }],
+        descriptor,
+        {},
+      ),
+    ).toBe(false);
+    expect(
+      matchesStatusModifier(
+        [{ target: 'attribute', attribute: 'speed', mode: 'add', valueByPotency: [Number.NaN] }],
+        descriptor,
+        {},
+      ),
+    ).toBe(false);
+    expect(
+      matchesStatusModifier(
+        [{ target: 'attribute', attributePath: 'attributeName', mode: 'add', valuePerPotency: 1 }],
+        descriptor,
+        { target: { attributeName: 'strength' } },
+      ),
+    ).toBe(false);
+    expect(
+      matchesStatusModifier(
+        [
+          {
+            target: 'attribute',
+            attribute: 'speed',
+            mode: 'add',
+            valuePerPotencyPath: 'speedBonus',
+          },
+        ],
+        descriptor,
+        { defender: { speedBonus: 'fast' } },
+      ),
+    ).toBe(false);
   });
 
   it('registers Celestial Premonition as a consumable reaction to surprise attacks', () => {

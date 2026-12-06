@@ -8760,7 +8760,7 @@ describe('deterministic event combat', () => {
     expect(selectedTarget('base:construct')).toBe('a-companion');
   });
 
-  it.each(['core:confusion', 'core:exhaustion', 'core:haste'])(
+  it.each(['core:confusion', 'core:exhaustion', 'core:haste', 'core:speed-increase'])(
     'applies the Dwarf racial immunity to %s without granting immunity to other statuses',
     (statusId) => {
       const content = loadOfficialContent();
@@ -8779,12 +8779,11 @@ describe('deterministic event combat', () => {
         effects: [
           {
             id: statusId,
-            category:
-              statusId === 'core:haste'
-                ? 'buff'
-                : statusId === 'core:exhaustion'
-                  ? 'debuff'
-                  : 'control',
+            category: ['core:confusion', 'core:exhaustion'].includes(statusId)
+              ? statusId === 'core:exhaustion'
+                ? 'debuff'
+                : 'control'
+              : 'buff',
             potency: 1,
             counter: 2,
           },
@@ -8796,9 +8795,14 @@ describe('deterministic event combat', () => {
         actionPriority: [incoming.id],
       });
       const result = advanceCombat(
-        createCombatState('dwarf-status-immunity', [attacker, dwarf], 17, {}, [
-          ...content.enemyTags.values(),
-        ]),
+        createCombatState(
+          'dwarf-status-immunity',
+          [attacker, dwarf],
+          17,
+          {},
+          [...content.enemyTags.values()],
+          [...content.effects.values()] as unknown as CombatStatusDefinition[],
+        ),
         0,
       );
 
@@ -8807,6 +8811,228 @@ describe('deterministic event combat', () => {
       ]);
     },
   );
+
+  it('allows Dwarf to receive speed-reducing effects', () => {
+    const content = loadOfficialContent();
+    const action: CombatAction = {
+      id: 'test:apply-slowing-effect',
+      name: 'Slowing effect',
+      kind: 'support',
+      target: 'enemy',
+      intervalMs: 1_000,
+      accuracy: 1,
+      effects: [{ id: 'core:slowness', category: 'debuff', potency: 1, counter: 2 }],
+    };
+    const result = advanceCombat(
+      createCombatState(
+        'dwarf-accepts-speed-debuff',
+        [
+          actor('a-slowing-attacker', 'enemy', {
+            actions: [action],
+            actionPriority: [action.id],
+          }),
+          actor('z-dwarf', 'party', { tags: ['race:dwarf-resilience'], actions: [] }),
+        ],
+        18,
+        {},
+        [...content.enemyTags.values()],
+        [...content.effects.values()] as unknown as CombatStatusDefinition[],
+      ),
+      0,
+    );
+
+    expect(result.actors.find(({ id }) => id === 'z-dwarf')?.effects).toContainEqual(
+      expect.objectContaining({ id: 'core:slowness' }),
+    );
+  });
+
+  it('removes only an action-speed increase from a status received by Dwarf', () => {
+    const content = loadOfficialContent();
+    const haste: AppliedCombatEffect = {
+      id: 'mod:rapid-actions',
+      category: 'buff',
+      potency: 1,
+      counter: 5,
+      mechanics: {
+        durationUnit: 'seconds',
+        maxDuration: 5,
+        operations: [],
+        modifiers: [{ target: 'action_interval', mode: 'multiply', valueByPotency: [0.5] }],
+      },
+    };
+    const action: CombatAction = {
+      id: 'test:apply-rapid-actions',
+      name: 'Rapid actions',
+      kind: 'support',
+      target: 'enemy',
+      intervalMs: 1_000,
+      accuracy: 1,
+      effects: [haste],
+    };
+    const result = advanceCombat(
+      createCombatState(
+        'dwarf-action-speed-immunity',
+        [
+          actor('a-haste-user', 'enemy', { actions: [action], actionPriority: [action.id] }),
+          actor('z-dwarf', 'party', { tags: ['race:dwarf-resilience'], actions: [] }),
+        ],
+        20,
+        {},
+        [...content.enemyTags.values()],
+        [...content.effects.values()] as unknown as CombatStatusDefinition[],
+      ),
+      0,
+    );
+    const received = result.actors
+      .find(({ id }) => id === 'z-dwarf')
+      ?.effects.find(({ id }) => id === haste.id);
+
+    expect(received?.mechanics?.modifiers).toEqual([]);
+    expect(received?.counter).toBe(5);
+  });
+
+  it('ignores missing entries in a status modifier potency curve', () => {
+    const malformedCurve: AppliedCombatEffect = {
+      id: 'mod:malformed-curve',
+      category: 'buff',
+      potency: 1,
+      counter: 5,
+      mechanics: {
+        operations: [],
+        modifiers: [
+          {
+            target: 'action_interval',
+            mode: 'multiply',
+            valueByPotency: [undefined as unknown as number],
+          },
+        ],
+      },
+    };
+    const hero = actor('hero', 'party', {
+      effects: [malformedCurve],
+      nextEventAt: 0,
+    });
+    const action: CombatAction = { ...strike, target: 'enemy' };
+    const state = advanceCombat(
+      createCombatState(
+        'status-modifier-potency-curve-guard',
+        [
+          { ...hero, actions: [action], actionPriority: [action.id] },
+          actor('z-target', 'enemy', { actions: [] }),
+        ],
+        21,
+      ),
+      0,
+    );
+
+    expect(state.actors.find(({ id }) => id === 'hero')?.nextEventAt).toBe(1_000);
+  });
+
+  it('supports additive status modifier potency curves', () => {
+    const additiveCurve: AppliedCombatEffect = {
+      id: 'mod:additive-interval-curve',
+      category: 'buff',
+      potency: 1,
+      counter: 5,
+      mechanics: {
+        operations: [],
+        modifiers: [{ target: 'action_interval', mode: 'add', valueByPotency: [0.5] }],
+      },
+    };
+    const action: CombatAction = { ...strike, target: 'enemy' };
+    const state = advanceCombat(
+      createCombatState(
+        'status-modifier-additive-potency-curve',
+        [
+          actor('hero', 'party', {
+            actions: [action],
+            actionPriority: [action.id],
+            effects: [additiveCurve],
+            nextEventAt: 0,
+          }),
+          actor('z-target', 'enemy', { actions: [] }),
+        ],
+        22,
+      ),
+      0,
+    );
+
+    expect(state.actors.find(({ id }) => id === 'hero')?.nextEventAt).toBe(1_500);
+  });
+
+  it('keeps other benefits from a status while removing its speed increase for Dwarf', () => {
+    const content = loadOfficialContent();
+    const auraId = 'core:aura-concentration';
+    const auraDefinition = content.effects.get(auraId) as unknown as
+      CombatStatusDefinition | undefined;
+    const auraMechanics = auraDefinition?.payload?.mechanics;
+    if (!auraMechanics) throw new Error('Aura concentration status mechanics are missing.');
+    const aura = {
+      id: auraId,
+      category: 'buff',
+      potency: 1,
+      counter: 99,
+      mechanics: { ...auraMechanics, maxDuration: 99, operations: [] },
+    };
+    const action: CombatAction = {
+      id: 'test:apply-aura-concentration',
+      name: 'Aura concentration',
+      kind: 'support',
+      target: 'enemy',
+      intervalMs: 1_000,
+      accuracy: 1,
+      effects: [aura],
+    };
+    const strengthAttack: CombatAction = {
+      ...strike,
+      id: 'test:dwarf-aura-strength-attack',
+      damage: {
+        ...strike.damage!,
+        amount: 0,
+        attributeScaling: { attribute: 'strength', perPoint: 1, baseValue: 0 },
+      },
+    };
+    const result = advanceCombat(
+      createCombatState(
+        'dwarf-partial-speed-modifier-immunity',
+        [
+          actor('a-aura-user', 'enemy', {
+            actions: [action],
+            actionPriority: [action.id],
+          }),
+          actor('z-dwarf', 'party', {
+            tags: ['race:dwarf-resilience'],
+            actions: [strengthAttack],
+            actionPriority: [strengthAttack.id],
+            attributes: {
+              vigor: 10,
+              resistance: 20,
+              speed: 20,
+              dexterity: 10,
+              precision: 10,
+              strength: 20,
+            },
+          }),
+        ],
+        19,
+        {},
+        [...content.enemyTags.values()],
+        [...content.effects.values()] as unknown as CombatStatusDefinition[],
+      ),
+      0,
+    );
+    const dwarf = result.actors.find(({ id }) => id === 'z-dwarf')!;
+    const activeAura = dwarf.effects.find(({ id }) => id === aura.id)!;
+
+    expect(activeAura.mechanics?.modifiers).not.toContainEqual(
+      expect.objectContaining({ target: 'attribute', attribute: 'speed' }),
+    );
+    expect(activeAura.mechanics?.modifiers).toContainEqual(
+      expect.objectContaining({ target: 'attribute', attribute: 'strength' }),
+    );
+    expect(result.log.find(({ actorId }) => actorId === dwarf.id)?.damageFinal).toBe(22);
+    expect(dwarf.nextEventAt).toBe(500);
+  });
 
   it('executes status.applied reactions through the shared race and mod tag registry', () => {
     const reactionTag = {
@@ -9233,7 +9459,7 @@ describe('deterministic event combat', () => {
     expect(plainResult.log.find(({ actorId }) => actorId === dwarf.id)?.damageFinal).toBe(100);
   });
 
-  it('accelerates a Dwarf in uncapped stages while the automatic fine movement closes distance', () => {
+  it('limits Dwarf fine-movement acceleration to 40%, then 60%, 80%, and 100%', () => {
     const content = loadOfficialContent();
     const race = content.races.get('dwarf')!;
     const template = createCharacter({
@@ -9242,20 +9468,21 @@ describe('deterministic event combat', () => {
       raceId: 'dwarf',
       classId: 'wanderer',
     });
-    const dwarf = createCharacterCombatActor(
+    const createdDwarf = createCharacterCombatActor(
       template,
       content.items,
       { accuracy: 1, intervalMs: 1_000 },
       [],
       race,
     );
+    const dwarf = { ...createdDwarf, attributes: { ...createdDwarf.attributes, speed: 10 } };
     const action = race.combatActions?.find(({ id }) => id === 'race:dwarf-fine-step');
     if (!action) throw new Error('Dwarf Passo Preciso action is missing.');
     const initial = createCombatState(
       'dwarf-fine-movement-stages',
       [
         { ...dwarf, actions: [action], actionPriority: [action.id] },
-        actor('z-target', 'enemy', { position: { x: 6, y: 0 }, actions: [] }),
+        actor('z-target', 'enemy', { position: { x: 100, y: 0 }, actions: [] }),
       ],
       45,
       {},
@@ -9263,21 +9490,82 @@ describe('deterministic event combat', () => {
       [...content.effects.values()] as unknown as CombatStatusDefinition[],
     );
 
-    const first = advanceCombat(initial, 0);
-    const firstDwarf = first.actors.find(({ id }) => id === dwarf.id)!;
-    expect(first.log[0]).toMatchObject({ actorId: dwarf.id, actionId: action.id });
-    expect(firstDwarf.effects.find(({ id }) => id === 'core:speed-increase')).toMatchObject({
-      potency: 1,
-      persistent: true,
-    });
-    expect(firstDwarf.position).toEqual({ x: 1, y: 0 });
-    expect(firstDwarf.nextEventAt).toBeLessThan(1_000);
+    const intervalByStage = [2_500, 1_666, 1_250, 1_000];
+    let state = initial;
+    for (let stage = 1; stage <= 4; stage += 1) {
+      const previousDwarf = state.actors.find(({ id }) => id === dwarf.id)!;
+      state = advanceCombat(state, previousDwarf.nextEventAt);
+      const advancedDwarf = state.actors.find(({ id }) => id === dwarf.id)!;
+      expect(advancedDwarf.effects).toContainEqual(
+        expect.objectContaining({
+          id: 'race:dwarf-fine-movement',
+          potency: stage,
+          persistent: true,
+        }),
+      );
+      expect(advancedDwarf.nextEventAt - state.nowMs).toBe(intervalByStage[stage - 1]);
+      expect(advancedDwarf.position).toEqual({ x: stage, y: 0 });
+    }
 
-    const second = advanceCombat(first, firstDwarf.nextEventAt);
-    expect(second.actors.find(({ id }) => id === dwarf.id)?.effects).toContainEqual(
-      expect.objectContaining({ id: 'core:speed-increase', potency: 2, persistent: true }),
+    const cappedDwarf = state.actors.find(({ id }) => id === dwarf.id)!;
+    const afterCap = advanceCombat(state, cappedDwarf.nextEventAt);
+    expect(afterCap.actors.find(({ id }) => id === dwarf.id)?.effects).toContainEqual(
+      expect.objectContaining({ id: 'race:dwarf-fine-movement', potency: 4, persistent: true }),
     );
-    expect(second.actors.find(({ id }) => id === dwarf.id)?.position).toEqual({ x: 2, y: 0 });
+  });
+
+  it('does not apply Slow Body acceleration to a burst-movement action', () => {
+    const content = loadOfficialContent();
+    const race = content.races.get('dwarf')!;
+    const template = createCharacter({
+      id: 'dwarf-burst-movement',
+      name: 'Dwarf',
+      raceId: 'dwarf',
+      classId: 'wanderer',
+    });
+    const created = createCharacterCombatActor(
+      template,
+      content.items,
+      { accuracy: 1, intervalMs: 1_000 },
+      [],
+      race,
+    );
+    const burst: CombatAction = {
+      id: 'test:dwarf-burst-step',
+      name: 'Burst step',
+      kind: 'move',
+      target: 'enemy',
+      intervalMs: 1_000,
+      accuracy: 1,
+      properties: ['burst-movement'],
+      movement: { kind: 'advance', distance: 1 },
+    };
+    const dwarf = {
+      ...created,
+      attributes: { ...created.attributes, speed: 10 },
+      actions: [burst],
+      actionPriority: [burst.id],
+      effects: [
+        {
+          id: 'race:dwarf-fine-movement',
+          category: 'racial',
+          potency: 1,
+          counter: 0,
+          persistent: true,
+        },
+      ],
+    };
+    const state = createCombatState(
+      'dwarf-burst-movement',
+      [dwarf, actor('z-target', 'enemy', { position: { x: 5, y: 0 }, actions: [] })],
+      46,
+      {},
+      [...content.enemyTags.values()],
+      [...content.effects.values()] as unknown as CombatStatusDefinition[],
+    );
+    const result = advanceCombat(state, 0);
+
+    expect(result.actors.find(({ id }) => id === dwarf.id)?.nextEventAt).toBe(1_000);
   });
 
   it('records successful limited stacks and leaves capped action stacks unchanged', () => {
