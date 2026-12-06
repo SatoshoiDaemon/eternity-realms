@@ -8343,7 +8343,7 @@
       "presença causa temor."
     ],
     "source": "Notion: Eternity Realms — Sistemas originais do RP (2026-11-08; atualização de Kitsune/2026-11-08)",
-    "adaptationNotes": "As regras canônicas são executadas por tags e status universais. Ao receber dano, a Besta acumula Proteção por fonte, até 10 Potências; ataques físicos corporais/naturais aplicam Sangramento 12/1. Casca Vazia reduz pela metade a duração de buffs buff/energy-buff recebidos ou concedidos a outras entidades e dobra Potência/Duração dos oito status marcados mental-negative. O conjunto inicial mental-negative alinha-se aos oito status que a tag reutilizável da Fada já reconhece. Luz Morrendo marca uma Presa por combate, aumenta sua Potência em 1 ao fim de cada turno da presa se a Besta não atacou desde o turno anterior, prioriza esse alvo e, ao acertá-lo, consome a marca para conceder Aumento de Ataque proporcional e 1 Carga. A duração da marca é 99 turnos; rastreamento/transporte ainda pendem. Maldade Encarnada, restrição de mortes e temor permanecem parciais.",
+    "adaptationNotes": "As regras canônicas são executadas por tags e status universais. Ao receber dano, a Besta acumula Proteção por fonte, até 10 Potências; ataques físicos corporais/naturais aplicam Sangramento 12/1. Casca Vazia reduz pela metade a duração de buffs buff/energy-buff recebidos ou concedidos a outras entidades e dobra Potência/Duração dos oito status marcados mental-negative. O conjunto inicial mental-negative alinha-se aos oito status que a tag reutilizável da Fada já reconhece. Luz Morrendo marca uma Presa por combate, aumenta sua Potência em 1 ao fim de cada turno da presa se a Besta não atacou desde o turno anterior, prioriza esse alvo e, ao acertá-lo, consome a marca para conceder Aumento de Ataque proporcional e 1 Carga. A duração da marca é 99 turnos; rastreamento/transporte ainda pendem. Deixar Melhor para Final impede a Besta de matar a Presa que ela mesma marcou durante suas quatro primeiras ações, incluindo execução direta; a contagem de ações representa turnos individuais no combate idle. Maldade Encarnada e temor permanecem parciais.",
     "combatTags": [
       "base:beast",
       "base:adaptive",
@@ -8409,8 +8409,8 @@
         },
         {
           "id": "disadvantage-2",
-          "name": "Desvantagem",
-          "description": "não pode matar a presa nos quatro primeiros turnos"
+          "name": "Deixar Melhor para Final",
+          "description": "A Besta não pode matar a Presa que ela mesma marcou durante suas quatro primeiras ações; isso também bloqueia execuções diretas."
         },
         {
           "id": "disadvantage-3",

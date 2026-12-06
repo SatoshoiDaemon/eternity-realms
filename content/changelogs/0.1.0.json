@@ -132,7 +132,9 @@
       "Luz Morrendo executa sua primeira etapa no combate: uma ação racial automática marca um único inimigo como Presa 1/99 por combate; crescimento de Potência, bônus ao atacar, Carga e perseguição permanecem incompletos.",
       "Checkpoint Luz Morrendo — marca inicial: 1.241 testes passaram com cobertura de 100% (statements 7.228/7.228, branches 7.834/7.834, functions 1.717/1.717, lines 6.547/6.547); typecheck, lint, formato, registry, changelog, build web, assembleDebug e lintDebug passaram. APK local: 15.669.112 bytes, SHA-256 d1b6e501f7cc946f9a438b5f5b558462768efd6c0d29dda83fb9c06551a7feee. A Fase 4.1 continua em andamento.",
       "Luz Morrendo da Besta agora cresce quando a fonte não ataca, prioriza a própria Presa e converte a marca consumida em Aumento de Ataque proporcional e Carga stackable; o status exchange é reutilizável por conteúdo declarativo.",
-      "Checkpoint Luz Morrendo: 1.250 testes com 100% de statements, branches, functions e lines; build web e APK debug validados com Gradle 8.14.3."
+      "Checkpoint Luz Morrendo: 1.250 testes com 100% de statements, branches, functions e lines; build web e APK debug validados com Gradle 8.14.3.",
+      "Deixar Melhor para Final da Besta impede matar a própria Presa nas quatro primeiras ações; a operação universal nonlethal_target conserva o alvo marcado pela autoria até a janela expirar, incluindo execução direta e continuação serializada offline.",
+      "A operação declarativa nonlethal_target aceita status marcado, política de autoria e janela de ações, com validação de registry e proteção no pipeline de dano."
     ],
     "improved": [
       "Interface adaptada para telas Android e áreas seguras do sistema.",
@@ -252,6 +254,7 @@
   "fixed": [
     "O motor não impõe mais limite geral de 99 à Potência ou à Duração de status; máximos só valem quando declarados na mecânica do efeito.",
     "Desarme agora respeita exceções de ataque especial declaradas nas propriedades da ação e do dano.",
-    "O lint Android mantém windowLightNavigationBar em resources API 27+ e preserva compatibilidade com minSdk 24."
+    "O lint Android mantém windowLightNavigationBar em resources API 27+ e preserva compatibilidade com minSdk 24.",
+    "Auditoria de dependências corrigida: atualizações transitivas e tar 8.0.2 para o Capacitor CLI deixam npm audit sem vulnerabilidades."
   ]
 }

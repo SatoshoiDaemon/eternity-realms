@@ -8328,7 +8328,7 @@ describe('deterministic event combat', () => {
       description: 'Tests optional outgoing attack modifiers.',
       origin: 'test',
       activationConditions: [],
-      eventsObserved: ['attack.outgoing'],
+      eventsObserved: ['attack.outgoing', 'damage.dealt'],
       modifiers: [
         {
           id: 'mod:attack-stat-options:critical',
@@ -9482,6 +9482,169 @@ describe('deterministic event combat', () => {
     expect(preyMarks).toHaveLength(1);
     expect(preyMarks[0]).toMatchObject({ potency: 1, counter: 99, sourceActorId: beast.id });
     expect(result.log.find(({ actorId }) => actorId === beast.id)?.actionId).toBe(markAction?.id);
+  });
+
+  it('lets Beast spare its marked prey through four turns, including direct execution', () => {
+    const content = loadOfficialContent();
+    const race = content.races.get('beast')!;
+    const template = content.enemyTags.get('base:malignant')!;
+    const executionTag: EnemyTagDefinition = {
+      ...template,
+      id: 'test:marked-prey-execution',
+      eventsObserved: ['damage.dealt'],
+      modifiers: [
+        {
+          id: 'execute-marked-prey',
+          event: 'damage.dealt',
+          conditions: [],
+          interactionId: 'test:execute-marked-prey',
+          potency: 1,
+          priority: 100,
+          effect: { type: 'execute_target', value: true },
+        },
+      ],
+      interactions: [
+        { id: 'test:execute-marked-prey', counterplay: 'The target is still marked.' },
+      ],
+    };
+    const registry = loadTagRegistry([...content.enemyTags.values(), executionTag]);
+    const mark = content.effects.get('race:beast-prey-mark')!;
+    const hitAt = (actionsTaken: number, sourceActorId?: string, damageAmount = 500) => {
+      const hunter = actor('a-beast', 'party', {
+        speciesId: race.id,
+        tags: [...race.combatTags!, executionTag.id],
+        actions: [{ ...strike, damage: { ...strike.damage!, amount: damageAmount } }],
+        hp: { current: 500, maximum: 500 },
+        actionsTaken,
+      });
+      const prey = actor('z-prey', 'enemy', {
+        hp: { current: 10, maximum: 10 },
+        effects:
+          sourceActorId === undefined
+            ? []
+            : [
+                {
+                  id: mark.id,
+                  category: 'racial',
+                  potency: 1,
+                  counter: 99,
+                  source: { kind: 'race', id: race.id },
+                  sourceActorId,
+                  mechanics: mark.payload.mechanics as AppliedCombatEffect['mechanics'],
+                },
+              ],
+        nextEventAt: 10_000,
+      });
+      const result = advanceCombat(
+        createCombatState(
+          `marked-prey-nonlethal:${actionsTaken}:${sourceActorId ?? 'unmarked'}`,
+          [hunter, prey],
+          719,
+          {},
+          registry,
+          [...content.effects.values()] as unknown as CombatStatusDefinition[],
+        ),
+        0,
+      );
+      return {
+        state: result,
+        prey: result.actors.find(({ id }) => id === prey.id)!,
+        hit: result.log.find(({ actorId }) => actorId === hunter.id)!,
+      };
+    };
+
+    const fourthOpeningAction = hitAt(3, 'a-beast');
+    expect(fourthOpeningAction.hit.effectsApplied).toContain('nonlethal:z-prey');
+    expect(fourthOpeningAction.prey).toMatchObject({ state: 'alive', hp: { current: 1 } });
+    expect(fourthOpeningAction.hit).toMatchObject({
+      killed: false,
+      effectsApplied: expect.arrayContaining(['nonlethal:z-prey']),
+    });
+    expect(hitAt(0, 'a-beast').prey.state).toBe('alive');
+    expect(hitAt(0, 'a-beast', 1).hit.effectsApplied).toContain('nonlethal:z-prey');
+    expect(hitAt(4, 'a-beast', 1).prey.state).toBe('dead');
+    expect(hitAt(0, 'another-beast').prey.state).toBe('dead');
+    expect(hitAt(0).prey.state).toBe('dead');
+
+    const firstMarkedHit = hitAt(1, 'a-beast');
+    expect(firstMarkedHit.prey.state).toBe('alive');
+    expect(firstMarkedHit.prey.effects).not.toContainEqual(
+      expect.objectContaining({ id: mark.id }),
+    );
+    expect(
+      firstMarkedHit.state.actors.find(({ id }) => id === 'a-beast')?.nonlethalTargets,
+    ).toEqual({ 'beast-luz-morrendo-protects-marked-prey': 'z-prey' });
+    const afterFirstHit = structuredClone(firstMarkedHit.state);
+    const secondHit = advanceCombat(afterFirstHit, 1_000);
+    expect(secondHit.actors.find(({ id }) => id === 'z-prey')).toMatchObject({
+      state: 'alive',
+      hp: { current: 1 },
+    });
+    expect(
+      secondHit.log.filter(({ actorId, kind }) => actorId === 'a-beast' && kind === 'attack').at(-1)
+        ?.effectsApplied,
+    ).toContain('nonlethal:z-prey');
+    const thirdHit = advanceCombat(secondHit, 2_000);
+    expect(thirdHit.actors.find(({ id }) => id === 'z-prey')?.state).toBe('alive');
+    const fourthTurn = advanceCombat(thirdHit, 3_000);
+    expect(fourthTurn.actors.find(({ id }) => id === 'z-prey')?.state).toBe('dead');
+
+    const anySourceTag: EnemyTagDefinition = {
+      ...template,
+      id: 'test:any-source-prey-protection',
+      eventsObserved: ['attack.outgoing'],
+      modifiers: [
+        {
+          id: 'protect-any-marked-prey',
+          event: 'attack.outgoing',
+          conditions: [],
+          interactionId: 'test:any-source-prey-protection',
+          potency: 1,
+          priority: 1,
+          effect: {
+            type: 'nonlethal_target',
+            value: { statusId: 'test:shared-prey-mark', source: 'any', beforeActions: 2 },
+          },
+        },
+      ],
+      interactions: [
+        {
+          id: 'test:any-source-prey-protection',
+          counterplay: 'The opening action window expires.',
+        },
+      ],
+    };
+    const anySourceRegistry = loadTagRegistry([...content.enemyTags.values(), anySourceTag]);
+    const anySourceHunter = actor('a-any-source-hunter', 'party', {
+      tags: [anySourceTag.id],
+      actions: [{ ...strike, damage: { ...strike.damage!, amount: 500 } }],
+    });
+    const foreignMarkedPrey = actor('z-foreign-marked-prey', 'enemy', {
+      hp: { current: 10, maximum: 10 },
+      effects: [
+        {
+          id: 'test:shared-prey-mark',
+          category: 'racial',
+          potency: 1,
+          counter: 1,
+          sourceActorId: 'another-hunter',
+        },
+      ],
+      nextEventAt: 10_000,
+    });
+    const anySourceResult = advanceCombat(
+      createCombatState(
+        'any-source-nonlethal-prey',
+        [anySourceHunter, foreignMarkedPrey],
+        720,
+        {},
+        anySourceRegistry,
+      ),
+      0,
+    );
+    expect(anySourceResult.actors.find(({ id }) => id === foreignMarkedPrey.id)?.state).toBe(
+      'alive',
+    );
   });
 
   it('adds one potency to Beast prey only when the Beast has not attacked since the prior turn', () => {

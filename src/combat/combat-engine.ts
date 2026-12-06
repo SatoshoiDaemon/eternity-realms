@@ -113,6 +113,7 @@ function cloneActor(actor: CombatActor): CombatActor {
     tagUseCounts: actor.tagUseCounts && { ...actor.tagUseCounts },
     tagUseAtActionCounts: actor.tagUseAtActionCounts && { ...actor.tagUseAtActionCounts },
     tagHitCounts: actor.tagHitCounts && { ...actor.tagHitCounts },
+    nonlethalTargets: actor.nonlethalTargets && { ...actor.nonlethalTargets },
     actionUseCounts: actor.actionUseCounts && { ...actor.actionUseCounts },
     elementalCostMultipliers: actor.elementalCostMultipliers && {
       ...actor.elementalCostMultipliers,
@@ -2049,10 +2050,12 @@ function damageToBars(
   resistancePenetration = 0,
   trueDamage = false,
   tagRegistry?: EnemyTagDefinition[],
+  nonlethal = false,
 ): {
   hpLoss: number;
   tenacityLoss: number;
   killed: boolean;
+  preventedLethal: boolean;
   resurrected: boolean;
   revivalKind?: 'racial' | 'soul-anchor';
   revivalRules: TagEffect[];
@@ -2071,6 +2074,13 @@ function damageToBars(
   target.hp.current = Math.max(0, target.hp.current - hpLoss);
   target.tenacity.current = Math.max(0, target.tenacity.current - tenacityLoss);
   let killed = target.hp.current <= 0 && (target.tenacity.current <= 0 || trueDamage);
+  let preventedLethal = false;
+  if (killed && nonlethal) {
+    target.hp.current = 1;
+    target.tenacity.current = 0;
+    killed = false;
+    preventedLethal = true;
+  }
   let resurrected = false;
   let revivalKind: 'racial' | 'soul-anchor' | undefined;
   const revivalRules = killed
@@ -2114,6 +2124,7 @@ function damageToBars(
     hpLoss: hpBefore - target.hp.current,
     tenacityLoss: tenacityBefore - target.tenacity.current,
     killed,
+    preventedLethal,
     resurrected,
     revivalKind,
     revivalRules,
@@ -2520,6 +2531,40 @@ function applyModifiers(
   return { amount: Math.max(0, amount), records };
 }
 
+function matchingNonlethalTargetEffects(
+  attacker: CombatActor,
+  defender: CombatActor,
+  effects: TagEffect[],
+): TagEffect[] {
+  const matches: TagEffect[] = [];
+  for (const effect of effects) {
+    if (effect.type !== 'nonlethal_target') continue;
+    const value = effect.value as {
+      statusId: string;
+      source: 'attacker' | 'any';
+      beforeActions: number;
+    };
+    const actionCount = attacker.actionsTaken ?? 0;
+    if (actionCount >= value.beforeActions) {
+      if (attacker.nonlethalTargets) delete attacker.nonlethalTargets[effect.ruleId];
+      continue;
+    }
+    const markedBySource = defender.effects.some(
+      (status) =>
+        status.id === value.statusId &&
+        (value.source === 'any' || status.sourceActorId === attacker.id),
+    );
+    if (markedBySource) {
+      attacker.nonlethalTargets ??= {};
+      attacker.nonlethalTargets[effect.ruleId] = defender.id;
+    }
+    if (markedBySource || attacker.nonlethalTargets?.[effect.ruleId] === defender.id) {
+      matches.push(effect);
+    }
+  }
+  return matches;
+}
+
 function applyDamage(
   state: CombatState,
   attacker: CombatActor,
@@ -2574,6 +2619,13 @@ function applyDamage(
     { damage, attacker, defender, action },
     state.tagRegistry,
   );
+  const nonlethalTargetEffects = matchingNonlethalTargetEffects(
+    attacker,
+    defender,
+    attackerEffects,
+  );
+  const nonlethalTarget = nonlethalTargetEffects.length > 0;
+  interactions.push(...nonlethalTargetEffects);
   const attackStatModifiers = onlyAvailableTagEffects(attacker, attackerEffects).filter(
     (effect) => effect.type === 'attack_stat_modifier',
   );
@@ -2783,6 +2835,7 @@ function applyDamage(
     penetration,
     damage.channel === 'true',
     state.tagRegistry,
+    nonlethalTarget,
   );
   const resourceChanges: CombatLogEntry['resourceChanges'] = [];
   const absorptionEffects: string[] = [];
@@ -2869,6 +2922,7 @@ function applyDamage(
     tenacityChange: { before: tenacityBefore, after: defender.tenacity.current },
     resourceChanges,
     effectsApplied: [
+      ...(barDamage.preventedLethal ? [`nonlethal:${defender.id}`] : []),
       ...(absorbedAmount > 0 ? [`absorbed:${Math.floor(absorbedAmount)}`] : []),
       ...absorptionEffects,
       ...(barDamage.revivalKind === 'racial' ? ['racial-revival:charge-consumed'] : []),
@@ -3351,6 +3405,14 @@ function processDamageReactions(
       state.tagRegistry,
     ),
   );
+  const outgoingEffects = evaluateTagEffects(
+    attacker.tags,
+    'attack.outgoing',
+    { damage: action.damage, attacker: attackerContext, defender, action },
+    state.tagRegistry,
+  );
+  const protectsMarkedTarget =
+    matchingNonlethalTargetEffects(attacker, defender, outgoingEffects).length > 0;
   for (const effect of effects) {
     if (!recordTagHit(attacker, effect)) continue;
     if (hasTagUsageConstraint(effect)) recordTagEffectUse(attacker, effect);
@@ -3576,6 +3638,15 @@ function processDamageReactions(
       entry.effectsApplied.push(marker);
       currentLog.message = `${defender.name} foi banido para ${value.destination}.`;
       currentLog.tagInteractions.push(...interactionLogs([effect]));
+    } else if (
+      effect.type === 'execute_target' &&
+      protectsMarkedTarget &&
+      defender.state === 'alive'
+    ) {
+      if (!entry.effectsApplied.includes(`nonlethal:${defender.id}`)) {
+        entry.effectsApplied.push(`nonlethal:${defender.id}`);
+      }
+      entry.tagInteractions.push(...interactionLogs([effect]));
     } else if (
       effect.type === 'execute_target' &&
       effect.value === true &&

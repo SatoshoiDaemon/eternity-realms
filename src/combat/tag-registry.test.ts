@@ -184,6 +184,51 @@ describe('data driven enemy tags', () => {
     ).toThrow('Invalid enemy tag rule');
   });
 
+  it('validates nonlethal marked-target windows and restricts them to outgoing attacks', () => {
+    const template = registry[0]!;
+    const nonlethalTag: EnemyTagDefinition = {
+      ...template,
+      id: 'mod:nonlethal-target-window',
+      modifiers: [
+        {
+          ...template.modifiers[0]!,
+          id: 'protect-marked-target',
+          event: 'attack.outgoing',
+          interactionId: 'mod:protect-marked-target',
+          effect: {
+            type: 'nonlethal_target',
+            value: { statusId: 'mod:marked-prey', beforeActions: 4 },
+          },
+        },
+      ],
+    };
+    expect(loadTagRegistry([nonlethalTag])).toHaveLength(1);
+    expect(() =>
+      loadTagRegistry([
+        {
+          ...nonlethalTag,
+          modifiers: [
+            {
+              ...nonlethalTag.modifiers[0]!,
+              effect: {
+                type: 'nonlethal_target',
+                value: { statusId: 'mod:marked-prey', beforeActions: 0 },
+              },
+            },
+          ],
+        },
+      ]),
+    ).toThrow('Invalid enemy tag rule');
+    expect(() =>
+      loadTagRegistry([
+        {
+          ...nonlethalTag,
+          modifiers: [{ ...nonlethalTag.modifiers[0]!, event: 'damage.dealt' }],
+        },
+      ]),
+    ).toThrow('Invalid enemy tag rule');
+  });
+
   it('matches reusable equipment properties on any equipped item', () => {
     const template = registry[0]!;
     const armorRule: EnemyTagDefinition = {

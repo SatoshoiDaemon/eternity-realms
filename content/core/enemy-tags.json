@@ -3733,10 +3733,27 @@
     "origin": "race:beast",
     "activationConditions": [
       "a Besta has a marked enemy",
-      "the Beast successfully hits its marked prey"
+      "the Beast successfully hits its marked prey",
+      "the marked prey is within the first four actions of its hunt"
     ],
-    "eventsObserved": ["targeting.check", "damage.dealt"],
+    "eventsObserved": ["targeting.check", "attack.outgoing", "damage.dealt"],
     "modifiers": [
+      {
+        "id": "beast-luz-morrendo-protects-marked-prey",
+        "event": "attack.outgoing",
+        "conditions": [],
+        "interactionId": "race:beast:luz-morrendo-final-course",
+        "potency": 1,
+        "priority": 100,
+        "effect": {
+          "type": "nonlethal_target",
+          "value": {
+            "statusId": "race:beast-prey-mark",
+            "source": "attacker",
+            "beforeActions": 4
+          }
+        }
+      },
       {
         "id": "beast-luz-morrendo-prey-priority",
         "event": "targeting.check",
@@ -3802,6 +3819,10 @@
     ],
     "interactions": [
       {
+        "id": "race:beast:luz-morrendo-final-course",
+        "counterplay": "A Besta não pode matar a Presa que ela própria marcou durante seus quatro primeiros turnos; depois disso a proteção termina."
+      },
+      {
         "id": "race:beast:luz-morrendo-prey-priority",
         "counterplay": "A Besta prioriza a Presa que ela própria marcou; encerrar a marca remove essa prioridade."
       },
@@ -3811,6 +3832,12 @@
       }
     ],
     "requirements": [],
-    "properties": ["racial", "prey-mark", "automatic-targeting", "status-exchange"]
+    "properties": [
+      "racial",
+      "prey-mark",
+      "automatic-targeting",
+      "status-exchange",
+      "nonlethal-opening"
+    ]
   }
 ]

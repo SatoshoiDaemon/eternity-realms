@@ -129,6 +129,7 @@ const effectType = z.enum([
   'banish_target',
   'attribute_harvest',
   'area_effect',
+  'nonlethal_target',
 ]);
 
 const statusCostSchema = z.object({
@@ -182,6 +183,11 @@ const statusExchangeValueSchema = z.object({
 const targetStatusPrioritySchema = z.object({
   statusId: z.string().trim().min(1),
   source: z.enum(['attacker', 'any']).default('any'),
+});
+const nonlethalTargetValueSchema = z.object({
+  statusId: z.string().trim().min(1),
+  source: z.enum(['attacker', 'any']).default('attacker'),
+  beforeActions: z.number().int().positive().safe(),
 });
 const copyStatusOptionsSchema = z.object({
   range: z.number().int().nonnegative().safe().optional(),
@@ -603,6 +609,15 @@ const tagEffectSchema = z
         message: 'Area effects need a range, target scope, and at least one status.',
       });
     }
+    if (
+      effect.type === 'nonlethal_target' &&
+      !nonlethalTargetValueSchema.safeParse(effect.value).success
+    ) {
+      context.addIssue({
+        code: 'custom',
+        message: 'Nonlethal target rules must name a marked status and opening action count.',
+      });
+    }
     if (effect.type === 'provoke_source' && effect.value !== true) {
       context.addIssue({
         code: 'custom',
@@ -679,6 +694,12 @@ const tagRuleSchema = z
       context.addIssue({
         code: 'custom',
         message: 'Area effects must run on the environment.tick event.',
+      });
+    }
+    if (rule.effect.type === 'nonlethal_target' && rule.event !== 'attack.outgoing') {
+      context.addIssue({
+        code: 'custom',
+        message: 'Nonlethal target rules must run on attack.outgoing.',
       });
     }
     if (rule.effect.type === 'status_exchange' && rule.event !== 'damage.dealt') {

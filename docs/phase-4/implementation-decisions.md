@@ -391,3 +391,15 @@ O relógio ocioso foi mapeado para o fim de cada turno da entidade marcada. Isso
 ### Validação deste checkpoint (06/12/2026)
 
 1.250 testes em 65 arquivos; cobertura V8 100% — statements 7.291/7.291, branches 7.918/7.918, functions 1.721/1.721 e lines 6.602/6.602. Typecheck, ESLint, Prettier, validação do conteúdo/changelog, build web/Capacitor, `assembleDebug` e `lintDebug` passaram. APK local de 15.671.028 bytes, SHA-256 `cf13545e079f2e71b90384cf3fe0ba679d57c59223da63aab2be86596cf755e5`.
+
+## Deixar Melhor para Final da Besta (06/12/2026)
+
+A regra canônica impede a Besta de matar a Presa nos quatro turnos iniciais. A adaptação conta as quatro primeiras ações próprias, pois o relógio ocioso do combate representa turnos por ação agendada; ações falhas e bloqueadas também contam como turno. O valor fica configurado em `beforeActions: 4`.
+
+A operação universal `nonlethal_target` só se ativa para um status de marca configurado. A configuração oficial exige que o `sourceActorId` da Presa seja o da Besta que está atacando. Quando a Besta acerta e a operação `status_exchange` remove a marca, `nonlethalTargets` preserva o alvo até a janela terminar. O campo faz parte do `CombatActor` serializável e recebe cópia própria ao clonar a simulação, então a continuação offline mantém a proteção sem dividir estado mutável entre checkpoints. Outras raças e mods podem declarar o mesmo contrato e optar por aceitar marca de qualquer origem.
+
+A checagem ocorre ao resolver dano e antes das ressurreições, mantendo o alvo com 1 HP e Tenacidade zero quando o dano seria letal. Também impede `execute_target` após o golpe, evitando que uma operação posterior ignore o limite. Não reduz dano não letal e não protege alvos sem a marca correspondente. A ficha exibe a condição; a tela de combate ainda não mostra a marca temporária do inimigo. Rastreamento/transporte, Maldade Encarnada e temor continuam pendentes.
+
+## Dependência de extração usada pelo Capacitor CLI (06/12/2026)
+
+O CI reportava vulnerabilidades em `cross-spawn`, `minimatch` e `tar`. `npm audit fix` atualizou as duas primeiras dentro das faixas compatíveis. O Capacitor CLI aceita `tar@^7.5.3`, faixa que ainda resolvia uma versão afetada; fixei somente essa dependência transitiva em `tar@8.0.2` via `overrides`. O CLI, sync Android, `assembleDebug` e `lintDebug` passaram no ambiente Node 24/Gradle 8.14.3, e as auditorias de dependências de produção e geral ficaram sem vulnerabilidades. O override é restrito à ferramenta de desenvolvimento Android e não participa da execução offline do jogo.

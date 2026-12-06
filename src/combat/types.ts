@@ -442,6 +442,8 @@ export interface CombatActor {
   provokedBy?: string[];
   /** Most recent selected target, used by declarative ally-focus coordination. */
   lastTargetId?: string;
+  /** Targets retained by declarative nonlethal windows until their opening action expires. */
+  nonlethalTargets?: Record<string, string>;
   actionsTaken?: number;
   /** Number of damaging action attempts made, including misses and blocked attacks. */
   attacksTaken?: number;
