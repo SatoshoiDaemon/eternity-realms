@@ -1699,6 +1699,34 @@ describe('shared character combat contract', () => {
     expect(earthResult.log.find(({ actionId }) => actionId === earth.id)?.resourceChanges).toEqual([
       expect.objectContaining({ resource: 'mana', before: 30, after: 25 }),
     ]);
+    expect(
+      earthResult.log.find(({ actionId }) => actionId === earth.id)?.damageFinal,
+    ).toBeGreaterThan(fireResult.log.find(({ actionId }) => actionId === fire.id)!.damageFinal);
+    const mixedEarth = {
+      ...makeElementalAction('fire'),
+      id: 'test:giant-mixed-earth-technique',
+      damage: {
+        ...makeElementalAction('fire').damage!,
+        elements: ['fire', 'earth'],
+      },
+    };
+    const mixedEarthGiant = createCharacterCombatActor(
+      { ...character(), raceId: 'giant' },
+      content.items,
+      defaults,
+      [mixedEarth],
+      giantRace,
+    );
+    mixedEarthGiant.actionPriority = [mixedEarth.id];
+    const mixedEarthResult = advanceCombat(
+      createCombatState('giant-mixed-earth', [mixedEarthGiant, targetDummy()], 320, {}, [
+        ...content.enemyTags.values(),
+      ]),
+      0,
+    );
+    expect(
+      mixedEarthResult.log.find(({ actionId }) => actionId === mixedEarth.id)?.damageFinal,
+    ).toBeGreaterThan(fireResult.log.find(({ actionId }) => actionId === fire.id)!.damageFinal);
     const hammerGiant = createCharacterCombatActor(
       {
         ...character(),

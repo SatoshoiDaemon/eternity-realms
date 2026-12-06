@@ -441,3 +441,11 @@ A ficha canônica determina altura mínima de 5 m e crescimento de Aumento de At
 ### Validação do checkpoint Jotun Body (06/12/2026)
 
 1.271 testes em 67 arquivos; cobertura V8 100% — statements 7.383/7.383, branches 8.015/8.015, functions 1.736/1.736 e lines 6.686/6.686 (71 arquivos instrumentados e três vazios ignorados). Typecheck, ESLint, Prettier, validação de conteúdo/changelog, build web, `assembleDebug` e `lintDebug` passaram com Gradle 8.14.3. APK local de 15.675.542 bytes, SHA-256 `05b417eaaa6783a1eae5d9f498d838ee20cc86827fb65bf91ec8187137f21c7a`. Este checkpoint implementa Jotun Body configurável; as outras características do Gigante e a Fase 4.1 continuam parciais.
+
+## Efetividade dos ataques de Terra do Gigante (06/12/2026)
+
+A ficha de Megadorza especifica ataques de Terra como efetivos, mas não fornece percentual. Adaptei efetividade para dano 1,5×, o mesmo multiplicador inicial já usado por ataques efetivos elementais e configurável no registry racial. Regras `attack.outgoing` cobrem ataques cujo elemento primário é Terra e ataques mistos em que Terra aparece em `damage.elements`, sem aplicar o bônus duas vezes quando ambos os campos incluem Terra. Essa regra altera o modificador ofensivo e continua passando pelas etapas usuais de estados defensivos, resistências e mitigação. O runtime não depende de um `if` por raça; novas raças e mods podem declarar o mesmo tipo de regra. Testes integrados confirmam que dano de Terra e da combinação Fogo/Terra supera Fogo puro.
+
+### Validação do checkpoint Megadorza (06/12/2026)
+
+1.271 testes em 67 arquivos; cobertura V8 100% — statements 7.383/7.383, branches 8.015/8.015, functions 1.736/1.736 e lines 6.686/6.686 (71 arquivos instrumentados e três vazios ignorados). Typecheck, ESLint, Prettier, validação de conteúdo/changelog, build web, `assembleDebug` e `lintDebug` passaram com Gradle 8.14.3. APK local de 15.676.097 bytes, SHA-256 `9474a73f0b33465001b3b0384a7c8b57c48e4f9f432721609d54d144bb690acf`. O CI e o workflow Android ainda precisam rodar para o commit publicado.

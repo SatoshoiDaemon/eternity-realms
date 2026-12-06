@@ -1074,3 +1074,22 @@ Passo Terremoto, as etapas de Lentidão virtual por metro e a efetividade de Ter
 #### Validação técnica — altura do Jotun Body
 
 1.271 testes em 67 arquivos; cobertura V8 100% — statements 7.383/7.383, branches 8.015/8.015, functions 1.736/1.736 e lines 6.686/6.686 (71 arquivos cobertos e três vazios ignorados). Typecheck, ESLint, Prettier, validação de conteúdo/changelog, build web, APK Android com Gradle 8.14.3 e `lintDebug` passaram. APK local de 15.675.542 bytes; SHA-256 `05b417eaaa6783a1eae5d9f498d838ee20cc86827fb65bf91ec8187137f21c7a`. A Fase 4.1 continua em andamento.
+
+### Fase 4.1 — ataques de Terra efetivos do Gigante (06/12/2026)
+
+Megadorza torna ataques de Terra efetivos. A ficha não define um percentual; a adaptação inicial aplica multiplicador de dano 1,5, igual ao usado para efetividade elemental em outras mecânicas do jogo. Uma tag racial cobre tanto `damage.element: earth` quanto combinações em `damage.elements`; ataques sem Terra não recebem o modificador. O pipeline universal de imunidades, resistências e mitigação continua aplicável.
+
+| Estado      | Situação                                                                                                    |
+| ----------- | ----------------------------------------------------------------------------------------------------------- |
+| Documentado | Megadorza torna ataques de Terra efetivos; a ficha não fixa o multiplicador                                 |
+| Registrado  | Duas regras declarativas `attack.outgoing` aplicam `damage_multiplier: 1.5` para Terra simples ou combinado |
+| Mecânica    | Dano mono-elemental e misto com Terra é maior; ataques de Fogo sem Terra mantêm o dano original             |
+| Interface   | A ficha racial explica a efetividade e identifica o valor 1,5 como adaptação inicial                        |
+| Obtenível   | Todos os Gigantes usam a regra racial automaticamente em combate                                            |
+| Testado     | Comparações integradas de dano verificam Fogo, Terra e combinação Fogo/Terra                                |
+
+O valor 1,5 é configurável em `content/core/races.json`; a manipulação rápida de Terra e de estruturas rígidas e as demais características listadas acima seguem pendentes.
+
+#### Validação técnica — Megadorza do Gigante
+
+1.271 testes em 67 arquivos; cobertura V8 100% — statements 7.383/7.383, branches 8.015/8.015, functions 1.736/1.736 e lines 6.686/6.686 (71 arquivos cobertos e três vazios ignorados). Typecheck, ESLint, Prettier, validação de conteúdo/changelog, build web, APK Android com Gradle 8.14.3 e `lintDebug` passaram. APK local de 15.676.097 bytes; SHA-256 `9474a73f0b33465001b3b0384a7c8b57c48e4f9f432721609d54d144bb690acf`. A Fase 4.1 continua em andamento.
