@@ -13,6 +13,7 @@ const conditionOperator = z.enum([
   'not_includes',
   'not_includes_field',
   'includes_any',
+  'has_non_nulo_energy',
   'not_includes_any',
   'not_includes_id',
   'truthy',
@@ -26,6 +27,7 @@ const conditionOperator = z.enum([
   'gt_field',
   'lt_field',
 ]);
+const NULO_RESOURCE_IDS = new Set(['nulo', 'null', 'energy:nulo', 'energy:null']);
 
 const conditionSchema = z
   .object({
@@ -225,6 +227,19 @@ const tagEffectSchema = z
         code: 'custom',
         message:
           'Shared target focus needs an ally tag or group path, a non-negative range, and a leader rule.',
+      });
+    }
+    if (
+      effect.type === 'targeting_modifier' &&
+      typeof effect.value === 'object' &&
+      effect.value !== null &&
+      !Array.isArray(effect.value) &&
+      'estimateCombatStrength' in effect.value &&
+      typeof effect.value.estimateCombatStrength !== 'boolean'
+    ) {
+      context.addIssue({
+        code: 'custom',
+        message: 'Combat-strength estimation must be declared as a boolean.',
       });
     }
     if (
@@ -638,6 +653,27 @@ function readPath(context: unknown, path: string): unknown {
   return current;
 }
 
+function hasNonNuloEnergy(value: unknown): boolean {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return false;
+  const entity = value as Record<string, unknown>;
+  const energyPath = entity.energyPath;
+  if (typeof energyPath === 'string') {
+    const normalizedPath = energyPath.toLowerCase();
+    if (NULO_RESOURCE_IDS.has(normalizedPath)) return false;
+    if (!['', 'unaffiliated', 'sem-afinidade'].includes(normalizedPath)) return true;
+  }
+  const energyPower = entity.energyPower;
+  if (typeof energyPower === 'number' && Number.isFinite(energyPower) && energyPower > 0) {
+    return true;
+  }
+  const reserves = entity.energy;
+  if (typeof reserves !== 'object' || reserves === null || Array.isArray(reserves)) return false;
+  return Object.entries(reserves).some(([resource, amount]) => {
+    if (typeof amount !== 'number' || !Number.isFinite(amount) || amount <= 0) return false;
+    return !NULO_RESOURCE_IDS.has(resource.toLowerCase());
+  });
+}
+
 function matchesCondition(condition: TagCondition, context: unknown): boolean {
   const actual = readPath(context, condition.path);
   switch (condition.op) {
@@ -674,6 +710,8 @@ function matchesCondition(condition: TagCondition, context: unknown): boolean {
         Array.isArray(condition.value) &&
         condition.value.some((value) => actual.includes(value))
       );
+    case 'has_non_nulo_energy':
+      return hasNonNuloEnergy(actual);
     case 'not_includes_any':
       return (
         !Array.isArray(actual) ||

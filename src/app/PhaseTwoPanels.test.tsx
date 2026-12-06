@@ -588,6 +588,7 @@ describe('phase two gameplay panels', () => {
       resourceChanges: [],
       effectsApplied: ['poison'],
       killed: false,
+      sensedStrengthEstimate: 150,
       message: 'Hero hits enemy',
     };
     const receivedEntry: CombatLogEntry = {
@@ -636,6 +637,7 @@ describe('phase two gameplay panels', () => {
     expect(screen.getByText(/Dano causado: 8 · Dano recebido: 3/)).toBeInTheDocument();
     fireEvent.click(screen.getByText(/Confronto 1 · 2 eventos/));
     expect(screen.getByText(/1\.0s — Hero hits enemy/)).toBeInTheDocument();
+    expect(screen.getByText(/Força estimada pelo Sentido de Aura: 150/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Exibir detalhes técnicos' }));
     expect(screen.getByText(/"damageFinal": 8/)).toBeInTheDocument();
     expect(screen.getByText(/ID do registro: session:one/)).toBeInTheDocument();

@@ -3,7 +3,7 @@ import { GameSelect } from './GameSelect';
 import type { ContentCatalog } from '../content/registry';
 import { isEquipmentCompatibleWithRace } from '../content/equipment';
 import { advanceCombat, createCombatState } from '../combat/combat-engine';
-import type { CombatActor, CombatState } from '../combat/types';
+import type { CombatActor, CombatLogEntry, CombatState } from '../combat/types';
 import { createCharacterCombatActor } from '../combat/player-actor';
 import { equipItem, forgeItem, unequipItem, type EquipmentSlot } from '../domain/forge';
 import type { Character, GameState } from '../domain/types';
@@ -62,9 +62,15 @@ function emptyCombatActor(
   };
 }
 
+function combatLogEntryText(entry: CombatLogEntry): string {
+  return entry.sensedStrengthEstimate === undefined
+    ? entry.message
+    : `${entry.message}\nForça estimada pelo Sentido de Aura: ${entry.sensedStrengthEstimate}.`;
+}
+
 function logText(combat: CombatState): string {
   return combat.log
-    .map((entry) => `${(entry.timeMs / 1000).toFixed(1)}s — ${entry.message}`)
+    .map((entry) => `${(entry.timeMs / 1000).toFixed(1)}s — ${combatLogEntryText(entry)}`)
     .join('\n');
 }
 
@@ -1019,7 +1025,7 @@ export const PhaseTwoPanels = memo(function PhaseTwoPanels({
                       ? arena.log
                           .map(
                             (entry) =>
-                              `${entry.id}\n${entry.message}\nDano ${entry.damageInitial} → ${entry.damageFinal}; HP ${entry.hpChange?.before ?? '—'} → ${entry.hpChange?.after ?? '—'}; Tenacidade ${entry.tenacityChange?.before ?? '—'} → ${entry.tenacityChange?.after ?? '—'}\nModificadores: ${entry.modifiers.map((item) => `${item.id}=${item.value} (${item.source})`).join(', ') || 'nenhum'}\nEfeitos: ${entry.effectsApplied.join(', ') || 'nenhum'}\nTags: ${entry.tagInteractions.map((item) => `${item.tagId}/${item.ruleId}: ${item.reason}`).join(', ') || 'nenhuma'}`,
+                              `${entry.id}\n${combatLogEntryText(entry)}\nDano ${entry.damageInitial} → ${entry.damageFinal}; HP ${entry.hpChange?.before ?? '—'} → ${entry.hpChange?.after ?? '—'}; Tenacidade ${entry.tenacityChange?.before ?? '—'} → ${entry.tenacityChange?.after ?? '—'}\nModificadores: ${entry.modifiers.map((item) => `${item.id}=${item.value} (${item.source})`).join(', ') || 'nenhum'}\nEfeitos: ${entry.effectsApplied.join(', ') || 'nenhum'}\nTags: ${entry.tagInteractions.map((item) => `${item.tagId}/${item.ruleId}: ${item.reason}`).join(', ') || 'nenhuma'}`,
                           )
                           .join('\n\n')
                       : logText(arena)}

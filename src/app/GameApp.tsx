@@ -2826,7 +2826,9 @@ export function GameApp({
                       {auraBenefits.auraCollectionMultiplier > 1
                         ? ` Coleta de Aura ×${auraBenefits.auraCollectionMultiplier}.`
                         : ''}
-                      {auraBenefits.auraSense ? ' Sentido de Aura ativo.' : ''}
+                      {auraBenefits.auraSense
+                        ? ' Sentido de Aura ativo: detecta todas as energias exceto Nulo e estima a força dos adversários.'
+                        : ''}
                       {auraBenefits.materialization ? ' Materialização de Aura ativa.' : ''}
                       {auraBenefits.controlledStrengtheningMultiplier > 1
                         ? ` Fortalecimento controlado ×${auraBenefits.controlledStrengtheningMultiplier} ativo.`

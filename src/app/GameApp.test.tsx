@@ -1140,6 +1140,9 @@ describe('Eternity Realms navigation and play flow', () => {
     expect(screen.getByText(/Reino:/)).toHaveTextContent('Sábio');
     expect(screen.getByText(/Coleta de Aura ×2/)).toBeInTheDocument();
     expect(screen.getByText(/Sentido de Aura ativo/)).toBeInTheDocument();
+    expect(screen.getByText(/Sentido de Aura ativo/)).toHaveTextContent(
+      'detecta todas as energias exceto Nulo e estima a força dos adversários',
+    );
     expect(screen.getByText(/Próximo reino: Iluminado/)).toHaveTextContent('Falta 1 Chi');
     expect(screen.getByText(/Fortalecimento controlado ×2/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Despertar Superego/ })).toBeDisabled();

@@ -39,6 +39,8 @@ function matchingContext(conditions: TagCondition[]): Record<string, unknown> {
       setPath(context, condition.path, [condition.value]);
     } else if (condition.op === 'includes_any') {
       setPath(context, condition.path, Array.isArray(condition.value) ? [condition.value[0]] : []);
+    } else if (condition.op === 'has_non_nulo_energy') {
+      setPath(context, condition.path, { energyPath: 'mana', energy: { mana: 1 } });
     } else if (
       condition.op === 'not_includes' ||
       condition.op === 'not_includes_any' ||
@@ -624,6 +626,31 @@ describe('data driven enemy tags', () => {
     ]) {
       expect(() => emotionSensing(invalid)).toThrow('Invalid enemy tag rule');
     }
+  });
+
+  it('validates declarative opponent strength estimation', () => {
+    const template = registry[0]!;
+    const estimate = (value: unknown) =>
+      loadTagRegistry([
+        {
+          ...template,
+          id: 'test:strength-estimate',
+          modifiers: [
+            {
+              ...template.modifiers[0]!,
+              id: 'test:strength-estimate:rule',
+              event: 'targeting.check',
+              conditions: [],
+              effect: { type: 'targeting_modifier', value },
+            },
+          ],
+        },
+      ]);
+
+    expect(estimate({ estimateCombatStrength: true })).toHaveLength(1);
+    expect(() => estimate({ estimateCombatStrength: 'yes' })).toThrow(
+      'Invalid enemy tag rule or definition: test:strength-estimate',
+    );
   });
 
   it('requires forced critical effects to declare a finite multiplier greater than one', () => {
@@ -1551,6 +1578,45 @@ describe('extensible tag condition and precedence contracts', () => {
     expect(matches({ path: 'items', op: 'includes_any', value: 'x' }, { items: ['x'] })).toBe(
       false,
     );
+    expect(
+      matches(
+        { path: 'entity', op: 'has_non_nulo_energy' },
+        { entity: { energy: { mana: 10, nulo: 100 } } },
+      ),
+    ).toBe(true);
+    expect(
+      matches(
+        { path: 'entity', op: 'has_non_nulo_energy' },
+        { entity: { energy: { astral: 1, 'energy:nulo': 10, 'energy:null': 10 } } },
+      ),
+    ).toBe(true);
+    expect(
+      matches(
+        { path: 'entity', op: 'has_non_nulo_energy' },
+        { entity: { energyPath: 'aura', energy: {}, energyPower: 0 } },
+      ),
+    ).toBe(true);
+    expect(
+      matches(
+        { path: 'entity', op: 'has_non_nulo_energy' },
+        { entity: { energy: {}, energyPower: 5 } },
+      ),
+    ).toBe(true);
+    for (const energy of [
+      { energyPath: 'nulo', energy: { mana: 10 }, energyPower: 10 },
+      { energyPath: 'unaffiliated', energy: {}, energyPower: 0 },
+      { energy: { nulo: 10, null: 2, 'energy:nulo': 1, 'energy:null': 1 } },
+      { energy: { mana: 0 } },
+      { energy: { mana: Number.NaN } },
+      { energy: { mana: Number.POSITIVE_INFINITY } },
+      { energy: { mana: '10' } },
+      { energy: [] },
+      null,
+    ]) {
+      expect(matches({ path: 'entity', op: 'has_non_nulo_energy' }, { entity: energy })).toBe(
+        false,
+      );
+    }
     expect(matches({ path: 'items', op: 'not_includes_any', value: ['x'] }, { items: ['z'] })).toBe(
       true,
     );

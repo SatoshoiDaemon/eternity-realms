@@ -439,6 +439,8 @@ export interface CombatLogEntry {
   perceived?: boolean;
   /** True when attack properties or an active combat multiplier mark damage as effective. */
   effectiveDamage?: boolean;
+  /** Combat strength estimated by an observer's declarative sensory mechanic. */
+  sensedStrengthEstimate?: number;
   blocked: boolean;
   damageInitial: number;
   damageFinal: number;

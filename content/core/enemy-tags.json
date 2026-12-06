@@ -2982,19 +2982,18 @@
     "id": "energy:aura-sense",
     "category": "affinity",
     "name": "Sentido de Aura — Devoto",
-    "description": "Sente usuários de Aura ocultos ou camuflados, sem revelar visualmente o alvo.",
+    "description": "Percebe todas as energias exceto Nulo, estima a força de adversários e sente alvos ocultos sem revelá-los.",
     "origin": "energy:aura",
-    "activationConditions": ["select a hidden target with an Aura reserve"],
+    "activationConditions": ["sense any opponent carrying non-Nulo energy"],
     "eventsObserved": ["targeting.check"],
     "modifiers": [
       {
-        "id": "sense-aura-invisibility",
+        "id": "sense-energy-invisibility",
         "event": "targeting.check",
         "conditions": [
           {
-            "path": "defender.energy.aura",
-            "op": "gt",
-            "value": 0
+            "path": "defender",
+            "op": "has_non_nulo_energy"
           }
         ],
         "interactionId": "targeting:invisibility",
@@ -3006,13 +3005,12 @@
         }
       },
       {
-        "id": "sense-aura-camouflage",
+        "id": "sense-energy-camouflage",
         "event": "targeting.check",
         "conditions": [
           {
-            "path": "defender.energy.aura",
-            "op": "gt",
-            "value": 0
+            "path": "defender",
+            "op": "has_non_nulo_energy"
           }
         ],
         "interactionId": "targeting:camouflage",
@@ -3022,16 +3020,37 @@
           "type": "target_gate_bypass",
           "value": "targeting:camouflage"
         }
+      },
+      {
+        "id": "estimate-energy-user-strength",
+        "event": "targeting.check",
+        "conditions": [
+          {
+            "path": "defender",
+            "op": "has_non_nulo_energy"
+          }
+        ],
+        "interactionId": "energy:aura-strength-estimate",
+        "potency": 100,
+        "priority": 100,
+        "effect": {
+          "type": "targeting_modifier",
+          "value": { "estimateCombatStrength": true }
+        }
       }
     ],
     "interactions": [
       {
         "id": "targeting:invisibility",
-        "counterplay": "O Sentido de Aura localiza apenas alvos que mantenham uma reserva de Aura; não os revela visualmente."
+        "counterplay": "O Sentido de Aura detecta alvos com qualquer energia diferente de Nulo e os torna selecionáveis sem revelá-los visualmente."
       },
       {
         "id": "targeting:camouflage",
-        "counterplay": "A camuflagem não oculta o fluxo de Aura, mas alvos sem Aura continuam ocultos."
+        "counterplay": "A camuflagem não oculta energias diferentes de Nulo; entidades sem energia continuam camufladas."
+      },
+      {
+        "id": "energy:aura-strength-estimate",
+        "counterplay": "A força estimada soma os seis atributos físicos ao Poder Energético; quando ausente, usa a soma das reservas de energia diferentes de Nulo. É uma estimativa automática registrada no log de combate."
       }
     ],
     "requirements": [],

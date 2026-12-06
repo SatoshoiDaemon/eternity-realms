@@ -7861,13 +7861,23 @@ describe('deterministic event combat', () => {
       actions: [],
       nextEventAt: 10_000,
     });
-    const run = (senseTag: string | undefined, energy: CombatActor['energy']) => {
+    const run = (
+      senseTag: string | undefined,
+      energy: CombatActor['energy'],
+      energyPower?: number,
+      energyPath?: string,
+    ) => {
       const attacker = actor('a-unaffiliated', 'party', {
         ...(senseTag ? { tags: [senseTag] } : {}),
         actions: [strike],
         actionPriority: [strike.id],
       });
-      const target = { ...structuredClone(hiddenEnergyUser), energy };
+      const target = {
+        ...structuredClone(hiddenEnergyUser),
+        energy,
+        ...(energyPower === undefined ? {} : { energyPower }),
+        ...(energyPath ? { energyPath } : {}),
+      };
       const result = advanceCombat(
         createCombatState(
           `unaffiliated-energy-sense:${senseTag ?? 'none'}:${JSON.stringify(energy)}`,
@@ -7885,8 +7895,13 @@ describe('deterministic event combat', () => {
     };
 
     const incomplete = run('energy:unaffiliated-sixth-sense', { mana: 100, aura: 0 });
-    const auraSense = run('energy:aura-sense', { mana: 0, aura: 100 });
+    const auraSense = run('energy:aura-sense', { mana: 0, aura: 100 }, 100);
     const auraSenseWithoutAura = run('energy:aura-sense', { mana: 100, aura: 0 });
+    const auraSenseDepletedMana = run('energy:aura-sense', { mana: 0, aura: 0 }, 0, 'mana');
+    const auraSenseCustomEnergy = run('energy:aura-sense', { astral: 100 });
+    const auraSenseMixedNulo = run('energy:aura-sense', { mana: 100, nulo: 10 }, undefined, 'mana');
+    const auraSenseNulo = run('energy:aura-sense', { nulo: 100 });
+    const auraSenseNuloPath = run('energy:aura-sense', { mana: 100 }, 100, 'nulo');
     const ordinary = run(undefined, { mana: 100, aura: 0 });
     const nonEnergetic = run('energy:unaffiliated-sixth-sense', { mana: 0, aura: 0 });
     const celestial = run('energy:unaffiliated-energy-sight', { mana: 100, aura: 0 });
@@ -7895,7 +7910,16 @@ describe('deterministic event combat', () => {
     expect(incomplete.target).not.toHaveProperty('revealed');
     expect(auraSense.attack?.blocked).toBe(false);
     expect(auraSense.target).not.toHaveProperty('revealed');
-    expect(auraSenseWithoutAura.attack?.blocked).toBe(true);
+    expect(auraSense.attack?.sensedStrengthEstimate).toBe(150);
+    expect(auraSenseWithoutAura.attack?.blocked).toBe(false);
+    expect(auraSenseWithoutAura.attack?.sensedStrengthEstimate).toBe(150);
+    expect(auraSenseDepletedMana.attack?.blocked).toBe(false);
+    expect(auraSenseDepletedMana.attack?.sensedStrengthEstimate).toBe(50);
+    expect(auraSenseCustomEnergy.attack?.blocked).toBe(false);
+    expect(auraSenseCustomEnergy.attack?.sensedStrengthEstimate).toBe(150);
+    expect(auraSenseMixedNulo.attack?.sensedStrengthEstimate).toBe(150);
+    expect(auraSenseNulo.attack?.blocked).toBe(true);
+    expect(auraSenseNuloPath.attack?.blocked).toBe(true);
     expect(ordinary.attack?.blocked).toBe(true);
     expect(nonEnergetic.attack?.blocked).toBe(true);
     expect(celestial.attack?.blocked).toBe(false);

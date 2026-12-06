@@ -4151,6 +4151,55 @@ function processStatusMechanics(
   reconcileStatusDerivedBars(target);
 }
 
+function sensedCombatStrength(
+  observer: CombatActor,
+  target: CombatActor,
+  action: CombatAction,
+  state: CombatState,
+): number | undefined {
+  const observerView = actorView(observer, state.actors);
+  const targetView = actorView(target, state.actors);
+  const estimatesStrength = evaluateTagEffects(
+    observer.tags,
+    'targeting.check',
+    {
+      actor: observerView,
+      attacker: observerView,
+      defender: targetView,
+      target: targetView,
+      action,
+      environment: state.environment,
+    },
+    state.tagRegistry,
+  ).some(
+    (effect) =>
+      effect.type === 'targeting_modifier' &&
+      typeof effect.value === 'object' &&
+      effect.value !== null &&
+      !Array.isArray(effect.value) &&
+      'estimateCombatStrength' in effect.value &&
+      effect.value.estimateCombatStrength === true,
+  );
+  if (!estimatesStrength) return undefined;
+
+  const physicalStrength = ['vigor', 'resistance', 'speed', 'dexterity', 'precision', 'strength']
+    .map((attribute) => effectiveAttribute(target, attribute))
+    .reduce((total, value) => total + value, 0);
+  const energyPower =
+    typeof target.energyPower === 'number' && Number.isFinite(target.energyPower)
+      ? target.energyPower
+      : Object.entries(target.energy).reduce((total, [resource, amount]) => {
+          if (
+            ['nulo', 'null', 'energy:nulo', 'energy:null'].includes(resource.toLowerCase()) ||
+            !Number.isFinite(amount)
+          ) {
+            return total;
+          }
+          return total + amount;
+        }, 0);
+  return Math.floor(physicalStrength + energyPower);
+}
+
 function resolveDamageAction(
   state: CombatState,
   actor: CombatActor,
@@ -4159,9 +4208,18 @@ function resolveDamageAction(
   resourceChanges: CombatLogEntry['resourceChanges'],
   environmentalTags: string[],
 ): Omit<CombatLogEntry, 'id' | 'timeMs' | 'actorId' | 'targetId' | 'actionId' | 'kind'> {
+  const sensedStrengthEstimate = sensedCombatStrength(actor, target, action, state);
+  const withStrengthEstimate = (
+    entry: Omit<CombatLogEntry, 'id' | 'timeMs' | 'actorId' | 'targetId' | 'actionId' | 'kind'>,
+  ) => {
+    if (sensedStrengthEstimate !== undefined) {
+      entry.sensedStrengthEstimate = sensedStrengthEstimate;
+    }
+    return entry;
+  };
   const blocked = isTargetBlocked(target, action, actor, state.tagRegistry, state.environment);
   if (blocked.length > 0) {
-    return {
+    return withStrengthEstimate({
       hit: false,
       evaded: false,
       blocked: true,
@@ -4173,7 +4231,7 @@ function resolveDamageAction(
       effectsApplied: environmentalTags,
       killed: false,
       message: `${target.name} não pode ser alcançado por esta ação.`,
-    };
+    });
   }
   const result = rollAttack(state, actor, target, action);
   if (!result.hit || result.evaded) {
@@ -4181,7 +4239,7 @@ function resolveDamageAction(
     const outcomeMessage = result.evaded
       ? `${target.name} desvia de ${action.name}.`
       : `${action.name} erra ${target.name}.`;
-    return {
+    return withStrengthEstimate({
       hit: result.hit,
       evaded: result.evaded,
       ...(result.perceived ? { perceived: true } : {}),
@@ -4196,12 +4254,12 @@ function resolveDamageAction(
       message: result.perceived
         ? `${outcomeMessage} ${target.name} percebe o ataque acelerado.`
         : outcomeMessage,
-    };
+    });
   }
   const reactiveEvasion = reactToIncomingHit(state, actor, target, action);
   if (reactiveEvasion.evaded) {
     processStatusMechanics(state, target, 'action_start', action);
-    return {
+    return withStrengthEstimate({
       hit: true,
       evaded: true,
       blocked: false,
@@ -4215,7 +4273,7 @@ function resolveDamageAction(
       message: reactiveEvasion.message
         ? `${target.name}: ${reactiveEvasion.message}`
         : `${target.name} evita ${action.name} por uma reação defensiva.`,
-    };
+    });
   }
   const forcedCriticalRules = reactiveEvasion.rules.filter(
     (rule) => rule.type === 'forced_critical',
@@ -4285,7 +4343,7 @@ function resolveDamageAction(
     entry.effectsApplied.push(movement.effect);
     entry.tagInteractions.push(...movement.tagInteractions);
   }
-  return entry;
+  return withStrengthEstimate(entry);
 }
 
 function reactToIncomingHit(
