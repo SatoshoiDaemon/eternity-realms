@@ -2843,6 +2843,35 @@ export function GameApp({
                         ? ` Armazenamento externo: +${auraBenefits.externalChiStoragePerMinute} Aura/min.`
                         : ''}
                     </p>
+                    {auraBenefits.sixthSense && (
+                      <div className="energy-concealment-control">
+                        <p className="muted">
+                          {character.energy.auraDensityConcealed
+                            ? `Ocultação ativa: usuários que estimam sua força percebem cerca de ${Math.floor((character.attributes.energetic.chi ?? 0) / Math.max(1, auraBenefits.auraDensityMultiplier)).toLocaleString('pt-BR')} Chi; para eles, você parece um usuário iniciante de Aura. Seu Chi e seus efeitos de combate continuam iguais.`
+                            : 'Igual aos Céus permite ocultar a densidade de Aura para parecer um usuário iniciante na percepção energética.'}
+                        </p>
+                        <button
+                          className="quiet-button"
+                          type="button"
+                          aria-pressed={character.energy.auraDensityConcealed === true}
+                          onClick={() =>
+                            void runSafely(() =>
+                              updateCharacterAction((current) => ({
+                                ...current,
+                                energy: {
+                                  ...current.energy,
+                                  auraDensityConcealed: !current.energy.auraDensityConcealed,
+                                },
+                              })),
+                            )
+                          }
+                        >
+                          {character.energy.auraDensityConcealed
+                            ? 'Revelar densidade de Aura'
+                            : 'Ocultar densidade de Aura'}
+                        </button>
+                      </div>
+                    )}
                     {auraNextRealm ? (
                       <p className="muted">
                         Próximo reino: {auraNextRealm.name} —{' '}

@@ -7898,6 +7898,7 @@ describe('deterministic event combat', () => {
       energy: CombatActor['energy'],
       energyPower?: number,
       energyPath?: string,
+      perceivedEnergyPower?: number,
     ) => {
       const attacker = actor('a-unaffiliated', 'party', {
         ...(senseTag ? { tags: [senseTag] } : {}),
@@ -7909,6 +7910,7 @@ describe('deterministic event combat', () => {
         energy,
         ...(energyPower === undefined ? {} : { energyPower }),
         ...(energyPath ? { energyPath } : {}),
+        ...(perceivedEnergyPower === undefined ? {} : { perceivedEnergyPower }),
       };
       const result = advanceCombat(
         createCombatState(
@@ -7928,6 +7930,13 @@ describe('deterministic event combat', () => {
 
     const incomplete = run('energy:unaffiliated-sixth-sense', { mana: 100, aura: 0 });
     const auraSense = run('energy:aura-sense', { mana: 0, aura: 100 }, 100);
+    const concealedAuraSense = run(
+      'energy:aura-sense',
+      { mana: 0, aura: 100_000 },
+      100_000,
+      'aura',
+      1_000,
+    );
     const auraSenseWithoutAura = run('energy:aura-sense', { mana: 100, aura: 0 });
     const auraSenseDepletedMana = run('energy:aura-sense', { mana: 0, aura: 0 }, 0, 'mana');
     const auraSenseCustomEnergy = run('energy:aura-sense', { astral: 100 });
@@ -7943,6 +7952,7 @@ describe('deterministic event combat', () => {
     expect(auraSense.attack?.blocked).toBe(false);
     expect(auraSense.target).not.toHaveProperty('revealed');
     expect(auraSense.attack?.sensedStrengthEstimate).toBe(150);
+    expect(concealedAuraSense.attack?.sensedStrengthEstimate).toBe(1_050);
     expect(auraSenseWithoutAura.attack?.blocked).toBe(false);
     expect(auraSenseWithoutAura.attack?.sensedStrengthEstimate).toBe(150);
     expect(auraSenseDepletedMana.attack?.blocked).toBe(false);

@@ -342,6 +342,8 @@ export interface CombatActor {
   mastery?: Record<string, number>;
   energyPath?: string;
   energyPower?: number;
+  /** Optional observer-facing energy estimate; it never changes the actor's actual energy power. */
+  perceivedEnergyPower?: number;
   /** Declarative racial interactions temporarily disabled by a persistent need. */
   disabledInteractionIds?: string[];
   /** Optional player-authored Feral animal group and companion behavior. */

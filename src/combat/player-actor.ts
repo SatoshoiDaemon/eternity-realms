@@ -548,6 +548,16 @@ export function createCharacterCombatActor(
             (character.attributes.energetic.spirit ?? 0) +
             Object.values(character.energy.mastery ?? {}).reduce((total, value) => total + value, 0)
           : 0,
+    ...(character.energy.affinity === 'aura' &&
+    character.energy.auraDensityConcealed === true &&
+    auraBenefits.sixthSense
+      ? {
+          perceivedEnergyPower: Math.floor(
+            (character.attributes.energetic.chi ?? 0) /
+              Math.max(1, auraBenefits.auraDensityMultiplier),
+          ),
+        }
+      : {}),
     equipment: equippedRecords,
     actions,
     effects: [

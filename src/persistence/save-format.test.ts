@@ -45,6 +45,19 @@ describe('versioned save files', () => {
     });
   });
 
+  it('persists the Equal to Heavens Aura concealment choice', () => {
+    const state = createTestState();
+    state.character!.energy = {
+      affinity: 'aura',
+      reserves: {},
+      auraDensityConcealed: true,
+    };
+
+    const parsed = parseSaveFile(createSaveFile(state, metadata));
+
+    expect(parsed.gameState.character?.energy.auraDensityConcealed).toBe(true);
+  });
+
   it('persists a Prodigy training session duration adjustment without changing its requested time', () => {
     const state = createTestState();
     state.character!.prodigy = { archetype: 'physical', unlockedAtLevel: 20 };

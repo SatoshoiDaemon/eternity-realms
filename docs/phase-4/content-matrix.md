@@ -734,3 +734,16 @@ Passaram 1.166 testes em 65 arquivos. Cobertura V8: statements 6.969/6.969, bran
 ### Validação técnica do Sexto Sentido de Aura (06/12/2026)
 
 Passaram 1.169 testes em 65 arquivos. Cobertura V8: statements 6.973/6.973, branches 7.517/7.517, functions 1.664/1.664 e lines 6.314/6.314 (100%; 69 arquivos cobertos e três vazios ignorados). Typecheck, ESLint, Prettier, validação de conteúdo/changelog, build web, `assembleDebug` e `lintDebug` passaram com Gradle 8.14.3. APK local de 15.651.389 bytes, SHA-256 `54b8f109e1a39ea098a74b356f7acd6ae4b3b85de8189d246ee80db02dfa6cd9`. O efeito é obtenível em Igual aos Céus e aciona o mesmo pipeline de combate usado por conteúdo oficial e mods. A Fase 4.1 permanece em andamento.
+
+### Fase 4.1 — Ocultação de densidade de Aura
+
+- **Documentado:** Igual aos Céus concede uma Aura 100× mais densa que pode ser ocultada para parecer iniciante na percepção energética.
+- **Registrado:** `energy.auraDensityConcealed` guarda a escolha no save; `perceivedEnergyPower` separa o valor sensível à percepção do Poder Energético real.
+- **Mecânica integralmente implementada:** sensores que estimam força leem `floor(Chi / Densidade de Aura)` quando a ocultação está ativa. Chi, reservas, atributos, poder real, dano e outras regras do ator não mudam.
+- **Interface:** botão persistente na ficha de Aura, liberado em Igual aos Céus, informa o Chi aparente e permite ocultar/revelar a densidade.
+- **Obtenível:** alcance de 100.000 Chi habilita o sexto sentido e a escolha de ocultação.
+- **Testado:** toggle na interface, valor percebido e real no ator, estimativa por Sentido de Aura e persistência do save.
+
+### Validação técnica da Ocultação de densidade de Aura (06/12/2026)
+
+Passaram 1.172 testes em 65 arquivos; cobertura V8: statements 6.976/6.976, branches 7.536/7.536, functions 1.667/1.667 e lines 6.316/6.316 (100%; 69 arquivos cobertos e três vazios ignorados). Typecheck, ESLint, Prettier, validação de conteúdo/changelog, build web, `assembleDebug` e `lintDebug` passaram com Gradle 8.14.3. APK local de 15.651.959 bytes, SHA-256 `9b20cf51150016056281e45644aa35307f487e85636d08d2ea6d5dd2578fd6e0`. A mecânica preserva os valores reais de combate e salva a escolha do jogador; a Fase 4.1 segue em andamento.

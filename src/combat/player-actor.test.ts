@@ -4,7 +4,12 @@ import { createFeralProfile } from '../domain/feral-profile';
 import { selectRacialAttribute } from '../domain/racial-progression';
 import { createRacialTalent } from '../domain/racial-talents';
 import { loadOfficialContent } from '../content/registry';
-import type { ItemDefinition, RaceDefinition, SystemDefinition } from '../content/schema';
+import type {
+  EnergyDefinition,
+  ItemDefinition,
+  RaceDefinition,
+  SystemDefinition,
+} from '../content/schema';
 import { createCharacterCombatActor } from './player-actor';
 import { advanceCombat, createCombatState } from './combat-engine';
 import type { CombatAction, CombatActor, CombatStatusMechanics } from './types';
@@ -2489,6 +2494,14 @@ describe('shared character combat contract', () => {
       ...beforeDevoto,
       attributes: { ...beforeDevoto.attributes, energetic: { chi: 100_000 } },
     };
+    const concealingEqualToHeavens = {
+      ...atEqualToHeavens,
+      energy: { affinity: 'aura', reserves: {}, auraDensityConcealed: true },
+    };
+    const concealingBeforeEqualToHeavens = {
+      ...beforeDevoto,
+      energy: { affinity: 'aura', reserves: {}, auraDensityConcealed: true },
+    };
     const definitions = [...content.energies.values()];
     const beforeActor = createCharacterCombatActor(
       beforeDevoto,
@@ -2517,11 +2530,65 @@ describe('shared character combat contract', () => {
       undefined,
       definitions,
     );
+    const concealedEqualToHeavensActor = createCharacterCombatActor(
+      concealingEqualToHeavens,
+      content.items,
+      defaults,
+      [],
+      undefined,
+      undefined,
+      definitions,
+    );
+    const concealedBeforeEqualToHeavensActor = createCharacterCombatActor(
+      concealingBeforeEqualToHeavens,
+      content.items,
+      defaults,
+      [],
+      undefined,
+      undefined,
+      definitions,
+    );
 
     expect(beforeActor.tags).not.toContain('energy:aura-sense');
     expect(devotoActor.tags).toContain('energy:aura-sense');
     expect(devotoActor.tags).not.toContain('energy:aura-sixth-sense');
     expect(equalToHeavensActor.tags).toContain('energy:aura-sixth-sense');
+    expect(equalToHeavensActor.energyPower).toBe(100_000);
+    expect(equalToHeavensActor.perceivedEnergyPower).toBeUndefined();
+    expect(concealedEqualToHeavensActor.energyPower).toBe(100_000);
+    expect(concealedEqualToHeavensActor.perceivedEnergyPower).toBe(1_000);
+    expect(concealedBeforeEqualToHeavensActor.perceivedEnergyPower).toBeUndefined();
+  });
+
+  it('keeps the perceived Aura value finite for modded realms and legacy characters without Chi', () => {
+    const aura = content.energies.get('energy:aura')!;
+    const moddedAura: EnergyDefinition = {
+      ...aura,
+      realms: aura.realms?.map((realm) => ({
+        ...realm,
+        minimumChi: 0,
+        benefits: { ...realm.benefits, sixthSense: true, auraDensityMultiplier: 100 },
+      })),
+    };
+    const noChiCharacter = {
+      ...character(),
+      attributes: { ...character().attributes, energetic: {} },
+      energy: { affinity: 'aura', reserves: {}, auraDensityConcealed: true },
+    };
+    const actor = createCharacterCombatActor(
+      noChiCharacter,
+      content.items,
+      defaults,
+      [],
+      undefined,
+      undefined,
+      [...content.energies.values()].map((definition) =>
+        definition.id === 'energy:aura' ? moddedAura : definition,
+      ),
+    );
+
+    expect(actor.energyPower).toBe(0);
+    expect(actor.perceivedEnergyPower).toBe(0);
   });
 
   it('applies Aura realm density to every Aura-tagged attack including mod actions', () => {

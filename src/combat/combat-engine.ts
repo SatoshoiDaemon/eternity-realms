@@ -4186,17 +4186,19 @@ function sensedCombatStrength(
     .map((attribute) => effectiveAttribute(target, attribute))
     .reduce((total, value) => total + value, 0);
   const energyPower =
-    typeof target.energyPower === 'number' && Number.isFinite(target.energyPower)
-      ? target.energyPower
-      : Object.entries(target.energy).reduce((total, [resource, amount]) => {
-          if (
-            ['nulo', 'null', 'energy:nulo', 'energy:null'].includes(resource.toLowerCase()) ||
-            !Number.isFinite(amount)
-          ) {
-            return total;
-          }
-          return total + amount;
-        }, 0);
+    typeof target.perceivedEnergyPower === 'number' && Number.isFinite(target.perceivedEnergyPower)
+      ? target.perceivedEnergyPower
+      : typeof target.energyPower === 'number' && Number.isFinite(target.energyPower)
+        ? target.energyPower
+        : Object.entries(target.energy).reduce((total, [resource, amount]) => {
+            if (
+              ['nulo', 'null', 'energy:nulo', 'energy:null'].includes(resource.toLowerCase()) ||
+              !Number.isFinite(amount)
+            ) {
+              return total;
+            }
+            return total + amount;
+          }, 0);
   return Math.floor(physicalStrength + energyPower);
 }
 

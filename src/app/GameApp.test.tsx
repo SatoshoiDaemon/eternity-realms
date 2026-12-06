@@ -1183,6 +1183,21 @@ describe('Eternity Realms navigation and play flow', () => {
     expect(
       screen.getByText(/Sexto sentido ativo: reage automaticamente a ataques de pontos cegos/),
     ).toBeInTheDocument();
+    const concealAura = screen.getByRole('button', { name: 'Ocultar densidade de Aura' });
+    expect(concealAura).toHaveAttribute('aria-pressed', 'false');
+    fireEvent.click(concealAura);
+    await waitFor(() =>
+      expect(repository.state?.character?.energy.auraDensityConcealed).toBe(true),
+    );
+    expect(screen.getByRole('button', { name: 'Revelar densidade de Aura' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    expect(screen.getByText(/parece um usuário iniciante de Aura/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Revelar densidade de Aura' }));
+    await waitFor(() =>
+      expect(repository.state?.character?.energy.auraDensityConcealed).toBe(false),
+    );
     expect(screen.getByText(/Armazenamento externo: \+10 Aura\/min/)).toBeInTheDocument();
     expect(screen.getByText(/Todos os reinos de Aura alcançados/)).toBeInTheDocument();
     expect(screen.getByText(/Técnicas automáticas:/)).toBeInTheDocument();
@@ -1200,6 +1215,34 @@ describe('Eternity Realms navigation and play flow', () => {
     expect(screen.getByText(/Redução de dano físico 20%/)).toBeInTheDocument();
     expect(screen.getByText(/Densidade de Aura ×10/)).toBeInTheDocument();
     expect(screen.getByText(/Materialização de Aura/)).toBeInTheDocument();
+  });
+
+  it('shows a zero-chi perceived value for a modded Aura sixth-sense realm and a legacy save', async () => {
+    const state = gameWithCharacter('Aura sem Chi salvo');
+    state.character!.energy = {
+      affinity: 'aura',
+      reserves: {},
+      auraDensityConcealed: true,
+    };
+    const moddedContent = loadOfficialContent();
+    const aura = moddedContent.energies.get('energy:aura')!;
+    moddedContent.energies.set('energy:aura', {
+      ...aura,
+      realms: aura.realms?.map((realm) => ({
+        ...realm,
+        minimumChi: 0,
+        benefits: { ...realm.benefits, sixthSense: true, auraDensityMultiplier: 100 },
+      })),
+    });
+
+    await mountApp({ state, content: moddedContent });
+    tab('Personagem');
+
+    expect(screen.getByText(/percebem cerca de 0 Chi/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Revelar densidade de Aura' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
   });
 
   it('makes Celestial Restriction reachable and lets level twenty characters claim a Prodigy', async () => {
