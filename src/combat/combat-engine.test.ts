@@ -3182,6 +3182,31 @@ describe('deterministic event combat', () => {
     }
   });
 
+  it('matches declarative policy conditions against status categories', () => {
+    const condition = {
+      operator: 'includes_category',
+      path: 'target.effects',
+      value: ['buff', 'energy-buff'],
+    } as unknown as CombatPolicyCondition;
+
+    expect(
+      comparePolicyCondition(condition, {
+        target: { effects: [{ category: 'debuff' }, { category: 'energy-buff' }] },
+      }),
+    ).toBe(true);
+    expect(
+      comparePolicyCondition(condition, { target: { effects: [{ category: 'debuff' }] } }),
+    ).toBe(false);
+    expect(comparePolicyCondition(condition, { target: { effects: { category: 'buff' } } })).toBe(
+      false,
+    );
+    expect(
+      comparePolicyCondition({ ...condition, value: 'buff' } as unknown as CombatPolicyCondition, {
+        target: { effects: [{ category: 'buff' }] },
+      }),
+    ).toBe(true);
+  });
+
   it('reads a named status potency from an array path for numeric policy conditions', () => {
     const condition = {
       operator: 'gte',

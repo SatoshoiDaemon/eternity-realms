@@ -1403,6 +1403,143 @@ describe('shared character combat contract', () => {
     );
   });
 
+  it('spends four Charge on the Beast’s next attack to purge buffs or apply Fragile', () => {
+    const race = content.races.get('beast')!;
+    const charge = content.effects.get('core:charge')!;
+    const run = (id: string, effects: CombatActor['effects']) => {
+      const beast = createCharacterCombatActor(
+        { ...character(), id, raceId: 'beast' },
+        content.items,
+        defaults,
+        [],
+        race,
+      );
+      beast.effects = [
+        {
+          id: charge.id,
+          category: 'buff',
+          potency: 4,
+          counter: 99,
+          sourceActorId: beast.id,
+          mechanics: charge.payload.mechanics as CombatStatusMechanics,
+        },
+      ];
+      const target = {
+        ...targetDummy(`${id}-target`),
+        effects,
+        nextEventAt: 10_000,
+      };
+      const state = createCombatState(
+        id,
+        [beast, target],
+        918,
+        {},
+        [...content.enemyTags.values()],
+        [...content.effects.values()] as unknown as CombatStatusDefinition[],
+      );
+      const opening = advanceCombat(state, 3_000);
+      expect(
+        opening.log.some((entry) => entry.actionId?.startsWith('race:beast-confrontation-')),
+      ).toBe(false);
+      return advanceCombat(opening, 4_000);
+    };
+
+    const purged = run('beast-four-charge-purge', [
+      { id: 'test:blessing', category: 'buff', potency: 1, counter: 5 },
+      { id: 'test:curse', category: 'debuff', potency: 1, counter: 5 },
+    ]);
+    const purgeAttack = purged.log.find(
+      (entry) => entry.actionId === 'race:beast-confrontation-purge',
+    );
+    expect(purgeAttack).toMatchObject({
+      actorId: 'player:beast-four-charge-purge',
+      targetId: 'beast-four-charge-purge-target',
+      hit: true,
+      damageFinal: expect.any(Number),
+      effectsApplied: expect.arrayContaining([
+        'charge-consumed:core:charge',
+        'removed:test:blessing',
+      ]),
+    });
+    expect(purgeAttack?.damageFinal).toBeGreaterThan(0);
+    expect(purged.actors[1]?.effects).toContainEqual(
+      expect.objectContaining({ id: 'test:curse', category: 'debuff' }),
+    );
+    expect(purged.actors[1]?.effects).not.toContainEqual(
+      expect.objectContaining({ id: 'test:blessing', category: 'buff' }),
+    );
+
+    const weakened = run('beast-four-charge-fragile', []);
+    const fragileAttack = weakened.log.find(
+      (entry) => entry.actionId === 'race:beast-confrontation-fragile',
+    );
+    expect(fragileAttack).toMatchObject({
+      actorId: 'player:beast-four-charge-fragile',
+      targetId: 'beast-four-charge-fragile-target',
+      hit: true,
+      damageFinal: expect.any(Number),
+      effectsApplied: expect.arrayContaining(['charge-consumed:core:charge']),
+    });
+    expect(fragileAttack?.damageFinal).toBeGreaterThan(0);
+    expect(weakened.actors[1]?.effects).toContainEqual(
+      expect.objectContaining({ id: 'core:fragile', category: 'debuff', potency: 4, counter: 4 }),
+    );
+
+    const equippedBeast = createCharacterCombatActor(
+      {
+        ...character(),
+        id: 'beast-with-iron-maul',
+        raceId: 'beast',
+        equipment: { ...character().equipment, primary: 'gear:iron-maul' },
+      },
+      content.items,
+      defaults,
+      [],
+      race,
+    );
+    const equippedBasicAttack = equippedBeast.actions.find(({ id }) => id === 'gear:iron-maul')!;
+    const inheritedAttack = equippedBeast.actions.find(
+      ({ id }) => id === 'race:beast-confrontation-purge',
+    )!;
+    expect(inheritedAttack).toMatchObject({
+      accuracy: equippedBasicAttack.accuracy,
+      intervalMs: equippedBasicAttack.intervalMs,
+      damage: {
+        amount: equippedBasicAttack.damage?.amount,
+        channel: equippedBasicAttack.damage?.channel,
+        subtype: equippedBasicAttack.damage?.subtype,
+        origin: equippedBasicAttack.damage?.origin,
+      },
+    });
+  });
+
+  it('inherits the basic attack profile when a racial attack omits its property lists', () => {
+    const race = {
+      ...content.races.get('human')!,
+      combatActions: [
+        {
+          id: 'race:propertyless-inherited-strike',
+          name: 'Inherited strike',
+          kind: 'attack' as const,
+          target: 'enemy' as const,
+          intervalMs: 2_000,
+          accuracy: 0.5,
+          inheritBasicAttack: true,
+        },
+      ],
+    };
+
+    const actor = createCharacterCombatActor(character(), content.items, defaults, [], race);
+    const inherited = actor.actions.find(({ id }) => id === 'race:propertyless-inherited-strike');
+
+    expect(inherited).toMatchObject({
+      accuracy: defaults.accuracy,
+      intervalMs: defaults.intervalMs,
+      properties: ['unarmed'],
+      damage: { properties: ['unarmed'] },
+    });
+  });
+
   it('does not schedule Beast terror before eight Charge are available', () => {
     const race = content.races.get('beast')!;
     const beast = createCharacterCombatActor(

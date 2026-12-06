@@ -316,14 +316,15 @@ export function createCharacterCombatActor(
         },
       ]
     : [];
+  const basicAttack = weaponAction(
+    primary,
+    { ...character, attributes: { ...character.attributes, physical } },
+    defaults,
+    racialMechanics?.weaponProperties ?? [],
+  );
   const actions = [
     ...energyActions,
-    weaponAction(
-      primary,
-      { ...character, attributes: { ...character.attributes, physical } },
-      defaults,
-      racialMechanics?.weaponProperties ?? [],
-    ),
+    basicAttack,
     ...additionalActions,
     ...feralAnimalAction,
     ...(race?.combatActions ?? []).filter(
@@ -331,18 +332,33 @@ export function createCharacterCombatActor(
         !suppressedRacialPowers.has(action.id) && !suppressedRacialPowers.has(action.powerId ?? ''),
     ),
   ].map((action) => {
+    const withBasicAttack = action.inheritBasicAttack
+      ? {
+          ...action,
+          accuracy: basicAttack.accuracy,
+          intervalMs: basicAttack.intervalMs,
+          properties: [...new Set([...basicAttack.properties!, ...(action.properties ?? [])])],
+          damage: {
+            ...basicAttack.damage!,
+            properties: [
+              ...new Set([...basicAttack.damage!.properties!, ...(action.properties ?? [])]),
+            ],
+          },
+        }
+      : action;
     const requiredLevel =
-      action.requiredLevel === undefined
+      withBasicAttack.requiredLevel === undefined
         ? undefined
         : Math.floor(
-            action.requiredLevel *
+            withBasicAttack.requiredLevel *
               getSkillAndTechniqueRequirementMultiplier(
                 character,
                 systems ?? new Map(),
                 energyDefinitions.find((entry) => entry.id === 'energy:unaffiliated'),
               ),
           );
-    const withRequirements = requiredLevel === undefined ? action : { ...action, requiredLevel };
+    const withRequirements =
+      requiredLevel === undefined ? withBasicAttack : { ...withBasicAttack, requiredLevel };
     const withRacialElement =
       withRequirements.properties?.includes('racial-element') && withRequirements.damage
         ? {

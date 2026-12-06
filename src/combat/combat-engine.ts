@@ -897,6 +897,19 @@ export function comparePolicyCondition(
             (entry as { id: unknown }).id === condition.value,
         )
       );
+    case 'includes_category': {
+      const categories = Array.isArray(condition.value) ? condition.value : [condition.value];
+      return (
+        Array.isArray(actual) &&
+        actual.some(
+          (entry) =>
+            typeof entry === 'object' &&
+            entry !== null &&
+            'category' in entry &&
+            categories.includes(String((entry as { category: unknown }).category)),
+        )
+      );
+    }
     case 'not_includes_id':
       return (
         !Array.isArray(actual) ||

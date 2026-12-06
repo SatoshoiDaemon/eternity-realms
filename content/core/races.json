@@ -8333,7 +8333,7 @@
     "description": "Monstro formado por emoções negativas acumuladas e energia; não se alimenta delas como demônios.",
     "lore": "Monstro formado por emoções negativas acumuladas e energia; não se alimenta delas como demônios.",
     "advantages": [
-      "Evolução por Confronto adapta defesa à fonte de dano recebida e converte 8 Carga em Temor 20/1",
+      "Evolução por Confronto adapta defesa por fonte; com 4 Cargas o próximo golpe aplica Frágil 4/4 ou remove buffs, e com 8 aplica Temor 20/1",
       "Luz Morrendo marca uma presa e favorece perseguição",
       "ataques corporais causam Sangramento."
     ],
@@ -8343,7 +8343,7 @@
       "presença causa temor."
     ],
     "source": "Notion: Eternity Realms — Sistemas originais do RP (2026-11-08; atualização de Kitsune/2026-11-08)",
-    "adaptationNotes": "As regras canônicas são executadas por tags e status universais. Ao receber dano, a Besta acumula Proteção por fonte, até 10 Potências; com 8 Cargas, aplica Temor 20/1 em um inimigo e consome as Cargas automaticamente. Ataques físicos corporais/naturais aplicam Sangramento 12/1. Casca Vazia reduz pela metade a duração de buffs buff/energy-buff recebidos ou concedidos a outras entidades e dobra Potência/Duração dos oito status marcados mental-negative. O conjunto inicial mental-negative alinha-se aos oito status que a tag reutilizável da Fada já reconhece. Luz Morrendo marca uma Presa por combate, aumenta sua Potência em 1 ao fim de cada turno da presa se a Besta não atacou desde o turno anterior, prioriza esse alvo e, ao acertá-lo, consome a marca para conceder Aumento de Ataque proporcional e 1 Carga com duração inicial configurável de 99 turnos, para que a energia permaneça disponível durante a preparação e possa alimentar Evolução por Confronto. A duração da marca é 99 turnos; rastreamento/transporte ainda pendem. Deixar Melhor para Final impede matar a Presa que a Besta marcou durante suas quatro primeiras ações, incluindo execução direta, e adia habilidades de combate marcadas como combat-skill até a Besta completar quatro ações de presença; a ação de preparar a marca não conta como habilidade ofensiva. A contagem representa turnos individuais no combate idle. Maldade Encarnada e os efeitos sociais/ambientais da Assombração permanecem parciais.",
+    "adaptationNotes": "As regras canônicas são executadas por tags e status universais. Ao receber dano, a Besta acumula Proteção por fonte, até 10 Potências; com 8 Cargas, aplica Temor 20/1 em um inimigo e consome o custo; com 4 Cargas, o próximo golpe reaproveita o dano do ataque equipado ou desarmado e aplica Frágil 4/4, ou remove buffs do alvo. A política automática prefere remover buffs quando o alvo tem algum e usa Frágil nos demais casos. Ataques físicos corporais/naturais aplicam Sangramento 12/1. Casca Vazia reduz pela metade a duração de buffs buff/energy-buff recebidos ou concedidos a outras entidades e dobra Potência/Duração dos oito status marcados mental-negative. O conjunto inicial mental-negative alinha-se aos oito status que a tag reutilizável da Fada já reconhece. Luz Morrendo marca uma Presa por combate, aumenta sua Potência em 1 ao fim de cada turno da presa se a Besta não atacou desde o turno anterior, prioriza esse alvo e, ao acertá-lo, consome a marca para conceder Aumento de Ataque proporcional e 1 Carga com duração inicial configurável de 99 turnos, para que a energia permaneça disponível durante a preparação e possa alimentar Evolução por Confronto. A duração da marca é 99 turnos; rastreamento/transporte ainda pendem. Deixar Melhor para Final impede matar a Presa que a Besta marcou durante suas quatro primeiras ações, incluindo execução direta, e adia habilidades de combate marcadas como combat-skill até a Besta completar quatro ações de presença; a ação de preparar a marca não conta como habilidade ofensiva. A contagem representa turnos individuais no combate idle. Maldade Encarnada e os efeitos sociais/ambientais da Assombração permanecem parciais.",
     "combatTags": [
       "base:beast",
       "base:adaptive",
@@ -8407,6 +8407,50 @@
             "counter": 1
           }
         ]
+      },
+      {
+        "id": "race:beast-confrontation-purge",
+        "name": "Evolução por Confronto: golpear e dissipar",
+        "origin": {
+          "kind": "race",
+          "id": "beast"
+        },
+        "kind": "attack",
+        "target": "enemy",
+        "intervalMs": 1000,
+        "accuracy": 1,
+        "inheritBasicAttack": true,
+        "requirements": [
+          {
+            "path": "target.effects",
+            "operator": "includes_category",
+            "value": ["buff", "energy-buff"]
+          }
+        ],
+        "properties": ["racial", "combat-skill", "requires-charge-4"],
+        "removeEffectCategories": ["buff", "energy-buff"]
+      },
+      {
+        "id": "race:beast-confrontation-fragile",
+        "name": "Evolução por Confronto: golpear e fragilizar",
+        "origin": {
+          "kind": "race",
+          "id": "beast"
+        },
+        "kind": "attack",
+        "target": "enemy",
+        "intervalMs": 1000,
+        "accuracy": 1,
+        "inheritBasicAttack": true,
+        "properties": ["racial", "combat-skill", "requires-charge-4"],
+        "effects": [
+          {
+            "id": "core:fragile",
+            "category": "debuff",
+            "potency": 4,
+            "counter": 4
+          }
+        ]
       }
     ],
     "combatPolicy": {
@@ -8419,6 +8463,14 @@
         {
           "actionId": "race:beast-confrontation-terror",
           "priority": 90
+        },
+        {
+          "actionId": "race:beast-confrontation-purge",
+          "priority": 85
+        },
+        {
+          "actionId": "race:beast-confrontation-fragile",
+          "priority": 80
         }
       ]
     },
@@ -8427,7 +8479,7 @@
         {
           "id": "advantage-1",
           "name": "Evolução por Confronto",
-          "description": "Ao receber dano, acumula Proteção 1/1 contra a fonte (até 10). Com 8 Carga, aplica Temor 20/1 automaticamente e consome as Cargas."
+          "description": "Ao receber dano, acumula Proteção 1/1 contra a fonte (até 10). Com 4 Cargas, o próximo golpe herda o dano normal e aplica Frágil 4/4 ou remove buffs; a política prefere a remoção quando o alvo possui um buff. Com 8 Cargas, aplica Temor 20/1 automaticamente e consome oito."
         },
         {
           "id": "advantage-2",

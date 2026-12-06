@@ -425,3 +425,11 @@ Teste comportamental cobre ausência de Temor nas quatro ações iniciais, uso a
 ### Validação deste checkpoint (06/12/2026)
 
 1.256 testes em 65 arquivos; cobertura V8 100% — statements 7.329/7.329, branches 7.959/7.959, functions 1.723/1.723 e lines 6.638/6.638. Typecheck, ESLint, Prettier, validação de registry/changelog, auditorias npm geral e de produção, build web, `assembleDebug` e `lintDebug` passaram com Gradle 8.14.3. APK local de 15.673.010 bytes, SHA-256 `9458ba14e57fbb3b43412c8033b1e57dedf36e6cf73cce2a5814f9d96414e822`. A Fase 4.1 continua em andamento.
+
+## Evolução por Confronto da Besta — golpe de quatro Cargas (06/12/2026)
+
+A ficha permite gastar quatro Cargas para que o próximo ataque aplique Frágil 4/4 ou remova buffs. No combate idle, as ações `race:beast-confrontation-purge` e `race:beast-confrontation-fragile` representam esse próximo ataque; ambas consomem quatro Cargas somente quando escolhidas. A primeira é elegível quando o alvo possui `buff` ou `energy-buff` e recebe prioridade maior; caso contrário, a segunda aplica Frágil 4/4. O combate automático resolve a escolha pela situação do alvo e a política racial mantém as prioridades configuráveis.
+
+Para não inventar dano base, ambas declaram `inheritBasicAttack`: o ator recebe o dano, a precisão, o intervalo e as propriedades da arma equipada ou do ataque desarmado normal; o efeito e o custo permanecem próprios da ação. O schema adiciona `includes_category` às condições universais de ações/políticas, permitindo que conteúdo selecione um alvo por categoria de status sem enumerar IDs.
+
+Testes exercitam remoção de buffs preservando debuffs, aplicação Frágil quando o alvo não tem buffs, consumo, espera das quatro ações iniciais e dano herdado. Os valores 4/4 e a priorização automática do modo de remoção são a adaptação configurável de jogo para uma escolha originalmente ambígua entre efeitos. Detecção de medos, ilusões/disfarces por 12 Cargas, rastreamento/transporte, Maldade Encarnada e Assombração social/ambiental continuam pendentes.

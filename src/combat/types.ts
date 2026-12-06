@@ -312,6 +312,8 @@ export interface CombatAction {
   /** Optional content unlock level, evaluated against the acting character. */
   requiredLevel?: number;
   requirements?: CombatPolicyCondition[];
+  /** Reuses the actor's primary/default attack profile while keeping this action's effects and costs. */
+  inheritBasicAttack?: boolean;
   damage?: CombatDamage;
   summon?: CombatSummonSpec;
   healing?: number;
@@ -337,6 +339,7 @@ export interface CombatPolicyCondition {
     | 'eq_field'
     | 'includes'
     | 'includes_id'
+    | 'includes_category'
     | 'not_includes_id'
     | 'not_includes'
     | 'includes_any'
