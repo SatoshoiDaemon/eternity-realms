@@ -160,6 +160,19 @@ describe('versioned save files', () => {
     });
   });
 
+  it('persists a selected racial anchor region and accepts legacy saves without it', () => {
+    const state = createTestState();
+    state.character!.raceId = 'ghost';
+    state.character!.racialAnchorRegionId = 'vaeloria';
+    const parsed = parseSaveFile(createSaveFile(state, metadata));
+    const legacy = createTestState() as unknown as Record<string, unknown>;
+    (legacy.character as Record<string, unknown>).raceId = 'ghost';
+    const migrated = parseSaveFile(JSON.stringify(legacy));
+
+    expect(parsed.gameState.character?.racialAnchorRegionId).toBe('vaeloria');
+    expect(migrated.gameState.character?.racialAnchorRegionId).toBeUndefined();
+  });
+
   it('preserves offline racial need clocks and suppression state in saves', () => {
     const state = createTestState();
     state.character!.raceId = 'vampire';

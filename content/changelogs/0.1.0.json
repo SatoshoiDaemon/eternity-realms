@@ -50,6 +50,7 @@
       "Vampiros convertem por mordida inimigos com até 10% do HP em aliados persistentes, disponíveis nos próximos encontros e sessões e visíveis na ficha racial.",
       "Fantasmas possuem automaticamente inimigos com até 10% do HP por cinco turnos do alvo; o efeito restaura a facção original ao expirar ou ser removido, respeita imunidades e aparece na ficha racial.",
       "Poltergeist usa o Poder Energético para arremessar inimigos de até 1 kg por ponto, causa dano físico escalado e os desloca; símbolos sagrados aplicam Atordoamento 1/2 a Fantasmas.",
+      "Fantasmas escolhem uma região de vínculo na ficha; Rancor aplica Frágil 4/1 fora dela, persiste em expedições offline e é removido pela regra universal de status com filtro de origem ao retornar.",
       "Bonecos acumulam Carga em ataques mágicos e imbuídos; o Encanto Mágico consome seis ou doze Cargas para aplicar controle, e a ficha permite configurar a prioridade das técnicas automáticas.",
       "Bonecos recusam buffs aplicados por outros atores e mantêm benefícios próprios; o motor universal compara a identidade da fonte e do alvo em status.incoming.",
       "Fadas podem selecionar Fogo, Água, Terra ou Ar; magias do elemento e de combinações declaradas causam 1,5×, acumulam Carga e liberam Ruptura automática uma vez por combate ao atingir oito.",

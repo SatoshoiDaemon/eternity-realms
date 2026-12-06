@@ -150,6 +150,12 @@ const statusModifyValueSchema = z.object({
 const statusRemoveValueSchema = z.object({
   target: z.enum(['owner', 'counterpart']),
   statusId: z.string().trim().min(1),
+  source: z
+    .object({
+      kind: z.enum(['weapon', 'ability', 'item', 'class', 'race', 'effect', 'node', 'mod']),
+      id: z.string().trim().min(1),
+    })
+    .optional(),
 });
 const supportStatusSchema = z
   .object({
@@ -667,6 +673,16 @@ const tagRuleSchema = z
     effect: tagEffectSchema,
   })
   .superRefine((rule, context) => {
+    if (
+      rule.effect.type === 'status_remove' &&
+      (rule.event === 'combat.start' || rule.event === 'environment.tick') &&
+      (rule.effect.value as { target?: string }).target !== 'owner'
+    ) {
+      context.addIssue({
+        code: 'custom',
+        message: 'Combat-start and environment status removal must target the event owner.',
+      });
+    }
     if (
       rule.onlyDuringCooldown &&
       (rule.cooldownTurns === undefined || rule.cooldownFromRule === undefined)

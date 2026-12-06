@@ -52,12 +52,16 @@
       "core:p4-boss-dross"
     ],
     "expeditionIds": [
+      "core:lost-foundry",
+      "core:ashen-raid",
       "core:p4-dross-quest-1",
       "core:p4-dross-quest-2",
       "core:p4-dross-dungeon-3",
       "core:p4-dross-raid-4"
     ],
     "activityIds": [
+      "lost-foundry",
+      "ashen-raid",
       "expedition:dross:quest:1",
       "expedition:dross:quest:2",
       "expedition:dross:dungeon:3",

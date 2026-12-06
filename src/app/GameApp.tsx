@@ -40,6 +40,7 @@ import {
   getRacialPermanentEffectMilestones,
   getAvailableRacialForms,
   selectRacialAttribute,
+  selectRacialAnchorRegion,
   selectRacialElement,
   selectRacialForm,
 } from '../domain/racial-progression';
@@ -2043,6 +2044,12 @@ export function GameApp({
       ? getRacialPermanentEffectMilestones(character, activeRace)
       : [];
     const selectedRacialForm = racialForms.find((form) => form.id === character.racialForm);
+    const racialAnchorRegions = [...activeContent.regions.values()].sort((left, right) =>
+      left.name.localeCompare(right.name, 'pt-BR'),
+    );
+    const selectedRacialAnchorRegion = racialAnchorRegions.find(
+      (region) => region.id === character.racialAnchorRegionId,
+    );
     const racialElementChoices = activeRace?.racialMechanics?.elementChoices ?? [];
     const racialDerivedTechniques = activeRace?.racialMechanics?.derivedTechniques ?? [];
     const racialTagDetails = (activeRace?.combatTags ?? [])
@@ -2194,6 +2201,42 @@ export function GameApp({
                 <p className="eyebrow">{t('character.race')}</p>
                 <h2>{activeRace?.name ?? character.raceId}</h2>
                 <p>{activeRace?.description ?? 'Raça carregada no save.'}</p>
+                {activeRace?.id === 'ghost' && (
+                  <fieldset className="energy-choice-group racial-form-picker">
+                    <legend>Vínculo espiritual</legend>
+                    <p className="muted">
+                      {selectedRacialAnchorRegion
+                        ? `Vínculo escolhido: ${selectedRacialAnchorRegion.name}. Fora dessa região, o Rancor mantém Frágil Potência 4/Duração 1 durante o combate.`
+                        : 'Escolha a região em que o Fantasma está vinculado. Em qualquer outra região, o Rancor aplica Frágil Potência 4/Duração 1 durante o combate.'}{' '}
+                      Toque na região ativa para remover o vínculo.
+                    </p>
+                    <div className="category-rail">
+                      {racialAnchorRegions.map((region) => (
+                        <button
+                          className="category-chip"
+                          type="button"
+                          key={region.id}
+                          aria-pressed={character.racialAnchorRegionId === region.id}
+                          onClick={() =>
+                            void runSafely(() =>
+                              updateCharacterAction((current) =>
+                                selectRacialAnchorRegion(
+                                  current,
+                                  current.racialAnchorRegionId === region.id
+                                    ? undefined
+                                    : region.id,
+                                  new Set(activeContent.regions.keys()),
+                                ),
+                              ),
+                            )
+                          }
+                        >
+                          {region.name}
+                        </button>
+                      ))}
+                    </div>
+                  </fieldset>
+                )}
                 {!!activeTraversalCapabilities.length && (
                   <div className="racial-trait-group">
                     <h3>Mobilidade e travessia</h3>

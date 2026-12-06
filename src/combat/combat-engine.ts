@@ -172,6 +172,19 @@ function cloneActor(actor: CombatActor): CombatActor {
   };
 }
 
+function removeStatusByRule(
+  actor: CombatActor,
+  statusId: string,
+  source?: AppliedCombatEffect['source'],
+): AppliedCombatEffect[] {
+  return removeActorEffects(
+    actor,
+    (effect) =>
+      effect.id === statusId &&
+      (!source || (effect.source?.kind === source.kind && effect.source.id === source.id)),
+  );
+}
+
 function normalizeInitialStatusEffects(
   actor: CombatActor,
   statusRegistry: CombatStatusDefinition[],
@@ -523,6 +536,9 @@ function validateActor(actor: CombatActor): void {
   if (!actor.id.trim() || !actor.name.trim() || !actor.speciesId.trim()) {
     throw new Error('Combat actor identity fields cannot be empty.');
   }
+  if (actor.racialAnchorRegionId !== undefined && !actor.racialAnchorRegionId.trim()) {
+    throw new Error(`Combat actor ${actor.id} has an invalid racial anchor region.`);
+  }
   if (
     !Number.isSafeInteger(actor.hp.current) ||
     !Number.isSafeInteger(actor.hp.maximum) ||
@@ -651,6 +667,9 @@ function updateWorldTimeOfDay(state: CombatState, elapsedMs: number): void {
 }
 
 function validateCombatEnvironment(environment: CombatEnvironment): void {
+  if (environment.regionId !== undefined && !environment.regionId.trim()) {
+    throw new Error('Combat region id cannot be empty.');
+  }
   const daylightStartHour = environment.daylightStartHour ?? 6;
   const nightfallHour = environment.nightfallHour ?? 18;
   if (
@@ -797,6 +816,45 @@ export function createCombatState(
       state.tagRegistry,
     );
     for (const entry of declared) {
+      if (
+        entry.type === 'status_remove' &&
+        typeof entry.value === 'object' &&
+        entry.value !== null
+      ) {
+        const value = entry.value as {
+          target?: 'owner' | 'counterpart';
+          statusId: string;
+          source?: AppliedCombatEffect['source'];
+        };
+        const removed = removeStatusByRule(actor, value.statusId, value.source);
+        if (removed.length) {
+          createLog(state, {
+            timeMs: 0,
+            kind: 'action_skipped',
+            actorId: actor.id,
+            targetId: actor.id,
+            hit: true,
+            evaded: false,
+            blocked: false,
+            damageInitial: 0,
+            damageFinal: 0,
+            modifiers: [],
+            tagInteractions: [
+              {
+                tagId: entry.tagId,
+                ruleId: entry.ruleId,
+                interactionId: entry.interactionId,
+                reason: 'status removido no início do combate',
+              },
+            ],
+            resourceChanges: [],
+            effectsApplied: removed.map(({ id }) => `status-removed:${id}`),
+            killed: false,
+            message: `${value.statusId} foi removido de ${actor.name} no início do combate.`,
+          });
+        }
+        continue;
+      }
       if (
         entry.type !== 'on_combat_start_effect' ||
         typeof entry.value !== 'object' ||
@@ -2499,6 +2557,23 @@ function applyEnvironmentalEffects(state: CombatState, actor: CombatActor): stri
       continue;
     }
     if (
+      effect.type === 'status_remove' &&
+      typeof effect.value === 'object' &&
+      effect.value !== null
+    ) {
+      const value = effect.value as {
+        target?: 'owner' | 'counterpart';
+        statusId: string;
+        source?: AppliedCombatEffect['source'];
+      };
+      applied.push(
+        ...removeStatusByRule(actor, value.statusId, value.source).map(
+          ({ id }) => `status-removed:${actor.id}:${id}`,
+        ),
+      );
+      continue;
+    }
+    if (
       effect.type === 'environment_modifier' &&
       typeof effect.value === 'object' &&
       effect.value !== null
@@ -3327,9 +3402,13 @@ function runStatusAppliedReactions(
   const used: TagEffect[] = [];
   for (const { rule, owner, counterpart, statusHolder } of rules) {
     if (rule.type === 'status_remove') {
-      const value = rule.value as { target: 'owner' | 'counterpart'; statusId: string };
+      const value = rule.value as {
+        target: 'owner' | 'counterpart';
+        statusId: string;
+        source?: AppliedCombatEffect['source'];
+      };
       const recipient = value.target === 'owner' ? owner : counterpart;
-      const removed = removeActorEffects(recipient, (effect) => effect.id === value.statusId);
+      const removed = removeStatusByRule(recipient, value.statusId, value.source);
       if (!removed.length) continue;
       applied.push(...removed.map((effect) => `status-removed:${recipient.id}:${effect.id}`));
       if (hasTagUsageConstraint(rule)) recordTagEffectUse(owner, rule);

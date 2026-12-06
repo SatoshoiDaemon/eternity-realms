@@ -75,6 +75,8 @@ export interface Character {
   racialForm?: string;
   /** Element selected from the race's own elemental repertoire, if one is defined. */
   racialElement?: string;
+  /** Region chosen as the spiritual anchor for location-bound racial traits. */
+  racialAnchorRegionId?: string;
   /** Custom, persistent talents claimed from the character's declarative race slots. */
   racialTalents?: RacialTalent[];
   /** Player-authored Feral animal traits and the selected social instinct. */

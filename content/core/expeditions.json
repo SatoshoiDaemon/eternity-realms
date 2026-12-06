@@ -8,6 +8,7 @@
     "spawnIntervalMs": 60000,
     "deathRewardRetention": 0.25,
     "environment": {
+      "regionId": "dross",
       "type": "cavern",
       "condition": "fertile",
       "timeOfDay": "night",
@@ -71,6 +72,7 @@
     "spawnIntervalMs": 60000,
     "deathRewardRetention": 0.25,
     "environment": {
+      "regionId": "dross",
       "type": "volcanic_cavern",
       "condition": "ashfall",
       "timeOfDay": "night",
@@ -109,6 +111,7 @@
     "spawnIntervalMs": 45000,
     "deathRewardRetention": 0.25,
     "environment": {
+      "regionId": "apexia",
       "type": "urban",
       "condition": "temperate",
       "hazard": "unstable-portal",
@@ -156,6 +159,7 @@
     "spawnIntervalMs": 45000,
     "deathRewardRetention": 0.25,
     "environment": {
+      "regionId": "apexia",
       "type": "urban",
       "condition": "temperate",
       "hazard": "unstable-portal",
@@ -210,6 +214,7 @@
     "spawnIntervalMs": 60000,
     "deathRewardRetention": 0.25,
     "environment": {
+      "regionId": "apexia",
       "type": "urban",
       "condition": "temperate",
       "hazard": "unstable-portal",
@@ -270,6 +275,7 @@
     "spawnIntervalMs": 90000,
     "deathRewardRetention": 0.25,
     "environment": {
+      "regionId": "apexia",
       "type": "urban",
       "condition": "temperate",
       "hazard": "unstable-portal",
@@ -330,6 +336,7 @@
     "spawnIntervalMs": 45000,
     "deathRewardRetention": 0.25,
     "environment": {
+      "regionId": "dross",
       "type": "urban",
       "condition": "temperate",
       "hazard": "quimtec-contamination",
@@ -377,6 +384,7 @@
     "spawnIntervalMs": 45000,
     "deathRewardRetention": 0.25,
     "environment": {
+      "regionId": "dross",
       "type": "urban",
       "condition": "temperate",
       "hazard": "quimtec-contamination",
@@ -430,6 +438,7 @@
     "spawnIntervalMs": 60000,
     "deathRewardRetention": 0.25,
     "environment": {
+      "regionId": "dross",
       "type": "urban",
       "condition": "temperate",
       "hazard": "quimtec-contamination",
@@ -490,6 +499,7 @@
     "spawnIntervalMs": 90000,
     "deathRewardRetention": 0.25,
     "environment": {
+      "regionId": "dross",
       "type": "urban",
       "condition": "temperate",
       "hazard": "quimtec-contamination",
@@ -550,6 +560,7 @@
     "spawnIntervalMs": 45000,
     "deathRewardRetention": 0.25,
     "environment": {
+      "regionId": "vaeloria",
       "type": "plains",
       "condition": "temperate",
       "hazard": "mana-ban-zone",
@@ -597,6 +608,7 @@
     "spawnIntervalMs": 45000,
     "deathRewardRetention": 0.25,
     "environment": {
+      "regionId": "vaeloria",
       "type": "plains",
       "condition": "temperate",
       "hazard": "mana-ban-zone",
@@ -650,6 +662,7 @@
     "spawnIntervalMs": 60000,
     "deathRewardRetention": 0.25,
     "environment": {
+      "regionId": "vaeloria",
       "type": "plains",
       "condition": "temperate",
       "hazard": "mana-ban-zone",
@@ -710,6 +723,7 @@
     "spawnIntervalMs": 90000,
     "deathRewardRetention": 0.25,
     "environment": {
+      "regionId": "vaeloria",
       "type": "plains",
       "condition": "temperate",
       "hazard": "mana-ban-zone",
@@ -770,6 +784,7 @@
     "spawnIntervalMs": 45000,
     "deathRewardRetention": 0.25,
     "environment": {
+      "regionId": "vrakkas",
       "type": "imperial-city",
       "condition": "continental",
       "hazard": "arena-pressure",
@@ -817,6 +832,7 @@
     "spawnIntervalMs": 45000,
     "deathRewardRetention": 0.25,
     "environment": {
+      "regionId": "vrakkas",
       "type": "imperial-city",
       "condition": "continental",
       "hazard": "arena-pressure",
@@ -870,6 +886,7 @@
     "spawnIntervalMs": 60000,
     "deathRewardRetention": 0.25,
     "environment": {
+      "regionId": "vrakkas",
       "type": "imperial-city",
       "condition": "continental",
       "hazard": "arena-pressure",
@@ -930,6 +947,7 @@
     "spawnIntervalMs": 90000,
     "deathRewardRetention": 0.25,
     "environment": {
+      "regionId": "vrakkas",
       "type": "imperial-city",
       "condition": "continental",
       "hazard": "arena-pressure",
@@ -990,6 +1008,7 @@
     "spawnIntervalMs": 45000,
     "deathRewardRetention": 0.25,
     "environment": {
+      "regionId": "kryos",
       "type": "tundra",
       "condition": "eternal-winter",
       "hazard": "blizzard",
@@ -1037,6 +1056,7 @@
     "spawnIntervalMs": 45000,
     "deathRewardRetention": 0.25,
     "environment": {
+      "regionId": "kryos",
       "type": "tundra",
       "condition": "eternal-winter",
       "hazard": "blizzard",
@@ -1090,6 +1110,7 @@
     "spawnIntervalMs": 60000,
     "deathRewardRetention": 0.25,
     "environment": {
+      "regionId": "kryos",
       "type": "tundra",
       "condition": "eternal-winter",
       "hazard": "blizzard",
@@ -1150,6 +1171,7 @@
     "spawnIntervalMs": 90000,
     "deathRewardRetention": 0.25,
     "environment": {
+      "regionId": "kryos",
       "type": "tundra",
       "condition": "eternal-winter",
       "hazard": "blizzard",
@@ -1210,6 +1232,7 @@
     "spawnIntervalMs": 45000,
     "deathRewardRetention": 0.25,
     "environment": {
+      "regionId": "riptide",
       "type": "island",
       "condition": "tropical",
       "hazard": "storm-tide",
@@ -1257,6 +1280,7 @@
     "spawnIntervalMs": 45000,
     "deathRewardRetention": 0.25,
     "environment": {
+      "regionId": "riptide",
       "type": "island",
       "condition": "tropical",
       "hazard": "storm-tide",
@@ -1310,6 +1334,7 @@
     "spawnIntervalMs": 60000,
     "deathRewardRetention": 0.25,
     "environment": {
+      "regionId": "riptide",
       "type": "island",
       "condition": "tropical",
       "hazard": "storm-tide",
@@ -1370,6 +1395,7 @@
     "spawnIntervalMs": 90000,
     "deathRewardRetention": 0.25,
     "environment": {
+      "regionId": "riptide",
       "type": "island",
       "condition": "tropical",
       "hazard": "storm-tide",
@@ -1430,6 +1456,7 @@
     "spawnIntervalMs": 45000,
     "deathRewardRetention": 0.25,
     "environment": {
+      "regionId": "caelum",
       "type": "mountain",
       "condition": "alpine",
       "hazard": "time-distortion",
@@ -1478,6 +1505,7 @@
     "spawnIntervalMs": 45000,
     "deathRewardRetention": 0.25,
     "environment": {
+      "regionId": "caelum",
       "type": "mountain",
       "condition": "alpine",
       "hazard": "time-distortion",
@@ -1532,6 +1560,7 @@
     "spawnIntervalMs": 60000,
     "deathRewardRetention": 0.25,
     "environment": {
+      "regionId": "caelum",
       "type": "mountain",
       "condition": "alpine",
       "hazard": "time-distortion",
@@ -1593,6 +1622,7 @@
     "spawnIntervalMs": 90000,
     "deathRewardRetention": 0.25,
     "environment": {
+      "regionId": "caelum",
       "type": "mountain",
       "condition": "alpine",
       "hazard": "time-distortion",
@@ -1654,6 +1684,7 @@
     "spawnIntervalMs": 45000,
     "deathRewardRetention": 0.25,
     "environment": {
+      "regionId": "mourland",
       "type": "island",
       "condition": "black-mist",
       "hazard": "black-mist",
@@ -1701,6 +1732,7 @@
     "spawnIntervalMs": 45000,
     "deathRewardRetention": 0.25,
     "environment": {
+      "regionId": "mourland",
       "type": "island",
       "condition": "black-mist",
       "hazard": "black-mist",
@@ -1754,6 +1786,7 @@
     "spawnIntervalMs": 60000,
     "deathRewardRetention": 0.25,
     "environment": {
+      "regionId": "mourland",
       "type": "island",
       "condition": "black-mist",
       "hazard": "black-mist",
@@ -1814,6 +1847,7 @@
     "spawnIntervalMs": 90000,
     "deathRewardRetention": 0.25,
     "environment": {
+      "regionId": "mourland",
       "type": "island",
       "condition": "black-mist",
       "hazard": "black-mist",
@@ -1874,6 +1908,7 @@
     "spawnIntervalMs": 45000,
     "deathRewardRetention": 0.25,
     "environment": {
+      "regionId": "xochitlan",
       "type": "enclosed-valley",
       "condition": "varied",
       "hazard": "mystic-barrier",
@@ -1921,6 +1956,7 @@
     "spawnIntervalMs": 45000,
     "deathRewardRetention": 0.25,
     "environment": {
+      "regionId": "xochitlan",
       "type": "enclosed-valley",
       "condition": "varied",
       "hazard": "mystic-barrier",
@@ -1974,6 +2010,7 @@
     "spawnIntervalMs": 60000,
     "deathRewardRetention": 0.25,
     "environment": {
+      "regionId": "xochitlan",
       "type": "enclosed-valley",
       "condition": "varied",
       "hazard": "mystic-barrier",
@@ -2035,6 +2072,7 @@
     "spawnIntervalMs": 90000,
     "deathRewardRetention": 0.25,
     "environment": {
+      "regionId": "xochitlan",
       "type": "enclosed-valley",
       "condition": "varied",
       "hazard": "mystic-barrier",

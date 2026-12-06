@@ -319,6 +319,13 @@ export function loadContentPacks(inputs: unknown[]): ContentCatalog {
       );
     }
   }
+  for (const expedition of expeditions.values()) {
+    if (expedition.environment.regionId && !regions.has(expedition.environment.regionId)) {
+      throw new Error(
+        `Expedition "${expedition.id}" references missing region "${expedition.environment.regionId}".`,
+      );
+    }
+  }
   for (const region of regions.values()) {
     for (const itemId of region.materials) {
       if (!itemRecords.has(itemId)) {

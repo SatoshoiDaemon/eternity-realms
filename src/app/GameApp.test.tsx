@@ -1025,6 +1025,28 @@ describe('Eternity Realms navigation and play flow', () => {
     ).toBeInTheDocument();
   });
 
+  it('selects and persists the Ghost spiritual anchor region from the race sheet', async () => {
+    const state = gameWithCharacter('Ghost anchor');
+    state.character!.raceId = 'ghost';
+    const { repository } = await mountApp({ state, content: loadOfficialContent() });
+    tab('Personagem');
+
+    const anchorPicker = screen.getByRole('group', { name: 'Vínculo espiritual' });
+    expect(
+      within(anchorPicker).getByText(/Rancor aplica Frágil Potência 4\/Duração 1/),
+    ).toBeInTheDocument();
+    const dross = within(anchorPicker).getByRole('button', { name: 'Dross' });
+    fireEvent.click(dross);
+    await waitFor(() => expect(repository.state?.character?.racialAnchorRegionId).toBe('dross'));
+    expect(dross).toHaveAttribute('aria-pressed', 'true');
+    expect(within(anchorPicker).getByText(/Vínculo escolhido: Dross/)).toBeInTheDocument();
+
+    fireEvent.click(dross);
+    await waitFor(() =>
+      expect(repository.state?.character).not.toHaveProperty('racialAnchorRegionId'),
+    );
+  });
+
   it('shows the Doll puppeteering threshold and automatic toy control on the race sheet', async () => {
     const state = gameWithCharacter('Puppeteer');
     state.character!.raceId = 'doll';

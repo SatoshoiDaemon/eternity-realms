@@ -1219,6 +1219,129 @@ describe('deterministic event combat', () => {
     expect(result.log.some(({ actionId }) => actionId === strike.id)).toBe(false);
   });
 
+  it('applies persistent Rancor outside the configured region and removes its damage bonus at home', () => {
+    const content = loadOfficialContent();
+    const resolve = (
+      regionId: string | undefined,
+      anchorRegionId: string | undefined,
+      initialStatus?: AppliedCombatEffect,
+    ) =>
+      advanceCombat(
+        createCombatState(
+          `ghost-rancor:${String(regionId)}:${String(anchorRegionId)}`,
+          [
+            actor('a-ghost', 'party', {
+              tags: ['base:ghost'],
+              ...(anchorRegionId ? { racialAnchorRegionId: anchorRegionId } : {}),
+              ...(initialStatus ? { effects: [initialStatus] } : {}),
+            }),
+            actor('z-attacker', 'enemy'),
+          ],
+          244,
+          regionId ? { regionId } : {},
+          [...content.enemyTags.values()],
+          [...content.effects.values()] as unknown as CombatStatusDefinition[],
+        ),
+        0,
+      );
+    const away = resolve('dross', 'vaeloria');
+    const home = resolve('vaeloria', 'vaeloria');
+    const unconfigured = resolve('dross', undefined);
+    const unknownRegion = resolve(undefined, 'vaeloria');
+    const returnedToAnchor = resolve('vaeloria', 'vaeloria', {
+      id: 'core:fragile',
+      category: 'debuff',
+      potency: 4,
+      counter: 0,
+      persistent: true,
+      source: { kind: 'race', id: 'base:ghost' },
+    });
+    const unrelatedFragile = resolve('vaeloria', 'vaeloria', {
+      id: 'core:fragile',
+      category: 'debuff',
+      potency: 5,
+      counter: 0,
+      persistent: true,
+      source: { kind: 'item', id: 'mod:fragility-curse' },
+    });
+    const missingAnchorClearsRancor = resolve('dross', undefined, {
+      id: 'core:fragile',
+      category: 'debuff',
+      potency: 4,
+      counter: 0,
+      persistent: true,
+      source: { kind: 'race', id: 'base:ghost' },
+    });
+    const unknownRegionClearsRancor = resolve(undefined, 'vaeloria', {
+      id: 'core:fragile',
+      category: 'debuff',
+      potency: 4,
+      counter: 0,
+      persistent: true,
+      source: { kind: 'race', id: 'base:ghost' },
+    });
+    const incomingDamage = (state: typeof away) =>
+      state.log.find(({ actorId, targetId }) => actorId === 'z-attacker' && targetId === 'a-ghost')
+        ?.damageFinal;
+
+    expect(away.actors.find(({ id }) => id === 'a-ghost')?.effects).toContainEqual(
+      expect.objectContaining({
+        id: 'core:fragile',
+        potency: 4,
+        counter: 0,
+        persistent: true,
+        source: { kind: 'race', id: 'base:ghost' },
+      }),
+    );
+    for (const state of [home, unconfigured, unknownRegion]) {
+      expect(state.actors.find(({ id }) => id === 'a-ghost')?.effects).not.toEqual(
+        expect.arrayContaining([expect.objectContaining({ id: 'core:fragile' })]),
+      );
+    }
+    expect(incomingDamage(home)).toBe(40);
+    expect(incomingDamage(away)).toBe(56);
+    expect(returnedToAnchor.actors.find(({ id }) => id === 'a-ghost')?.effects).toEqual([]);
+    expect(unrelatedFragile.actors.find(({ id }) => id === 'a-ghost')?.effects).toContainEqual(
+      expect.objectContaining({
+        id: 'core:fragile',
+        potency: 5,
+        source: { kind: 'item', id: 'mod:fragility-curse' },
+      }),
+    );
+    expect(missingAnchorClearsRancor.actors.find(({ id }) => id === 'a-ghost')?.effects).toEqual(
+      [],
+    );
+    expect(unknownRegionClearsRancor.actors.find(({ id }) => id === 'a-ghost')?.effects).toEqual(
+      [],
+    );
+  });
+
+  it('removes Rancor during an environment tick when the combat returns to the spiritual anchor', () => {
+    const content = loadOfficialContent();
+    const state = createCombatState(
+      'ghost-rancor-environment-return',
+      [
+        actor('a-ghost', 'party', {
+          tags: ['base:ghost'],
+          racialAnchorRegionId: 'vaeloria',
+          actions: [],
+        }),
+        actor('z-attacker', 'enemy', { actions: [] }),
+      ],
+      245,
+      { regionId: 'dross' },
+      [...content.enemyTags.values()],
+      [...content.effects.values()] as unknown as CombatStatusDefinition[],
+    );
+    state.environment.regionId = 'vaeloria';
+
+    const returned = advanceCombat(state, 0);
+
+    expect(returned.actors.find(({ id }) => id === 'a-ghost')?.effects).not.toEqual(
+      expect.arrayContaining([expect.objectContaining({ id: 'core:fragile' })]),
+    );
+  });
+
   it('restores the original faction when another action removes a temporary possession status', () => {
     const content = loadOfficialContent();
     const race = content.races.get('ghost')!;
@@ -12613,6 +12736,11 @@ describe('deterministic event combat', () => {
     expect(() =>
       advanceCombat(createCombatState('time', [actor('a', 'party'), actor('b', 'enemy')], 1), -1),
     ).toThrow('Combat time cannot move backwards.');
+    expect(() =>
+      createCombatState('empty-region', [actor('a', 'party'), actor('b', 'enemy')], 1, {
+        regionId: ' ',
+      }),
+    ).toThrow('Combat region id cannot be empty.');
   });
 
   it('rejects invalid identities, seeds, actor stats, mitigation, evasion, and actions', () => {
@@ -12630,6 +12758,7 @@ describe('deterministic event combat', () => {
       [{ id: ' ' }, 'identity fields'],
       [{ name: ' ' }, 'identity fields'],
       [{ speciesId: ' ' }, 'identity fields'],
+      [{ racialAnchorRegionId: ' ' }, 'invalid racial anchor region'],
       [{ hp: { current: Number.NaN, maximum: 10 } }, 'invalid HP'],
       [{ hp: { current: 1, maximum: 0 } }, 'invalid HP'],
       [{ tenacity: { current: 1.5, maximum: 2 } }, 'invalid Tenacity'],

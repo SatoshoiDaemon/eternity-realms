@@ -378,6 +378,8 @@ export interface CombatActor {
   speciesId: string;
   /** Selected declarative racial form, available to action and tag conditions. */
   racialForm?: string;
+  /** Character-selected region used by declarative location-bound racial effects. */
+  racialAnchorRegionId?: string;
   tags: string[];
   side: CombatSide;
   attributes: CombatAttributes;
@@ -513,6 +515,8 @@ export interface CombatLogEntry {
 export interface CombatEnvironment {
   type?: string;
   condition?: string;
+  /** Region where this combat takes place, inherited from its activity or expedition. */
+  regionId?: string;
   timeOfDay?: string;
   /** UTC hour when natural daylight begins; defaults to 06:00. */
   daylightStartHour?: number;

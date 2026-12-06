@@ -505,11 +505,18 @@ export function reconcileSessions(
     if (activity.expeditionId && !expedition) {
       throw new Error(`Unknown expedition: ${activity.expeditionId}`);
     }
-    const simulation = expedition
+    const expeditionAtActivity =
+      expedition && activity.regionId
+        ? {
+            ...expedition,
+            environment: { ...expedition.environment, regionId: activity.regionId },
+          }
+        : expedition;
+    const simulation = expeditionAtActivity
       ? simulateExpedition({
           sessionId: session.id,
           player: createExpeditionPlayerActor(character, content),
-          expedition,
+          expedition: expeditionAtActivity,
           enemies: [...content.enemies.values()],
           lootTables: [...content.lootTables.values()],
           durationMs: session.durationMs,

@@ -9,6 +9,7 @@ import {
   getRacialPermanentEffects,
   getAvailableRacialForms,
   selectRacialAttribute,
+  selectRacialAnchorRegion,
   selectRacialElement,
   selectRacialForm,
 } from './racial-progression';
@@ -85,6 +86,21 @@ describe('racial elemental identity', () => {
     );
     expect(selectRacialElement(character('kitsune', 800), gatedRace, 'fire').racialElement).toBe(
       'fire',
+    );
+  });
+});
+
+describe('racial anchor region', () => {
+  it('selects and clears an available region for location-bound racial effects', () => {
+    const regions = new Set(content.regions.keys());
+    const selected = selectRacialAnchorRegion(character('ghost'), 'vaeloria', regions);
+
+    expect(selected.racialAnchorRegionId).toBe('vaeloria');
+    expect(selectRacialAnchorRegion(selected, undefined, regions)).not.toHaveProperty(
+      'racialAnchorRegionId',
+    );
+    expect(() => selectRacialAnchorRegion(character('ghost'), 'missing', regions)).toThrow(
+      'Unknown racial anchor region',
     );
   });
 });

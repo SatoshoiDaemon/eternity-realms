@@ -1086,6 +1086,18 @@ describe('declarative content registry', () => {
         {
           ...modPack,
           records: modPack.records.map((record) =>
+            record.id === 'mod:expedition'
+              ? { ...record, environment: { regionId: 'missing-region' } }
+              : record,
+          ),
+        },
+      ]),
+    ).toThrow('Expedition "mod:expedition" references missing region "missing-region".');
+    expect(() =>
+      loadContentPacks([
+        {
+          ...modPack,
+          records: modPack.records.map((record) =>
             record.id === 'mod:enemy' ? { ...record, lootTableId: 'missing' } : record,
           ),
         },

@@ -331,6 +331,7 @@ const expeditionSchema = z
       .object({
         type: z.string().optional(),
         condition: z.string().optional(),
+        regionId: id.optional(),
         timeOfDay: z.string().optional(),
         daylightStartHour: z.number().int().min(0).max(23).optional(),
         nightfallHour: z.number().int().min(0).max(23).optional(),

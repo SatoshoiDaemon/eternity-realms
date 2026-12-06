@@ -512,6 +512,9 @@ export function createCharacterCombatActor(
     name: character.name,
     speciesId: character.raceId,
     ...(racialForm ? { racialForm: racialForm.id } : {}),
+    ...(character.racialAnchorRegionId
+      ? { racialAnchorRegionId: character.racialAnchorRegionId }
+      : {}),
     tags: [
       ...new Set([
         ...(race?.combatTags ?? []),

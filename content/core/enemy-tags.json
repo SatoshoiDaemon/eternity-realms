@@ -96,7 +96,7 @@
       "a spiritual attack hits the ghost",
       "the ghost sees a cross or sacred symbol"
     ],
-    "eventsObserved": ["damage.incoming", "attack.hit", "environment.tick"],
+    "eventsObserved": ["damage.incoming", "attack.hit", "combat.start", "environment.tick"],
     "modifiers": [
       {
         "id": "holy-weakness",
@@ -156,6 +156,179 @@
             "counter": 2
           }
         }
+      },
+      {
+        "id": "spiritual-resentment",
+        "event": "combat.start",
+        "conditions": [
+          { "path": "environment.regionId", "op": "truthy" },
+          { "path": "actor.racialAnchorRegionId", "op": "truthy" },
+          {
+            "path": "environment.regionId",
+            "op": "neq_field",
+            "value": "actor.racialAnchorRegionId"
+          }
+        ],
+        "interactionId": "rancor:away-from-spiritual-anchor",
+        "potency": 4,
+        "priority": 50,
+        "effect": {
+          "type": "on_combat_start_effect",
+          "value": {
+            "target": "self",
+            "status": {
+              "id": "core:fragile",
+              "category": "debuff",
+              "potency": 4,
+              "counter": 1,
+              "persistent": true
+            }
+          }
+        }
+      },
+      {
+        "id": "spiritual-resentment-reapplied",
+        "event": "environment.tick",
+        "conditions": [
+          { "path": "environment.regionId", "op": "truthy" },
+          { "path": "actor.racialAnchorRegionId", "op": "truthy" },
+          {
+            "path": "environment.regionId",
+            "op": "neq_field",
+            "value": "actor.racialAnchorRegionId"
+          }
+        ],
+        "interactionId": "rancor:away-from-spiritual-anchor",
+        "potency": 4,
+        "priority": 50,
+        "effect": {
+          "type": "environment_status",
+          "value": {
+            "id": "core:fragile",
+            "category": "debuff",
+            "potency": 4,
+            "counter": 1,
+            "persistent": true
+          }
+        }
+      },
+      {
+        "id": "spiritual-resentment-at-anchor",
+        "event": "combat.start",
+        "conditions": [
+          { "path": "environment.regionId", "op": "truthy" },
+          { "path": "actor.racialAnchorRegionId", "op": "truthy" },
+          {
+            "path": "environment.regionId",
+            "op": "eq_field",
+            "value": "actor.racialAnchorRegionId"
+          }
+        ],
+        "interactionId": "rancor:returned-to-spiritual-anchor",
+        "potency": 1,
+        "priority": 50,
+        "effect": {
+          "type": "status_remove",
+          "value": {
+            "target": "owner",
+            "statusId": "core:fragile",
+            "source": { "kind": "race", "id": "base:ghost" }
+          }
+        }
+      },
+      {
+        "id": "spiritual-resentment-cleared-without-anchor",
+        "event": "combat.start",
+        "conditions": [{ "path": "actor.racialAnchorRegionId", "op": "not_truthy" }],
+        "interactionId": "rancor:anchor-cleared",
+        "potency": 1,
+        "priority": 50,
+        "effect": {
+          "type": "status_remove",
+          "value": {
+            "target": "owner",
+            "statusId": "core:fragile",
+            "source": { "kind": "race", "id": "base:ghost" }
+          }
+        }
+      },
+      {
+        "id": "spiritual-resentment-cleared-without-region",
+        "event": "combat.start",
+        "conditions": [
+          { "path": "actor.racialAnchorRegionId", "op": "truthy" },
+          { "path": "environment.regionId", "op": "not_truthy" }
+        ],
+        "interactionId": "rancor:unknown-region",
+        "potency": 1,
+        "priority": 50,
+        "effect": {
+          "type": "status_remove",
+          "value": {
+            "target": "owner",
+            "statusId": "core:fragile",
+            "source": { "kind": "race", "id": "base:ghost" }
+          }
+        }
+      },
+      {
+        "id": "spiritual-resentment-cleared-at-anchor",
+        "event": "environment.tick",
+        "conditions": [
+          { "path": "environment.regionId", "op": "truthy" },
+          { "path": "actor.racialAnchorRegionId", "op": "truthy" },
+          {
+            "path": "environment.regionId",
+            "op": "eq_field",
+            "value": "actor.racialAnchorRegionId"
+          }
+        ],
+        "interactionId": "rancor:returned-to-spiritual-anchor",
+        "potency": 1,
+        "priority": 50,
+        "effect": {
+          "type": "status_remove",
+          "value": {
+            "target": "owner",
+            "statusId": "core:fragile",
+            "source": { "kind": "race", "id": "base:ghost" }
+          }
+        }
+      },
+      {
+        "id": "spiritual-resentment-cleared-without-anchor-tick",
+        "event": "environment.tick",
+        "conditions": [{ "path": "actor.racialAnchorRegionId", "op": "not_truthy" }],
+        "interactionId": "rancor:anchor-cleared",
+        "potency": 1,
+        "priority": 50,
+        "effect": {
+          "type": "status_remove",
+          "value": {
+            "target": "owner",
+            "statusId": "core:fragile",
+            "source": { "kind": "race", "id": "base:ghost" }
+          }
+        }
+      },
+      {
+        "id": "spiritual-resentment-cleared-without-region-tick",
+        "event": "environment.tick",
+        "conditions": [
+          { "path": "actor.racialAnchorRegionId", "op": "truthy" },
+          { "path": "environment.regionId", "op": "not_truthy" }
+        ],
+        "interactionId": "rancor:unknown-region",
+        "potency": 1,
+        "priority": 50,
+        "effect": {
+          "type": "status_remove",
+          "value": {
+            "target": "owner",
+            "statusId": "core:fragile",
+            "source": { "kind": "race", "id": "base:ghost" }
+          }
+        }
       }
     ],
     "interactions": [
@@ -170,6 +343,14 @@
       {
         "id": "sacred-symbol",
         "counterplay": "evitar contato visual com cruzes ou símbolos sagrados"
+      },
+      {
+        "id": "rancor:away-from-spiritual-anchor",
+        "counterplay": "Definir como vínculo uma região onde o Fantasma permaneça ou retornar a ela; fora do vínculo, Frágil 4/1 é reaplicado durante o combate."
+      },
+      {
+        "id": "rancor:returned-to-spiritual-anchor",
+        "counterplay": "Retornar à região de vínculo remove apenas o Frágil aplicado pelo Rancor."
       }
     ],
     "requirements": [],

@@ -196,3 +196,19 @@ export function selectRacialElement(
   if (!choice) throw new Error(`Unknown racial element: ${elementId}.`);
   return { ...character, racialElement: elementId };
 }
+
+export function selectRacialAnchorRegion(
+  character: Character,
+  regionId: string | undefined,
+  availableRegionIds: ReadonlySet<string>,
+): Character {
+  if (regionId === undefined) {
+    const updated = { ...character };
+    delete updated.racialAnchorRegionId;
+    return updated;
+  }
+  if (!availableRegionIds.has(regionId)) {
+    throw new Error(`Unknown racial anchor region: ${regionId}.`);
+  }
+  return { ...character, racialAnchorRegionId: regionId };
+}

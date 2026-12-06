@@ -1198,14 +1198,14 @@ describe('data driven enemy tags', () => {
   });
 
   it('validates event-driven status removal targets and IDs', () => {
-    const statusRemoval = (value: unknown) => ({
+    const statusRemoval = (value: unknown, event = 'status.incoming') => ({
       ...registry[0]!,
       id: 'test:status-removal',
       modifiers: [
         {
           ...registry[0]!.modifiers[0]!,
           id: 'test:status-removal:rule',
-          event: 'status.incoming',
+          event,
           interactionId: 'test:status-removal',
           effect: { type: 'status_remove', value },
         },
@@ -1218,6 +1218,20 @@ describe('data driven enemy tags', () => {
     expect(
       loadTagRegistry([statusRemoval({ target: 'counterpart', statusId: 'core:charge' })]),
     ).toHaveLength(1);
+    expect(
+      loadTagRegistry([
+        statusRemoval({
+          target: 'owner',
+          statusId: 'core:fragile',
+          source: { kind: 'race', id: 'base:ghost' },
+        }),
+      ]),
+    ).toHaveLength(1);
+    for (const event of ['combat.start', 'environment.tick']) {
+      expect(() =>
+        loadTagRegistry([statusRemoval({ target: 'counterpart', statusId: 'core:charge' }, event)]),
+      ).toThrow('event owner');
+    }
     for (const invalid of [
       undefined,
       { target: 'both', statusId: 'core:charge' },
