@@ -178,6 +178,7 @@ describe('phase two gameplay panels', () => {
       expect(screen.getByText(/Simulação de 30 segundos concluída/)).toBeInTheDocument(),
     );
     expect(screen.getByText(/Tempo virtual:/)).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Estados no fim do combate' })).toBeInTheDocument();
     expect(screen.getAllByText(/s —/).length).toBeGreaterThan(0);
   });
 
@@ -199,6 +200,7 @@ describe('phase two gameplay panels', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Ver log detalhado' }));
 
     expect(screen.getByText(/core:burn/)).toBeInTheDocument();
+    expect(screen.getByText(/Queimadura · dot/)).toBeInTheDocument();
   });
 
   it('forges, equips, replaces and removes real inventory gear through the panel', async () => {
@@ -604,7 +606,31 @@ describe('phase two gameplay panels', () => {
       seed: 3,
       rngState: 3,
       nowMs: 1000,
-      actors: [{ id: 'hero', side: 'party' } as CombatActor],
+      actors: [
+        {
+          id: 'hero',
+          name: 'Hero',
+          side: 'party',
+          speciesId: 'human',
+          racialForm: 'complete',
+          effects: [
+            {
+              id: 'core:poison',
+              category: 'dot',
+              potency: 3,
+              counter: 2,
+              sourceActorId: 'enemy',
+            },
+          ],
+        } as CombatActor,
+        {
+          id: 'enemy',
+          name: 'Enemy',
+          side: 'enemy',
+          speciesId: 'core:enemy',
+          effects: [],
+        } as unknown as CombatActor,
+      ],
       log: [logEntry, receivedEntry],
       nextEventNumber: 2,
       environment: {},
@@ -638,6 +664,9 @@ describe('phase two gameplay panels', () => {
     fireEvent.click(screen.getByText(/Confronto 1 · 2 eventos/));
     expect(screen.getByText(/1\.0s — Hero hits enemy/)).toBeInTheDocument();
     expect(screen.getByText(/Força estimada pelo Sentido de Aura: 150/)).toBeInTheDocument();
+    expect(screen.getByText('Forma ativa: complete')).toBeInTheDocument();
+    expect(screen.getByText(/Veneno · dot/)).toBeInTheDocument();
+    expect(screen.getByText(/Potência 3 · Duração 2 turnos · Origem: Enemy/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Exibir detalhes técnicos' }));
     expect(screen.getByText(/"damageFinal": 8/)).toBeInTheDocument();
     expect(screen.getByText(/ID do registro: session:one/)).toBeInTheDocument();

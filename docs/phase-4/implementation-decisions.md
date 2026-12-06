@@ -527,3 +527,13 @@ A adaptação não altera requisitos nem cria recompensas; revela de forma verif
 ### Validação local do painel de Mana
 
 Passaram 1.341 testes em 69 arquivos; cobertura V8 100% — 7.640 statements, 8.342 branches, 1.811 functions e 6.920 lines. Typecheck, ESLint, Prettier, registries/changelog, build web, `assembleDebug` e `lintDebug` com Gradle 8.14.3 passaram. APK local de 15.687.932 bytes; SHA-256 `338894e4b7f766d7cffa031b485dbcc98b5d18bf9e025e946b6dfb40bc338d6c`. Build web exibiu os avisos existentes sobre `crypto` externalizado pelo `jeep-sqlite` e bundle acima de 500 kB, sem impedir o build.
+
+## Visualização de estados finais de combate (06/12/2026)
+
+Os combates simulados já guardam os atores e seus efeitos finais nos registros offline, mas a tela mostrava apenas eventos do log. A nova seção reutiliza `CombatState` e o registry de efeitos existente para listar estados por entidade em Arena e histórico, sem recalcular ou alterar o combate. A ficha também expõe a forma racial selecionada no ator. Cada efeito mostra a definição oficial quando disponível e usa seu ID estável quando veio de um mod desconhecido.
+
+A apresentação usa as unidades de Duração do próprio registry; registros sem unidade declarada usam turnos, e valores zero de Potência/Duração são apresentados como 1, em linha com as regras universais. O nome da fonte vem do ator correspondente no mesmo estado, com fallback para o ID da fonte. Efeitos persistentes e `combatOnly` recebem rótulos distintos; registros antigos sem `effects` são lidos como lista vazia. Esta camada é apenas de inspeção, não altera ordenação, expiração, persistência ou efeitos mecânicos.
+
+### Validação local do painel de estados
+
+Passaram 1.347 testes em 70 arquivos, com 100% de statements, branches, functions e lines: 7.659/7.659, 8.391/8.391, 1.818/1.818 e 6.938/6.938 (75 arquivos cobertos e três vazios). Typecheck, ESLint, Prettier, validação de conteúdo/changelog, build web, `assembleDebug` e `lintDebug` com Gradle 8.14.3 passaram. APK local de 15.688.190 bytes; SHA-256 `4906249cae3607a76f0698b39708a2f025845fdf242006475cbedf2c84744019`. O build web mantém os avisos existentes de `crypto` externalizado pelo `jeep-sqlite` e bundle acima de 500 kB; Gradle mantém os avisos `flatDir`.

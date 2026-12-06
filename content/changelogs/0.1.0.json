@@ -151,7 +151,8 @@
       "Megadorza do Gigante agora ergue automaticamente uma Muralha de Terra sobre o aliado mais ferido elegível, aplicando Proteção 5/3; a técnica é descrita e priorizável na ficha racial.",
       "Corpo Elementar converte automaticamente duas Bençãos em Escudo 4/2 sob HP baixo ou Proteção 4/2 quando desprotegido; as duas técnicas aparecem na ficha racial.",
       "Aura agora permite criar um Ego autoral com identidade própria e compor efeitos de status; técnicas Ego/Superego executam a composição no combate e ela persiste em saves e sessões offline.",
-      "A ficha de Mana agora mostra as sete afinidades, as 18 combinações e as 21 evoluções com requisitos e estado real das técnicas automáticas, incluindo ajustes de Prodígios."
+      "A ficha de Mana agora mostra as sete afinidades, as 18 combinações e as 21 evoluções com requisitos e estado real das técnicas automáticas, incluindo ajustes de Prodígios.",
+      "Arena e histórico de expedições agora mostram estados ativos por entidade, com Potência, Duração, origem, persistência e formas raciais; registros antigos sem efeitos continuam legíveis."
     ],
     "improved": [
       "Interface adaptada para telas Android e áreas seguras do sistema.",

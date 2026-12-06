@@ -576,6 +576,66 @@ h3 {
   background: color-mix(in srgb, var(--color-surface-soft) 90%, transparent);
 }
 
+.combat-status-panel {
+  display: grid;
+  gap: 0.7rem;
+  padding: 0.85rem;
+  border: 1px solid color-mix(in srgb, var(--color-teal) 32%, var(--color-border));
+  border-radius: var(--radius-medium);
+  background: color-mix(in srgb, var(--color-surface) 78%, transparent);
+}
+
+.combat-status-panel h4,
+.combat-status-actor h5,
+.combat-status-panel p {
+  margin: 0;
+}
+
+.combat-status-panel h4 {
+  color: var(--color-teal);
+}
+
+.combat-status-actors {
+  display: grid;
+  gap: 0.75rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+}
+
+.combat-status-actor {
+  display: grid;
+  align-content: start;
+  gap: 0.55rem;
+  min-width: 0;
+}
+
+.combat-status-form,
+.combat-status-panel > p {
+  color: var(--color-muted);
+}
+
+.combat-status-list {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.combat-status-list li {
+  display: grid;
+  gap: 0.25rem;
+  padding: 0.55rem 0.65rem;
+  border-left: 2px solid var(--color-teal);
+  border-radius: 0 var(--radius-small) var(--radius-small) 0;
+  background: color-mix(in srgb, var(--color-surface-soft) 78%, transparent);
+}
+
+.combat-status-list li span,
+.combat-status-list li small {
+  color: var(--color-muted);
+  overflow-wrap: anywhere;
+}
+
 .active-session {
   border-left: 3px solid var(--color-teal);
   animation: panel-glow 2.8s ease-in-out infinite alternate;

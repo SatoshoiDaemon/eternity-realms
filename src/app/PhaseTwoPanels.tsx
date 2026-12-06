@@ -11,6 +11,7 @@ import { compileConstruction, validateConstruction, type NodeGraph } from '../no
 import { redoGraphHistory, undoGraphHistory, type GraphHistory } from '../nodes/graph-history';
 import { t, type TranslationKey } from './i18n';
 import { nodeCategoryName } from './phase-two-format';
+import { CombatStatusPanel } from './CombatStatusPanel';
 import {
   constructionPriority,
   duplicateConstruction,
@@ -1030,6 +1031,7 @@ export const PhaseTwoPanels = memo(function PhaseTwoPanels({
                           .join('\n\n')
                       : logText(arena)}
                   </pre>
+                  <CombatStatusPanel combat={arena} effectDefinitions={content.effects} />
                 </>
               )}
             </div>
@@ -1097,6 +1099,7 @@ export const PhaseTwoPanels = memo(function PhaseTwoPanels({
                           {logText(combat)}
                           {detail ? `\n\n${JSON.stringify(combat.log, null, 2)}` : ''}
                         </pre>
+                        <CombatStatusPanel combat={combat} effectDefinitions={content.effects} />
                       </details>
                     ))}
                     <button
