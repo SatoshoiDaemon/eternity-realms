@@ -2509,6 +2509,122 @@ describe('shared character combat contract', () => {
     expect(devotoActor.tags).toContain('energy:aura-sense');
   });
 
+  it('applies Aura realm density to every Aura-tagged attack including mod actions', () => {
+    const auraAction: CombatAction = {
+      id: 'mod:aura-beam',
+      name: 'Aura beam',
+      kind: 'magic',
+      target: 'enemy',
+      intervalMs: 1_000,
+      accuracy: 1,
+      properties: ['energy', 'aura'],
+      damage: {
+        amount: 50,
+        channel: 'magical',
+        properties: ['aura'],
+        origin: { kind: 'mod', id: 'mod:aura-beam' },
+      },
+    };
+    const ordinaryAction: CombatAction = {
+      ...auraAction,
+      id: 'mod:ordinary-beam',
+      name: 'Ordinary beam',
+      properties: ['magic'],
+      damage: {
+        ...auraAction.damage!,
+        properties: ['magic'],
+        origin: { kind: 'mod', id: 'mod:ordinary-beam' },
+      },
+    };
+    const damageMarkedAction: CombatAction = {
+      ...auraAction,
+      id: 'mod:aura-damage-mark',
+      properties: ['energy'],
+      damage: {
+        ...auraAction.damage!,
+        origin: { kind: 'mod', id: 'mod:aura-damage-mark' },
+      },
+    };
+    const actionMarkedAction: CombatAction = {
+      ...auraAction,
+      id: 'mod:aura-action-mark',
+      damage: {
+        ...auraAction.damage!,
+        properties: ['magic'],
+        origin: { kind: 'mod', id: 'mod:aura-action-mark' },
+      },
+    };
+    const officialEnergies = [...content.energies.values()];
+    const actorAtChi = (
+      chi: number,
+      energyDefinitions = officialEnergies,
+      actionDefinitions: CombatAction[] = [
+        auraAction,
+        damageMarkedAction,
+        actionMarkedAction,
+        ordinaryAction,
+      ],
+    ) =>
+      createCharacterCombatActor(
+        {
+          ...character(),
+          attributes: { ...character().attributes, energetic: { chi } },
+          energy: { affinity: 'aura', reserves: { aura: chi } },
+        },
+        content.items,
+        defaults,
+        actionDefinitions,
+        undefined,
+        undefined,
+        energyDefinitions,
+      );
+    const initiated = actorAtChi(0);
+    const sage = actorAtChi(30_000);
+    const heavens = actorAtChi(100_000);
+
+    expect(initiated.actions.find(({ id }) => id === auraAction.id)?.damage?.amount).toBe(50);
+    expect(sage.actions.find(({ id }) => id === auraAction.id)?.damage?.amount).toBe(500);
+    expect(sage.actions.find(({ id }) => id === damageMarkedAction.id)?.damage?.amount).toBe(500);
+    expect(sage.actions.find(({ id }) => id === actionMarkedAction.id)?.damage?.amount).toBe(500);
+    expect(sage.actions.find(({ id }) => id === 'aura:materialize')?.damage?.amount).toBe(3_000);
+    expect(heavens.actions.find(({ id }) => id === auraAction.id)?.damage?.amount).toBe(5_000);
+    expect(heavens.actions.find(({ id }) => id === 'aura:materialize')?.damage?.amount).toBe(
+      30_000,
+    );
+    expect(sage.actions.find(({ id }) => id === ordinaryAction.id)?.damage?.amount).toBe(50);
+
+    const fractionalAuraAction: CombatAction = {
+      ...auraAction,
+      id: 'mod:fractional-aura-beam',
+      damage: {
+        ...auraAction.damage!,
+        amount: 51,
+        origin: { kind: 'mod', id: 'mod:fractional-aura-beam' },
+      },
+    };
+    const fractionalEnergyDefinitions = officialEnergies.map((energy) =>
+      energy.id === 'energy:aura'
+        ? {
+            ...energy,
+            realms: energy.realms?.map((realm) =>
+              realm.id === 'aura:sage'
+                ? {
+                    ...realm,
+                    benefits: { ...realm.benefits, auraDensityMultiplier: 1.5 },
+                  }
+                : realm,
+            ),
+          }
+        : energy,
+    );
+    const fractionalAuraActor = actorAtChi(30_000, fractionalEnergyDefinitions, [
+      fractionalAuraAction,
+    ]);
+    expect(
+      fractionalAuraActor.actions.find(({ id }) => id === fractionalAuraAction.id)?.damage?.amount,
+    ).toBe(76);
+  });
+
   it('uses secondary weapons, ranged precision, and unequipped items without combat profiles', () => {
     const secondaryItem = {
       ...content.items.get('gear:mithril-spear')!,

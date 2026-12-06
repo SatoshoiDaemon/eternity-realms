@@ -383,7 +383,22 @@ export function createCharacterCombatActor(
             },
           }
         : { ...withPrimaryAffinity };
-    const withSkills = getCombatSkillAction(character, withEnergyBonus, skillDefinitions);
+    const hasAuraDamageProperty =
+      withEnergyBonus.damage?.properties?.includes('aura') === true ||
+      withEnergyBonus.properties?.includes('aura') === true;
+    const withAuraDensity =
+      auraBenefits.auraDensityMultiplier !== 1 && hasAuraDamageProperty && withEnergyBonus.damage
+        ? {
+            ...withEnergyBonus,
+            damage: {
+              ...withEnergyBonus.damage,
+              amount: Math.floor(
+                withEnergyBonus.damage.amount * auraBenefits.auraDensityMultiplier,
+              ),
+            },
+          }
+        : withEnergyBonus;
+    const withSkills = getCombatSkillAction(character, withAuraDensity, skillDefinitions);
     if (
       character.prodigy?.archetype === 'emitter' &&
       withSkills.cost &&

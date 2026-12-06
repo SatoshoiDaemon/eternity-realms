@@ -7902,6 +7902,57 @@ describe('deterministic event combat', () => {
     expect(celestial.target.revealed).toBe(true);
   });
 
+  it('uses Aura density to scale declared Aura damage in the combat pipeline', () => {
+    const content = loadOfficialContent();
+    const base = createCharacter({
+      id: 'aura-density-striker',
+      name: 'Cultivador',
+      raceId: 'human',
+      classId: 'wanderer',
+    });
+    const cultivated = {
+      ...base,
+      attributes: {
+        ...base.attributes,
+        physical: {
+          vigor: 10,
+          resistance: 10,
+          speed: 10,
+          dexterity: 10,
+          precision: 10,
+          strength: 10,
+        },
+        energetic: { chi: 30_000 },
+      },
+      energy: { affinity: 'aura', reserves: { aura: 1_000 } },
+    };
+    const attacker = createCharacterCombatActor(
+      cultivated,
+      content.items,
+      { accuracy: 1, intervalMs: 1_000 },
+      [],
+      content.races.get('human'),
+      content.systems,
+      [...content.energies.values()],
+      [...content.skills.values()],
+    );
+    attacker.actionPriority = ['aura:materialize'];
+    const target = actor('z-aura-density-target', 'enemy', {
+      actions: [],
+      hp: { current: 10_000, maximum: 10_000 },
+    });
+    const result = advanceCombat(
+      createCombatState('aura-density-combat', [attacker, target], 8_613, {}, [
+        ...content.enemyTags.values(),
+      ]),
+      0,
+    );
+
+    expect(result.actors.find(({ id }) => id === target.id)?.hp.current).toBe(7_000);
+    expect(result.actors.find(({ id }) => id === attacker.id)?.energy.aura).toBe(500);
+    expect(result.log.find(({ actorId }) => actorId === attacker.id)?.damageFinal).toBe(3_000);
+  });
+
   it('gives Restrição Celestial immunity to illusion, subordination, intimidation and seduction', () => {
     const content = loadOfficialContent();
     const statusIds = [
