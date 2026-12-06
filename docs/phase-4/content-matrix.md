@@ -665,3 +665,20 @@ As magnitudes e a escala do ataque autoral são valores iniciais configuráveis,
 ### Validação técnica do checkpoint Lado Animal do Feral (06/12/2026)
 
 Passaram 1.148 testes em 64 arquivos. Cobertura V8: statements 6.859/6.859, branches 7.340/7.340, functions 1.632/1.632 e lines 6.212/6.212 (100%; 68 arquivos cobertos e três vazios ignorados). Typecheck, ESLint, Prettier, validação de conteúdo/changelog, build web, `assembleDebug` e `lintDebug` passaram com Gradle 8.14.3. APK local de 15.646.873 bytes, SHA-256 `f546dec9e8d92936a8293c7515a23994ef15deaf4b08d00a3dbff5af33a18baf`. Feral e Fase 4.1 permanecem parciais.
+
+### Fase 4.1 — Silêncio, Tributos e Desarme de ataques à distância (06/12/2026)
+
+| Estado      | Situação                                                                                                                                                                                                                                                   |
+| ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Documentado | Silêncio impede ações de energia e qualquer Tributo; Desarme bloqueia ataques normais, mantendo técnicas especiais e técnicas de espada.                                                                                                                   |
+| Registrado  | `core:silence` usa `blockEnergyActions`; `core:disarm` declara bloqueio para `attack` e `ranged`, com exceções por propriedades da ação.                                                                                                                   |
+| Mecânica    | O motor reconhece requisitos `requires-charge*` e propriedades `tribute-*` sem exigir custo numérico e impede o gasto de Carga. Armas de longo alcance têm ataques normais desarmáveis; ações com `special_attack` e `sword_technique` seguem disponíveis. |
+| Interface   | A seleção automática remove ações inválidas e registra `action_skipped` quando não há ação permitida; estados ativos seguem no fluxo atual de combate.                                                                                                     |
+| Obtenível   | Ações de conteúdo continuam declarando o status recebido; o comportamento decorre do mesmo status registry em combates e expedições.                                                                                                                       |
+| Testado     | Cenários comportamentais cobrem ataque ranged comum/especial, tributo explícito/qualquer propriedade `tribute-*`, consumo de Carga e seleção automática sob controle.                                                                                      |
+
+Esta adaptação interpreta armas de longo alcance como ataques normais porque o motor classifica armas com propriedade `ranged` separadamente de `attack`. O registro de decisão explica o contrato de propriedades usado para tributos sem custo.
+
+### Validação técnica do checkpoint Silêncio e Desarme (06/12/2026)
+
+Passaram 1.150 testes em 64 arquivos. Cobertura V8: statements 6.859/6.859, branches 7.343/7.343, functions 1.632/1.632 e lines 6.212/6.212 (100%; 68 arquivos cobertos e três vazios ignorados). Typecheck, ESLint, Prettier, validação de conteúdo/changelog, build web, `assembleDebug` e `lintDebug` passaram com Gradle 8.14.3. APK local de 15.647.601 bytes, SHA-256 `bdb7fd4ed8c07f693c615657385c5e75dd691daf2e3f81a0b3e140855c6289cb`. Os 42 efeitos têm operações e casos comportamentais, porém combinações, prioridades de origem e reconciliação offline ainda estão sob auditoria.

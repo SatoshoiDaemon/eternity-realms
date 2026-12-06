@@ -247,6 +247,77 @@ describe('official status mechanics in combat', () => {
     expect(attackLog(damagePropertyState)?.actionId).toBe(damagePropertyAttack.id);
   });
 
+  it('blocks normal ranged weapon attacks under Disarm but preserves special techniques', () => {
+    const rangedAttack = action('test:ranged-normal', {
+      kind: 'ranged',
+      properties: ['ranged'],
+    });
+    const specialRangedAttack = action('test:ranged-special', {
+      kind: 'ranged',
+      properties: ['ranged', 'special_attack'],
+    });
+    const blocked = resolve({
+      id: 'disarm-ranged-normal',
+      statusId: 'core:disarm',
+      category: 'control',
+      action: rangedAttack,
+    });
+    const allowed = resolve({
+      id: 'disarm-ranged-special',
+      statusId: 'core:disarm',
+      category: 'control',
+      action: specialRangedAttack,
+    });
+
+    expect(attackLog(blocked)).toBeUndefined();
+    expect(
+      blocked.log.some(
+        (entry) => entry.actorId === 'a-attacker' && entry.kind === 'action_skipped',
+      ),
+    ).toBe(true);
+    expect(attackLog(allowed)?.actionId).toBe(specialRangedAttack.id);
+  });
+
+  it('blocks charge tributes and tribute-marked actions under Silence without spending Charge', () => {
+    const chargeSkill = action('test:charge-tribute', {
+      properties: ['requires-charge-4'],
+    });
+    const genericTribute = action('test:generic-tribute', {
+      properties: ['tribute'],
+    });
+    const namedTribute = action('test:named-tribute', {
+      properties: ['tribute-offering'],
+    });
+    const run = (chosenAction: CombatAction, id: string) =>
+      resolve({
+        id,
+        statusId: 'core:silence',
+        category: 'control',
+        action: chosenAction,
+        attacker: {
+          effects: [
+            { id: 'core:silence', category: 'control', counter: 3 },
+            { id: 'core:charge', category: 'buff', potency: 4, counter: 99 },
+          ],
+        },
+      });
+    const chargeBlocked = run(chargeSkill, 'silence-charge-tribute');
+    const genericBlocked = run(genericTribute, 'silence-generic-tribute');
+    const namedBlocked = run(namedTribute, 'silence-named-tribute');
+
+    for (const state of [chargeBlocked, genericBlocked, namedBlocked]) {
+      expect(attackLog(state)).toBeUndefined();
+      expect(
+        state.log.some(
+          (entry) => entry.actorId === 'a-attacker' && entry.kind === 'action_skipped',
+        ),
+      ).toBe(true);
+      expect(state.actors.find(({ id }) => id === 'a-attacker')?.effects).toContainEqual(
+        expect.objectContaining({ id: 'core:charge', potency: 4 }),
+      );
+    }
+  });
+
   it('lets Terror forbid its source while retaining another valid target', () => {
     const attacker = actor('a-attacker', 'party', {
       effects: [

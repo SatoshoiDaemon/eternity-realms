@@ -352,8 +352,11 @@ function actionBlockedByStatus(actor: CombatActor, action: CombatAction): boolea
     if (
       rules.blockEnergyActions &&
       (action.cost ||
-        properties.some((property) =>
-          ['energy', 'mana', 'aura', 'chi', 'tribute', 'tribute-charge'].includes(property),
+        properties.some(
+          (property) =>
+            ['energy', 'mana', 'aura', 'chi', 'tribute', 'tribute-charge'].includes(property) ||
+            property.startsWith('requires-charge') ||
+            property.startsWith('tribute-'),
         ))
     )
       return true;
