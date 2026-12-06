@@ -2660,6 +2660,7 @@
       {
         "stage": "celestial-restriction",
         "damageReduction": 0.4,
+        "traversalCapabilities": ["air-jump", "wall-walking"],
         "physicalAttributeBonus": 150,
         "trainingGainMultiplier": 2,
         "requirementMultiplier": 0.5,

@@ -258,6 +258,33 @@ describe('Eternity Realms navigation and play flow', () => {
     );
   });
 
+  it('shows flight and active Celestial traversal on the character sheet', async () => {
+    const state = gameWithCharacter('Eos');
+    state.character!.raceId = 'ghost';
+    state.character!.level = 100;
+    state.character!.energy = {
+      affinity: 'unaffiliated',
+      unaffiliatedStage: 'celestial-restriction',
+      reserves: {},
+    };
+    const content = loadOfficialContent();
+    const ghost = content.races.get('ghost')!;
+    content.races.set('ghost', {
+      ...ghost,
+      traversalCapabilities: [...(ghost.traversalCapabilities ?? []), 'mod:gliding'],
+    });
+    await mountApp({ state, content });
+    tab('Personagem');
+
+    expect(screen.getByRole('heading', { name: 'Mobilidade e travessia' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: 'Mobilidade e travessia' }).parentElement,
+    ).toHaveTextContent(/Voo.*mod:gliding.*Salto aéreo.*Caminhada em paredes/);
+    expect(
+      screen.getByText(/salto aéreo e caminhada em paredes para rotas verticais de Caelum/),
+    ).toBeInTheDocument();
+  });
+
   it('shows the Dwarf refined-weapon penalty on the racial character sheet', async () => {
     const state = gameWithCharacter('Brom');
     state.character!.raceId = 'dwarf';

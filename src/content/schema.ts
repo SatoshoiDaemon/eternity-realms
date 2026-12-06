@@ -454,7 +454,7 @@ export const EnergySchema = z
     kind: z.literal('energy'),
     origin: z.string().trim().min(1),
     resources: z.array(id),
-    progression: z.array(z.record(z.string(), z.unknown())),
+    progression: z.array(z.object({ traversalCapabilities: z.array(id).optional() }).passthrough()),
     affinities: z
       .array(
         z.object({
@@ -642,6 +642,7 @@ export const RaceSchema = z
     advantages: z.array(z.string()).optional(),
     disadvantages: z.array(z.string()).optional(),
     combatTags: z.array(id).optional(),
+    traversalCapabilities: z.array(id).optional(),
     combatTag: racialCombatTagSchema.optional(),
     combatActions: z.array(combatActionSchema).optional(),
     combatPolicy: policySchema.optional(),
@@ -715,6 +716,20 @@ export const ActivitySchema = z
     skillId: id.optional(),
     requiredLevel: z.number().int().positive().safe().optional(),
     requiredSkillLevel: z.number().int().positive().safe().optional(),
+    traversalRequirements: z
+      .object({
+        anyOf: z.array(id).min(1).optional(),
+        allOf: z.array(id).min(1).optional(),
+      })
+      .superRefine((requirements, context) => {
+        if (!requirements.anyOf?.length && !requirements.allOf?.length) {
+          context.addIssue({
+            code: 'custom',
+            message: 'Traversal requirements must configure anyOf, allOf, or both.',
+          });
+        }
+      })
+      .optional(),
     cycleDurationMs: z.number().int().positive().safe().optional(),
     outputItemId: id.optional(),
     outputQuantity: z.number().int().positive().safe().optional(),

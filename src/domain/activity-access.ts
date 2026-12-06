@@ -39,10 +39,33 @@ export function getUnlockedRegionIds(
   return [...unlocked];
 }
 
+export function getCharacterTraversalCapabilities(
+  character: Character,
+  content: Pick<ContentCatalog, 'races' | 'energies'>,
+): string[] {
+  const capabilities = new Set(content.races.get(character.raceId)?.traversalCapabilities ?? []);
+  const energy = content.energies.get(`energy:${character.energy.affinity}`);
+  if (energy?.id === 'energy:unaffiliated') {
+    const stageId = character.energy.unaffiliatedStage ?? 'incomplete';
+    const stage = energy.progression.find((entry) => entry.stage === stageId);
+    for (const capability of stage?.traversalCapabilities ?? []) capabilities.add(capability);
+  }
+  return [...capabilities];
+}
+
+export function getTraversalCapabilityLabel(capability: string): string {
+  const labels: Record<string, string> = {
+    flight: 'Voo',
+    'air-jump': 'Salto aéreo',
+    'wall-walking': 'Caminhada em paredes',
+  };
+  return labels[capability] ?? capability;
+}
+
 export function getActivityAccessError(
   character: Character,
   activity: ActivityDefinition,
-  content: Pick<ContentCatalog, 'regions' | 'systems' | 'energies'>,
+  content: Pick<ContentCatalog, 'regions' | 'systems' | 'energies' | 'races'>,
 ): string | undefined {
   if (isCharacterDead(character)) {
     return 'A dead character cannot start or continue activities.';
@@ -83,6 +106,20 @@ export function getActivityAccessError(
       !getUnlockedRegionIds(character, content.regions, unaffiliatedDefinition).includes(region.id)
     ) {
       return `Region ${region.name} is locked.`;
+    }
+  }
+  const traversalRequirements = activity.traversalRequirements;
+  if (traversalRequirements) {
+    const capabilities = new Set(getCharacterTraversalCapabilities(character, content));
+    const missingAll = (traversalRequirements.allOf ?? []).filter(
+      (capability) => !capabilities.has(capability),
+    );
+    if (missingAll.length > 0) {
+      return `Activity requires traversal capabilities: ${missingAll.join(', ')}.`;
+    }
+    const anyOf = traversalRequirements.anyOf ?? [];
+    if (anyOf.length > 0 && !anyOf.some((capability) => capabilities.has(capability))) {
+      return `Activity requires one traversal capability: ${anyOf.join(' or ')}.`;
     }
   }
   return undefined;

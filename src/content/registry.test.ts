@@ -49,6 +49,56 @@ describe('declarative content registry', () => {
     });
   });
 
+  it('registers usable vertical traversal on Celestial Restriction and the matching Caelum routes', () => {
+    const content = loadOfficialContent();
+    const celestial = content.energies
+      .get('energy:unaffiliated')!
+      .progression.find(({ stage }) => stage === 'celestial-restriction')!;
+
+    expect(celestial.traversalCapabilities).toEqual(['air-jump', 'wall-walking']);
+    expect(content.races.get('ghost')?.traversalCapabilities).toContain('flight');
+    expect(content.races.get('fairy')?.traversalCapabilities).toContain('flight');
+    expect(content.races.get('yordle')?.traversalCapabilities).toContain('flight');
+    expect(content.activities.get('expedition:caelum:quest:2')?.traversalRequirements).toEqual({
+      anyOf: ['flight', 'wall-walking'],
+    });
+    expect(content.activities.get('expedition:caelum:dungeon:3')?.traversalRequirements).toEqual({
+      anyOf: ['flight', 'air-jump'],
+    });
+  });
+
+  it('validates non-empty traversal alternatives on declarative activities', () => {
+    const activity = {
+      id: 'mod:cliff-route',
+      name: 'Cliff Route',
+      description: 'A vertical route.',
+      kind: 'activity',
+      rewardId: 'mod:reward',
+      category: 'expedition',
+      traversalRequirements: { anyOf: ['flight', 'wall-walking'] },
+    };
+
+    expect(ContentRecordSchema.safeParse(activity).success).toBe(true);
+    expect(
+      ContentRecordSchema.safeParse({
+        ...activity,
+        traversalRequirements: { anyOf: [] },
+      }).success,
+    ).toBe(false);
+    expect(
+      ContentRecordSchema.safeParse({
+        ...activity,
+        traversalRequirements: { allOf: ['air-jump'] },
+      }).success,
+    ).toBe(true);
+    expect(
+      ContentRecordSchema.safeParse({
+        ...activity,
+        traversalRequirements: {},
+      }).success,
+    ).toBe(false);
+  });
+
   it('validates finite temporal and spatial multipliers for mod expeditions', () => {
     const record = {
       id: 'mod:distorted-field',

@@ -1530,27 +1530,31 @@
     "id": "expedition:caelum:quest:2",
     "kind": "activity",
     "name": "Caelum: rota de risco",
-    "description": "Explorar Caelum: quest de nível recomendado 17.",
+    "description": "Subir pela Escadaria das Nuvens e atravessar a rota vertical. Exige voo ou caminhada em paredes; nível recomendado 17.",
     "category": "expedition",
     "rewardId": "reward:expedition:caelum:quest:2",
     "expeditionId": "core:p4-caelum-quest-2",
     "regionId": "caelum",
     "requiredLevel": 17,
+    "traversalRequirements": { "anyOf": ["flight", "wall-walking"] },
     "cycleDurationMs": 1800000,
-    "source": "Adaptação jogável v1.0"
+    "source": "Adaptação jogável v1.0",
+    "adaptationNotes": "A Escadaria das Nuvens testa a mobilidade de voo ou caminhada em paredes. A Restrição Celestial concede a segunda capacidade; Fantasmas, Fadas e Yordles voadores também podem atravessá-la."
   },
   {
     "id": "expedition:caelum:dungeon:3",
     "kind": "activity",
     "name": "Caelum: masmorra regional",
-    "description": "Explorar Caelum: dungeon de nível recomendado 19.",
+    "description": "Escalar as paredes externas até a masmorra regional. Exige voo ou salto aéreo; nível recomendado 19.",
     "category": "expedition",
     "rewardId": "reward:expedition:caelum:dungeon:3",
     "expeditionId": "core:p4-caelum-dungeon-3",
     "regionId": "caelum",
     "requiredLevel": 19,
+    "traversalRequirements": { "anyOf": ["flight", "air-jump"] },
     "cycleDurationMs": 1800000,
-    "source": "Adaptação jogável v1.0"
+    "source": "Adaptação jogável v1.0",
+    "adaptationNotes": "A subida das paredes externas exige voo ou salto aéreo. A Restrição Celestial concede a segunda capacidade; Fantasmas, Fadas e Yordles voadores também podem atravessá-la."
   },
   {
     "id": "expedition:caelum:raid:4",

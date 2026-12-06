@@ -2,7 +2,12 @@ import { describe, expect, it } from 'vitest';
 import { loadOfficialContent } from '../content/registry';
 import type { ActivityDefinition, RegionDefinition } from '../content/schema';
 import { createTestState } from '../test/fixtures';
-import { getActivityAccessError, getUnlockedRegionIds } from './activity-access';
+import {
+  getActivityAccessError,
+  getCharacterTraversalCapabilities,
+  getTraversalCapabilityLabel,
+  getUnlockedRegionIds,
+} from './activity-access';
 
 const content = loadOfficialContent();
 
@@ -86,6 +91,97 @@ describe('activity and region progression access', () => {
         content,
       ),
     ).toBeUndefined();
+  });
+
+  it('enforces activity traversal requirements from race and energy progression', () => {
+    const base = createTestState().character!;
+    const celestial = {
+      ...base,
+      level: 100,
+      energy: {
+        affinity: 'unaffiliated',
+        unaffiliatedStage: 'celestial-restriction' as const,
+        reserves: {},
+      },
+    };
+    const incomplete = {
+      ...celestial,
+      energy: { affinity: 'unaffiliated', unaffiliatedStage: 'incomplete' as const, reserves: {} },
+    };
+    const ordinary = {
+      ...celestial,
+      energy: { affinity: 'mana', reserves: {} },
+    };
+    const flying = { ...ordinary, raceId: 'ghost' };
+    const wallRoute = content.activities.get('expedition:caelum:quest:2')!;
+    const airJumpRoute = content.activities.get('expedition:caelum:dungeon:3')!;
+
+    expect(getActivityAccessError(ordinary, wallRoute, content)).toBe(
+      'Activity requires one traversal capability: flight or wall-walking.',
+    );
+    expect(getActivityAccessError(incomplete, airJumpRoute, content)).toBe(
+      'Activity requires one traversal capability: flight or air-jump.',
+    );
+    expect(getActivityAccessError(celestial, wallRoute, content)).toBeUndefined();
+    expect(getActivityAccessError(celestial, airJumpRoute, content)).toBeUndefined();
+    expect(getActivityAccessError(flying, wallRoute, content)).toBeUndefined();
+    expect(getActivityAccessError(flying, airJumpRoute, content)).toBeUndefined();
+    expect(getCharacterTraversalCapabilities({ ...celestial, raceId: 'ghost' }, content)).toEqual([
+      'flight',
+      'air-jump',
+      'wall-walking',
+    ]);
+    expect(getTraversalCapabilityLabel('wall-walking')).toBe('Caminhada em paredes');
+    expect(getTraversalCapabilityLabel('mod:gliding')).toBe('mod:gliding');
+  });
+
+  it('supports combined all-of and any-of traversal requirements and reports missing all-of capabilities', () => {
+    const base = createTestState().character!;
+    const activity = {
+      id: 'vertical-activity',
+      name: 'Vertical activity',
+      description: '',
+      traversalRequirements: { allOf: ['wall-walking'], anyOf: ['flight', 'air-jump'] },
+    } as ActivityDefinition;
+    const allOfOnly = {
+      ...activity,
+      traversalRequirements: { allOf: ['wall-walking'] },
+    };
+    const celestial = {
+      ...base,
+      energy: {
+        affinity: 'unaffiliated',
+        unaffiliatedStage: 'celestial-restriction' as const,
+        reserves: {},
+      },
+    };
+    expect(getActivityAccessError(base, activity, content)).toBe(
+      'Activity requires traversal capabilities: wall-walking.',
+    );
+    expect(getActivityAccessError(celestial, activity, content)).toBeUndefined();
+    expect(getActivityAccessError(base, allOfOnly, content)).toBe(
+      'Activity requires traversal capabilities: wall-walking.',
+    );
+    expect(getActivityAccessError(celestial, allOfOnly, content)).toBeUndefined();
+    expect(
+      getCharacterTraversalCapabilities(
+        { ...base, raceId: 'missing-race', energy: { affinity: 'other', reserves: {} } },
+        content,
+      ),
+    ).toEqual([]);
+    expect(
+      getCharacterTraversalCapabilities(
+        {
+          ...base,
+          energy: {
+            affinity: 'unaffiliated',
+            unaffiliatedStage: 'unknown' as never,
+            reserves: {},
+          },
+        },
+        content,
+      ),
+    ).toEqual([]);
   });
 
   it('halves numeric skill prerequisites for both Sem Afinidade stages', () => {

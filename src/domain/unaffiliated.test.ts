@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { loadOfficialContent } from '../content/registry';
+import type { EnergyDefinition } from '../content/schema';
 import { createCharacter } from './model';
 import { getUnaffiliatedEffects } from './unaffiliated';
 
@@ -27,6 +28,7 @@ describe('Sem Afinidade progression effects', () => {
       forbiddenAttributes: ['energy:chi', 'energy:mana', 'energy:spirit'],
       statusImmunities: [],
       combatTags: ['base:invisible', 'energy:unaffiliated-invisible'],
+      traversalCapabilities: [],
       regionAccessBypassTags: ['mystical-barrier'],
       canAbsorbVitality: false,
       canSenseEnergy: true,
@@ -68,6 +70,7 @@ describe('Sem Afinidade progression effects', () => {
         'energy:unaffiliated-chosen-by-death',
         'energy:unaffiliated-premonition',
       ],
+      traversalCapabilities: ['air-jump', 'wall-walking'],
       regionAccessBypassTags: ['mystical-barrier'],
       canAbsorbVitality: true,
       canSenseEnergy: true,
@@ -111,10 +114,11 @@ describe('Sem Afinidade progression effects', () => {
           forbiddenAttributes: [5],
           statusImmunities: [null, 42, 'core:terror'],
           combatTags: [null, 4, 'base:invisible'],
+          traversalCapabilities: [null, 7, 'wall-walking'],
           regionAccessBypassTags: ['mystical-barrier', false],
         },
       ],
-    };
+    } as unknown as EnergyDefinition;
     expect(getUnaffiliatedEffects(character(), malformed)).toEqual({
       damageReduction: 0,
       physicalAttributeBonus: 0,
@@ -124,6 +128,7 @@ describe('Sem Afinidade progression effects', () => {
       forbiddenAttributes: [],
       statusImmunities: ['core:terror'],
       combatTags: ['base:invisible'],
+      traversalCapabilities: ['wall-walking'],
       regionAccessBypassTags: ['mystical-barrier'],
       canAbsorbVitality: false,
       canSenseEnergy: false,
@@ -144,6 +149,7 @@ describe('Sem Afinidade progression effects', () => {
       forbiddenAttributes: [],
       statusImmunities: [],
       combatTags: [],
+      traversalCapabilities: [],
       regionAccessBypassTags: [],
       canAbsorbVitality: false,
       canSenseEnergy: false,

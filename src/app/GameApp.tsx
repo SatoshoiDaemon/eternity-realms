@@ -17,6 +17,10 @@ import {
 import { createCharacter, createInitialGameState } from '../domain/model';
 import { isEnergyResourceAvailable } from '../domain/energy-rules';
 import {
+  getCharacterTraversalCapabilities,
+  getTraversalCapabilityLabel,
+} from '../domain/activity-access';
+import {
   getAuraBenefits,
   getAuraRealm,
   getAvailableEnergyTechniques,
@@ -1944,6 +1948,7 @@ export function GameApp({
       `energy:${character.energy.affinity}`,
     );
     const activeRace = activeContent.races.get(character.raceId);
+    const activeTraversalCapabilities = getCharacterTraversalCapabilities(character, activeContent);
     const racialProgressionLocked = isCharacterProgressionLocked(character);
     const persistentCombatEffects = getPersistentCombatEffects(character);
     const activeRacialActions = activeRace?.combatActions ?? [];
@@ -2114,6 +2119,14 @@ export function GameApp({
                 <p className="eyebrow">{t('character.race')}</p>
                 <h2>{activeRace?.name ?? character.raceId}</h2>
                 <p>{activeRace?.description ?? 'Raça carregada no save.'}</p>
+                {!!activeTraversalCapabilities.length && (
+                  <div className="racial-trait-group">
+                    <h3>Mobilidade e travessia</h3>
+                    <p>
+                      {activeTraversalCapabilities.map(getTraversalCapabilityLabel).join(' · ')}
+                    </p>
+                  </div>
+                )}
                 {activeRace?.advantages?.length ? (
                   <div className="racial-trait-group">
                     <h3>Vantagens</h3>
@@ -2826,7 +2839,7 @@ export function GameApp({
                     <legend>Sem Afinidade</legend>
                     <p className="muted" role="status">
                       {character.energy.unaffiliatedStage === 'celestial-restriction'
-                        ? 'Restrição Celestial ativa: +150 atributos físicos, 40% de redução de dano, efeitos energéticos diretos a 20%, imunidade a ilusão/subordinação/intimidação/sedução, visão de usuários de Mana/Aura e alvos etéreos, Prenúncio Celestial (evita um ataque surpresa por combate), Sede Assassina (+10% do maior atributo físico de cada inimigo eliminado), Aptidão Intuitiva (metade dos requisitos numéricos), Escolhidos pela Morte (ação e movimento em distorções de tempo/espaço/gravidade), invisibilidade sem presença e travessia de barreiras mágicas.'
+                        ? 'Restrição Celestial ativa: +150 atributos físicos, 40% de redução de dano, efeitos energéticos diretos a 20%, imunidade a ilusão/subordinação/intimidação/sedução, visão de usuários de Mana/Aura e alvos etéreos, Prenúncio Celestial (evita um ataque surpresa por combate), Sede Assassina (+10% do maior atributo físico de cada inimigo eliminado), Aptidão Intuitiva (metade dos requisitos numéricos), Escolhidos pela Morte (ação e movimento em distorções de tempo/espaço/gravidade), invisibilidade sem presença, travessia de barreiras mágicas, salto aéreo e caminhada em paredes para rotas verticais de Caelum.'
                         : 'Forma Incompleta: +40 em cada atributo físico, 20% menos dano recebido, treinamento físico acelerado, metade dos requisitos numéricos de habilidades e técnicas, percepção de energia e alvos etéreos sem revelá-los visualmente, invisibilidade sem presença e travessia de barreiras mágicas.'}
                     </p>
                     {character.energy.unaffiliatedStage !== 'celestial-restriction' && (

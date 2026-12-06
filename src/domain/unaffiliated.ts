@@ -10,6 +10,7 @@ export interface UnaffiliatedEffects {
   forbiddenAttributes: string[];
   statusImmunities: string[];
   combatTags: string[];
+  traversalCapabilities: string[];
   regionAccessBypassTags: string[];
   canAbsorbVitality: boolean;
   canSenseEnergy: boolean;
@@ -26,6 +27,7 @@ const NO_UNAFFILIATED_EFFECTS: UnaffiliatedEffects = {
   forbiddenAttributes: [],
   statusImmunities: [],
   combatTags: [],
+  traversalCapabilities: [],
   regionAccessBypassTags: [],
   canAbsorbVitality: false,
   canSenseEnergy: false,
@@ -59,6 +61,11 @@ export function getUnaffiliatedEffects(
   const combatTags = Array.isArray(stage.combatTags)
     ? stage.combatTags.filter((tag): tag is string => typeof tag === 'string')
     : [];
+  const traversalCapabilities = Array.isArray(stage.traversalCapabilities)
+    ? stage.traversalCapabilities.filter(
+        (capability): capability is string => typeof capability === 'string',
+      )
+    : [];
   const regionAccessBypassTags = Array.isArray(stage.regionAccessBypassTags)
     ? stage.regionAccessBypassTags.filter((tag): tag is string => typeof tag === 'string')
     : [];
@@ -75,6 +82,7 @@ export function getUnaffiliatedEffects(
     forbiddenAttributes,
     statusImmunities,
     combatTags,
+    traversalCapabilities,
     regionAccessBypassTags,
     canAbsorbVitality: stage.vitalityDrain === true,
     canSenseEnergy: energySense.detectsEnergyUsers === true,

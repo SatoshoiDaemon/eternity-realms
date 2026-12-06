@@ -431,6 +431,7 @@
     "source": "Notion: Eternity Realms — Sistemas originais do RP (2026-11-08; atualização de Kitsune/2026-11-08)",
     "adaptationNotes": "Voo e invisibilidade são tags de combate; o Fantasma também não escolhe ataques físicos comuns, salvo ações marcadas espiritual/telecinética. Poltergeist ergue alvos com massa de até 1 kg por ponto de Poder Energético e causa dano físico igual ao Poder Energético; 70 kg é a massa inicial configurável para entidades sem massa declarada. Dano sagrado é super efetivo (2×), ataques espirituais causam crítico de 1,75×, e ver o hazard sacred-symbol aplica Atordoamento 1/2. Possessão usa alvo com até 10% do HP máximo, converte a facção temporariamente por cinco turnos do alvo e respeita imunidades de status. Armas e armaduras corporais usam propriedades universais bloqueadas para o Fantasma. Travessia sólida e Rancor geográfico permanecem pendentes. Ficha da raça exposta no perfil e mecânicas executadas por operações e tags universais.",
     "combatTags": ["base:ghost", "base:ethereal", "base:flying", "base:invisible"],
+    "traversalCapabilities": ["flight"],
     "combatTag": {
       "id": "race:ghost-physical-anchor",
       "name": "Âncora Espiritual",
@@ -2623,6 +2624,7 @@
     "source": "Notion: Eternity Realms — Sistemas originais do RP (2026-11-08; atualização de Kitsune/2026-11-08)",
     "adaptationNotes": "A tipagem permite escolher Fogo, Água, Terra ou Ar; magias do elemento escolhido e de suas combinações declaradas causam 50% de dano adicional. Cada acerto mágico tipado gera uma Carga 1/1, configurada para tornar alcançável a Ruptura 0/3 de uso único. Ambientes urban e imperial-city reaplicam Confusão 12/1 durante a exposição; ataques com a propriedade technological aplicam Frágil 7/3. A Forma Pequena está integrada. A regra de Mentes Perturbadas copia para Fadas adjacentes os oito status mentais declarados quando aplicados por outra entidade; proximidade usa distância Manhattan 1. Animais bestiais registrados só podem selecionar ações contra a Fada após causarem dano a ela; tentativas contra outras entidades não a provocam. Comunicação com outros seres vivos ainda aguarda uma mecânica social do jogo.",
     "combatTags": ["base:elemental", "base:flying"],
+    "traversalCapabilities": ["flight"],
     "racialMechanics": {
       "features": [
         {
@@ -6936,6 +6938,7 @@
     "source": "Notion: Eternity Realms — Sistemas originais do RP (2026-11-08; atualização de Kitsune/2026-11-08)",
     "adaptationNotes": "Texto canônico resumido; os efeitos marcados como incompletos ou ambíguos permanecem sem valores inventados. A adaptação mecânica aparece em combatTags e activityBonuses. Ficha da raça exposta no perfil e mecânicas quantitativas implementadas em racialMechanics, combatTag e efeitos universais.",
     "combatTags": ["base:fast", "base:flying"],
+    "traversalCapabilities": ["flight"],
     "racialMechanics": {
       "features": [
         {

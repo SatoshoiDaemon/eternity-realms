@@ -20,6 +20,52 @@ import { getSacrificialWishEffects, grantSacrificialWish } from './sacrificial-w
 import { createCharacterCombatActor } from '../combat/player-actor';
 
 describe('universal timed session engine', () => {
+  it('enforces vertical traversal when offline sessions enqueue Caelum expeditions', () => {
+    const content = loadOfficialContent();
+    const initial = createTestState();
+    initial.character!.level = 100;
+    initial.character!.energy = {
+      affinity: 'unaffiliated',
+      unaffiliatedStage: 'incomplete',
+      reserves: {},
+    };
+
+    expect(() =>
+      enqueueSession(
+        initial,
+        { id: 'locked-cliff-route', activityId: 'expedition:caelum:quest:2', durationMs: 1_000 },
+        content,
+        1_000,
+      ),
+    ).toThrow('Activity requires one traversal capability: flight or wall-walking.');
+
+    const celestial = {
+      ...initial,
+      character: {
+        ...initial.character!,
+        energy: {
+          affinity: 'unaffiliated',
+          unaffiliatedStage: 'celestial-restriction' as const,
+          reserves: {},
+        },
+      },
+    };
+    const wallRoute = enqueueSession(
+      celestial,
+      { id: 'celestial-wall-route', activityId: 'expedition:caelum:quest:2', durationMs: 1_000 },
+      content,
+      1_000,
+    );
+    const airRoute = enqueueSession(
+      wallRoute,
+      { id: 'celestial-air-route', activityId: 'expedition:caelum:dungeon:3', durationMs: 1_000 },
+      content,
+      1_001,
+    );
+
+    expect(airRoute.queue).toEqual(['celestial-wall-route', 'celestial-air-route']);
+  });
+
   it('saves persistent racial combat penalties produced by offline defeat', () => {
     const content = loadOfficialContent();
     const activityId = 'expedition:apexia:quest:1';
