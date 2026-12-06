@@ -107,6 +107,50 @@ describe('declarative content registry', () => {
     expect(incomplete.combatTags).not.toContain('energy:unaffiliated-chosen-by-death');
   });
 
+  it('validates invitation items and race tags on residential expeditions', () => {
+    const expedition = {
+      id: 'mod:ferros-estate',
+      kind: 'expedition',
+      name: 'Ferros Estate',
+      description: 'A residential encounter.',
+      activityKind: 'quest',
+      spawnIntervalMs: 60_000,
+      deathRewardRetention: 0.25,
+      environment: { regionId: 'apexia', type: 'estate', timeOfDay: 'night' },
+      encounters: [{ id: 'entry', enemyId: 'core:quarry-stalker', weight: 1 }],
+      residentialAccess: {
+        residenceId: 'apexia:ferros-estate',
+        restrictedRaceTags: ['base:vampiric'],
+        invitationItemId: 'blood-vial',
+      },
+    };
+    const pack = (record: object) => ({
+      manifest: { id: 'test.residence', name: 'Residence Test', version: '1.0.0' },
+      records: [record],
+    });
+
+    expect(() => loadOfficialContent([pack(expedition)])).not.toThrow();
+    expect(() =>
+      loadOfficialContent([
+        pack({
+          ...expedition,
+          residentialAccess: { ...expedition.residentialAccess, invitationItemId: 'missing-item' },
+        }),
+      ]),
+    ).toThrow('requires missing invitation item "missing-item"');
+    expect(() =>
+      loadOfficialContent([
+        pack({
+          ...expedition,
+          residentialAccess: {
+            ...expedition.residentialAccess,
+            restrictedRaceTags: ['base:missing-race-tag'],
+          },
+        }),
+      ]),
+    ).toThrow('residential access references missing race tag "base:missing-race-tag"');
+  });
+
   it('connects Celestial Premonition to the official quarry stalker ambush', () => {
     const content = loadOfficialContent();
     const energy = content.energies.get('energy:unaffiliated')!;

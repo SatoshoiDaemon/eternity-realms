@@ -1617,5 +1617,14 @@
     "properties": ["dragonborn-tiara"],
     "equipmentProperties": ["dragonborn-tiara", "corporeal-armor"],
     "source": "Adaptação jogável da desvantagem Tiara do Dragonborn; preço e ativação ao equipar são iniciais configuráveis."
+  },
+  {
+    "id": "apexia-ferros-invitation",
+    "kind": "item",
+    "name": "Convite ao Solar do Clã Ferros",
+    "description": "Carta selada de hospitalidade. Porte este convite no inventário para entrar no Solar do Clã Ferros como Vampiro.",
+    "stackable": false,
+    "properties": ["residence-invitation:apexia:ferros-estate"],
+    "source": "Adaptação jogável da Azaração vampírica; o preço inicial e o ponto de venda não são especificados no cânone."
   }
 ]

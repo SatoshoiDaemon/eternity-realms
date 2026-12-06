@@ -195,6 +195,13 @@
         "price": 30,
         "stock": -1,
         "sellPrice": 0
+      },
+      {
+        "itemId": "apexia-ferros-invitation",
+        "currency": "fragments",
+        "price": 50,
+        "stock": -1,
+        "sellPrice": 0
       }
     ]
   },

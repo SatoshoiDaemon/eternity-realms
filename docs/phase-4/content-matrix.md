@@ -221,7 +221,7 @@ A ficha canônica de Vampiros no Notion descreve hipnose/ilusões básicas e con
 
 ### Fase 4.1 — subversão e aliados vampíricos persistentes (05/12/2026)
 
-A ação racial automática Mordida de subversão escolhe inimigos com até 10% do HP máximo e aplica o efeito persistente `core:vampire-subverted`. A operação universal `transform_actor` troca espécie, tags raciais e lado de combate para o do criador, preservando atributos, ações e equipamento do alvo. Aliados sobreviventes passam aos combates seguintes, ficam disponíveis em outras sessões após salvar/reabrir e são exibidos na ficha do Vampiro. O limite de HP e a transformação permanecem declarados em JSON; o núcleo não contém uma exceção específica para o ID da raça. Como o combate idle não modela consentimento, HP baixo é a condição de elegibilidade configurável escolhida para conversão; a adaptação e sua justificativa estão em `implementation-decisions.md`. Convite residencial continua pendente e a raça segue parcial.
+A ação racial automática Mordida de subversão escolhe inimigos com até 10% do HP máximo e aplica o efeito persistente `core:vampire-subverted`. A operação universal `transform_actor` troca espécie, tags raciais e lado de combate para o do criador, preservando atributos, ações e equipamento do alvo. Aliados sobreviventes passam aos combates seguintes, ficam disponíveis em outras sessões após salvar/reabrir e são exibidos na ficha do Vampiro. O limite de HP e a transformação permanecem declarados em JSON; o núcleo não contém uma exceção específica para o ID da raça. Como o combate idle não modela consentimento, HP baixo é a condição de elegibilidade configurável escolhida para conversão; a adaptação e sua justificativa estão em `implementation-decisions.md`. Convite residencial foi integrado no checkpoint de 06/12; a raça continua parcial pelas lacunas listadas no inventário.
 
 ### Validação do checkpoint de subversão vampírica (05/12/2026)
 
@@ -1200,4 +1200,23 @@ Travessia física por sólidos ainda depende de geometria de colisão e permanec
 
 #### Validação técnica — Rancor geográfico
 
-1.318 testes em 67 arquivos; cobertura V8 100% — statements 7.499/7.499, branches 8.186/8.186, functions 1.752/1.752 e lines 6.794/6.794 (71 arquivos cobertos e três vazios ignorados). Typecheck, ESLint, Prettier, validação de conteúdo/changelog, build web, APK debug e `lintDebug` com Gradle 8.14.3 passaram. APK local de 15.682.794 bytes; SHA-256 `62acf3c35ac0a9202b9be9b3f4071754591c718b88bbeddcf52c9ec688fc6307`. A validação CI e a publicação do APK via GitHub Actions serão registradas após o push deste checkpoint.
+1.318 testes em 67 arquivos; cobertura V8 100% — statements 7.499/7.499, branches 8.186/8.186, functions 1.752/1.752 e lines 6.794/6.794 (71 arquivos cobertos e três vazios ignorados). Typecheck, ESLint, Prettier, validação de conteúdo/changelog, build web, APK debug e `lintDebug` com Gradle 8.14.3 passaram. APK local de 15.682.794 bytes; SHA-256 `62acf3c35ac0a9202b9be9b3f4071754591c718b88bbeddcf52c9ec688fc6307`. CI passou (https://github.com/SatoshoiDaemon/eternity-realms/actions/runs/47703001558); Android passou (https://github.com/SatoshoiDaemon/eternity-realms/actions/runs/47702839299) e publicou o [APK debug](https://github.com/SatoshoiDaemon/eternity-realms/actions/runs/47702839299/artifacts/16009882308), disponível até 20/12/2026.
+
+### Fase 4.1 — convite residencial do Vampiro (06/12/2026)
+
+O sistema não modelava residências. A adaptação cria a expedição noturna Solar do Clã Ferros em Apexia, como localidade nova ligada ao clã canônico. Vampiros com a tag `base:vampiric` só podem iniciar a sessão se carregarem o Convite ao Solar do Clã Ferros, item não consumível comprável por 50 Fragmentos. Outras raças não precisam do convite. `residentialAccess` declara a residência, as tags que precisam de convite e o item; a checagem genérica de acesso ocorre antes de enfileirar a sessão.
+
+| Estado      | Situação                                                                                                                       |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| Documentado | Vampiros não entram em residências sem convite; a fonte não especifica endereço, item ou preço                                 |
+| Registrado  | Expedição declara `residentialAccess`; convite é item de inventário vendido pela loja permanente                               |
+| Mecânica    | Tag declarada exige o item no inventário para iniciar a expedição; item continua disponível para próximas entradas             |
+| Interface   | Atividade e descrição aparecem em Apexia; a ficha racial indica a restrição e o erro de acesso identifica o convite necessário |
+| Obtenível   | Comprar Convite ao Solar por 50 Fragmentos; expedição do Solar pode ser iniciada normalmente                                   |
+| Testado     | Referências de item/tag no registry; bloqueio/entrada de Vampiro via enqueue; Humano entra sem convite; compra real do item    |
+
+O Solar e o preço são adaptações configuráveis. A afinidade elemental Sangue e a representação de ausência de reflexo/fotografia continuam pendentes; o Vampiro e a Fase 4.1 permanecem parciais.
+
+#### Validação técnica — convite residencial
+
+1.322 testes em 67 arquivos; cobertura V8 100% — statements 7.512/7.512, branches 8.204/8.204, functions 1.753/1.753 e lines 6.807/6.807 (71 arquivos cobertos e três vazios ignorados). Typecheck, ESLint, Prettier, validação de conteúdo/changelog, build web, `assembleDebug` e `lintDebug` com Gradle 8.14.3 passaram. APK local de 15.684.057 bytes; SHA-256 `2f7691769e4d15015da02fe80cf517ba014c95b23de4aa1d4960bb2c845f917b`. As execuções de CI e Android deste commit serão registradas após o push.

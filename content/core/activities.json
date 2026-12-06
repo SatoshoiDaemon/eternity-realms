@@ -1786,5 +1786,16 @@
       "attributeId": "energy:spirit",
       "amount": 1
     }
+  },
+  {
+    "id": "expedition:apexia:residence:1",
+    "kind": "activity",
+    "name": "Apexia: Solar do Clã Ferros",
+    "description": "Uma recepção noturna na residência do clã. Vampiros precisam portar um convite legítimo para entrar.",
+    "category": "expedition",
+    "rewardId": "expedition-entry",
+    "expeditionId": "core:p4-apexia-residence-1",
+    "regionId": "apexia",
+    "requiredLevel": 1
   }
 ]

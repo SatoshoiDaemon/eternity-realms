@@ -14,12 +14,54 @@ import { testPack } from '../test/fixtures';
 import { equipConstruction, saveConstruction, unlockNodes } from '../nodes/library';
 import type { NodeGraph } from '../nodes/graph';
 import { selectEnergyPath } from './mana-affinities';
+import { buyFromShop } from './economy';
 import { getRacialNeedPenalties, getRacialNeedStatusEffects } from './racial-needs';
 import { createRacialTalent } from './racial-talents';
 import { getSacrificialWishEffects, grantSacrificialWish } from './sacrificial-wishes';
 import { createCharacterCombatActor } from '../combat/player-actor';
 
 describe('universal timed session engine', () => {
+  it('blocks uninvited vampires from the Apexia residence and accepts the purchasable invitation', () => {
+    const content = loadOfficialContent();
+    const activityId = 'expedition:apexia:residence:1';
+    const initial = createTestState();
+    initial.character!.raceId = 'vampire';
+    initial.character!.extensions.wallet = { fragments: 50 };
+
+    expect(() =>
+      enqueueSession(
+        initial,
+        { id: 'uninvited-vampire', activityId, durationMs: 1_000 },
+        content,
+        1_000,
+      ),
+    ).toThrow('Residence apexia:ferros-estate requires invitation item apexia-ferros-invitation.');
+
+    const invitedCharacter = buyFromShop(
+      initial.character!,
+      content,
+      'shop:fragments',
+      'apexia-ferros-invitation',
+      1,
+      1_000,
+    );
+    const invited = enqueueSession(
+      { ...initial, character: invitedCharacter },
+      { id: 'invited-vampire', activityId, durationMs: 1_000 },
+      content,
+      1_000,
+    );
+    const human = enqueueSession(
+      { ...initial, character: { ...initial.character!, raceId: 'human' } },
+      { id: 'human-guest', activityId, durationMs: 1_000 },
+      content,
+      1_000,
+    );
+
+    expect(invited.queue).toEqual(['invited-vampire']);
+    expect(human.queue).toEqual(['human-guest']);
+  });
+
   it('enforces vertical traversal when offline sessions enqueue Caelum expeditions', () => {
     const content = loadOfficialContent();
     const initial = createTestState();

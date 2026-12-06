@@ -78,7 +78,7 @@ export function getTraversalCapabilityLabel(capability: string): string {
 export function getActivityAccessError(
   character: Character,
   activity: ActivityDefinition,
-  content: Pick<ContentCatalog, 'regions' | 'systems' | 'energies' | 'races'>,
+  content: Pick<ContentCatalog, 'regions' | 'systems' | 'energies' | 'races' | 'expeditions'>,
 ): string | undefined {
   if (isCharacterDead(character)) {
     return 'A dead character cannot start or continue activities.';
@@ -119,6 +119,18 @@ export function getActivityAccessError(
       !getUnlockedRegionIds(character, content.regions, unaffiliatedDefinition).includes(region.id)
     ) {
       return `Region ${region.name} is locked.`;
+    }
+  }
+  const residentialAccess = activity.expeditionId
+    ? content.expeditions.get(activity.expeditionId)?.residentialAccess
+    : undefined;
+  if (residentialAccess) {
+    const raceTags = content.races.get(character.raceId)?.combatTags ?? [];
+    const requiresInvitation = residentialAccess.restrictedRaceTags.some((tag) =>
+      raceTags.includes(tag),
+    );
+    if (requiresInvitation && (character.inventory[residentialAccess.invitationItemId] ?? 0) <= 0) {
+      return `Residence ${residentialAccess.residenceId} requires invitation item ${residentialAccess.invitationItemId}.`;
     }
   }
   const traversalRequirements = activity.traversalRequirements;

@@ -238,6 +238,20 @@ export function loadContentPacks(inputs: unknown[]): ContentCatalog {
         );
       }
     }
+    if (expedition.residentialAccess) {
+      if (!itemRecords.has(expedition.residentialAccess.invitationItemId)) {
+        throw new Error(
+          `Expedition "${expedition.id}" requires missing invitation item "${expedition.residentialAccess.invitationItemId}".`,
+        );
+      }
+      for (const tagId of expedition.residentialAccess.restrictedRaceTags) {
+        if (!enemyTags.has(tagId)) {
+          throw new Error(
+            `Expedition "${expedition.id}" residential access references missing race tag "${tagId}".`,
+          );
+        }
+      }
+    }
   }
   for (const recipe of recipes.values()) {
     if (!itemRecords.has(recipe.resultItemId)) {

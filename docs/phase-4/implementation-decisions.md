@@ -489,3 +489,11 @@ Validação deste checkpoint: 1.275 testes em 67 arquivos; cobertura V8 100% —
 ## Corpo Elementar: conversão automática de Benção em defesa (06/12/2026)
 
 A ficha determina o custo de duas Bençãos e os resultados Escudo 4/2 ou Proteção 4/2, mas não especifica a condição de escolha. A adaptação usa Escudo quando HP está em 50% ou menos e não há Escudo ativo; caso contrário, usa Proteção se ela ainda não estiver ativa. As duas ações raciais exigem `requires-blessing-2`; `core:blessing` concede esse requisito pelo contrato universal de status, e o motor só consome a Potência quando executa a ação. O limiar de HP e a regra de escolha ficam configuráveis no conteúdo declarativo. Forma verdadeira, voo, necessidades biológicas e a regra de não agressão natural de monstros ainda precisam de suas próprias integrações.
+
+## Convite residencial do Vampiro (06/12/2026)
+
+A ficha canônica impede Vampiros de entrar em residências sem convite, mas a atividade e o domínio não tinham propriedades residenciais. Para dar consequência jogável à regra, Apexia recebe uma expedição de combate no Solar do Clã Ferros, uma residência nova derivada da localidade canônica Clã Ferros. A recepção acontece à noite e usa dois Cães Hextech já registrados; nenhuma residência ou personagem canônico novo é pressuposto.
+
+A expedição declara `residentialAccess`: ID estável da residência, tags de raça que exigem convite e ID do item de entrada. O acesso universal compara essas tags com a raça e exige que o item configurado permaneça no inventário. A carta não é consumida, pois representa autorização continuada; custa inicialmente 50 Fragmentos na loja permanente, valor configurável por oferta. Só entidades com as tags declaradas precisam dela, então outras raças mantêm acesso normal. O mesmo contrato funciona com novas raças e expedições de mods sem adicionar uma condição por espécie ao domínio.
+
+O Solar e seu preço são adaptações de jogo porque a fonte não nomeia residências nem define forma de convite. A afinidade elemental Sangue exclusiva do Vampiro e a ausência de reflexos/fotografias permanecem lacunas próprias; este checkpoint não conclui a raça.

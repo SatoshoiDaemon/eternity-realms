@@ -588,6 +588,7 @@ describe('Eternity Realms navigation and play flow', () => {
     tab('Personagem');
 
     expect(screen.getByRole('heading', { name: 'Vampiro' })).toBeInTheDocument();
+    expect(screen.getByText(/entrada em residências sem convite/)).toBeInTheDocument();
     expect(screen.getByRole('group', { name: 'Transformações raciais' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Demoníaca · nível 100/ })).toBeDisabled();
     fireEvent.click(screen.getByRole('button', { name: 'Lobo gigante' }));

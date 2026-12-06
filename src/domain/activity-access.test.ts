@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { loadOfficialContent } from '../content/registry';
-import type { ActivityDefinition, RegionDefinition } from '../content/schema';
+import type { ActivityDefinition, ExpeditionDefinition, RegionDefinition } from '../content/schema';
 import { createTestState } from '../test/fixtures';
 import {
   getActivityAccessError,
@@ -133,6 +133,49 @@ describe('activity and region progression access', () => {
     ]);
     expect(getTraversalCapabilityLabel('wall-walking')).toBe('Caminhada em paredes');
     expect(getTraversalCapabilityLabel('mod:gliding')).toBe('mod:gliding');
+  });
+
+  it('requires an invitation only for race tags declared by a residential expedition', () => {
+    const base = createTestState().character!;
+    const residence = {
+      id: 'core:test-residence',
+      kind: 'expedition',
+      environment: { regionId: 'apexia' },
+      residentialAccess: {
+        residenceId: 'apexia:ferros-estate',
+        restrictedRaceTags: ['base:vampiric'],
+        invitationItemId: 'apexia-ferros-invitation',
+      },
+    } as ExpeditionDefinition & {
+      residentialAccess: {
+        residenceId: string;
+        restrictedRaceTags: string[];
+        invitationItemId: string;
+      };
+    };
+    const activity = {
+      ...content.activities.get('expedition:apexia:quest:1')!,
+      id: 'test:residential-entry',
+      expeditionId: residence.id,
+    } as ActivityDefinition;
+    const residentialContent = {
+      ...content,
+      expeditions: new Map(content.expeditions).set(residence.id, residence),
+    };
+    const vampire = { ...base, raceId: 'vampire' };
+    const invitedVampire = {
+      ...vampire,
+      inventory: { ...vampire.inventory, 'apexia-ferros-invitation': 1 },
+    };
+    const uninvitedHuman = { ...base, raceId: 'human' };
+    const unknownRace = { ...base, raceId: 'missing-race' };
+
+    expect(getActivityAccessError(vampire, activity, residentialContent)).toBe(
+      'Residence apexia:ferros-estate requires invitation item apexia-ferros-invitation.',
+    );
+    expect(getActivityAccessError(invitedVampire, activity, residentialContent)).toBeUndefined();
+    expect(getActivityAccessError(uninvitedHuman, activity, residentialContent)).toBeUndefined();
+    expect(getActivityAccessError(unknownRace, activity, residentialContent)).toBeUndefined();
   });
 
   it('grants Dragonborn flight from selected winged forms only', () => {

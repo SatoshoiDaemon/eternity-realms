@@ -7066,11 +7066,11 @@
       "pode rastrear vítimas e explorar ferimentos."
     ],
     "disadvantages": [
-      "Sol, alho e energia sagrada são fraquezas",
+      "Sol, alho, energia sagrada e a entrada em residências sem convite são fraquezas",
       "necessidade de sangue condiciona a sobrevivência."
     ],
     "source": "Notion: Eternity Realms — Sistemas originais do RP (2026-11-08; atualização de Kitsune/2026-11-08)",
-    "adaptationNotes": "A regeneração documentada executa dois HP por turno do ator e 1% do HP máximo por turno com oponente vivo sangrando adjacente (distância Manhattan 1). Ao aplicar Sangramento, o Vampiro pode gastar 4 Carga para convertê-lo em dano periódico físico de 1% do HP máximo por Potência no fim de cada turno, reduzindo Potência e Duração em 1 após cada aplicação. Hipnose automática aplica Charme 1/1 uma vez por alvo; uma segunda ação pode aplicar Ilusão (CC) 1/1. Controle mental é desbloqueado quando o Vampiro está pelo menos 50 níveis acima do alvo e força ataques do alvo contra o controlador por duas ações do alvo, duração inicial configurável que resolve a expressão ambígua '50 levels'. A tag sem alma bloqueia ressurreição racial e pela Âncora Espiritual. Hazards de encontro 'garlic' e 'sacred-symbol' aplicam Veneno 15/15 e Atordoamento 1/1. Após três dias sem sangue, o Vampiro perde um poder racial em ordem pseudoaleatória estável por dia; depois de perder todos, seus atributos físicos multiplicam por 0,9 a cada dia sem alimento. Frasco de sangue comprado por 20 Fragmentos satisfaz a necessidade e restaura poderes e atributos. Convite residencial e transformação persistente de terceiros ainda precisam de integração. A regra soul-bound bloqueia magias assim marcadas; ataques soul-strike aplicam Ruptura 25/2 ao corpo, adaptação configurável para o combate automático. Uma propriedade de ataque stake-to-heart representa o acerto no coração, já que combate não modela zonas anatômicas; a regra de super efetividade dobra o dano recebido. A estaca de coração é conteúdo obtível na Loja de Fragmentos.",
+    "adaptationNotes": "A regeneração documentada executa dois HP por turno do ator e 1% do HP máximo por turno com oponente vivo sangrando adjacente (distância Manhattan 1). Ao aplicar Sangramento, o Vampiro pode gastar 4 Carga para convertê-lo em dano periódico físico de 1% do HP máximo por Potência no fim de cada turno, reduzindo Potência e Duração em 1 após cada aplicação. Hipnose automática aplica Charme 1/1 uma vez por alvo; uma segunda ação pode aplicar Ilusão (CC) 1/1. Controle mental é desbloqueado quando o Vampiro está pelo menos 50 níveis acima do alvo e força ataques do alvo contra o controlador por duas ações do alvo, duração inicial configurável que resolve a expressão ambígua '50 levels'. A tag sem alma bloqueia ressurreição racial e pela Âncora Espiritual. Hazards de encontro 'garlic' e 'sacred-symbol' aplicam Veneno 15/15 e Atordoamento 1/1. Após três dias sem sangue, o Vampiro perde um poder racial em ordem pseudoaleatória estável por dia; depois de perder todos, seus atributos físicos multiplicam por 0,9 a cada dia sem alimento. Frasco de sangue comprado por 20 Fragmentos satisfaz a necessidade e restaura poderes e atributos. A entrada em residências é limitada pelo convite persistente no inventário; o Solar do Clã Ferros e seu preço inicial de 50 Fragmentos são adaptações de jogo. A Mordida de subversão transforma alvos debilitados em aliados persistentes. A afinidade elemental Sangue e a ausência de reflexos/fotografias continuam descritivas. A regra soul-bound bloqueia magias assim marcadas; ataques soul-strike aplicam Ruptura 25/2 ao corpo, adaptação configurável para o combate automático. Uma propriedade de ataque stake-to-heart representa o acerto no coração, já que combate não modela zonas anatômicas; a regra de super efetividade dobra o dano recebido. A estaca de coração é conteúdo obtível na Loja de Fragmentos.",
     "combatTags": ["base:vampiric", "base:nocturnal", "base:cursed", "base:soulless"],
     "combatTag": {
       "id": "race:vampire-blood-regeneration",
@@ -7595,7 +7595,7 @@
         {
           "id": "disadvantage-1",
           "name": "Desvantagem",
-          "description": "Sol, alho e energia sagrada são fraquezas; um golpe de estaca que alcance o coração é super efetivo."
+          "description": "Sol, alho e energia sagrada são fraquezas; Vampiros não entram em residências sem convite; um golpe de estaca que alcance o coração é super efetivo."
         },
         {
           "id": "disadvantage-2",

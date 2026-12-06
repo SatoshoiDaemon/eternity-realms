@@ -365,6 +365,13 @@ const expeditionSchema = z
         }),
       )
       .min(1),
+    residentialAccess: z
+      .object({
+        residenceId: id,
+        restrictedRaceTags: z.array(id).min(1),
+        invitationItemId: id,
+      })
+      .optional(),
     nodeUnlocks: z.array(id).optional(),
   })
   .passthrough();

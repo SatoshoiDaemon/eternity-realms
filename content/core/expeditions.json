@@ -2123,5 +2123,36 @@
     "nodeUnlocks": ["core:effect-damage", "core:effect-heal"],
     "requiredLevel": 24,
     "source": "Adaptação jogável de geografia canônica; encontros e níveis são conteúdo novo."
+  },
+  {
+    "id": "core:p4-apexia-residence-1",
+    "kind": "expedition",
+    "name": "Solar do Clã Ferros",
+    "description": "Combate contra dois Cães Hextech durante uma recepção noturna no solar, nos arredores do Distrito Hextech.",
+    "activityKind": "quest",
+    "spawnIntervalMs": 45000,
+    "deathRewardRetention": 0.25,
+    "environment": {
+      "regionId": "apexia",
+      "type": "estate",
+      "condition": "night-reception",
+      "timeOfDay": "night",
+      "hazard": "residential-entry"
+    },
+    "residentialAccess": {
+      "residenceId": "apexia:ferros-estate",
+      "restrictedRaceTags": ["base:vampiric"],
+      "invitationItemId": "apexia-ferros-invitation"
+    },
+    "encounters": [
+      {
+        "id": "ferros-hextech-dogs",
+        "enemyId": "core:p4-apexia-2",
+        "weight": 1,
+        "count": 2
+      }
+    ],
+    "requiredLevel": 1,
+    "source": "Adaptação jogável da Azaração vampírica: entrada residencial requer convite para tags declaradas; o solar é local novo em Apexia."
   }
 ]

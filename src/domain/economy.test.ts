@@ -202,6 +202,25 @@ describe('offline economy', () => {
     expect((purchase.extensions.wallet as Record<string, number>).fragments).toBe(0);
   });
 
+  it('makes the Apexia residence invitation persistently obtainable', () => {
+    const buyer = {
+      ...createTestState().character!,
+      raceId: 'vampire',
+      extensions: { wallet: { fragments: 50 } },
+    };
+    const purchase = buyFromShop(
+      buyer,
+      content,
+      'shop:fragments',
+      'apexia-ferros-invitation',
+      1,
+      0,
+    );
+
+    expect(purchase.inventory['apexia-ferros-invitation']).toBe(1);
+    expect((purchase.extensions.wallet as Record<string, number>).fragments).toBe(0);
+  });
+
   it('keeps the Oni human-meat ration permanently obtainable', () => {
     const buyer = {
       ...createTestState().character!,
