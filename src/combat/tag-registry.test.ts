@@ -37,6 +37,8 @@ function matchingContext(conditions: TagCondition[]): Record<string, unknown> {
       );
     } else if (condition.op === 'includes') {
       setPath(context, condition.path, [condition.value]);
+    } else if (condition.op === 'includes_id') {
+      setPath(context, condition.path, [{ id: condition.value }]);
     } else if (condition.op === 'includes_any') {
       setPath(context, condition.path, Array.isArray(condition.value) ? [condition.value[0]] : []);
     } else if (condition.op === 'has_non_nulo_energy') {

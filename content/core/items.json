@@ -1596,5 +1596,16 @@
       }
     },
     "source": "Adaptação jogável Fase 4.1"
+  },
+  {
+    "id": "gear:dragonborn-tiara",
+    "kind": "item",
+    "name": "Tiara Dracônica",
+    "description": "Quando equipada por Dragonborn, sela a Fúria: bloqueia formas que a consomem e remove o status ao fim de cada turno próprio.",
+    "stackable": false,
+    "slot": "head",
+    "properties": ["dragonborn-tiara"],
+    "equipmentProperties": ["dragonborn-tiara", "corporeal-armor"],
+    "source": "Adaptação jogável da desvantagem Tiara do Dragonborn; preço e ativação ao equipar são iniciais configuráveis."
   }
 ]

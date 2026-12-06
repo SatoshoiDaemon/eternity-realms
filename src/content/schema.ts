@@ -944,6 +944,13 @@ const statusDependencyOperationSchema = z
     recoveryCategories: z.array(z.string().trim().min(1)).min(1),
   })
   .passthrough();
+const statusRemoveOperationSchema = z
+  .object({
+    trigger: z.enum(['turn_end', 'action_start']),
+    operation: z.literal('status_remove'),
+    statusId: id,
+  })
+  .passthrough();
 const statusApplyOperationSchema = z
   .object({
     trigger: z.enum(['turn_end', 'action_start']),
@@ -1070,6 +1077,7 @@ export const statusMechanicsSchema = z
         statusResourceTransferOperationSchema,
         statusConsumeOperationSchema,
         statusDependencyOperationSchema,
+        statusRemoveOperationSchema,
         statusApplyOperationSchema,
         statusDecayOperationSchema,
         statusTransformActorOperationSchema,

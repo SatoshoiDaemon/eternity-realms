@@ -3865,6 +3865,32 @@ function processStatusMechanics(
         if (!target.effects.includes(effect)) break;
         continue;
       }
+      if (operation.operation === 'status_remove') {
+        const removed = removeActorEffects(
+          target,
+          (candidate) => candidate.id === operation.statusId,
+        );
+        if (removed.length > 0) {
+          createLog(state, {
+            timeMs: state.nowMs,
+            kind: 'action_skipped',
+            actorId: target.id,
+            targetId: target.id,
+            hit: true,
+            evaded: false,
+            blocked: false,
+            damageInitial: 0,
+            damageFinal: 0,
+            modifiers: [],
+            tagInteractions: [],
+            resourceChanges: [],
+            effectsApplied: removed.map(({ id }) => `status-removed:${id}`),
+            killed: false,
+            message: `${target.name} remove ${operation.statusId}.`,
+          });
+        }
+        continue;
+      }
       if (operation.operation === 'status_dependency') {
         effect.mechanicCounters ??= {};
         const deprivationTurns = effect.mechanicCounters[operation.stateKey] ?? 0;

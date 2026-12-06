@@ -1455,4 +1455,64 @@ describe('official status mechanics in combat', () => {
       expect.objectContaining({ message: expect.stringContaining('acumula core:fragile') }),
     );
   });
+
+  it('removes only the configured status through a reusable end-of-turn operation', () => {
+    const removalEffect = {
+      id: 'test:status-removal',
+      category: 'buff',
+      potency: 1,
+      counter: 1,
+      persistent: true,
+      mechanics: {
+        operations: [
+          {
+            trigger: 'turn_end',
+            operation: 'status_remove',
+            statusId: 'test:removed-status',
+          },
+          {
+            trigger: 'turn_end',
+            operation: 'status_remove',
+            statusId: 'test:missing-status',
+          },
+        ] as unknown as CombatStatusMechanics['operations'],
+      },
+    } as AppliedCombatEffect;
+    const state = createCombatState(
+      'status-removal-operation',
+      [
+        actor('a-carrier', 'party', {
+          actions: [],
+          effects: [
+            removalEffect,
+            {
+              id: 'test:removed-status',
+              category: 'debuff',
+              potency: 3,
+              counter: 10,
+              persistent: true,
+            },
+            {
+              id: 'test:preserved-status',
+              category: 'debuff',
+              potency: 2,
+              counter: 10,
+              persistent: true,
+            },
+          ],
+        }),
+        actor('z-target', 'enemy', { actions: [], nextEventAt: 100_000 }),
+      ],
+      41,
+    );
+
+    const result = advanceCombat(state, 1);
+    const carrier = result.actors.find(({ id }) => id === 'a-carrier')!;
+    expect(carrier.effects).not.toContainEqual(
+      expect.objectContaining({ id: 'test:removed-status' }),
+    );
+    expect(carrier.effects).toContainEqual(
+      expect.objectContaining({ id: 'test:preserved-status' }),
+    );
+  });
 });

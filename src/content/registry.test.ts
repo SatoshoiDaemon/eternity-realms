@@ -398,6 +398,60 @@ describe('declarative content registry', () => {
     ).toBe(false);
   });
 
+  it('validates generic status removal mechanics for combat content', () => {
+    const removableEffect = {
+      id: 'mod:status-remover',
+      name: 'Status remover',
+      description: 'Removes one configured status at the end of the turn.',
+      kind: 'effect',
+      payload: {
+        system: 'status-effect',
+        mechanics: {
+          operations: [
+            {
+              trigger: 'turn_end',
+              operation: 'status_remove',
+              statusId: 'core:burn',
+            },
+          ],
+        },
+      },
+    };
+
+    expect(EffectSchema.safeParse(removableEffect).success).toBe(true);
+    expect(
+      EffectSchema.safeParse({
+        ...removableEffect,
+        payload: {
+          ...removableEffect.payload,
+          mechanics: {
+            operations: [
+              {
+                ...removableEffect.payload.mechanics.operations[0],
+                trigger: 'combat_start',
+              },
+            ],
+          },
+        },
+      }).success,
+    ).toBe(false);
+  });
+
+  it('makes the Dragonborn Tiara equippable and obtainable from the fragment shop', () => {
+    const content = loadOfficialContent();
+    const tiara = content.items.get('gear:dragonborn-tiara')!;
+    const offer = content.shops
+      .get('shop:fragments')!
+      .entries.find(({ itemId }) => itemId === tiara.id);
+
+    expect(tiara).toMatchObject({
+      name: 'Tiara Dracônica',
+      slot: 'head',
+      properties: ['dragonborn-tiara'],
+    });
+    expect(offer).toMatchObject({ itemId: tiara.id, currency: 'fragments', stock: -1 });
+  });
+
   it('loads official content through the same validation pipeline as external packs', () => {
     const official = loadOfficialContent();
 

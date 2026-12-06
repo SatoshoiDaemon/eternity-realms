@@ -1890,6 +1890,59 @@ describe('shared character combat contract', () => {
     );
   });
 
+  it('lets an equipped Dragonborn Tiara suppress and clear Fury through universal rules', () => {
+    const race = content.races.get('dragonborn')!;
+    const dragonborn = createCharacterCombatActor(
+      {
+        ...character(),
+        raceId: 'dragonborn',
+        racialForm: 'hybrid',
+        equipment: { ...character().equipment, head: 'gear:dragonborn-tiara' },
+      },
+      content.items,
+      defaults,
+      [],
+      race,
+    );
+    const furyMechanics = content.effects.get('race:dragonborn-fury')!.payload
+      .mechanics as CombatStatusMechanics;
+    dragonborn.effects.push({
+      id: 'race:dragonborn-fury',
+      category: 'buff',
+      potency: 6,
+      counter: 99,
+      mechanics: furyMechanics,
+    });
+    const statusRegistry = [...content.effects.values()] as unknown as CombatStatusDefinition[];
+    const initial = createCombatState(
+      'dragonborn-tiara',
+      [dragonborn, { ...targetDummy(), nextEventAt: 100_000 }],
+      37,
+      {},
+      [...content.enemyTags.values()],
+      statusRegistry,
+    );
+    const tiaraLock = initial.actors
+      .find(({ id }) => id === dragonborn.id)!
+      .effects.find(({ id }) => id === 'race:dragonborn-tiara-sealed-fury');
+    const afterFirstTurn = advanceCombat(initial, 1);
+    const actorAfterTurn = afterFirstTurn.actors.find(({ id }) => id === dragonborn.id)!;
+
+    expect(dragonborn.equipment).toContainEqual(
+      expect.objectContaining({
+        id: 'gear:dragonborn-tiara',
+        properties: expect.arrayContaining(['dragonborn-tiara']),
+      }),
+    );
+    expect(tiaraLock).toBeDefined();
+    expect(
+      afterFirstTurn.log.some(({ actionId }) => actionId?.startsWith('race:dragonborn-')),
+    ).toBe(false);
+    expect(actorAfterTurn.effects).not.toContainEqual(
+      expect.objectContaining({ id: 'race:dragonborn-fury' }),
+    );
+  });
+
   it('stacks Doll puppet strings and applies Fragility after a heavy hit', () => {
     const doll = createCharacterCombatActor(
       { ...character(), raceId: 'doll' },

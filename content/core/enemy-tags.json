@@ -417,7 +417,7 @@
     "description": "Anatomia dracônica exposta a técnicas antidracônicas.",
     "origin": "base",
     "activationConditions": ["attack has antidraconic property"],
-    "eventsObserved": ["damage.incoming"],
+    "eventsObserved": ["damage.incoming", "combat.start", "action.select"],
     "modifiers": [
       {
         "id": "antidraconic",
@@ -436,6 +436,66 @@
           "type": "damage_multiplier",
           "value": 2
         }
+      },
+      {
+        "id": "dragonborn-tiara-seals-fury",
+        "event": "combat.start",
+        "conditions": [
+          { "path": "actor.speciesId", "op": "eq", "value": "dragonborn" },
+          {
+            "path": "actor.equipment",
+            "op": "includes_id",
+            "value": "gear:dragonborn-tiara"
+          }
+        ],
+        "interactionId": "race:dragonborn:tiara-seals-fury",
+        "potency": 1,
+        "priority": 100,
+        "effect": {
+          "type": "on_combat_start_effect",
+          "value": {
+            "target": "self",
+            "status": {
+              "id": "race:dragonborn-tiara-sealed-fury",
+              "category": "buff",
+              "potency": 1,
+              "counter": 1,
+              "persistent": true,
+              "combatOnly": true,
+              "source": { "kind": "item", "id": "gear:dragonborn-tiara" },
+              "mechanics": {
+                "operations": [
+                  {
+                    "trigger": "turn_end",
+                    "operation": "status_remove",
+                    "statusId": "race:dragonborn-fury"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      },
+      {
+        "id": "dragonborn-tiara-forbids-fury-forms",
+        "event": "action.select",
+        "conditions": [
+          { "path": "actor.speciesId", "op": "eq", "value": "dragonborn" },
+          {
+            "path": "actor.equipment",
+            "op": "includes_id",
+            "value": "gear:dragonborn-tiara"
+          },
+          {
+            "path": "action.properties",
+            "op": "includes_any",
+            "value": ["requires-fury-2", "requires-fury-4", "requires-fury-6"]
+          }
+        ],
+        "interactionId": "race:dragonborn:tiara-forbids-fury-forms",
+        "potency": 1,
+        "priority": 100,
+        "effect": { "type": "action_forbidden", "value": "guard" }
       }
     ],
     "interactions": [

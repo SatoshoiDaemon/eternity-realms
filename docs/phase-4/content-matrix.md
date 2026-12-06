@@ -780,7 +780,7 @@ A home renderiza ganhos de `attribute.increased`, incluindo Chi, atributos físi
 | Obtenível   | As formas estão disponíveis desde o nível inicial; acertos geram Fúria e ativam automaticamente a forma selecionada quando o custo está disponível. As formas aladas também liberam travessia por voo em atividades compatíveis.                                                                            |
 | Testado     | Testes verificam seleção persistida, ação automática, custos e estados, manutenção/limpeza de origem, voo em atividade e validação da nova operação universal.                                                                                                                                              |
 
-O Dragonborn permanece parcial: as formas e a vulnerabilidade por privação energética agora executam, mas Tiara, Herdeiros de um Trono e outros traços da ficha seguem incompletos. O CSV rastreável contém 951 registros nesta atualização; o checkpoint anterior acrescentou as formas e `status_consume`, e este acrescenta a dependência energética e `status_dependency`.
+O Dragonborn permanece parcial: formas, vulnerabilidade por privação energética e Tiara Dracônica agora executam; Herdeiros de um Trono não produz efeitos diretos porque o jogo não implementa votos ou bênçãos divinas, e outros traços da ficha seguem em auditoria. O CSV rastreável contém 954 registros nesta atualização: item, efeito de selamento e operação universal `status_remove` foram acrescentados.
 
 ### Validação técnica das formas do Dragonborn (06/12/2026)
 
@@ -802,3 +802,20 @@ Quando Fúria e Carga coexistem, a adaptação consome Fúria primeiro, seguindo
 ### Validação técnica da Dependência de Energia Dragonborn (06/12/2026)
 
 1.184 testes em 65 arquivos passaram. Cobertura V8: statements 7.093/7.093, branches 7.667/7.667, functions 1.685/1.685 e lines 6.419/6.419 (100%; 69 arquivos cobertos e três vazios ignorados). Typecheck, ESLint, Prettier, validação de registry/changelog, build web, `assembleDebug` e `lintDebug` passaram com Gradle 8.14.3. APK debug local de 15.656.760 bytes, SHA-256 `3f5023a93d756e8dc0eba898829e06be424709c26e020580462f0fa93d0c8539`. A Fase 4.1 segue em andamento.
+
+## Fase 4.1 — Tiara Dracônica e remoção universal de status (06/12/2026)
+
+| Estado      | Situação                                                                                                                                                                                                                                                                                           |
+| ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Documentado | A Tiara do Dragonborn zera Fúria. A ficha não especifica slot, custo ou aquisição no RPG idle.                                                                                                                                                                                                     |
+| Registrado  | `gear:dragonborn-tiara` ocupa o slot de cabeça e pode ser comprada permanentemente por 80 Fragmentos; o status `race:dragonborn-tiara-sealed-fury` declara `status_remove` para a Fúria no `turn_end`. A tag `base:draconic` bloqueia as formas que consomem Fúria enquanto a Tiara está equipada. |
+| Mecânica    | O gatilho declarativo aplica o selo no início do combate. A remoção universal elimina apenas o ID configurado, preserva outros status e não exige uma ramificação específica por item ou raça no runtime. A regra de seleção bloqueia ações raciais com `requires-fury-2/4/6`.                     |
+| Interface   | A ficha racial descreve o efeito e a seção de equipamento identifica a Tiara; inventário e loja exibem slot, preço e aquisição.                                                                                                                                                                    |
+| Obtenível   | A oferta permanente da Loja de Fragmentos custa 80 Fragmentos, valor inicial configurável por a fonte não definir preço ou disponibilidade.                                                                                                                                                        |
+| Testado     | Testes cobrem validação de schema, remoção seletiva, status não relacionado, estado sem status removível, bloqueio de formas, compra e execução no ator Dragonborn.                                                                                                                                |
+
+A adaptação interpreta “zera Fúria” como remoção do status no encerramento de cada turno próprio, com os usos que gastam Fúria bloqueados durante o combate. O custo de 80 Fragmentos foi escolhido para tornar a característica obtível pela economia inicial já disponível. Ambos são decisões do RPG idle, não regras canônicas do RP. A operação `status_remove` fica disponível a efeitos oficiais e conteúdo de mods.
+
+### Validação técnica da Tiara Dracônica e `status_remove` (06/12/2026)
+
+1.190 testes em 65 arquivos passaram. Cobertura V8: statements 7.101/7.101, branches 7.671/7.671, functions 1.687/1.687 e lines 6.427/6.427 (100%; 69 arquivos instrumentados e três vazios ignorados). Typecheck, ESLint, Prettier, validação de conteúdo/changelog e build web passaram; `assembleDebug` e `lintDebug` passaram com Gradle 8.14.3. APK debug local de 15.658.230 bytes, SHA-256 `b4a4f5247844324b4c42c2a2aaa2b5b07fd66e47819eaaa66eadf473387c7180`. A Fase 4.1 segue em andamento.

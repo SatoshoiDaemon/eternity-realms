@@ -318,3 +318,11 @@ Os thresholds e efeitos vêm da ficha, sem criar níveis adicionais de desbloque
 A ficha define Frágil 1/1 depois de mais de dois turnos sem Fúria ou Carga; recuperar 1 Fúria ou 4 Cargas consome o recurso para limpar debuffs. O combate idle conta ciclos próprios concluídos: três ciclos consecutivos sem Fúria com Potência ≥1 nem Carga com Potência ≥4 ativam Frágil. Cada ciclo adicional acumula uma Potência, respeitando o máximo canônico de Frágil. O contador de ausência reinicia quando qualquer um dos limiares está presente.
 
 Se Frágil estiver ativo quando o Dragonborn recuperar um limiar, a operação consome 1 Fúria primeiro; se não houver Fúria suficiente, consome 4 Cargas. Essa ordem configurável resolve o caso em que ambos existem. A limpeza remove todos os efeitos da categoria `debuff` do Dragonborn, já que a ficha deixa o escopo em aberto; quando ainda não há Frágil, nenhum recurso é gasto para preservar a intenção de consumir energia para efetivamente limpar debuffs. A operação universal `status_dependency` acompanha o contador por chave em `AppliedCombatEffect`, acumula o status configurado e executa a recuperação declarada, sem identificar a raça no núcleo. Os demais traços Dragonborn continuam incompletos.
+
+## Tiara Dracônica do Dragonborn (06/12/2026)
+
+- **Fonte canônica:** a ficha Dragonborn diz “Tiara zera Fúria”; não define slot, forma de obtenção ou preço.
+- **Adaptação implementada:** a Tiara Dracônica ocupa a cabeça, pode ser comprada na Loja de Fragmentos por 80 Fragmentos e, se equipada por um Dragonborn, bloqueia formas que exigem Fúria e remove o status de Fúria ao fim de cada turno próprio.
+- **Operação universal:** `status_remove` recebe o ID do efeito a remover e um gatilho permitido (`turn_end` ou `action_start`); preserva demais efeitos e pode ser reutilizada por conteúdo JSON/mods. A regra de equipamento e a seleção de formas ficam declaradas na tag racial, sem identificação específica no runtime.
+- **Justificativa:** a remoção contínua representa o “zera” dentro de um combate idle automático e impede o personagem de acumular Fúria para usar as formas; o slot de cabeça torna a contrapartida explícita e substituível.
+- **Valores configuráveis:** preço 80 e venda 40 Fragmentos são valores iniciais para tornar a Tiara obtível pela economia existente. A fonte não os prescreve.

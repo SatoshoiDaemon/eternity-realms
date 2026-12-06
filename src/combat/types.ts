@@ -89,6 +89,11 @@ export type StatusMechanicOperation =
     }
   | {
       trigger: StatusMechanicTrigger;
+      operation: 'status_remove';
+      statusId: string;
+    }
+  | {
+      trigger: StatusMechanicTrigger;
       operation: 'status_apply';
       target: 'self' | 'source';
       status: AppliedCombatEffect;

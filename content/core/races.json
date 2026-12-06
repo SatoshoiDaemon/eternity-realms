@@ -651,12 +651,12 @@
       "pode devorar ataques energéticos mais fracos."
     ],
     "disadvantages": [
-      "Herdeiros de um Trono: não recebem benefícios diretos de divindades",
-      "Tiara zera Fúria",
+      "Herdeiros de um Trono: não fazem votos divinos ou profanos nem recebem benefícios diretos, mas podem cooperar indiretamente",
+      "Tiara Dracônica equipada bloqueia formas que gastam Fúria e sela o status ao fim de cada turno próprio",
       "sem Fúria nem 4 Cargas por três turnos, acumula Frágil até consumir 1 Fúria ou 4 Cargas para limpar debuffs."
     ],
     "source": "Notion: Eternity Realms — Sistemas originais do RP (2026-11-08; atualização de Kitsune/2026-11-08)",
-    "adaptationNotes": "Fúria Escaldante cresce com acertos; a ficha permite selecionar Escamas, Forma Alada ou Forma Híbrida. A ação automática escolhida consome 2, 4 ou 6 Fúria; a Forma Híbrida também consome 2 Fúria a cada turno próprio e termina com os benefícios vinculados quando não puder pagar. A Fúria continua decaindo normalmente ao fim do turno. Proteção natural 1/1 é aplicada no início do combate. A dependência energética conta turnos próprios consecutivos sem Fúria ou ao menos 4 Cargas; após três, reaplica Frágil acumulando Potência. Ao recuperar um dos limiares enquanto Frágil estiver ativo, consome uma unidade de Fúria primeiro, ou 4 Cargas se Fúria faltar, e remove debuffs. A ficha não define se a limpeza abrange todos os debuffs; a adaptação remove efeitos de categoria debuff do próprio Dragonborn. Aumentar Cura usa Benção, cujo modificador universal amplia cura recebida e escudos. A Garra Elemental acompanha o elemento escolhido e consome 10 Cargas. Devora uma vez a cada três ações do Dragonborn um ataque mágico marcado como energia cujo dano seja menor que seu Poder Energético, anulando o dano, restaurando o mesmo valor no caminho energético atual e aplicando Benção 7/1. O comparador numérico entre campos, o consumo de status, as dependências e a absorção são operações universais disponíveis a conteúdo e mods.",
+    "adaptationNotes": "Fúria Escaldante cresce com acertos; a ficha permite selecionar Escamas, Forma Alada ou Forma Híbrida. A ação automática escolhida consome 2, 4 ou 6 Fúria; a Forma Híbrida também consome 2 Fúria a cada turno próprio e termina com os benefícios vinculados quando não puder pagar. A Fúria continua decaindo normalmente ao fim do turno. Proteção natural 1/1 é aplicada no início do combate. A Tiara Dracônica é um equipamento de cabeça comprável por 80 Fragmentos, preço inicial configurável por a fonte não definir disponibilidade ou custo; equipada, bloqueia as formas que exigem Fúria e remove o status de Fúria no fim de cada turno próprio. Herdeiros de um Trono não recebem benefícios diretos de divindades; cooperação indireta não tem outro sistema de bênçãos divinas para afetar. A dependência energética conta turnos próprios consecutivos sem Fúria ou ao menos 4 Cargas; após três, reaplica Frágil acumulando Potência. Ao recuperar um dos limiares enquanto Frágil estiver ativo, consome uma unidade de Fúria primeiro, ou 4 Cargas se Fúria faltar, e remove debuffs. A ficha não define se a limpeza abrange todos os debuffs; a adaptação remove efeitos de categoria debuff do próprio Dragonborn. Aumentar Cura usa Benção, cujo modificador universal amplia cura recebida e escudos. A Garra Elemental acompanha o elemento escolhido e consome 10 Cargas. Devora uma vez a cada três ações do Dragonborn um ataque mágico marcado como energia cujo dano seja menor que seu Poder Energético, anulando o dano, restaurando o mesmo valor no caminho energético atual e aplicando Benção 7/1. O comparador numérico entre campos, remoção/consumo de status, dependências e absorção são operações universais disponíveis a conteúdo e mods.",
     "combatTags": ["base:draconic"],
     "combatStartEffects": [
       { "id": "core:protection", "category": "buff", "potency": 1, "counter": 1 },
@@ -694,12 +694,12 @@
         {
           "id": "disadvantage-1",
           "name": "Desvantagem",
-          "description": "Herdeiros de um Trono: não recebem benefícios diretos de divindades"
+          "description": "Herdeiros de um Trono: não fazem votos divinos ou profanos nem recebem benefícios diretos, mas podem cooperar indiretamente"
         },
         {
           "id": "disadvantage-2",
           "name": "Desvantagem",
-          "description": "Tiara zera Fúria"
+          "description": "Tiara Dracônica equipada bloqueia as formas que consomem Fúria e remove o status de Fúria ao fim de cada turno próprio"
         },
         {
           "id": "disadvantage-3",

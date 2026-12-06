@@ -2440,6 +2440,28 @@
     }
   },
   {
+    "id": "race:dragonborn-tiara-sealed-fury",
+    "kind": "effect",
+    "name": "Fúria Selada pela Tiara Dracônica",
+    "description": "A Tiara bloqueia as formas que gastam Fúria e remove Fúria ao fim do turno próprio.",
+    "payload": {
+      "system": "status-effect",
+      "family": "racial",
+      "canonicalRule": "A Tiara zera a Fúria do Dragonborn.",
+      "engineSupport": "implemented: generic status_remove clears the configured Fury status each turn while the Tiara is equipped; declarative action selection blocks Fury-consuming forms",
+      "source": "Notion: Eternity Realms — Sistemas originais do RP, ficha de Dragonborn (2026-11-08).",
+      "mechanics": {
+        "operations": [
+          {
+            "trigger": "turn_end",
+            "operation": "status_remove",
+            "statusId": "race:dragonborn-fury"
+          }
+        ]
+      }
+    }
+  },
+  {
     "id": "race:dragonborn-energy-dependency",
     "kind": "effect",
     "name": "Dependência de Energia Dragonborn",
