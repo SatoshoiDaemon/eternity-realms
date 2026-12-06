@@ -1349,6 +1349,97 @@ describe('shared character combat contract', () => {
     );
   });
 
+  it('spends eight Charge to apply Terror 20/1 with the Beast', () => {
+    const race = content.races.get('beast')!;
+    const beast = createCharacterCombatActor(
+      { ...character(), id: 'beast-with-eight-charge', raceId: 'beast' },
+      content.items,
+      defaults,
+      [],
+      race,
+    );
+    const charge = content.effects.get('core:charge')!;
+    beast.effects = [
+      {
+        id: charge.id,
+        category: 'buff',
+        potency: 8,
+        counter: 99,
+        sourceActorId: beast.id,
+        mechanics: charge.payload.mechanics as CombatStatusMechanics,
+      },
+    ];
+    const target = { ...targetDummy('beast-fear-target'), nextEventAt: 10_000 };
+    const state = createCombatState(
+      'beast-evolution-terror',
+      [beast, target],
+      915,
+      {},
+      [...content.enemyTags.values()],
+      [...content.effects.values()] as unknown as CombatStatusDefinition[],
+    );
+
+    const result = advanceCombat(state, 1_000);
+    const beastAction = result.log.find(
+      (entry) => entry.actionId === 'race:beast-confrontation-terror',
+    );
+    const resolvedTarget = result.actors.find(({ id }) => id === target.id)!;
+    const resolvedBeast = result.actors.find(({ id }) => id === beast.id)!;
+
+    expect(beastAction).toMatchObject({
+      actorId: beast.id,
+      targetId: target.id,
+      effectsApplied: expect.arrayContaining(['charge-consumed:core:charge']),
+    });
+    expect(resolvedTarget.effects).toContainEqual(
+      expect.objectContaining({ id: 'core:terror', potency: 20, counter: 1 }),
+    );
+    expect(resolvedBeast.effects).not.toContainEqual(
+      expect.objectContaining({ id: 'core:charge' }),
+    );
+  });
+
+  it('does not schedule Beast terror before eight Charge are available', () => {
+    const race = content.races.get('beast')!;
+    const beast = createCharacterCombatActor(
+      { ...character(), id: 'beast-with-seven-charge', raceId: 'beast' },
+      content.items,
+      defaults,
+      [],
+      race,
+    );
+    const charge = content.effects.get('core:charge')!;
+    beast.effects = [
+      {
+        id: charge.id,
+        category: 'buff',
+        potency: 7,
+        counter: 99,
+        sourceActorId: beast.id,
+        mechanics: charge.payload.mechanics as CombatStatusMechanics,
+      },
+    ];
+    const target = { ...targetDummy('beast-fear-target-with-seven'), nextEventAt: 10_000 };
+    const result = advanceCombat(
+      createCombatState(
+        'beast-evolution-terror-insufficient-charge',
+        [beast, target],
+        916,
+        {},
+        [...content.enemyTags.values()],
+        [...content.effects.values()] as unknown as CombatStatusDefinition[],
+      ),
+      0,
+    );
+
+    expect(result.log.some((entry) => entry.actionId === 'race:beast-confrontation-terror')).toBe(
+      false,
+    );
+    expect(result.actors.find(({ id }) => id === beast.id)?.effects).toContainEqual(
+      expect.objectContaining({ id: 'core:charge', potency: 7 }),
+    );
+  });
+
   it('spends four Chakra to teleport next to a distant combat target', () => {
     const kitsune = createCharacterCombatActor(
       { ...character(), id: 'far-kitsune', raceId: 'kitsune' },

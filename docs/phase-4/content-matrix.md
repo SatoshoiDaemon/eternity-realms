@@ -1012,8 +1012,27 @@ A Besta não pode matar a Presa que marcou durante suas quatro primeiras ações
 | Obtenível   | A raça Besta aplica sua marca automática; proteção funciona no mesmo combate e no estado serializado da simulação offline                       |
 | Testado     | Combate oficial cobre autoria, janela exata, cache serializado após consumir a marca, execução direta, alvo sem marca e marca de outra Besta    |
 
-A Fase 4.1 continua em andamento; rastreamento/transporte, Maldade Encarnada e temor da Besta ainda estão parciais.
+A Fase 4.1 continua em andamento; rastreamento/transporte, Maldade Encarnada e Assombração social/ambiental ainda estão parciais.
 
 #### Validação técnica — Deixar Melhor para Final
 
 1.253 testes em 65 arquivos; cobertura V8 100% — statements 7.329/7.329, branches 7.959/7.959, functions 1.723/1.723 e lines 6.638/6.638. Typecheck, ESLint, Prettier, validação de conteúdo/changelog, build web, `npm audit --audit-level=high`, auditoria de dependências de produção, `npm run android:apk` e `./gradlew lintDebug` passaram. O Gradle 8.14.3 gerou APK local de 15.671.913 bytes; SHA-256 `dbdd4092fd074878c163855072f33265fa566394c76be4aa9f4539a826813194`. A Fase 4.1 continua em andamento.
+
+### Fase 4.1 — Temor por Evolução por Confronto da Besta (06/12/2026)
+
+Ao acumular 8 Cargas, a Besta seleciona automaticamente um inimigo que ainda não tenha `core:terror`, consome as 8 unidades e aplica Temor 20/1. O status compartilhado impede o alvo de atacar sua fonte e reduz sua Velocidade conforme Potência; a ação usa o requisito `requires-charge-8` e não adiciona lógica racial ao motor.
+
+| Estado      | Situação                                                                                                              |
+| ----------- | --------------------------------------------------------------------------------------------------------------------- |
+| Documentado | Evolução por Confronto converte 8 Carga em Temor 20/1                                                                 |
+| Registrado  | Ação racial `race:beast-confrontation-terror`, requisito e custo declarativos; prioridade comportamental configurável |
+| Mecânica    | Consome Carga e aplica Temor 20/1 automaticamente a um inimigo elegível                                               |
+| Interface   | A ficha racial apresenta custo e efeito; a ordem da ação pode ser ajustada na configuração comportamental             |
+| Obtenível   | A Besta obtém Carga pelo ciclo de Luz Morrendo e pode usar a ação no mesmo combate                                    |
+| Testado     | Combate integrado verifica ação e consumo com oito Cargas, ausência da ação com sete, e status efetivamente aplicado  |
+
+A Assombração social/ambiental e Maldade Encarnada ainda estão parciais; a Fase 4.1 continua em andamento.
+
+#### Validação técnica — Temor por Evolução por Confronto
+
+1.255 testes em 65 arquivos; cobertura V8 100% — statements 7.329/7.329, branches 7.959/7.959, functions 1.723/1.723 e lines 6.638/6.638. Typecheck, ESLint, Prettier, validação de conteúdo/changelog, build web, auditoria npm geral e de produção, APK debug com Gradle 8.14.3 e `lintDebug` passaram. APK local de 15.672.445 bytes; SHA-256 `5b842df35247c03348db15991c21a284be1ac2397051f258c06a9fca7c51955f`. A Fase 4.1 continua em andamento.

@@ -134,7 +134,9 @@
       "Luz Morrendo da Besta agora cresce quando a fonte não ataca, prioriza a própria Presa e converte a marca consumida em Aumento de Ataque proporcional e Carga stackable; o status exchange é reutilizável por conteúdo declarativo.",
       "Checkpoint Luz Morrendo: 1.250 testes com 100% de statements, branches, functions e lines; build web e APK debug validados com Gradle 8.14.3.",
       "Deixar Melhor para Final da Besta impede matar a própria Presa nas quatro primeiras ações; a operação universal nonlethal_target conserva o alvo marcado pela autoria até a janela expirar, incluindo execução direta e continuação serializada offline.",
-      "A operação declarativa nonlethal_target aceita status marcado, política de autoria e janela de ações, com validação de registry e proteção no pipeline de dano."
+      "A operação declarativa nonlethal_target aceita status marcado, política de autoria e janela de ações, com validação de registry e proteção no pipeline de dano.",
+      "Evolução por Confronto da Besta agora consome oito Cargas para aplicar Temor 20/1 automaticamente; seleção de alvo e prioridade são configuráveis e usam a regra universal de custo do status.",
+      "Checkpoint Temor da Besta: 1.255 testes, cobertura statements/branches/functions/lines em 100%, auditorias npm limpas, build web, APK debug e lintDebug validados. APK local: 15.672.445 bytes, SHA-256 5b842df35247c03348db15991c21a284be1ac2397051f258c06a9fca7c51955f."
     ],
     "improved": [
       "Interface adaptada para telas Android e áreas seguras do sistema.",

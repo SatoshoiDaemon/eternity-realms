@@ -398,8 +398,18 @@ A regra canônica impede a Besta de matar a Presa nos quatro turnos iniciais. A 
 
 A operação universal `nonlethal_target` só se ativa para um status de marca configurado. A configuração oficial exige que o `sourceActorId` da Presa seja o da Besta que está atacando. Quando a Besta acerta e a operação `status_exchange` remove a marca, `nonlethalTargets` preserva o alvo até a janela terminar. O campo faz parte do `CombatActor` serializável e recebe cópia própria ao clonar a simulação, então a continuação offline mantém a proteção sem dividir estado mutável entre checkpoints. Outras raças e mods podem declarar o mesmo contrato e optar por aceitar marca de qualquer origem.
 
-A checagem ocorre ao resolver dano e antes das ressurreições, mantendo o alvo com 1 HP e Tenacidade zero quando o dano seria letal. Também impede `execute_target` após o golpe, evitando que uma operação posterior ignore o limite. Não reduz dano não letal e não protege alvos sem a marca correspondente. A ficha exibe a condição; a tela de combate ainda não mostra a marca temporária do inimigo. Rastreamento/transporte, Maldade Encarnada e temor continuam pendentes.
+A checagem ocorre ao resolver dano e antes das ressurreições, mantendo o alvo com 1 HP e Tenacidade zero quando o dano seria letal. Também impede `execute_target` após o golpe, evitando que uma operação posterior ignore o limite. Não reduz dano não letal e não protege alvos sem a marca correspondente. A ficha exibe a condição; a tela de combate ainda não mostra a marca temporária do inimigo. Rastreamento/transporte, Maldade Encarnada e Assombração social/ambiental continuam pendentes.
 
 ## Dependência de extração usada pelo Capacitor CLI (06/12/2026)
 
 O CI reportava vulnerabilidades em `cross-spawn`, `minimatch` e `tar`. `npm audit fix` atualizou as duas primeiras dentro das faixas compatíveis. O Capacitor CLI aceita `tar@^7.5.3`, faixa que ainda resolvia uma versão afetada; fixei somente essa dependência transitiva em `tar@8.0.2` via `overrides`. O CLI, sync Android, `assembleDebug` e `lintDebug` passaram no ambiente Node 24/Gradle 8.14.3, e as auditorias de dependências de produção e geral ficaram sem vulnerabilidades. O override é restrito à ferramenta de desenvolvimento Android e não participa da execução offline do jogo.
+
+## Temor da Besta por Evolução por Confronto (06/12/2026)
+
+O catálogo canônico permite gastar 8 Carga para aplicar Temor 20/1. Adaptei a habilidade como ação mágica automática da Besta, com prioridade configurável e seleção de inimigo que ainda não tenha Temor. A propriedade de ação `requires-charge-8` reaproveita o custo universal do status `core:charge`; o conteúdo aplica o status `core:terror` 20/1 e a operação compartilhada consome as oito unidades apenas quando a ação pode ser escolhida. O runtime normal de Temor restringe ataques contra a Besta e reduz Velocidade em 20%; imunidades continuam sob as regras universais de status.
+
+Essa habilidade não substitui a desvantagem Assombração da ficha: animais fugirem, medo humano e dificuldade social permanecem integrações ambientais pendentes. O teste de ator de personagem usa a raça oficial e registry completo, comprova o custo/efeito com oito Cargas e comprova que sete não habilitam a ação.
+
+### Validação deste checkpoint (06/12/2026)
+
+1.255 testes em 65 arquivos; cobertura V8 100% — statements 7.329/7.329, branches 7.959/7.959, functions 1.723/1.723 e lines 6.638/6.638. Typecheck, ESLint, Prettier, validação de conteúdo/changelog, build web, auditorias npm geral e de produção, `assembleDebug` e `lintDebug` passaram. APK local de 15.672.445 bytes, SHA-256 `5b842df35247c03348db15991c21a284be1ac2397051f258c06a9fca7c51955f`.

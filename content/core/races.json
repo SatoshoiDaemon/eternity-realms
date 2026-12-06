@@ -8333,7 +8333,7 @@
     "description": "Monstro formado por emoções negativas acumuladas e energia; não se alimenta delas como demônios.",
     "lore": "Monstro formado por emoções negativas acumuladas e energia; não se alimenta delas como demônios.",
     "advantages": [
-      "Evolução por Confronto adapta defesa à fonte de dano recebida",
+      "Evolução por Confronto adapta defesa à fonte de dano recebida e converte 8 Carga em Temor 20/1",
       "Luz Morrendo marca uma presa e favorece perseguição",
       "ataques corporais causam Sangramento."
     ],
@@ -8343,7 +8343,7 @@
       "presença causa temor."
     ],
     "source": "Notion: Eternity Realms — Sistemas originais do RP (2026-11-08; atualização de Kitsune/2026-11-08)",
-    "adaptationNotes": "As regras canônicas são executadas por tags e status universais. Ao receber dano, a Besta acumula Proteção por fonte, até 10 Potências; ataques físicos corporais/naturais aplicam Sangramento 12/1. Casca Vazia reduz pela metade a duração de buffs buff/energy-buff recebidos ou concedidos a outras entidades e dobra Potência/Duração dos oito status marcados mental-negative. O conjunto inicial mental-negative alinha-se aos oito status que a tag reutilizável da Fada já reconhece. Luz Morrendo marca uma Presa por combate, aumenta sua Potência em 1 ao fim de cada turno da presa se a Besta não atacou desde o turno anterior, prioriza esse alvo e, ao acertá-lo, consome a marca para conceder Aumento de Ataque proporcional e 1 Carga. A duração da marca é 99 turnos; rastreamento/transporte ainda pendem. Deixar Melhor para Final impede a Besta de matar a Presa que ela mesma marcou durante suas quatro primeiras ações, incluindo execução direta; a contagem de ações representa turnos individuais no combate idle. Maldade Encarnada e temor permanecem parciais.",
+    "adaptationNotes": "As regras canônicas são executadas por tags e status universais. Ao receber dano, a Besta acumula Proteção por fonte, até 10 Potências; com 8 Cargas, aplica Temor 20/1 em um inimigo e consome as Cargas automaticamente. Ataques físicos corporais/naturais aplicam Sangramento 12/1. Casca Vazia reduz pela metade a duração de buffs buff/energy-buff recebidos ou concedidos a outras entidades e dobra Potência/Duração dos oito status marcados mental-negative. O conjunto inicial mental-negative alinha-se aos oito status que a tag reutilizável da Fada já reconhece. Luz Morrendo marca uma Presa por combate, aumenta sua Potência em 1 ao fim de cada turno da presa se a Besta não atacou desde o turno anterior, prioriza esse alvo e, ao acertá-lo, consome a marca para conceder Aumento de Ataque proporcional e 1 Carga. A duração da marca é 99 turnos; rastreamento/transporte ainda pendem. Deixar Melhor para Final impede a Besta de matar a Presa que ela mesma marcou durante suas quatro primeiras ações, incluindo execução direta; a contagem de ações representa turnos individuais no combate idle. Maldade Encarnada e os efeitos sociais/ambientais da Assombração permanecem parciais.",
     "combatTags": [
       "base:beast",
       "base:adaptive",
@@ -8374,6 +8374,39 @@
             "counter": 99
           }
         ]
+      },
+      {
+        "id": "race:beast-confrontation-terror",
+        "name": "Evolução por Confronto: Temor",
+        "origin": {
+          "kind": "race",
+          "id": "beast"
+        },
+        "kind": "magic",
+        "target": "enemy",
+        "intervalMs": 1000,
+        "accuracy": 1,
+        "properties": ["racial", "magic", "energy", "requires-charge-8"],
+        "requirements": [
+          {
+            "path": "actor.effects.core:charge.potency",
+            "operator": "gte",
+            "value": 8
+          },
+          {
+            "path": "target.effects",
+            "operator": "not_includes_id",
+            "value": "core:terror"
+          }
+        ],
+        "effects": [
+          {
+            "id": "core:terror",
+            "category": "control",
+            "potency": 20,
+            "counter": 1
+          }
+        ]
       }
     ],
     "combatPolicy": {
@@ -8382,6 +8415,10 @@
         {
           "actionId": "race:beast-mark-prey",
           "priority": 100
+        },
+        {
+          "actionId": "race:beast-confrontation-terror",
+          "priority": 90
         }
       ]
     },
@@ -8389,8 +8426,8 @@
       "features": [
         {
           "id": "advantage-1",
-          "name": "Vantagem",
-          "description": "Evolução por Confronto adapta defesa à fonte de dano recebida"
+          "name": "Evolução por Confronto",
+          "description": "Ao receber dano, acumula Proteção 1/1 contra a fonte (até 10). Com 8 Carga, aplica Temor 20/1 automaticamente e consome as Cargas."
         },
         {
           "id": "advantage-2",
@@ -8414,8 +8451,8 @@
         },
         {
           "id": "disadvantage-3",
-          "name": "Desvantagem",
-          "description": "presença causa temor."
+          "name": "Assombração",
+          "description": "A presença é facilmente detectada; animais fogem e humanos têm medo, dificultando cooperação. As consequências sociais/ambientais ainda não estão integradas."
         }
       ],
       "attributeBonuses": {},
