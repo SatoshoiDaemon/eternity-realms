@@ -2335,15 +2335,14 @@
     "id": "race:dragonborn-backlash",
     "kind": "effect",
     "name": "Reação da Garra Elemental",
-    "description": "Após a Garra Elemental, recebe Confusão 1/1 por turno durante quatro turnos.",
+    "description": "Após a Garra Elemental, recebe Confusão 1/1 ao fim de cada turno próprio até o combate terminar.",
     "payload": {
       "system": "status-effect",
       "family": "racial",
       "canonicalRule": "A Garra Elemental deixa o usuário Atordoado no turno seguinte e sob Confusão 1/1 por turno até o fim da luta.",
-      "engineSupport": "implemented: scheduled status application through the universal turn-end status operation",
+      "engineSupport": "implemented: persistent combat-only effect schedules status application through the universal turn-end operation",
       "mechanics": {
         "durationUnit": "turns",
-        "maxDuration": 4,
         "operations": [
           {
             "trigger": "turn_end",

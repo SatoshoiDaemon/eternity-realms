@@ -648,7 +648,7 @@
       "Fúria Escaldante cresce em ataques acertados",
       "Escamas podem consumir Fúria para proteção, asas e forma híbrida",
       "escolhe elemento da quadra primordial",
-      "pode devorar ataques energéticos mais fracos."
+      "Pode devorar ataques energéticos mágicos mais fracos que seu Poder Energético, restaurar energia igual ao dano e receber Benção 7/1; ataques do elemento escolhido ignoram o intervalo de três ações."
     ],
     "disadvantages": [
       "Herdeiros de um Trono: não fazem votos divinos ou profanos nem recebem buffs diretos de fontes divinas/profanas, mas podem receber cooperação indireta de aliados",
@@ -656,7 +656,7 @@
       "sem Fúria nem 4 Cargas por três turnos, acumula Frágil até consumir 1 Fúria ou 4 Cargas para limpar debuffs."
     ],
     "source": "Notion: Eternity Realms — Sistemas originais do RP (2026-11-08; atualização de Kitsune/2026-11-08)",
-    "adaptationNotes": "Fúria Escaldante cresce com acertos; a ficha permite selecionar Escamas, Forma Alada ou Forma Híbrida. A ação automática escolhida consome 2, 4 ou 6 Fúria; a Forma Híbrida também consome 2 Fúria a cada turno próprio e termina com os benefícios vinculados quando não puder pagar. A Fúria continua decaindo normalmente ao fim do turno. Proteção natural 1/1 é aplicada no início do combate. A Tiara Dracônica é um equipamento de cabeça comprável por 80 Fragmentos, preço inicial configurável por a fonte não definir disponibilidade ou custo; equipada, bloqueia as formas que exigem Fúria e remove o status de Fúria no fim de cada turno próprio. Herdeiros de um Trono não fazem votos divinos/profanos e recusam buffs diretos de fontes marcadas base:divine ou base:profane; aliados sem essas tags ainda podem cooperar. As tags de fonte e as propriedades divine-vow/profane-vow oferecem um contrato reutilizável a conteúdo oficial e mods. A dependência energética conta turnos próprios consecutivos sem Fúria ou ao menos 4 Cargas; após três, reaplica Frágil acumulando Potência. Ao recuperar um dos limiares enquanto Frágil estiver ativo, consome uma unidade de Fúria primeiro, ou 4 Cargas se Fúria faltar, e remove debuffs. A ficha não define se a limpeza abrange todos os debuffs; a adaptação remove efeitos de categoria debuff do próprio Dragonborn. Aumentar Cura usa Benção, cujo modificador universal amplia cura recebida e escudos. A Garra Elemental acompanha o elemento escolhido e consome 10 Cargas. Devora uma vez a cada três ações do Dragonborn um ataque mágico marcado como energia cujo dano seja menor que seu Poder Energético, anulando o dano, restaurando o mesmo valor no caminho energético atual e aplicando Benção 7/1. O comparador numérico entre campos, remoção/consumo de status, dependências e absorção são operações universais disponíveis a conteúdo e mods.",
+    "adaptationNotes": "Fúria Escaldante cresce com acertos; a ficha permite selecionar Escamas, Forma Alada ou Forma Híbrida. A ação automática escolhida consome 2, 4 ou 6 Fúria; a Forma Híbrida também consome 2 Fúria a cada turno próprio e termina com os benefícios vinculados quando não puder pagar. A Fúria continua decaindo normalmente ao fim do turno. Proteção natural 1/1 é aplicada no início do combate. A Tiara Dracônica é um equipamento de cabeça comprável por 80 Fragmentos, preço inicial configurável por a fonte não definir disponibilidade ou custo; equipada, bloqueia as formas que exigem Fúria e remove o status de Fúria no fim de cada turno próprio. Herdeiros de um Trono não fazem votos divinos/profanos e recusam buffs diretos de fontes marcadas base:divine ou base:profane; aliados sem essas tags ainda podem cooperar. As tags de fonte e as propriedades divine-vow/profane-vow oferecem um contrato reutilizável a conteúdo oficial e mods. A dependência energética conta turnos próprios consecutivos sem Fúria ou ao menos 4 Cargas; após três, reaplica Frágil acumulando Potência. Ao recuperar um dos limiares enquanto Frágil estiver ativo, consome uma unidade de Fúria primeiro, ou 4 Cargas se Fúria faltar, e remove debuffs. A ficha não define se a limpeza abrange todos os debuffs; a adaptação remove efeitos de categoria debuff do próprio Dragonborn. Aumentar Cura usa Benção, cujo modificador universal amplia cura recebida e escudos. A Garra Elemental acompanha o elemento escolhido e consome 10 Cargas. Devora ataques mágicos energéticos mais fracos que seu Poder Energético, anulando o dano, restaurando o mesmo valor no caminho energético atual e aplicando Benção 7/1; o intervalo de três ações próprias vale para ataques de outros elementos, enquanto ataques do elemento racial escolhido são absorvidos sem intervalo. O comparador numérico entre campos, remoção/consumo de status, dependências e absorção são operações universais disponíveis a conteúdo e mods.",
     "combatTags": ["base:draconic"],
     "combatStartEffects": [
       {
@@ -692,12 +692,12 @@
         {
           "id": "advantage-3",
           "name": "Vantagem",
-          "description": "escolhe elemento da quadra primordial"
+          "description": "Escolhe o elemento da quadra primordial para a Garra Elemental, que consome 10 Cargas e aplica Confusão 99/4 e Silêncio 1/4 ao alvo; ao acertar, o Dragonborn recebe Atordoamento 1/1 e Confusão 1/1 ao fim de cada turno próprio até o fim do combate."
         },
         {
           "id": "advantage-4",
           "name": "Vantagem",
-          "description": "pode devorar ataques energéticos mais fracos."
+          "description": "Pode devorar ataques energéticos mágicos mais fracos que seu Poder Energético, restaurar energia igual ao dano e receber Benção 7/1; ataques do elemento escolhido ignoram o intervalo de três ações."
         },
         {
           "id": "disadvantage-1",
@@ -855,6 +855,53 @@
           }
         },
         {
+          "id": "dragonborn-devour-own-element",
+          "event": "damage.incoming",
+          "conditions": [
+            {
+              "path": "damage.channel",
+              "op": "eq",
+              "value": "magical"
+            },
+            {
+              "path": "damage.properties",
+              "op": "includes",
+              "value": "energy"
+            },
+            {
+              "path": "damage.modifiedAmount",
+              "op": "lt_field",
+              "value": "defender.energyPower"
+            },
+            {
+              "path": "damage.element",
+              "op": "eq_any",
+              "value": ["fire", "water", "earth", "air"]
+            },
+            {
+              "path": "damage.element",
+              "op": "eq_field",
+              "value": "defender.racialElement"
+            }
+          ],
+          "interactionId": "race:dragonborn:devour-energy",
+          "potency": 1,
+          "priority": 111,
+          "effect": {
+            "type": "resource_absorption",
+            "value": {
+              "resource": "energyPath",
+              "amountPerDamage": 1,
+              "status": {
+                "id": "core:blessing",
+                "category": "buff",
+                "potency": 7,
+                "counter": 1
+              }
+            }
+          }
+        },
+        {
           "id": "dragonborn-claw-stun",
           "event": "damage.dealt",
           "conditions": [
@@ -896,7 +943,9 @@
               "id": "race:dragonborn-backlash",
               "category": "debuff",
               "potency": 1,
-              "counter": 4
+              "counter": 1,
+              "persistent": true,
+              "combatOnly": true
             }
           }
         }
@@ -908,7 +957,7 @@
         },
         {
           "id": "devour-energy",
-          "counterplay": "Ataques energéticos mais potentes que o Dragonborn não podem ser absorvidos; o reaproveitamento retorna após três ações dele."
+          "counterplay": "Ataques energéticos mais potentes que o Dragonborn não podem ser absorvidos; ataques do elemento escolhido ignoram o intervalo e outros ataques reativam após três ações próprias."
         }
       ],
       "requirements": [],

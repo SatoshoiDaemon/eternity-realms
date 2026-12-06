@@ -539,6 +539,8 @@ describe('shared character combat contract', () => {
       [],
       dragonborn,
     );
+    expect(selected.racialElement).toBe('water');
+    expect(fallback.racialElement).toBeUndefined();
     expect(
       selected.actions.find(({ id }) => id === 'race:dragonborn-elemental-claw')?.damage?.element,
     ).toBe('water');
@@ -566,6 +568,56 @@ describe('shared character combat contract', () => {
       sourcefulRace,
     );
     expect(sourcefulActor.effects[0]?.source).toEqual({ kind: 'item', id: 'item:origin' });
+  });
+
+  it('keeps Dragonborn claw backlash and its turn-end Confusion until combat ends', () => {
+    const race = content.races.get('dragonborn')!;
+    const dragonborn = createCharacterCombatActor(
+      { ...character(), raceId: 'dragonborn', racialElement: 'fire' },
+      content.items,
+      { accuracy: 1, intervalMs: 1_000 },
+      [],
+      race,
+      undefined,
+      [...content.energies.values()],
+    );
+    const claw = dragonborn.actions.find(({ id }) => id === 'race:dragonborn-elemental-claw')!;
+    dragonborn.actions = [claw];
+    dragonborn.actionPriority = [claw.id];
+    dragonborn.effects.push({
+      id: 'core:charge',
+      category: 'buff',
+      potency: 10,
+      counter: 99,
+    });
+    const opponent = {
+      ...targetDummy(),
+      hp: { current: 100_000, maximum: 100_000 },
+      nextEventAt: 1_000,
+    };
+    const statusRegistry = [...content.effects.values()] as unknown as CombatStatusDefinition[];
+    const initial = createCombatState(
+      'dragonborn-claw-backlash-duration',
+      [dragonborn, opponent],
+      403,
+      {},
+      [...content.enemyTags.values()],
+      statusRegistry,
+    );
+
+    const result = advanceCombat(initial, 8_000);
+    const dragonbornAfter = result.actors.find(({ id }) => id === dragonborn.id)!;
+
+    expect(dragonbornAfter.effects).toContainEqual(
+      expect.objectContaining({
+        id: 'race:dragonborn-backlash',
+        persistent: true,
+        combatOnly: true,
+      }),
+    );
+    expect(
+      result.log.filter(({ effectsApplied }) => effectsApplied.includes('core:confusion')).length,
+    ).toBeGreaterThanOrEqual(4);
   });
 
   it('adds Mana mastery to combat power and applies the Emitter discount to energy actions', () => {

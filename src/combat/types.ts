@@ -424,6 +424,8 @@ export interface CombatActor {
   affinityElement?: string;
   /** All selected elemental affinities; affinityElement remains the primary legacy field. */
   affinityElements?: string[];
+  /** The racial element chosen by this entity, independent of Mana affinities. */
+  racialElement?: string;
   movementState?: string;
   lastDamageChannel?: DamageChannel;
   /** Actors that have successfully provoked this actor during the current combat. */

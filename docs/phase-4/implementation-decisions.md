@@ -334,3 +334,15 @@ Se Frágil estiver ativo quando o Dragonborn recuperar um limiar, a operação c
 - **Operação universal:** `action_property_forbidden` bloqueia ações por propriedade sem impedir outras ações do mesmo tipo. As tags de fonte e a regra de imunidade a buffs são contratos declarativos para raças e mods.
 - **Justificativa:** propriedades explícitas diferenciam votos de outras ações de suporte, preservando a cooperação indireta descrita pela ficha. O combate ainda não modela uma fonte de bênção divina como sistema próprio, então os marcadores permitem que conteúdo futuro seja exercitado pelo mesmo contrato sem condicional por raça no runtime.
 - **Escopo da imunidade:** benefícios de combate atualmente são representados por status de categoria `buff`; a regra bloqueia essa categoria de fontes diretas identificadas, sem inventar proteção contra efeitos negativos.
+
+## Duração do backlash da Garra Elemental do Dragonborn (06/12/2026)
+
+A ficha canônica mantém Confusão 1/1 no Dragonborn ao fim de cada turno próprio até o encerramento da luta. A regra declarativa da Garra aplica `race:dragonborn-backlash` como status `persistent` e `combatOnly`; a operação `turn_end` aplica `core:confusion` sem um `maxDuration` de quatro turnos. A limpeza própria do combate encerra o backlash ao fim da luta.
+
+A versão anterior terminava após quatro turnos e contrariava o texto canônico. O teste integrado avança uma luta além desse limite, verifica que o backlash continua ativo e conta as aplicações repetidas de Confusão.
+
+## Devoração de energia do elemento racial escolhido (06/12/2026)
+
+A ficha canônica permite absorver ataques energéticos mais fracos, restaurar energia igual ao dano e receber Benção 7/1 uma vez a cada três turnos, “livre para ataques do próprio elemento”. Como não define se “livre” remove o intervalo ou o custo, a adaptação interpreta a frase como exceção de intervalo: ataques mágicos marcados como energia do elemento racial escolhido podem ser devorados sem cooldown; ataques de outros elementos continuam limitados a uma absorção a cada três ações próprias. O dano continua precisando ser menor que o Poder Energético.
+
+A exceção permanece declarada no tag racial e compara `damage.element` com `defender.racialElement`, separado das afinidades de Mana. As regras compartilham a interação de absorção; a regra sem cooldown tem preferência quando o elemento corresponde. Um teste integrado consome primeiro o intervalo com um elemento diferente e verifica a absorção seguinte do elemento racial.

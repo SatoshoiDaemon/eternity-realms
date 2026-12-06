@@ -885,6 +885,72 @@ describe('official status mechanics in combat', () => {
     expect(devourer.tagUseCounts?.['dragonborn-devour-energy']).toBe(2);
   });
 
+  it('lets Dragonborn devour weaker energy attacks of its own element without a cooldown', () => {
+    const content = loadOfficialContent();
+    const otherElementStrike: CombatAction = {
+      ...strike,
+      id: 'test:other-element-energy-strike',
+      intervalMs: 1_000,
+      maxUsesPerCombat: 1,
+      kind: 'magic',
+      properties: ['energy'],
+      damage: {
+        ...strike.damage!,
+        amount: 6,
+        channel: 'magical',
+        element: 'water',
+        properties: ['energy'],
+      },
+    };
+    const ownElementStrike: CombatAction = {
+      ...strike,
+      id: 'test:own-element-energy-strike',
+      intervalMs: 1_000,
+      kind: 'magic',
+      properties: ['energy'],
+      damage: {
+        ...strike.damage!,
+        amount: 6,
+        channel: 'magical',
+        element: 'fire',
+        properties: ['energy'],
+      },
+    };
+    const state = advanceCombat(
+      createCombatState(
+        'dragonborn-own-element-devour',
+        [
+          actor('a-caster', 'party', {
+            actions: [otherElementStrike, ownElementStrike],
+            actionPriority: [otherElementStrike.id, ownElementStrike.id],
+          }),
+          actor('z-devourer', 'enemy', {
+            tags: ['race:dragonborn-fury'],
+            racialElement: 'fire',
+            energy: { mana: 2 },
+            energyCapacity: { mana: 100 },
+            energyPath: 'mana',
+            energyPower: 10,
+            actions: [],
+            nextEventAt: 1,
+          }),
+        ],
+        23,
+        {},
+        [...content.enemyTags.values()],
+      ),
+      1_000,
+    );
+    const hits = state.log.filter(
+      (entry) => entry.actorId === 'a-caster' && entry.kind === 'attack',
+    );
+    const devourer = state.actors.find(({ id }) => id === 'z-devourer')!;
+
+    expect(hits.map(({ damageFinal }) => damageFinal)).toEqual([0, 0]);
+    expect(devourer.energy.mana).toBe(14);
+    expect(devourer.tagUseCounts?.['dragonborn-devour-energy']).toBe(1);
+  });
+
   it.each([
     { channel: 'physical' as const, properties: ['energy'], amount: 6 },
     { channel: 'magical' as const, properties: [], amount: 6 },

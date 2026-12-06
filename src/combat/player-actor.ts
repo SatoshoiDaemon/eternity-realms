@@ -633,6 +633,7 @@ export function createCharacterCombatActor(
     elementalCostMultipliers: { ...(racialMechanics?.elementalCostMultipliers ?? {}) },
     blockRegeneration: racialMechanics?.blockRegeneration ?? false,
     position: { x: 0, y: 0 },
+    racialElement: character.racialElement,
     ...(affinityElements.length ? { affinityElement: affinityElements[0], affinityElements } : {}),
     regenerationPerAction:
       regenerationPerAction +
