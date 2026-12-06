@@ -1222,7 +1222,7 @@
       "Sem Vínculo: não recebe vantagem mágica e aprende Magia mais lentamente (50% do XP por atividade)."
     ],
     "source": "Notion: Eternity Realms — Sistemas originais do RP (2026-11-08; atualização de Kitsune/2026-11-08)",
-    "adaptationNotes": "Texto canônico resumido; os efeitos marcados como incompletos ou ambíguos permanecem sem valores inventados. A adaptação mecânica aparece em combatTags e activityBonuses. Mótsognir concede Proteção 6/6 ao receber até três ataques corporais diretos por combate; o primeiro golpe com arma pesada em cada combate aplica Ruptura 20/1 e Atordoamento 1/1, e golpes pesados seguintes aplicam Fragmentação 7/3. O evento action.used aplica Redução de Ataque 6/1 antes do golpe quando a ação usa fine-weapon. Sem Vínculo reduz para 0,5× o XP obtido em atividades da skill magic-skill; o multiplicador é uma configuração inicial até haver valor canônico numérico. Passo Preciso acelera cada movimento fino em 10 de Velocidade por estágio usando core:speed-increase, sem teto artificial dentro do combate.",
+    "adaptationNotes": "Texto canônico resumido; os efeitos marcados como incompletos ou ambíguos permanecem sem valores inventados. A adaptação mecânica aparece em combatTags e activityBonuses. Mótsognir concede Proteção 6/6 ao receber até três ataques corporais diretos por combate; o primeiro golpe com arma pesada em cada combate aplica Ruptura 20/1 e Atordoamento 1/1, e golpes pesados seguintes aplicam Fragmentação 7/3. O evento action.used aplica Redução de Ataque 6/1 antes do golpe quando a ação usa fine-weapon. Sem Vínculo reduz para 0,5× o XP obtido em atividades da skill magic-skill; o multiplicador é uma configuração inicial até haver valor canônico numérico. Passo Preciso acelera cada movimento fino em 10 de Velocidade por estágio usando core:speed-increase, sem teto artificial dentro do combate. Arma de Dúrrin permite à armadura reduzir em 50% os danos com propriedade `internal`; o valor é um padrão inicial configurável pois a ficha não define o percentual, e a propriedade pode ser usada por conteúdo de mods.",
     "combatTags": ["base:metallic", "base:subterranean"],
     "combatTag": {
       "id": "race:dwarf-resilience",
@@ -1233,10 +1233,34 @@
       "activationConditions": [
         "efeito de status recebido",
         "usar arma refinada",
-        "usar Passo Preciso"
+        "usar Passo Preciso",
+        "receber dano interno com armadura equipada"
       ],
-      "eventsObserved": ["status.incoming", "action.used"],
+      "eventsObserved": ["status.incoming", "action.used", "damage.incoming"],
       "modifiers": [
+        {
+          "id": "durrin-armor-internal-damage",
+          "event": "damage.incoming",
+          "conditions": [
+            {
+              "path": "damage.properties",
+              "op": "includes",
+              "value": "internal"
+            },
+            {
+              "path": "defender.equipment",
+              "op": "has_equipment_property",
+              "value": "corporeal-armor"
+            }
+          ],
+          "interactionId": "race:dwarf:durrin-armor-internal-damage",
+          "potency": 1,
+          "priority": 100,
+          "effect": {
+            "type": "damage_multiplier",
+            "value": 0.5
+          }
+        },
         {
           "id": "persistent-work-confusion-immunity",
           "event": "status.incoming",
@@ -1520,7 +1544,7 @@
         {
           "id": "advantage-4",
           "name": "Vantagem",
-          "description": "Arma de Dúrrin imbui equipamento para atingir incorpóreos."
+          "description": "Arma de Dúrrin imbui equipamentos para atingir incorpóreos; armaduras reduzem dano com propriedade internal em 50% (valor inicial configurável)."
         },
         {
           "id": "disadvantage-1",

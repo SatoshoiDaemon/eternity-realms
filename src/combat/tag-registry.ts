@@ -10,6 +10,7 @@ const conditionOperator = z.enum([
   'neq_field',
   'includes',
   'includes_id',
+  'has_equipment_property',
   'not_includes',
   'not_includes_field',
   'includes_any',
@@ -41,6 +42,12 @@ const conditionSchema = z
       context.addIssue({
         code: 'custom',
         message: 'Field-based array comparisons must name a context path.',
+      });
+    }
+    if (condition.op === 'has_equipment_property' && typeof condition.value !== 'string') {
+      context.addIssue({
+        code: 'custom',
+        message: 'Equipment property comparisons must name a property.',
       });
     }
   });
@@ -709,6 +716,18 @@ function matchesCondition(condition: TagCondition, context: unknown): boolean {
             entry !== null &&
             'id' in entry &&
             (entry as { id: unknown }).id === condition.value,
+        )
+      );
+    case 'has_equipment_property':
+      return (
+        Array.isArray(actual) &&
+        actual.some(
+          (entry) =>
+            typeof entry === 'object' &&
+            entry !== null &&
+            'properties' in entry &&
+            Array.isArray((entry as { properties?: unknown }).properties) &&
+            (entry as { properties: unknown[] }).properties.includes(condition.value),
         )
       );
     case 'not_includes':

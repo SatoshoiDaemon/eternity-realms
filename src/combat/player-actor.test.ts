@@ -1571,6 +1571,70 @@ describe('shared character combat contract', () => {
     expect(protectionActivations[0]?.effectsApplied).toContain('core:protection');
   });
 
+  it('lets Dwarf armor mitigate internal damage and preserves normal armor mitigation', () => {
+    const race = content.races.get('dwarf')!;
+    const createDwarf = (armored: boolean) => {
+      const dwarf = createCharacterCombatActor(
+        {
+          ...character(),
+          raceId: 'dwarf',
+          equipment: armored
+            ? { ...character().equipment, chest: 'gear:iron-plate' }
+            : character().equipment,
+        },
+        content.items,
+        defaults,
+        [],
+        race,
+      );
+      dwarf.actions = [];
+      dwarf.actionPriority = [];
+      dwarf.nextEventAt = 10_000;
+      return dwarf;
+    };
+    const strike: CombatAction = {
+      id: 'test:internal-strike',
+      name: 'Internal strike',
+      kind: 'attack',
+      target: 'enemy',
+      intervalMs: 1_000,
+      accuracy: 1,
+      damage: {
+        amount: 100,
+        channel: 'physical',
+        properties: ['internal'],
+        origin: { kind: 'ability', id: 'test:internal-strike' },
+      },
+    };
+    const incomingDamage = (defender: CombatActor, properties: string[]) => {
+      const attacker = targetDummy('a-internal-attacker', {
+        ...strike,
+        damage: { ...strike.damage!, properties },
+      });
+      attacker.nextEventAt = 0;
+      const result = advanceCombat(
+        createCombatState(
+          `dwarf-internal-damage:${defender.equipment.length}:${properties.join(',')}`,
+          [attacker, defender],
+          406,
+          {},
+          [...content.enemyTags.values()],
+        ),
+        0,
+      );
+      return result.log.find(({ actorId }) => actorId === attacker.id)?.damageFinal;
+    };
+    const armored = createDwarf(true);
+    const unarmored = createDwarf(false);
+
+    expect(armored.equipment.flatMap(({ properties }) => properties ?? [])).toContain(
+      'corporeal-armor',
+    );
+    expect(incomingDamage(armored, ['internal'])).toBe(45);
+    expect(incomingDamage(unarmored, ['internal'])).toBe(100);
+    expect(incomingDamage(armored, [])).toBe(90);
+  });
+
   it('gates Triton Fish-Man Karate on Water and applies dry-environment penalties', () => {
     const tritonRace = content.races.get('triton')!;
     const waterTriton = createCharacterCombatActor(
@@ -2795,8 +2859,18 @@ describe('shared character combat contract', () => {
     expect(actor.attributes.speed).toBe(12);
     expect(actor.equipment).toEqual(
       expect.arrayContaining([
-        { id: 'gear:adamantite-breaker', properties: ['armor-penetrating', 'adamantite'] },
-        { id: 'gear:vibranium-plate', properties: ['impact-absorbing', 'metallic-armor'] },
+        expect.objectContaining({
+          id: 'gear:adamantite-breaker',
+          properties: expect.arrayContaining(['armor-penetrating', 'adamantite']),
+        }),
+        expect.objectContaining({
+          id: 'gear:vibranium-plate',
+          properties: expect.arrayContaining([
+            'impact-absorbing',
+            'metallic-armor',
+            'corporeal-armor',
+          ]),
+        }),
       ]),
     );
   });

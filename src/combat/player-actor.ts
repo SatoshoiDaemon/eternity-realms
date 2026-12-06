@@ -429,6 +429,7 @@ export function createCharacterCombatActor(
     properties: [
       ...new Set([
         ...(definition.properties ?? []),
+        ...(definition.equipmentProperties ?? []),
         ...(definition.slot === 'primary' || definition.slot === 'secondary'
           ? (definition.materialProfile?.weaponProperties ?? [])
           : (definition.materialProfile?.armorProperties ?? [])),

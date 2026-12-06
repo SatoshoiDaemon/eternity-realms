@@ -358,3 +358,11 @@ A ficha canônica de Anões especifica que o primeiro acerto com arma pesada apl
 ### Validação do checkpoint Mótsognir (06/12/2026)
 
 1.205 testes em 65 arquivos; cobertura V8 100% — statements 7.125/7.125, branches 7.698/7.698, functions 1.696/1.696 e lines 6.448/6.448. ESLint, Prettier, registry/changelog, build web, `assembleDebug` e `lintDebug` com Gradle 8.14.3 passaram. APK local de 15.660.909 bytes, SHA-256 `0ac9f183719e37de497459d1612d958c0bf22dd28ce8ca67cdf7710e6f9b5be8`.
+
+## Arma de Dúrrin — mitigação de dano interno (06/12/2026)
+
+A ficha do Anão especifica que armaduras mitigam danos internos, mas não informa o percentual. O RPG idle marca esses danos com a propriedade reutilizável `internal` e consulta `corporeal-armor` nas propriedades declarativas de qualquer equipamento equipado. A tag racial aplica multiplicador 0,5, uma configuração inicial explícita que pode ser ajustada no JSON quando houver um valor canônico; a mitigação de canal física/mágica do item continua no estágio de defesa normal. Adicionei a condição universal `has_equipment_property`, que avalia propriedades de itens equipados e também pode ser usada por conteúdo de mods. Testes integrados confirmam o efeito do Peitoral de Ferro e que ataques não internos preservam sua mitigação normal. A Arma de Dúrrin e a Fase 4.1 seguem parciais enquanto os outros traços ainda estão em auditoria.
+
+## Validação do checkpoint Arma de Dúrrin (06/12/2026)
+
+1.207 testes em 65 arquivos; cobertura V8 100% — statements 7.129/7.129, branches 7.712/7.712, functions 1.697/1.697 e lines 6.452/6.452. ESLint, Prettier, typecheck, registry/changelog, build web, `assembleDebug` e `lintDebug` passaram com Gradle 8.14.3. O build web emite avisos conhecidos para o crypto externalizado pelo jeep-sqlite e para o bundle principal de 1.505,40 kB; não impediram o build. APK local de 15.661.599 bytes, SHA-256 `b9a9d3e571e8ab9b2fafe36da00c80bfa08a86a381e19a70c0e2a4067c7c5d51`.

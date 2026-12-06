@@ -869,3 +869,20 @@ A implementação anterior apontava os golpes posteriores para `core:fragile`, e
 ### Validação técnica do checkpoint Mótsognir (06/12/2026)
 
 Passaram 1.205 testes em 65 arquivos. Cobertura V8: statements 7.125/7.125, branches 7.698/7.698, functions 1.696/1.696 e lines 6.448/6.448 (100%; 69 arquivos instrumentados e três vazios ignorados). Typecheck, ESLint, Prettier, validação de conteúdo/changelog, build web, `assembleDebug` e `lintDebug` passaram com Gradle 8.14.3. APK debug local de 15.660.909 bytes, SHA-256 `0ac9f183719e37de497459d1612d958c0bf22dd28ce8ca67cdf7710e6f9b5be8`. O Anão e a Fase 4.1 continuam parciais.
+
+### Fase 4.1 — Arma de Dúrrin e dano interno do Anão (06/12/2026)
+
+| Estado            | Situação                                                                                                                                                                                                                           |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Documentado       | Arma de Dúrrin permite que o equipamento imbuído acerte incorpóreos; armaduras mitigam danos internos. A ficha não quantifica essa mitigação.                                                                                      |
+| Registrado        | O equipment record preserva `equipmentProperties`; a condição universal `has_equipment_property` localiza propriedades em qualquer peça equipada. Dano interno usa a propriedade `internal`.                                       |
+| Mecânica integral | Armadura com `corporeal-armor` reduz em 50% danos `internal`; o valor é um padrão inicial configurável no JSON. Mitigação física/mágica normal continua sendo aplicada na etapa de defesa.                                         |
+| Interface         | A ficha do Anão explica a mitigação interna e o valor configurável.                                                                                                                                                                |
+| Obtenível         | Equipar `gear:iron-plate` fornece `corporeal-armor`; conteúdo de combate pode marcar uma ação com `internal`.                                                                                                                      |
+| Testado           | Teste integrado confirma dano interno 100→45 com Peitoral de Ferro e 100 sem armadura, enquanto o dano físico normal no peitoral permanece 100→90. Teste de registry valida que qualquer propriedade equipada pode ser consultada. |
+
+A adaptação escolhe 50% porque a ficha define a consequência, mas não seu valor numérico. A operação permanece como modificador declarativo reutilizável para conteúdo oficial e mods; nenhum teto global de dano foi introduzido. O Anão e a Fase 4.1 permanecem parciais.
+
+### Validação técnica do checkpoint Arma de Dúrrin (06/12/2026)
+
+Passaram 1.207 testes em 65 arquivos. Cobertura V8: statements 7.129/7.129, branches 7.712/7.712, functions 1.697/1.697 e lines 6.452/6.452 (100%; 69 arquivos instrumentados e três vazios ignorados). ESLint, Prettier, typecheck, validação de conteúdo/changelog, build web, `assembleDebug` e `lintDebug` passaram com Gradle 8.14.3. O build web mantém os avisos do crypto externalizado pelo jeep-sqlite e do bundle principal acima de 500 kB. APK debug local de 15.661.599 bytes, SHA-256 `b9a9d3e571e8ab9b2fafe36da00c80bfa08a86a381e19a70c0e2a4067c7c5d51`. Dúrrin e Fase 4.1 continuam parciais.

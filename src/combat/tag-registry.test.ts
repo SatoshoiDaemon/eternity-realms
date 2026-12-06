@@ -39,6 +39,8 @@ function matchingContext(conditions: TagCondition[]): Record<string, unknown> {
       setPath(context, condition.path, [condition.value]);
     } else if (condition.op === 'includes_id') {
       setPath(context, condition.path, [{ id: condition.value }]);
+    } else if (condition.op === 'has_equipment_property') {
+      setPath(context, condition.path, [{ id: 'gear:test-armor', properties: [condition.value] }]);
     } else if (condition.op === 'includes_any') {
       setPath(context, condition.path, Array.isArray(condition.value) ? [condition.value[0]] : []);
     } else if (condition.op === 'has_non_nulo_energy') {
@@ -90,6 +92,70 @@ describe('data driven enemy tags', () => {
     expect(registry.find(({ id }) => id === 'energy:aura-sixth-sense')?.name).toBe(
       'Sexto Sentido — Igual aos Céus',
     );
+  });
+
+  it('matches reusable equipment properties on any equipped item', () => {
+    const template = registry[0]!;
+    const armorRule: EnemyTagDefinition = {
+      ...template,
+      id: 'mod:equipped-armor-property',
+      name: 'Equipped armor property',
+      modifiers: [
+        {
+          ...template.modifiers[0]!,
+          id: 'equipped-corporeal-armor',
+          event: 'damage.incoming',
+          interactionId: 'mod:equipped-corporeal-armor',
+          conditions: [
+            {
+              path: 'defender.equipment',
+              op: 'has_equipment_property',
+              value: 'corporeal-armor',
+            },
+          ],
+          effect: { type: 'damage_multiplier', value: 0.5 },
+        },
+      ],
+    };
+    const armorRegistry = loadTagRegistry([armorRule]);
+
+    expect(
+      evaluateTagEffects(
+        [armorRule.id],
+        'damage.incoming',
+        { defender: { equipment: [{ id: 'gear:plate', properties: ['corporeal-armor'] }] } },
+        armorRegistry,
+      ),
+    ).toEqual([expect.objectContaining({ type: 'damage_multiplier', value: 0.5 })]);
+    expect(
+      evaluateTagEffects(
+        [armorRule.id],
+        'damage.incoming',
+        { defender: { equipment: [{ id: 'gear:staff', properties: ['corporeal-weapon'] }] } },
+        armorRegistry,
+      ),
+    ).toEqual([]);
+    for (const invalidValue of [undefined, 1, {}]) {
+      expect(() =>
+        loadTagRegistry([
+          {
+            ...armorRule,
+            modifiers: [
+              {
+                ...armorRule.modifiers[0]!,
+                conditions: [
+                  {
+                    path: 'defender.equipment',
+                    op: 'has_equipment_property',
+                    value: invalidValue,
+                  },
+                ],
+              },
+            ],
+          },
+        ]),
+      ).toThrow('Invalid enemy tag rule');
+    }
   });
 
   it('registers Celestial Premonition as a consumable reaction to surprise attacks', () => {
