@@ -405,11 +405,17 @@ function tagEffectAvailable(actor: CombatActor, effect: TagEffect): boolean {
     return false;
   }
   if (effect.maxUsesPerCombat !== undefined && used >= effect.maxUsesPerCombat) return false;
-  const lastUsedAt = actor.tagUseAtActionCounts?.[effect.ruleId];
+  const cooldownRuleId = effect.cooldownFromRule ?? effect.ruleId;
+  const lastUsedAt = actor.tagUseAtActionCounts?.[cooldownRuleId];
+  const turnsSinceUse =
+    lastUsedAt === undefined ? undefined : (actor.actionsTaken ?? 0) - lastUsedAt;
+  if (effect.onlyDuringCooldown) {
+    return turnsSinceUse !== undefined && turnsSinceUse < effect.cooldownTurns!;
+  }
   return (
     effect.cooldownTurns === undefined ||
-    lastUsedAt === undefined ||
-    (actor.actionsTaken ?? 0) - lastUsedAt >= effect.cooldownTurns
+    turnsSinceUse === undefined ||
+    turnsSinceUse >= effect.cooldownTurns
   );
 }
 
@@ -440,7 +446,8 @@ function hasTagUsageConstraint(effect: TagEffect): boolean {
     effect.maxUsesPerCombat !== undefined ||
     effect.minUsesPerCombat !== undefined ||
     effect.requiresUsedRule !== undefined ||
-    effect.cooldownTurns !== undefined
+    effect.cooldownTurns !== undefined ||
+    effect.onlyDuringCooldown !== undefined
   );
 }
 
@@ -2281,6 +2288,15 @@ function applyAreaEffect(state: CombatState, source: CombatActor, effect: TagEff
       if (target.state !== 'alive') return false;
       if (configuration.scope === 'same_side' && target.side !== source.side) return false;
       if (configuration.scope === 'opposing_side' && target.side === source.side) return false;
+      if (configuration.excludeTargetTags?.some((tag) => target.tags.includes(tag))) return false;
+      if (
+        configuration.groundedTargetsOnly &&
+        (target.tags.includes('base:flying') ||
+          target.movementState === 'airborne' ||
+          target.movementState === 'flying')
+      ) {
+        return false;
+      }
       const distance =
         Math.abs(target.position.x - source.position.x) +
         Math.abs(target.position.y - source.position.y);
@@ -4891,6 +4907,12 @@ function runActionUsedReactions(
   const applied: string[] = [];
   const usedRules: TagEffect[] = [];
   for (const effect of effects) {
+    if (effect.type === 'area_effect') {
+      applied.push(...applyAreaEffect(state, actor, effect));
+      if (hasTagUsageConstraint(effect)) recordTagEffectUse(actor, effect);
+      usedRules.push(effect);
+      continue;
+    }
     if (effect.type === 'status_stack') {
       const configuration = effect.value as StatusStackConfiguration;
       if (applyStatusStackReaction(state, actor, actor, effect, context)) {

@@ -1317,7 +1317,7 @@ describe('data driven enemy tags', () => {
     }
   });
 
-  it('validates reusable area effects and confines them to environmental ticks', () => {
+  it('validates reusable area effects for environment and action events', () => {
     const areaEffect = (value: unknown, event = 'environment.tick') => ({
       ...registry[0]!,
       id: 'test:area-effect',
@@ -1336,6 +1336,8 @@ describe('data driven enemy tags', () => {
       scope: 'opposing_side',
       sourcePotencyStatusId: 'race:test-conviction',
       potencyPerStack: 1,
+      groundedTargetsOnly: true,
+      excludeTargetTags: ['base:colossal'],
       statuses: [
         { id: 'core:slowness', category: 'debuff', potency: 1, counter: 1 },
         { id: 'core:rooted', category: 'debuff', potency: 1, counter: 1 },
@@ -1351,10 +1353,13 @@ describe('data driven enemy tags', () => {
       { ...valid, statuses: [] },
       { ...valid, statuses: [{ id: '', category: 'debuff' }] },
       { ...valid, movement: { kind: 'orbit' } },
+      { ...valid, excludeTargetTags: [''] },
+      { ...valid, groundedTargetsOnly: 'yes' },
     ]) {
       expect(() => loadTagRegistry([areaEffect(invalid)])).toThrow('Invalid enemy tag rule');
     }
-    expect(() => loadTagRegistry([areaEffect(valid, 'action.used')])).toThrow(
+    expect(loadTagRegistry([areaEffect(valid, 'action.used')])).toHaveLength(1);
+    expect(() => loadTagRegistry([areaEffect(valid, 'damage.dealt')])).toThrow(
       'Invalid enemy tag rule',
     );
   });
@@ -1461,8 +1466,8 @@ describe('data driven enemy tags', () => {
     expect(() => loadTagRegistry([cadenceTag(5, 'turn_end')])).toThrow('Invalid enemy tag rule');
   });
 
-  it('limits action-used reactions to declared self or target status effects', () => {
-    const actionUsedTag = (effect: unknown) => ({
+  it('allows cooldown-gated action area effects and rejects invalid action reactions', () => {
+    const actionUsedTag = (effect: unknown, ruleOptions: Record<string, unknown> = {}) => ({
       id: 'test:action-used',
       category: 'behavior',
       name: 'Action used',
@@ -1478,6 +1483,7 @@ describe('data driven enemy tags', () => {
           interactionId: 'test:action-used',
           potency: 1,
           priority: 0,
+          ...ruleOptions,
           effect,
         },
       ],
@@ -1494,6 +1500,36 @@ describe('data driven enemy tags', () => {
         }),
       ]),
     ).toHaveLength(1);
+    expect(
+      loadTagRegistry([
+        actionUsedTag(
+          {
+            type: 'area_effect',
+            value: {
+              range: 1,
+              scope: 'opposing_side',
+              statuses: [{ id: 'core:stun', category: 'control' }],
+            },
+          },
+          { cooldownTurns: 5, onlyDuringCooldown: true, cooldownFromRule: 'test:stun-cycle' },
+        ),
+      ]),
+    ).toHaveLength(1);
+    expect(() =>
+      loadTagRegistry([
+        actionUsedTag(
+          {
+            type: 'area_effect',
+            value: {
+              range: 1,
+              scope: 'opposing_side',
+              statuses: [{ id: 'core:stun', category: 'control' }],
+            },
+          },
+          { onlyDuringCooldown: true },
+        ),
+      ]),
+    ).toThrow('Invalid enemy tag rule');
     expect(() => loadTagRegistry([actionUsedTag({ type: 'damage_multiplier', value: 2 })])).toThrow(
       'Invalid enemy tag rule',
     );

@@ -1803,6 +1803,78 @@ describe('shared character combat contract', () => {
     expect(damageAtHeight(8)).toBeGreaterThan(damageAtHeight(5));
   });
 
+  it('makes Giant ground steps stun smaller grounded enemies every fifth action and weaken them between', () => {
+    const giantRace = content.races.get('giant')!;
+    const step: CombatAction = {
+      id: 'test:giant-step',
+      name: 'Heavy step',
+      kind: 'move',
+      target: 'enemy',
+      intervalMs: 1_000,
+      accuracy: 1,
+      movement: { kind: 'advance', distance: 0 },
+    };
+    const giant = createCharacterCombatActor(
+      { ...character(), raceId: 'giant' },
+      content.items,
+      { accuracy: 1, intervalMs: 1_000 },
+      [step],
+      giantRace,
+    );
+    giant.actionPriority = [step.id];
+    const grounded = { ...targetDummy('grounded'), nextEventAt: 100_000 };
+    const airborne = {
+      ...targetDummy('airborne'),
+      movementState: 'airborne',
+      nextEventAt: 100_000,
+      tags: ['base:flying'],
+    };
+    const colossal = {
+      ...targetDummy('colossal'),
+      nextEventAt: 100_000,
+      tags: ['base:colossal'],
+    };
+    const initial = createCombatState(
+      'giant-earthquake',
+      [giant, grounded, airborne, colossal],
+      321,
+      {},
+      [...content.enemyTags.values()],
+      [...content.effects.values()] as unknown as CombatStatusDefinition[],
+    );
+
+    const firstStep = advanceCombat(initial, 0);
+    expect(firstStep.actors.find(({ id }) => id === grounded.id)?.effects).toEqual(
+      expect.arrayContaining([expect.objectContaining({ id: 'core:stun', potency: 1 })]),
+    );
+    for (const targetId of [airborne.id, colossal.id]) {
+      expect(
+        firstStep.actors
+          .find(({ id }) => id === targetId)
+          ?.effects.filter(({ id }) => id === 'core:stun' || id === 'core:fragile'),
+      ).toEqual([]);
+    }
+
+    const otherSteps = advanceCombat(firstStep, 4_000);
+    expect(otherSteps.actors.find(({ id }) => id === giant.id)?.actionsTaken).toBe(5);
+    expect(
+      otherSteps.log.some(({ effectsApplied }) =>
+        effectsApplied.includes(`${grounded.id}:core:fragile`),
+      ),
+    ).toBe(true);
+
+    const sixthStep = advanceCombat(otherSteps, 5_000);
+    expect(
+      sixthStep.actors.find(({ id }) => id === giant.id)?.tagUseCounts?.['giant-earthquake-stun'],
+    ).toBe(2);
+    expect(sixthStep.actors.find(({ id }) => id === grounded.id)?.effects).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: 'core:stun', potency: 1 }),
+        expect.objectContaining({ id: 'core:fragile', potency: 3 }),
+      ]),
+    );
+  });
+
   it('applies Dwarf Mótsognir fragmentation after the first heavy-weapon strike', () => {
     const dwarf = createCharacterCombatActor(
       {

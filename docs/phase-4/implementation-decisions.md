@@ -448,4 +448,14 @@ A ficha de Megadorza especifica ataques de Terra como efetivos, mas não fornece
 
 ### Validação do checkpoint Megadorza (06/12/2026)
 
-1.271 testes em 67 arquivos; cobertura V8 100% — statements 7.383/7.383, branches 8.015/8.015, functions 1.736/1.736 e lines 6.686/6.686 (71 arquivos instrumentados e três vazios ignorados). Typecheck, ESLint, Prettier, validação de conteúdo/changelog, build web, `assembleDebug` e `lintDebug` passaram com Gradle 8.14.3. APK local de 15.676.097 bytes, SHA-256 `9474a73f0b33465001b3b0384a7c8b57c48e4f9f432721609d54d144bb690acf`. O CI e o workflow Android ainda precisam rodar para o commit publicado.
+1.271 testes em 67 arquivos; cobertura V8 100% — statements 7.383/7.383, branches 8.015/8.015, functions 1.736/1.736 e lines 6.686/6.686 (71 arquivos instrumentados e três vazios ignorados). Typecheck, ESLint, Prettier, validação de conteúdo/changelog, build web, `assembleDebug` e `lintDebug` passaram com Gradle 8.14.3. APK local de 15.676.097 bytes, SHA-256 `9474a73f0b33465001b3b0384a7c8b57c48e4f9f432721609d54d144bb690acf`. Os workflows do CI e Android para a implementação Megadorza passaram (runs 47682323120 e 47682319284); o próximo commit de Passo Terremoto também será validado no GitHub Actions.
+
+## Passo Terremoto do Gigante (06/12/2026)
+
+A ficha descreve que passos, saltos e avanços do Gigante atordoam criaturas menores no solo uma vez a cada cinco turnos; nas demais ocasiões aplicam Frágil 3/1. Como a ficha não fixa um alcance, usei uma célula adjacente no mapa de combate (`range: 1`), configurável na tag racial. O filtro exclui alvos `base:colossal`, voadores `base:flying` e atores cujo `movementState` seja `airborne` ou `flying`.
+
+O efeito usa `action.used` com ações que declaram `movement`, e a regra de Atordoamento compartilha sua marca de uso com a regra de Frágil por meio de `cooldownFromRule`. Assim, a primeira ação e cada quinta ação de movimento aplicam `core:stun` 1/1; as quatro ações intermediárias aplicam `core:fragile` 3/1. A operação universal `area_effect`, o contador de recarga e a infraestrutura declarativa de tags são reutilizáveis por conteúdo de mod. Testes integrados verificam a cadência, os alvos e a execução de efeitos de área sem limite de uso.
+
+### Validação deste checkpoint (06/12/2026)
+
+1.273 testes em 67 arquivos; cobertura V8 100% — statements 7.400/7.400, branches 8.043/8.043, functions 1.737/1.737 e lines 6.700/6.700 (71 arquivos cobertos e três vazios ignorados). Typecheck, ESLint, Prettier, validação de conteúdo/changelog, build web, `assembleDebug` e `lintDebug` com Gradle 8.14.3 passaram. APK local de 15.676.903 bytes; SHA-256 `7a07a715c3d2cab2ca8b47126612fc63e330e90708098aca17985ee3ecd06ec8`.

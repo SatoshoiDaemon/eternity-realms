@@ -3803,8 +3803,18 @@
       "name": "Corpo Pesado",
       "description": "Gigantes não recebem Pressa e seus ataques de Terra são efetivos, conforme as características raciais documentadas.",
       "origin": "Notion: Sistemas originais do RP — Gigantes, Corpo Pesado (2026-11-08)",
-      "activationConditions": ["efeito de status recebido", "ataque de Terra realizado"],
-      "eventsObserved": ["status.incoming", "damage.dealt", "targeting.check", "attack.outgoing"],
+      "activationConditions": [
+        "efeito de status recebido",
+        "ataque de Terra realizado",
+        "pisada, salto ou avanço realizado"
+      ],
+      "eventsObserved": [
+        "status.incoming",
+        "damage.dealt",
+        "targeting.check",
+        "attack.outgoing",
+        "action.used"
+      ],
       "modifiers": [
         {
           "id": "heavy-body-haste-immunity",
@@ -3863,6 +3873,70 @@
           "effect": {
             "type": "damage_multiplier",
             "value": 1.5
+          }
+        },
+        {
+          "id": "giant-earthquake-stun",
+          "event": "action.used",
+          "conditions": [
+            {
+              "path": "action.movement",
+              "op": "truthy"
+            }
+          ],
+          "interactionId": "race:giant:earthquake-stun",
+          "potency": 1,
+          "priority": 60,
+          "cooldownTurns": 5,
+          "effect": {
+            "type": "area_effect",
+            "value": {
+              "range": 1,
+              "scope": "opposing_side",
+              "groundedTargetsOnly": true,
+              "excludeTargetTags": ["base:colossal"],
+              "statuses": [
+                {
+                  "id": "core:stun",
+                  "category": "control",
+                  "potency": 1,
+                  "counter": 1
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "giant-earthquake-fragile",
+          "event": "action.used",
+          "conditions": [
+            {
+              "path": "action.movement",
+              "op": "truthy"
+            }
+          ],
+          "interactionId": "race:giant:earthquake-fragile",
+          "potency": 1,
+          "priority": 50,
+          "cooldownTurns": 5,
+          "onlyDuringCooldown": true,
+          "cooldownFromRule": "giant-earthquake-stun",
+          "effect": {
+            "type": "area_effect",
+            "value": {
+              "range": 1,
+              "scope": "opposing_side",
+              "groundedTargetsOnly": true,
+              "excludeTargetTags": ["base:colossal"],
+              "statuses": [
+                {
+                  "id": "core:fragile",
+                  "category": "debuff",
+                  "potency": 3,
+                  "counter": 1
+                }
+              ]
+            }
           }
         },
         {
@@ -3956,7 +4030,7 @@
         {
           "id": "advantage-4",
           "name": "Vantagem",
-          "description": "passos atordoam criaturas menores."
+          "description": "Passo Terremoto: pisadas, saltos ou avanços atordoam criaturas menores no solo 1/1 a cada 5 ações de movimento; nos intervalos, aplicam Frágil 3/1."
         },
         {
           "id": "disadvantage-1",

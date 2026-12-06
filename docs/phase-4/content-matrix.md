@@ -1069,7 +1069,7 @@ A ficha racial permite salvar altura desde o mínimo canônico de 5 m e não def
 | Obtenível   | Selecionar Gigante e configurar altura no painel racial                                                                 |
 | Testado     | Alturas 5 m/8 m alteram dano e status; ficha salva 8 m; save export/import preserva valor e legado mantém padrão de 5 m |
 
-Passo Terremoto, as etapas de Lentidão virtual por metro e a efetividade de Terra de Megadorza ainda estão incompletos; Gigante e Fase 4.1 permanecem parciais.
+As etapas de Lentidão virtual por metro e a manipulação de estruturas por Megadorza ainda estão incompletas; Gigante e Fase 4.1 permanecem parciais.
 
 #### Validação técnica — altura do Jotun Body
 
@@ -1093,3 +1093,20 @@ O valor 1,5 é configurável em `content/core/races.json`; a manipulação rápi
 #### Validação técnica — Megadorza do Gigante
 
 1.271 testes em 67 arquivos; cobertura V8 100% — statements 7.383/7.383, branches 8.015/8.015, functions 1.736/1.736 e lines 6.686/6.686 (71 arquivos cobertos e três vazios ignorados). Typecheck, ESLint, Prettier, validação de conteúdo/changelog, build web, APK Android com Gradle 8.14.3 e `lintDebug` passaram. APK local de 15.676.097 bytes; SHA-256 `9474a73f0b33465001b3b0384a7c8b57c48e4f9f432721609d54d144bb690acf`. A Fase 4.1 continua em andamento.
+
+### Fase 4.1 — Passo Terremoto do Gigante (06/12/2026)
+
+Ações raciais de movimento do Gigante acionam o Passo Terremoto. A cada cinco ações próprias, o efeito aplica Atordoamento 1/1 a oponentes menores que estejam no solo; nas quatro ações intermediárias, aplica Frágil 3/1. Alvos com `base:colossal`, voadores (`base:flying`) ou em estado aéreo são excluídos. Como a ficha não determina o alcance espacial, a adaptação configurável usa uma célula adjacente (`range: 1`) no mapa de combate. As regras usam `action.used`, `area_effect` e vínculo de recarga do motor universal.
+
+| Estado      | Situação                                                                                                        |
+| ----------- | --------------------------------------------------------------------------------------------------------------- |
+| Documentado | Passos, saltos ou avanços atordoam criaturas menores no solo a cada 5 turnos; nos intervalos, Fragilidade       |
+| Registrado  | Regras declarativas `giant-earthquake-stun` e `giant-earthquake-fragile`, com filtro, alcance, status e recarga |
+| Mecânica    | Atordoamento 1/1 na cadência 5; Frágil 3/1 entre ativações; voadores e colossais não são alvos                  |
+| Interface   | Ficha racial apresenta o comportamento e seus status; não há escolha manual pois a habilidade é automática      |
+| Obtenível   | Todos os Gigantes acionam o efeito ao usar ações com propriedade de movimento                                   |
+| Testado     | Combate integrado verifica alvos no solo, aéreos e colossais e a alternância Atordoamento/Frágil                |
+
+#### Validação técnica — Passo Terremoto
+
+1.273 testes em 67 arquivos; cobertura V8 100% — statements 7.400/7.400, branches 8.043/8.043, functions 1.737/1.737 e lines 6.700/6.700 (71 arquivos cobertos e três vazios ignorados). Typecheck, ESLint, Prettier, validação de conteúdo/changelog, build web, `assembleDebug` e `lintDebug` com Gradle 8.14.3 passaram. APK local de 15.676.903 bytes; SHA-256 `7a07a715c3d2cab2ca8b47126612fc63e330e90708098aca17985ee3ecd06ec8`.

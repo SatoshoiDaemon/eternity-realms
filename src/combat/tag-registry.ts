@@ -199,6 +199,8 @@ const areaEffectValueSchema = z
     range: z.number().finite().nonnegative(),
     scope: z.enum(['all', 'same_side', 'opposing_side']),
     statuses: z.array(supportStatusSchema).min(1),
+    excludeTargetTags: z.array(z.string().trim().min(1)).optional(),
+    groundedTargetsOnly: z.boolean().optional(),
     sourcePotencyStatusId: z.string().trim().min(1).optional(),
     potencyPerStack: z.number().finite().nonnegative().optional(),
     movement: z
@@ -657,9 +659,20 @@ const tagRuleSchema = z
     everyHits: z.number().int().positive().safe().optional(),
     requiresUsedRule: z.string().trim().min(1).optional(),
     cooldownTurns: z.number().int().positive().safe().optional(),
+    onlyDuringCooldown: z.boolean().optional(),
+    cooldownFromRule: z.string().trim().min(1).optional(),
     effect: tagEffectSchema,
   })
   .superRefine((rule, context) => {
+    if (
+      rule.onlyDuringCooldown &&
+      (rule.cooldownTurns === undefined || rule.cooldownFromRule === undefined)
+    ) {
+      context.addIssue({
+        code: 'custom',
+        message: 'Cooldown-only rules must declare cooldownTurns and cooldownFromRule.',
+      });
+    }
     if (rule.everyHits !== undefined && rule.event !== 'damage.dealt') {
       context.addIssue({
         code: 'custom',
@@ -671,7 +684,8 @@ const tagRuleSchema = z
       rule.effect.type !== 'on_self_effect' &&
       rule.effect.type !== 'on_self_effects' &&
       rule.effect.type !== 'on_target_effect' &&
-      rule.effect.type !== 'status_stack'
+      rule.effect.type !== 'status_stack' &&
+      rule.effect.type !== 'area_effect'
     ) {
       context.addIssue({
         code: 'custom',
@@ -690,10 +704,14 @@ const tagRuleSchema = z
         message: 'Combat-victory reactions must use a persistent status stack.',
       });
     }
-    if (rule.effect.type === 'area_effect' && rule.event !== 'environment.tick') {
+    if (
+      rule.effect.type === 'area_effect' &&
+      rule.event !== 'environment.tick' &&
+      rule.event !== 'action.used'
+    ) {
       context.addIssue({
         code: 'custom',
-        message: 'Area effects must run on the environment.tick event.',
+        message: 'Area effects must run on environment.tick or action.used.',
       });
     }
     if (rule.effect.type === 'nonlethal_target' && rule.event !== 'attack.outgoing') {
@@ -744,6 +762,8 @@ export type TagEffect = TagRule['effect'] & {
   minUsesPerCombat?: number;
   requiresUsedRule?: string;
   cooldownTurns?: number;
+  onlyDuringCooldown?: boolean;
+  cooldownFromRule?: string;
   everyHits?: number;
 };
 export type AreaEffectConfiguration = z.infer<typeof areaEffectValueSchema>;
@@ -1059,6 +1079,8 @@ export function evaluateTagEffects(
         minUsesPerCombat: rule.minUsesPerCombat,
         requiresUsedRule: rule.requiresUsedRule,
         cooldownTurns: rule.cooldownTurns,
+        onlyDuringCooldown: rule.onlyDuringCooldown,
+        cooldownFromRule: rule.cooldownFromRule,
         everyHits: rule.everyHits,
       };
       const current = selected.get(rule.interactionId);

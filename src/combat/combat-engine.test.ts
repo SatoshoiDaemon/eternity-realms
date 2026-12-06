@@ -4138,6 +4138,106 @@ describe('deterministic event combat', () => {
     });
   });
 
+  it('keeps cooldown-only area reactions inactive before their source use and at cooldown expiry', () => {
+    const content = loadOfficialContent();
+    const cooldownOnlyTag = {
+      id: 'mod:cooldown-only-area',
+      category: 'behavior' as const,
+      name: 'Cooldown-only area reaction',
+      description: 'An area reaction that runs only between source cooldowns.',
+      origin: 'mod:test',
+      activationConditions: ['complete a movement action'],
+      eventsObserved: ['action.used'],
+      modifiers: [
+        {
+          id: 'cooldown-only-area-rule',
+          event: 'action.used',
+          conditions: [{ path: 'action.movement', op: 'truthy' }],
+          interactionId: 'cooldown-only-area-rule',
+          potency: 1,
+          priority: 1,
+          cooldownTurns: 5,
+          onlyDuringCooldown: true,
+          cooldownFromRule: 'source-stun-rule',
+          effect: {
+            type: 'area_effect' as const,
+            value: {
+              range: 1,
+              scope: 'opposing_side' as const,
+              statuses: [
+                { id: 'core:fragile', category: 'debuff' as const, potency: 3, counter: 1 },
+              ],
+            },
+          },
+        },
+        {
+          id: 'fire-and-forget-area-rule',
+          event: 'action.used',
+          conditions: [{ path: 'action.movement', op: 'truthy' }],
+          interactionId: 'fire-and-forget-area-rule',
+          potency: 1,
+          priority: 0,
+          effect: {
+            type: 'area_effect' as const,
+            value: {
+              range: 1,
+              scope: 'opposing_side' as const,
+              statuses: [
+                { id: 'core:slowness', category: 'debuff' as const, potency: 1, counter: 1 },
+              ],
+            },
+          },
+        },
+      ],
+      interactions: [{ id: 'cooldown-only', counterplay: 'Wait for the source cooldown.' }],
+      requirements: [],
+      properties: ['modded'],
+    };
+    const step: CombatAction = {
+      ...strike,
+      id: 'base:test-step',
+      kind: 'move',
+      damage: undefined,
+      movement: { kind: 'advance', distance: 0 },
+    };
+    const targetAtCooldownState = (cooldownState: Partial<CombatActor>) => {
+      const result = advanceCombat(
+        createCombatState(
+          'cooldown-only-area',
+          [
+            actor('a-source', 'party', {
+              tags: [cooldownOnlyTag.id],
+              actions: [step],
+              actionPriority: [step.id],
+              ...cooldownState,
+            }),
+            actor('z-target', 'enemy', { actions: [], nextEventAt: 100_000 }),
+          ],
+          92,
+          {},
+          loadTagRegistry([cooldownOnlyTag]),
+          [...content.effects.values()],
+        ),
+        0,
+      );
+      return result.actors.find(({ id }) => id === 'z-target')!;
+    };
+
+    const beforeSourceUse = targetAtCooldownState({ actionsTaken: 0 });
+    expect(beforeSourceUse.effects).toEqual(
+      expect.arrayContaining([expect.objectContaining({ id: 'core:slowness' })]),
+    );
+    expect(beforeSourceUse.effects).not.toEqual(
+      expect.arrayContaining([expect.objectContaining({ id: 'core:fragile' })]),
+    );
+    expect(
+      targetAtCooldownState({
+        actionsTaken: 5,
+        tagUseAtActionCounts: { 'source-stun-rule': 0 },
+      }).effects,
+    ).not.toEqual(expect.arrayContaining([expect.objectContaining({ id: 'core:fragile' })]));
+  });
+
   it('stops damage at a status shield and skips an expired shield before it', () => {
     const state = createCombatState(
       'status-shield-break',
