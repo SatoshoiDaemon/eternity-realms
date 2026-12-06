@@ -33,6 +33,7 @@ describe('material-based forging and equipment', () => {
     const sacrite = forgeItem(character(), content, 'forge:sacrite-mace');
     const ironArmor = forgeItem(character(), content, 'forge:iron-plate');
     const vibraniumArmor = forgeItem(character(), content, 'forge:vibranium-plate');
+    const ironShield = forgeItem(character(), content, 'forge:iron-shield');
     expect(content.items.get('gear:silver-sabre')?.combat?.damage?.properties).toContain('silver');
     expect(content.items.get('gear:sacrite-mace')?.combat?.damage).toMatchObject({
       element: 'holy',
@@ -40,10 +41,16 @@ describe('material-based forging and equipment', () => {
     });
     expect(content.items.get('gear:iron-plate')?.combat?.mitigation?.physical).toBe(0.1);
     expect(content.items.get('gear:vibranium-plate')?.combat?.mitigation?.physical).toBe(0.2);
+    expect(content.items.get('gear:iron-shield')?.equipmentProperties).toContain(
+      'corporeal-shield',
+    );
     expect(silver.inventory['gear:silver-sabre']).toBe(1);
     expect(sacrite.inventory['gear:sacrite-mace']).toBe(1);
     expect(ironArmor.inventory['gear:iron-plate']).toBe(1);
     expect(vibraniumArmor.inventory['gear:vibranium-plate']).toBe(1);
+    expect(equipItem(ironShield, content, 'gear:iron-shield').equipment.secondary).toBe(
+      'gear:iron-shield',
+    );
     for (const recipeId of [
       'forge:gold-conductor',
       'forge:orichalcum-focus',

@@ -1571,6 +1571,81 @@ describe('shared character combat contract', () => {
     expect(protectionActivations[0]?.effectsApplied).toContain('core:protection');
   });
 
+  it('lets Dwarf corporeal weapons hit ethereal targets through the shared phase gate', () => {
+    const race = content.races.get('dwarf')!;
+    const template = createCharacter({
+      id: 'dwarf-durrin-weapon',
+      name: 'Dwarf',
+      raceId: 'dwarf',
+      classId: 'wanderer',
+    });
+    const createEquipped = (raceId: string, raceDefinition?: RaceDefinition) =>
+      createCharacterCombatActor(
+        {
+          ...template,
+          raceId,
+          equipment: { ...template.equipment, primary: 'gear:iron-maul' },
+        },
+        content.items,
+        defaults,
+        [],
+        raceDefinition,
+      );
+    const dwarf = createEquipped('dwarf', race);
+    const weapon = dwarf.actions.find(({ id }) => id === 'gear:iron-maul')!;
+    const ghost = () => ({ ...targetDummy('z-ethereal-target'), tags: ['base:ethereal'] });
+    const resolve = (attacker: CombatActor, action: CombatAction) =>
+      advanceCombat(
+        createCombatState(
+          `durrin-ethereal:${attacker.id}:${action.id}`,
+          [{ ...attacker, actions: [action], actionPriority: [action.id] }, ghost()],
+          407,
+          {},
+          [...content.enemyTags.values()],
+        ),
+        0,
+      );
+    const ordinary = createEquipped('human', content.races.get('human'));
+    const ordinaryWeapon = ordinary.actions.find(({ id }) => id === 'gear:iron-maul')!;
+    const unarmedStrike: CombatAction = {
+      id: 'test:dwarf-unarmed-strike',
+      name: 'Unarmed strike',
+      kind: 'attack',
+      target: 'enemy',
+      intervalMs: 1_000,
+      accuracy: 1,
+      damage: {
+        amount: 100,
+        channel: 'physical',
+        properties: [],
+        origin: { kind: 'ability', id: 'test:dwarf-unarmed-strike' },
+      },
+    };
+
+    const dwarfWeaponAttack = resolve(dwarf, {
+      ...weapon,
+      damage: { ...weapon.damage!, amount: 100 },
+    });
+    const ordinaryWeaponAttack = resolve(ordinary, {
+      ...ordinaryWeapon,
+      damage: { ...ordinaryWeapon.damage!, amount: 100 },
+    });
+    const unarmedAttack = resolve(dwarf, unarmedStrike);
+    expect(weapon.properties).toEqual(expect.arrayContaining(['spiritual', 'anchoring']));
+    expect(dwarf.equipment[0]?.properties).toContain('corporeal-weapon');
+    expect(dwarfWeaponAttack.log.find(({ actorId }) => actorId === dwarf.id)).toMatchObject({
+      kind: 'attack',
+      actionId: 'gear:iron-maul',
+      targetId: 'z-ethereal-target',
+      blocked: false,
+      damageFinal: 100,
+    });
+    expect(ordinaryWeaponAttack.log.find(({ actorId }) => actorId === ordinary.id)?.blocked).toBe(
+      true,
+    );
+    expect(unarmedAttack.log.find(({ actorId }) => actorId === dwarf.id)?.blocked).toBe(true);
+  });
+
   it('lets Dwarf armor mitigate internal damage and preserves normal armor mitigation', () => {
     const race = content.races.get('dwarf')!;
     const createDwarf = (armored: boolean) => {
@@ -1633,6 +1708,55 @@ describe('shared character combat contract', () => {
     expect(incomingDamage(armored, ['internal'])).toBe(45);
     expect(incomingDamage(unarmored, ['internal'])).toBe(100);
     expect(incomingDamage(armored, [])).toBe(90);
+  });
+
+  it('grants Durrin protection for armor and shield combinations only after a hit', () => {
+    const dwarfRace = content.races.get('dwarf')!;
+    const incomingStrike: CombatAction = {
+      id: 'test:durrin-incoming-strike',
+      name: 'Incoming strike',
+      kind: 'attack',
+      target: 'enemy',
+      intervalMs: 1_000,
+      accuracy: 1,
+      damage: {
+        amount: 10,
+        channel: 'magical',
+        properties: [],
+        origin: { kind: 'ability', id: 'test:durrin-incoming-strike' },
+      },
+    };
+    const protectionAfterHit = (armor: boolean, shield: boolean) => {
+      const state = { ...character(), raceId: 'dwarf' as const };
+      state.id = `durrin-protection-${armor}-${shield}`;
+      state.equipment = {
+        ...state.equipment,
+        ...(armor ? { chest: 'gear:iron-plate' } : {}),
+        ...(shield ? { secondary: 'gear:iron-shield' } : {}),
+      };
+      const defender = createCharacterCombatActor(state, content.items, defaults, [], dwarfRace);
+      defender.actions = [];
+      defender.actionPriority = [];
+      defender.disabledInteractionIds = ['race:dwarf:motsognir-protection'];
+      defender.nextEventAt = 10_000;
+      const attacker = targetDummy(`a-durrin-${armor}-${shield}`, incomingStrike);
+      attacker.nextEventAt = 0;
+      const result = advanceCombat(
+        createCombatState(`durrin-protection-${armor}-${shield}`, [attacker, defender], 408, {}, [
+          ...content.enemyTags.values(),
+        ]),
+        0,
+      );
+      const protection = result.actors
+        .find(({ id }) => id === defender.id)
+        ?.effects.find(({ id }) => id === 'core:protection');
+      return protection && { potency: protection.potency, counter: protection.counter };
+    };
+
+    expect(protectionAfterHit(true, false)).toEqual({ potency: 2, counter: 1 });
+    expect(protectionAfterHit(true, true)).toEqual({ potency: 3, counter: 1 });
+    expect(protectionAfterHit(false, true)).toEqual({ potency: 1, counter: 1 });
+    expect(protectionAfterHit(false, false)).toBeUndefined();
   });
 
   it('gates Triton Fish-Man Karate on Water and applies dry-environment penalties', () => {

@@ -370,6 +370,16 @@
     }
   },
   {
+    "id": "gear:iron-shield",
+    "kind": "item",
+    "name": "Escudo de ferro",
+    "description": "Escudo corpóreo forjado para proteger o portador; sua propriedade de equipamento ativa a Proteção da Arma de Dúrrin.",
+    "stackable": false,
+    "slot": "secondary",
+    "properties": ["reinforced", "metallic-armor"],
+    "equipmentProperties": ["corporeal-shield"]
+  },
+  {
     "id": "gear:gold-conductor",
     "kind": "item",
     "name": "Condutor de ouro",

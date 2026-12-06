@@ -628,8 +628,15 @@ describe('declarative content registry', () => {
     expect(
       [...official.items.values()]
         .filter(({ slot }) => slot === 'primary' || slot === 'secondary')
-        .every(({ equipmentProperties }) => equipmentProperties?.includes('corporeal-weapon')),
+        .every(
+          ({ equipmentProperties }) =>
+            equipmentProperties?.includes('corporeal-weapon') ||
+            equipmentProperties?.includes('corporeal-shield'),
+        ),
     ).toBe(true);
+    expect(official.items.get('gear:iron-shield')?.equipmentProperties).toContain(
+      'corporeal-shield',
+    );
     expect(
       [...official.items.values()]
         .filter(({ slot }) => ['head', 'chest', 'legs', 'hands', 'feet'].includes(slot ?? ''))
