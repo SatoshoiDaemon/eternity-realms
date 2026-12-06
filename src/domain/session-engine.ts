@@ -10,7 +10,7 @@ import type { ContentCatalog } from '../content/registry';
 import type { Character, DomainEvent, ExpeditionCombatRecord, GameState, Session } from './types';
 import { createCharacterCombatActor } from '../combat/player-actor';
 import { simulateExpedition } from '../combat/expedition';
-import { getAuraBenefits, recordAuraCombat } from './energy-progression';
+import { accrueAuraExternalStorage, getAuraBenefits, recordAuraCombat } from './energy-progression';
 import { getProdigyBenefits } from './prodigies';
 import { getRacialTalentBonuses } from './racial-talents';
 import { reconcileRacialNeeds, satisfyRacialNeed } from './racial-needs';
@@ -415,12 +415,17 @@ export function reconcileSessions(
   }
   let next =
     reconciledCharacter === state.character ? state : { ...state, character: reconciledCharacter };
-  if (next.queue.length === 0) return setActivityState(next);
+  const settleAuraStorage = (source: GameState, at: number): GameState => {
+    const character = source.character!;
+    const accrued = accrueAuraExternalStorage(character, content.energies.get('energy:aura'), at);
+    return accrued === character ? source : { ...source, character: accrued };
+  };
+  if (next.queue.length === 0) return setActivityState(settleAuraStorage(next, now));
 
   while (next.queue.length > 0) {
     const sessionId = next.queue[0];
     if (!sessionId) {
-      return setActivityState(next);
+      return setActivityState(settleAuraStorage(next, now));
     }
     let session = getSession(next, sessionId);
     if (session.status === 'completed' || session.status === 'cancelled') {
@@ -479,9 +484,10 @@ export function reconcileSessions(
       if (session.elapsedMs !== elapsedMs || session.lastObservedAt !== lastObservedAt) {
         next = updateSession(next, { ...session, elapsedMs, lastObservedAt });
       }
-      return setActivityState(next);
+      return setActivityState(settleAuraStorage(next, now));
     }
 
+    next = settleAuraStorage(next, completedAt);
     const character = next.character!;
     const withItems = grantItems(
       character,
@@ -577,30 +583,34 @@ export function reconcileSessions(
       activityTrainingEffect(characterWithUnlocks, activity, content),
       session.id,
     );
+    const postTrainingCharacter = accrueAuraExternalStorage(
+      trainingUpdate.character,
+      content.energies.get('energy:aura'),
+      completedAt,
+    );
     const racialSkillExperienceMultiplier =
       content.races
-        .get(trainingUpdate.character.raceId)
+        .get(postTrainingCharacter.raceId)
         ?.activityBonuses?.find((bonus) => bonus.skillId === activity.skillId)
         ?.skillExperienceMultiplier ?? 1;
     const racialTalentSkillExperienceMultiplier =
-      getRacialTalentBonuses(trainingUpdate.character).skillExperienceMultipliers[
+      getRacialTalentBonuses(postTrainingCharacter).skillExperienceMultipliers[
         activity.skillId ?? ''
       ] ?? 1;
     const skillUpdate = activity.skillId
       ? awardSkillExperience(
-          trainingUpdate.character,
+          postTrainingCharacter,
           activity.skillId,
           Math.floor(
             (activity.skillExperience ?? 0) *
               racialSkillExperienceMultiplier *
               racialTalentSkillExperienceMultiplier *
-              getProdigyBenefits(trainingUpdate.character, content.systems)
-                .skillExperienceMultiplier,
+              getProdigyBenefits(postTrainingCharacter, content.systems).skillExperienceMultiplier,
           ),
           content.skills.get(activity.skillId)?.experiencePerLevel ?? 100,
           session.id,
         )
-      : { character: trainingUpdate.character, events: [] as DomainEvent[] };
+      : { character: postTrainingCharacter, events: [] as DomainEvent[] };
     const withExperience = awardExperience(
       skillUpdate.character,
       reward.experience + (simulation?.experience ?? 0),
@@ -779,7 +789,7 @@ export function reconcileSessions(
       next = startQueuedSession(next, nextId, completedAt);
     }
   }
-  return setActivityState(next);
+  return setActivityState(settleAuraStorage(next, now));
 }
 
 export function getSessionProgress(

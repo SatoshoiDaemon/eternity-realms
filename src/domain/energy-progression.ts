@@ -14,6 +14,7 @@ export interface AuraBenefits {
   controlledStrengtheningMultiplier: number;
   auraDensityMultiplier: number;
   sixthSense: boolean;
+  externalChiStoragePerMinute: number;
 }
 
 const EGO_STYLES: AuraEgoStyle[] = [
@@ -81,6 +82,7 @@ export function getAuraBenefits(
       controlledStrengtheningMultiplier: 1,
       auraDensityMultiplier: 1,
       sixthSense: false,
+      externalChiStoragePerMinute: 0,
     };
   }
   const chi = finiteInteger(character.attributes.energetic.chi);
@@ -103,6 +105,79 @@ export function getAuraBenefits(
     controlledStrengtheningMultiplier: numericBenefit('controlledStrengtheningMultiplier', 1),
     auraDensityMultiplier: numericBenefit('auraDensityMultiplier', 1),
     sixthSense: benefits.sixthSense === true,
+    externalChiStoragePerMinute: finiteInteger(benefits.externalChiStoragePerMinute),
+  };
+}
+
+const AURA_EXTERNAL_STORAGE_LAST_OBSERVED_AT = 'auraExternalStorageLastObservedAt';
+const AURA_EXTERNAL_STORAGE_REMAINDER = 'auraExternalStorageRemainder';
+const AURA_EXTERNAL_STORAGE_INTERVAL_MS = 60_000;
+
+/**
+ * Converts the realm's passive external Chi storage into Aura reserve while
+ * preserving sub-minute progress in the save. A missing checkpoint starts at
+ * the current clock so legacy saves do not receive retroactive resources.
+ */
+export function accrueAuraExternalStorage(
+  character: Character,
+  definition: EnergyDefinition | undefined,
+  now: number,
+): Character {
+  if (character.energy.affinity !== 'aura') return character;
+  if (!Number.isSafeInteger(now) || now < 0) {
+    throw new Error('External Aura storage time must be a non-negative safe integer.');
+  }
+  const rate = getAuraBenefits(character, definition).externalChiStoragePerMinute;
+  if (rate <= 0) return character;
+
+  const lastObservedAt = character.extensions[AURA_EXTERNAL_STORAGE_LAST_OBSERVED_AT];
+  const previousRemainder = character.extensions[AURA_EXTERNAL_STORAGE_REMAINDER];
+  const hasValidCheckpoint =
+    Number.isSafeInteger(lastObservedAt) &&
+    Number(lastObservedAt) >= 0 &&
+    Number.isSafeInteger(previousRemainder) &&
+    Number(previousRemainder) >= 0 &&
+    Number(previousRemainder) < AURA_EXTERNAL_STORAGE_INTERVAL_MS;
+  if (!hasValidCheckpoint) {
+    return {
+      ...character,
+      extensions: {
+        ...character.extensions,
+        [AURA_EXTERNAL_STORAGE_LAST_OBSERVED_AT]: now,
+        [AURA_EXTERNAL_STORAGE_REMAINDER]: 0,
+      },
+    };
+  }
+  if (now < Number(lastObservedAt)) return character;
+  if (now === Number(lastObservedAt)) return character;
+
+  const elapsedMs = now - Number(lastObservedAt);
+  const accruedNumerator = elapsedMs * rate + Number(previousRemainder);
+  if (!Number.isSafeInteger(accruedNumerator)) {
+    throw new Error('External Aura storage calculation exceeds the safe integer range.');
+  }
+  const gainedAura = Math.floor(accruedNumerator / AURA_EXTERNAL_STORAGE_INTERVAL_MS);
+  const reserve = character.energy.reserves.aura ?? character.attributes.energetic.chi ?? 0;
+  const totalAura = reserve + gainedAura;
+  if (!Number.isSafeInteger(reserve) || reserve < 0 || !Number.isSafeInteger(totalAura)) {
+    throw new Error('Aura reserve exceeds the safe integer range.');
+  }
+  return {
+    ...character,
+    energy: {
+      ...character.energy,
+      reserves: {
+        ...character.energy.reserves,
+        ...(gainedAura > 0 || Object.hasOwn(character.energy.reserves, 'aura')
+          ? { aura: totalAura }
+          : {}),
+      },
+    },
+    extensions: {
+      ...character.extensions,
+      [AURA_EXTERNAL_STORAGE_LAST_OBSERVED_AT]: now,
+      [AURA_EXTERNAL_STORAGE_REMAINDER]: accruedNumerator % AURA_EXTERNAL_STORAGE_INTERVAL_MS,
+    },
   };
 }
 

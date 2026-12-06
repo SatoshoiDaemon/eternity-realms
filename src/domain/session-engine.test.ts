@@ -784,6 +784,59 @@ describe('universal timed session engine', () => {
     expect(reopened.events).toEqual(completed.events);
   });
 
+  it('unlocks Equal to Heavens Aura storage at the training milestone during offline reconciliation', () => {
+    const content = loadOfficialContent();
+    const initial = createTestState();
+    initial.character!.energy = { affinity: 'aura', reserves: { aura: 0 } };
+    initial.character!.attributes.energetic = { chi: 99_995 };
+    const started = enqueueSession(
+      initial,
+      { id: 'aura-realm-milestone', activityId: 'meditate-aura', durationMs: 1_800_000 },
+      content,
+      1_000,
+    );
+
+    const completed = reconcileSessions(started, 2_401_000, content);
+    expect(completed.character?.attributes.energetic.chi).toBe(100_000);
+    expect(completed.character?.energy.reserves.aura).toBe(105);
+    expect(completed.character?.extensions).toMatchObject({
+      auraExternalStorageLastObservedAt: 2_401_000,
+      auraExternalStorageRemainder: 0,
+    });
+
+    const actor = createCharacterCombatActor(
+      completed.character!,
+      content.items,
+      content.rules.combat,
+      [],
+      content.races.get(completed.character!.raceId),
+      content.systems,
+      [...content.energies.values()],
+      [...content.skills.values()],
+    );
+    expect(actor.energy.aura).toBe(105);
+
+    const repeated = reconcileSessions(completed, 2_401_000, content);
+    expect(repeated.character?.energy.reserves.aura).toBe(105);
+  });
+
+  it('reconciles Equal to Heavens Aura storage while the character has no queued session', () => {
+    const content = loadOfficialContent();
+    const idle = createTestState();
+    idle.character!.energy = {
+      affinity: 'aura',
+      reserves: { aura: 25 },
+    };
+    idle.character!.attributes.energetic = { chi: 100_000 };
+    idle.character!.extensions.auraExternalStorageLastObservedAt = 1_000;
+    idle.character!.extensions.auraExternalStorageRemainder = 0;
+
+    const offline = reconcileSessions(idle, 601_000, content);
+    expect(offline.character?.energy.reserves.aura).toBe(125);
+    expect(offline.character?.extensions.auraExternalStorageLastObservedAt).toBe(601_000);
+    expect(reconcileSessions(offline, 601_000, content).character?.energy.reserves.aura).toBe(125);
+  });
+
   it('shortens Prodigy training sessions and preserves the requested duration while editing', () => {
     const content = loadOfficialContent();
     const activity = content.activities.get('train-physical')!;

@@ -2816,6 +2816,9 @@ export function GameApp({
                       reduzido {Math.round(auraBenefits.physicalDamageReduction * 100)}%; densidade
                       de Aura ×{auraBenefits.auraDensityMultiplier}.
                       {auraBenefits.sixthSense ? ' Sexto sentido ativo.' : ''}
+                      {auraBenefits.externalChiStoragePerMinute > 0
+                        ? ` Armazenamento externo: +${auraBenefits.externalChiStoragePerMinute} Aura/min.`
+                        : ''}
                     </p>
                     <p>Estilo de Ego</p>
                     <div className="category-rail">

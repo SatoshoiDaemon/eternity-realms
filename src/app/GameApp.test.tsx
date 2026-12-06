@@ -1172,6 +1172,7 @@ describe('Eternity Realms navigation and play flow', () => {
     expect(screen.getByRole('status')).toHaveTextContent('Superego desperto');
     expect(screen.getByText('Igual aos Céus')).toBeInTheDocument();
     expect(screen.getByText(/Sexto sentido ativo/)).toBeInTheDocument();
+    expect(screen.getByText(/Armazenamento externo: \+10 Aura\/min/)).toBeInTheDocument();
     expect(screen.getByText(/Técnicas automáticas:/)).toBeInTheDocument();
   });
 

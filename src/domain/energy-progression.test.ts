@@ -7,6 +7,7 @@ import { claimProdigy } from './prodigies';
 import {
   getAuraBenefits,
   getAuraRealm,
+  accrueAuraExternalStorage,
   getAvailableEnergyTechniques,
   getManaMasteryStage,
   recordAuraCombat,
@@ -266,6 +267,7 @@ describe('playable energy progression', () => {
       physicalMultiplier: 1.15,
       physicalDamageReduction: 0,
       auraCollectionMultiplier: 2,
+      externalChiStoragePerMinute: 0,
     });
     expect(
       getAuraBenefits(
@@ -280,6 +282,152 @@ describe('playable energy progression', () => {
       physicalDamageReduction: 0.2,
       auraDensityMultiplier: 10,
     });
+    expect(
+      getAuraBenefits(
+        {
+          ...atDevoto,
+          attributes: { ...atDevoto.attributes, energetic: { chi: 100_000 } },
+        },
+        aura,
+      ).externalChiStoragePerMinute,
+    ).toBe(10);
+  });
+
+  it('accrues persistent external Aura storage by elapsed time without replaying gains', () => {
+    const cultivated = {
+      ...character('aura'),
+      attributes: { ...character('aura').attributes, energetic: { chi: 100_000 } },
+      energy: {
+        ...character('aura').energy,
+        reserves: { aura: 3_500 },
+      },
+      extensions: {
+        auraExternalStorageLastObservedAt: 20_000,
+        auraExternalStorageRemainder: 0,
+      },
+    };
+
+    const afterOneMinute = accrueAuraExternalStorage(cultivated, aura, 80_000);
+    expect(afterOneMinute.energy.reserves.aura).toBe(3_510);
+    expect(afterOneMinute.extensions).toMatchObject({
+      auraExternalStorageLastObservedAt: 80_000,
+      auraExternalStorageRemainder: 0,
+    });
+    expect(accrueAuraExternalStorage(afterOneMinute, aura, 80_000)).toEqual(afterOneMinute);
+
+    const partialMinute = accrueAuraExternalStorage(cultivated, aura, 25_000);
+    expect(partialMinute.energy.reserves.aura).toBe(3_500);
+    expect(partialMinute.extensions.auraExternalStorageRemainder).toBe(50_000);
+    const completedMinute = accrueAuraExternalStorage(partialMinute, aura, 26_000);
+    expect(completedMinute.energy.reserves.aura).toBe(3_501);
+    expect(completedMinute.extensions.auraExternalStorageRemainder).toBe(0);
+  });
+
+  it('starts external Aura storage at the unlocked realm and ignores invalid or backward clocks', () => {
+    const atEqualToHeavens = {
+      ...character('aura'),
+      attributes: { ...character('aura').attributes, energetic: { chi: 100_000 } },
+      energy: { ...character('aura').energy, reserves: {} },
+    };
+    const initialized = accrueAuraExternalStorage(atEqualToHeavens, aura, 10_000);
+    expect(initialized.extensions).toMatchObject({
+      auraExternalStorageLastObservedAt: 10_000,
+      auraExternalStorageRemainder: 0,
+    });
+    expect(initialized.energy.reserves.aura).toBeUndefined();
+    const partialReserve = accrueAuraExternalStorage(initialized, aura, 15_000);
+    expect(partialReserve.energy.reserves.aura).toBeUndefined();
+    expect(partialReserve.extensions.auraExternalStorageRemainder).toBe(50_000);
+
+    const chiBackedReserve = {
+      ...atEqualToHeavens,
+      extensions: {
+        auraExternalStorageLastObservedAt: 0,
+        auraExternalStorageRemainder: 0,
+      },
+    };
+    expect(accrueAuraExternalStorage(chiBackedReserve, aura, 60_000).energy.reserves.aura).toBe(
+      100_010,
+    );
+
+    const noChiDefinition = {
+      ...aura,
+      realms: [
+        {
+          ...aura.realms![0]!,
+          minimumChi: 0,
+          benefits: { externalChiStoragePerMinute: 10 },
+        },
+      ],
+    };
+    const noStoredPool = {
+      ...character('aura'),
+      attributes: { ...character('aura').attributes, energetic: {} },
+      energy: { ...character('aura').energy, reserves: {} },
+      extensions: {
+        auraExternalStorageLastObservedAt: 0,
+        auraExternalStorageRemainder: 0,
+      },
+    };
+    expect(
+      accrueAuraExternalStorage(noStoredPool, noChiDefinition, 60_000).energy.reserves.aura,
+    ).toBe(10);
+
+    const belowRealm = {
+      ...atEqualToHeavens,
+      attributes: { ...atEqualToHeavens.attributes, energetic: { chi: 99_999 } },
+    };
+    expect(accrueAuraExternalStorage(belowRealm, aura, 10_000)).toBe(belowRealm);
+    const invalidCheckpoint = {
+      ...atEqualToHeavens,
+      extensions: {
+        auraExternalStorageLastObservedAt: 'legacy',
+        auraExternalStorageRemainder: 'invalid',
+      },
+    };
+    expect(accrueAuraExternalStorage(invalidCheckpoint, aura, 30_000).extensions).toMatchObject({
+      auraExternalStorageLastObservedAt: 30_000,
+      auraExternalStorageRemainder: 0,
+    });
+
+    const futureCheckpoint = {
+      ...atEqualToHeavens,
+      extensions: {
+        auraExternalStorageLastObservedAt: 40_000,
+        auraExternalStorageRemainder: 0,
+      },
+    };
+    expect(accrueAuraExternalStorage(futureCheckpoint, aura, 30_000)).toBe(futureCheckpoint);
+    const manaCharacter = character('mana');
+    expect(accrueAuraExternalStorage(manaCharacter, aura, 30_000)).toBe(manaCharacter);
+    expect(() => accrueAuraExternalStorage(atEqualToHeavens, aura, Number.NaN)).toThrow(
+      'time must be a non-negative safe integer',
+    );
+  });
+
+  it('rejects unsafe external Aura reserve arithmetic', () => {
+    const overflowing = {
+      ...character('aura'),
+      attributes: { ...character('aura').attributes, energetic: { chi: 100_000 } },
+      energy: {
+        ...character('aura').energy,
+        reserves: { aura: Number.MAX_SAFE_INTEGER },
+      },
+      extensions: {
+        auraExternalStorageLastObservedAt: 0,
+        auraExternalStorageRemainder: 0,
+      },
+    };
+    expect(() => accrueAuraExternalStorage(overflowing, aura, 60_000)).toThrow(
+      'Aura reserve exceeds the safe integer range',
+    );
+    const overflowedInterval = {
+      ...overflowing,
+      energy: { ...overflowing.energy, reserves: { aura: 0 } },
+    };
+    expect(() =>
+      accrueAuraExternalStorage(overflowedInterval, aura, Number.MAX_SAFE_INTEGER),
+    ).toThrow('calculation exceeds the safe integer range');
   });
 
   it('selects one Ego style, grants its matching automatic technique, and doubles controlled Aura at Iluminado', () => {
