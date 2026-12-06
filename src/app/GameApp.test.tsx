@@ -210,6 +210,29 @@ afterEach(() => {
 });
 
 describe('Eternity Realms navigation and play flow', () => {
+  it('lets a Slime digest organic inventory materials and persists the recovered HP', async () => {
+    const state = gameWithCharacter('Gel');
+    state.character!.raceId = 'slime';
+    state.character!.attributes.physical.vigor = 20;
+    state.character!.extensions.combatHp = 5;
+    state.character!.inventory['wild-herb'] = 1;
+    const { repository } = await mountApp({ state, content: loadOfficialContent() });
+
+    tab('Personagem');
+    expect(screen.getByText(/cada unidade restaura até 10 HP/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('tab', { name: 'Inventário' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Digerir Erva silvestre' }));
+
+    await waitFor(() => {
+      expect(repository.state?.character?.extensions.combatHp).toBe(15);
+      expect(repository.state?.character?.inventory['wild-herb']).toBe(0);
+    });
+    expect(repository.state?.events.map(({ type }) => type)).toEqual([
+      'item.consumed',
+      'resource.restored',
+    ]);
+  });
+
   it('lets a Slime select amorphous disguises and save a witnessed appearance', async () => {
     const state = gameWithCharacter('Gel');
     state.character!.raceId = 'slime';
@@ -222,6 +245,7 @@ describe('Eternity Realms navigation and play flow', () => {
     await waitFor(() => expect(repository.state?.character?.racialForm).toBe('object'));
     fireEvent.click(screen.getByRole('button', { name: 'Aparência testemunhada' }));
     await waitFor(() => expect(repository.state?.character?.racialForm).toBe('witnessed-face'));
+    await screen.findByLabelText('Pessoa cuja aparência foi vista');
     fireEvent.change(screen.getByLabelText('Pessoa cuja aparência foi vista'), {
       target: { value: 'Capitã Íris' },
     });

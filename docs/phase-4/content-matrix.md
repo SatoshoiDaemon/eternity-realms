@@ -616,3 +616,20 @@ O contrato declarativo de atividades agora aceita requisitos anyOf e allOf de tr
 ### Validação técnica do checkpoint de mobilidade vertical (06/12/2026)
 
 Passaram 1.111 testes em 62 arquivos. Cobertura V8: statements 6.688/6.688, branches 7.137/7.137, functions 1.583/1.583 e lines 6.055/6.055 (100%; 66 arquivos cobertos e três vazios ignorados). Typecheck, ESLint, Prettier, validação de conteúdo/changelog, build web, `assembleDebug` e `lintDebug` passaram com Gradle 8.14.3. APK local de 15.258.999 bytes, SHA-256 `6ccda8d46a4b408b0cc47d2ad33b51dfb17eda3ffdc1ef572c65373f54e8bae8`.
+
+### Fase 4.1 — digestão orgânica do Slime (06/12/2026)
+
+| Estado                   | Situação                                                                                                                                                                                                      |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Documentado              | A fisiologia do Slime digere material orgânico; o cânone não define benefício numérico nem obriga alimentação.                                                                                                |
+| Registrado               | `racialMechanics.organicDigestion` define propriedade de item e HP por unidade; itens biológicos e matérias-primas orgânicas declaram a propriedade reutilizável `organic`.                                   |
+| Mecânica parcial da raça | A ação consome uma unidade e restaura até 10 HP persistidos, sem ultrapassar o máximo derivado de Vigor; o valor é configurável. Isso conclui a digestão, enquanto outros traços da raça permanecem parciais. |
+| Interface                | A ficha explica o efeito e o inventário oferece `Digerir` apenas para Slimes com itens orgânicos.                                                                                                             |
+| Obtenível                | Ervas e outros recursos marcados entram no inventário por atividades e recompensas existentes; a ação pode ser usada quando o personagem está ferido.                                                         |
+| Testado                  | Domínio, registry, UI, eventos de consumo/restauração, idempotência e save persistido são cobertos por testes comportamentais.                                                                                |
+
+A digestão é opcional e não cria fome, necessidade de comida ou necessidade de sono. Itens que já servem a outras receitas ou necessidades mantêm suas demais funções; a carne humana, por exemplo, pode ser usada pelo Oni ou digerida pelo Slime. O CSV tem 940 registros de conteúdo no snapshot deste checkpoint.
+
+### Validação técnica do checkpoint de digestão orgânica (06/12/2026)
+
+Passaram 1.118 testes em 62 arquivos. Cobertura V8: statements 6.732/6.732, branches 7.181/7.181, functions 1.588/1.588 e lines 6.093/6.093 (100%; 66 arquivos cobertos e três vazios ignorados). Typecheck, ESLint, Prettier, validação de conteúdo/changelog, build web, APK debug Gradle 8.14.3 e `lintDebug` passaram. APK local: 15.641.594 bytes, SHA-256 `dede995285db7b37e0dfe3890df794b2a2291ed99623427094554e0c96ce5212`.

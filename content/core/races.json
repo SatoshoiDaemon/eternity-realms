@@ -5133,7 +5133,7 @@
       "manter propriedades da composição escolhida."
     ],
     "source": "Notion: Eternity Realms — Sistemas originais do RP (2026-11-08; atualização de Kitsune/2026-11-08)",
-    "adaptationNotes": "Metamorfose oferece formas humanoide, de objeto e aparência testemunhada; o nome/descrição imitada persiste na ficha. A Redução de Dano 2/1 foi adaptada a 20% no golpe desarmado correspondente. Como o cânone não define o nível de iniciante, o bônus de Ferro/Prata usa nível até 20, ajustável no modificador declarativo. A raça não declara necessidades biológicas. Mente Colmeia compartilha foco de alvo entre Slimes adjacentes, percebe estados emocionais por status mentais e prioriza atacar sua fonte quando não há foco mais influente; a voz do mais alto nível orienta a escolha. Passagem por aberturas, digestão de matéria orgânica, percepção emocional e interações da composição dependem de geometria, consumo ou comunicação ainda pendentes.",
+    "adaptationNotes": "Metamorfose oferece formas humanoide, de objeto e aparência testemunhada; o nome/descrição imitada persiste na ficha. A Redução de Dano 2/1 foi adaptada a 20% no golpe desarmado correspondente. Como o cânone não define o nível de iniciante, o bônus de Ferro/Prata usa nível até 20, ajustável no modificador declarativo. A raça não declara necessidades biológicas. Mente Colmeia compartilha foco de alvo entre Slimes adjacentes, percebe estados emocionais por status mentais e prioriza atacar sua fonte quando não há foco mais influente; a voz do mais alto nível orienta a escolha. A digestão orgânica consome um item marcado organic e restaura 10 HP configuráveis; passagem por aberturas e interações da composição ainda dependem de geometria ou dados de composição.",
     "combatTags": ["base:gelatinous", "base:regenerative", "base:corrosive"],
     "combatTag": {
       "id": "race:slime-acidic-body",
@@ -5540,6 +5540,10 @@
       ],
       "attributeBonuses": {},
       "attributeMultipliers": {},
+      "organicDigestion": {
+        "itemProperty": "organic",
+        "hpPerItem": 10
+      },
       "mitigation": {},
       "damageReduction": 0,
       "regenerationPerAction": 0,

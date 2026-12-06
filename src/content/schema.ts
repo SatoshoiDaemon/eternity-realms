@@ -558,6 +558,12 @@ const racialTalentSlotSchema = z.object({
   requiredLevel: z.number().int().positive().safe(),
 });
 const racialMechanicsSchema = z.object({
+  organicDigestion: z
+    .object({
+      itemProperty: z.string().trim().min(1),
+      hpPerItem: z.number().int().positive().safe(),
+    })
+    .optional(),
   features: z
     .array(z.object({ id, name: z.string().trim().min(1), description: z.string() }))
     .default([]),

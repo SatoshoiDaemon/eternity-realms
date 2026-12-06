@@ -10,6 +10,18 @@ import { loadContentPacks, loadOfficialContent } from './registry';
 import { testPack } from '../test/fixtures';
 
 describe('declarative content registry', () => {
+  it('configures Slime organic digestion through reusable race and item properties', () => {
+    const content = loadOfficialContent();
+    const slime = content.races.get('slime')!;
+    expect(slime.racialMechanics?.organicDigestion).toEqual({
+      itemProperty: 'organic',
+      hpPerItem: 10,
+    });
+    expect(content.items.get('wild-herb')?.properties).toContain('organic');
+    expect(content.items.get('human-meat')?.properties).toContain('organic');
+    expect(content.items.get('iron-ore')?.properties ?? []).not.toContain('organic');
+  });
+
   it('configures Caelum time distortion and unlocks the celestial countermeasure by stage', () => {
     const content = loadOfficialContent();
     const energy = content.energies.get('energy:unaffiliated')!;

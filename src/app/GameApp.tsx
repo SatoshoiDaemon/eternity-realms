@@ -3,7 +3,7 @@ import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } fro
 import { loadOfficialContent, type ContentCatalog } from '../content/registry';
 import { claimMission, getMissionProgress } from '../domain/mission-engine';
 import { craftRecipe } from '../domain/crafting';
-import { consumeItem } from '../domain/item-use';
+import { consumeItem, digestOrganicMaterial } from '../domain/item-use';
 import {
   getAllImplantDefinitions,
   getAlchemicalLoad,
@@ -564,12 +564,14 @@ export function GameApp({
   );
 
   const consumeItemAction = useCallback(
-    (itemId: string) =>
+    (itemId: string, mode: 'consume' | 'digest' = 'consume') =>
       runSafely(async () => {
         await transact((current) => {
           const state = current ?? createInitialGameState();
-          const useId = `${state.character?.id ?? 'character'}:use:${state.revision + 1}:${itemId}`;
-          return consumeItem(state, activeContent, itemId, useId, clock());
+          const useId = `${state.character?.id ?? 'character'}:use:${state.revision + 1}:${mode}:${itemId}`;
+          return mode === 'digest'
+            ? digestOrganicMaterial(state, activeContent, itemId, useId, clock())
+            : consumeItem(state, activeContent, itemId, useId, clock());
         }, 'app');
       }),
     [activeContent, clock, runSafely, transact],
@@ -2327,6 +2329,17 @@ export function GameApp({
                     }}
                   />
                 )}
+                {activeRace?.racialMechanics?.organicDigestion && (
+                  <div className="racial-trait-group">
+                    <h3>Digestão orgânica</h3>
+                    <p>
+                      Pode digerir itens com a propriedade{' '}
+                      {activeRace.racialMechanics.organicDigestion.itemProperty}; cada unidade
+                      restaura até {activeRace.racialMechanics.organicDigestion.hpPerItem} HP. Não
+                      há necessidade de comida ou sono.
+                    </p>
+                  </div>
+                )}
                 {!!activeRace?.racialMechanics?.needs.length && (
                   <div className="racial-trait-group">
                     <h3>Necessidades fisiológicas</h3>
@@ -3005,6 +3018,9 @@ export function GameApp({
                 {categories.map(([itemId, quantity]) => {
                   const item = activeContent.items.get(itemId);
                   const consumable = item?.consumable;
+                  const digestion = activeRace?.racialMechanics?.organicDigestion;
+                  const digestible =
+                    digestion !== undefined && item?.properties?.includes(digestion.itemProperty);
                   const needUnavailable =
                     consumable?.effect === 'satisfy-racial-need' &&
                     !activeRace?.racialMechanics?.needs.some(
@@ -3026,6 +3042,17 @@ export function GameApp({
                           onClick={() => consumeItemAction(itemId)}
                         >
                           Usar
+                        </button>
+                      )}
+                      {digestible && (
+                        <button
+                          className="quiet-button"
+                          type="button"
+                          aria-label={`Digerir ${item!.name}`}
+                          disabled={quantity < 1}
+                          onClick={() => consumeItemAction(itemId, 'digest')}
+                        >
+                          Digerir
                         </button>
                       )}
                     </li>
