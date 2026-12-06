@@ -2472,7 +2472,7 @@ describe('shared character combat contract', () => {
     expect(derivedMana.energy).toMatchObject({ mana: 0 });
   });
 
-  it('activates declarative Aura sensing after reaching the Devoto realm', () => {
+  it('activates Devoto Aura sensing and Equal to Heavens sixth sense at their Chi thresholds', () => {
     const beforeDevoto = {
       ...character(),
       attributes: {
@@ -2484,6 +2484,10 @@ describe('shared character combat contract', () => {
     const atDevoto = {
       ...beforeDevoto,
       attributes: { ...beforeDevoto.attributes, energetic: { chi: 15_000 } },
+    };
+    const atEqualToHeavens = {
+      ...beforeDevoto,
+      attributes: { ...beforeDevoto.attributes, energetic: { chi: 100_000 } },
     };
     const definitions = [...content.energies.values()];
     const beforeActor = createCharacterCombatActor(
@@ -2504,9 +2508,20 @@ describe('shared character combat contract', () => {
       undefined,
       definitions,
     );
+    const equalToHeavensActor = createCharacterCombatActor(
+      atEqualToHeavens,
+      content.items,
+      defaults,
+      [],
+      undefined,
+      undefined,
+      definitions,
+    );
 
     expect(beforeActor.tags).not.toContain('energy:aura-sense');
     expect(devotoActor.tags).toContain('energy:aura-sense');
+    expect(devotoActor.tags).not.toContain('energy:aura-sixth-sense');
+    expect(equalToHeavensActor.tags).toContain('energy:aura-sixth-sense');
   });
 
   it('applies Aura realm density to every Aura-tagged attack including mod actions', () => {

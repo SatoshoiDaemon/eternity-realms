@@ -721,3 +721,16 @@ Passaram 1.164 testes em 65 arquivos. Cobertura V8: statements 6.925/6.925, bran
 ### Validação técnica do Sentido de Aura do Devoto (06/12/2026)
 
 Passaram 1.166 testes em 65 arquivos. Cobertura V8: statements 6.969/6.969, branches 7.504/7.504, functions 1.663/1.663 e lines 6.310/6.310 (100%; 69 arquivos cobertos e três vazios ignorados). Typecheck, ESLint, Prettier, validação de conteúdo/changelog, build web, `assembleDebug` e `lintDebug` passaram com Gradle 8.14.3. APK local de 15.650.815 bytes, SHA-256 `0c02b4c109c4ee815f5ec7213736ebf573c973cc365c7b11b4d25a17449535cc`. O Sentido de Aura agora cobre caminhos ativos sem reserva restante, estimativa e energia de mods. A auditoria das raças, demais benefícios energéticos e efeitos continua; a Fase 4.1 permanece em andamento.
+
+### Fase 4.1 — Sexto Sentido de Aura (06/12/2026)
+
+- **Documentado:** Igual aos Céus, em 100.000 Chi, concede sexto sentido para reagir a ataques de pontos cegos.
+- **Registrado:** `energy:aura-sixth-sense` declara reação em `attack.hit`, condição `blind_spot` e evasão pelo motor universal. `forced_evasion` aceita reações sem custo, preservando os custos declarados das habilidades existentes.
+- **Mecânica integralmente implementada:** o personagem evita cada ataque recebido marcado `blind_spot`; ataques `inevitable` não são evitados. A reação não consome reserva, status ou carga porque não há limite de usos documentado. Inimigos e mods usam a mesma propriedade de ação.
+- **Interface:** a ficha de Aura informa que o Sexto Sentido reage automaticamente a ataques de pontos cegos.
+- **Obtenível:** automático ao cultivar 100.000 Chi e alcançar Igual aos Céus.
+- **Testado:** desbloqueio no limite de Chi, ataques consecutivos de ponto cego do Rastreador da Pedreira, ausência de custo, ataques normais e inevitáveis, e texto da ficha.
+
+### Validação técnica do Sexto Sentido de Aura (06/12/2026)
+
+Passaram 1.169 testes em 65 arquivos. Cobertura V8: statements 6.973/6.973, branches 7.517/7.517, functions 1.664/1.664 e lines 6.314/6.314 (100%; 69 arquivos cobertos e três vazios ignorados). Typecheck, ESLint, Prettier, validação de conteúdo/changelog, build web, `assembleDebug` e `lintDebug` passaram com Gradle 8.14.3. APK local de 15.651.389 bytes, SHA-256 `54b8f109e1a39ea098a74b356f7acd6ae4b3b85de8189d246ee80db02dfa6cd9`. O efeito é obtenível em Igual aos Céus e aciona o mesmo pipeline de combate usado por conteúdo oficial e mods. A Fase 4.1 permanece em andamento.

@@ -500,6 +500,7 @@ export function createCharacterCombatActor(
         ...milestoneCombatTags,
         ...unaffiliated.combatTags,
         ...(auraBenefits.auraSense ? ['energy:aura-sense'] : []),
+        ...(auraBenefits.sixthSense ? ['energy:aura-sixth-sense'] : []),
         ...(unaffiliated.canSenseEnergy || unaffiliated.canSenseSupernatural
           ? ['energy:unaffiliated-sixth-sense']
           : []),

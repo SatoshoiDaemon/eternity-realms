@@ -2836,7 +2836,9 @@ export function GameApp({
                       {auraBenefits.superegoEligible
                         ? ' Superego habilitado após três feitos.'
                         : ''}
-                      {auraBenefits.sixthSense ? ' Sexto sentido ativo.' : ''}
+                      {auraBenefits.sixthSense
+                        ? ' Sexto sentido ativo: reage automaticamente a ataques de pontos cegos.'
+                        : ''}
                       {auraBenefits.externalChiStoragePerMinute > 0
                         ? ` Armazenamento externo: +${auraBenefits.externalChiStoragePerMinute} Aura/min.`
                         : ''}

@@ -33,12 +33,12 @@
         "target": "enemy",
         "intervalMs": 700,
         "accuracy": 0.82,
-        "properties": ["surprise"],
+        "properties": ["surprise", "blind_spot"],
         "damage": {
           "amount": 14,
           "channel": "physical",
           "subtype": "piercing",
-          "properties": ["leaping", "surprise"],
+          "properties": ["leaping", "surprise", "blind_spot"],
           "origin": {
             "kind": "ability",
             "id": "core:stalker-pounce"

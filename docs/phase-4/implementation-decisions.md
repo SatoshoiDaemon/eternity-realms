@@ -290,3 +290,9 @@ Em 06/12/2026, a propriedade `auraDensityMultiplier` dos reinos Sábio e Igual a
 ## Sentido de Aura do Devoto: percepção e estimativa
 
 Em 06/12/2026, a ficha canônica confirma que o reino Devoto percebe todas as energias exceto Nulo e estima a força dos adversários. A adaptação usa a condição declarativa reutilizável `has_non_nulo_energy` para reconhecer caminhos energéticos e reservas positivas, ignorando Nulo; `target_gate_bypass` permite selecionar alvos invisíveis/camuflados sem revelar sua presença visual. `estimateCombatStrength` registra a soma dos seis atributos físicos efetivos e do Poder Energético do alvo; quando o alvo não declara esse campo, a soma das reservas energéticas não-Nulo fornece a estimativa inicial. O resultado fracionário segue o arredondamento para baixo e aparece em `sensedStrengthEstimate` no log de combate. A fórmula, escolhida porque a fonte não define uma escala de força, não impõe limites e permanece disponível ao conteúdo de mods.
+
+## Sexto Sentido de Aura e reação a pontos cegos
+
+Em 06/12/2026, o reino Igual aos Céus passa a habilitar automaticamente `energy:aura-sixth-sense` ao atingir 100.000 Chi. A regra reativa de `attack.hit` evita toda ação recebida declarada com propriedade `blind_spot`; ataques com propriedade `inevitable` preservam a garantia de acerto do motor. Como a ficha canônica não define cargas ou limite de usos, a adaptação não consome Chi, status ou carga, e reage novamente a cada novo ataque elegível. A tag do Salto de emboscada do Rastreador da Pedreira demonstra o mesmo contrato de propriedade que pode ser reutilizado por conteúdo de mods.
+
+Para permitir essa habilidade sem criar uma segunda operação de evasão, `forced_evasion` agora aceita configuração sem custo ou com o par completo `statusId`/`potencyCost`; as reações existentes com cargas conservam seu consumo. A ficha de Aura informa que o benefício reage automaticamente a ataques de pontos cegos.

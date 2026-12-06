@@ -1180,7 +1180,9 @@ describe('Eternity Realms navigation and play flow', () => {
     await waitFor(() => expect(repository.state?.character?.energy.auraSuperego).toBe(true));
     expect(screen.getByRole('status')).toHaveTextContent('Superego desperto');
     expect(screen.getByText('Igual aos Céus')).toBeInTheDocument();
-    expect(screen.getByText(/Sexto sentido ativo/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/Sexto sentido ativo: reage automaticamente a ataques de pontos cegos/),
+    ).toBeInTheDocument();
     expect(screen.getByText(/Armazenamento externo: \+10 Aura\/min/)).toBeInTheDocument();
     expect(screen.getByText(/Todos os reinos de Aura alcançados/)).toBeInTheDocument();
     expect(screen.getByText(/Técnicas automáticas:/)).toBeInTheDocument();

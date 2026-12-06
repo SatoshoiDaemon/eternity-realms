@@ -4372,20 +4372,32 @@ function reactToIncomingHit(
     if (rule.type !== 'forced_evasion' || typeof rule.value !== 'object' || rule.value === null) {
       continue;
     }
-    const value = rule.value as { statusId: string; potencyCost: number; message?: string };
-    const status = defender.effects.find((effect) => effect.id === value.statusId);
+    const value = rule.value as {
+      statusId?: string;
+      potencyCost?: number;
+      message?: string;
+    };
+    if ((value.statusId === undefined) !== (value.potencyCost === undefined)) continue;
+    const status = value.statusId
+      ? defender.effects.find((effect) => effect.id === value.statusId)
+      : undefined;
     const potency = status?.potency === undefined || status.potency === 0 ? 1 : status.potency;
-    if (!status || potency < value.potencyCost) continue;
+    if (value.statusId && (!status || potency < value.potencyCost!)) continue;
     if (hasTagUsageConstraint(rule)) recordTagEffectUse(defender, rule);
-    const remaining = potency - value.potencyCost;
-    if (remaining === 0) {
-      removeActorEffects(defender, (effect) => effect === status);
-    } else {
-      status.potency = remaining;
+    if (status && value.potencyCost !== undefined) {
+      const remaining = potency - value.potencyCost;
+      if (remaining === 0) {
+        removeActorEffects(defender, (effect) => effect === status);
+      } else {
+        status.potency = remaining;
+      }
     }
     return {
       evaded: true,
-      applied: [`charge-consumed:${value.statusId}`, `forced-evasion:${rule.interactionId}`],
+      applied: [
+        ...(value.statusId ? [`charge-consumed:${value.statusId}`] : []),
+        `forced-evasion:${rule.interactionId}`,
+      ],
       rules: [rule],
       ...(value.message ? { message: value.message } : {}),
     };

@@ -3057,6 +3057,42 @@
     "properties": ["energy-sense", "aura"]
   },
   {
+    "id": "energy:aura-sixth-sense",
+    "category": "affinity",
+    "name": "Sexto Sentido — Igual aos Céus",
+    "description": "Reage automaticamente a ataques não inevitáveis recebidos de pontos cegos.",
+    "origin": "energy:aura",
+    "activationConditions": ["aura realm is aura:igual-aos-ceus"],
+    "eventsObserved": ["attack.hit"],
+    "modifiers": [
+      {
+        "id": "aura-sixth-sense-blind-spot-evasion",
+        "event": "attack.hit",
+        "conditions": [
+          { "path": "attack.properties", "op": "includes", "value": "blind_spot" },
+          { "path": "attack.properties", "op": "not_includes", "value": "inevitable" }
+        ],
+        "interactionId": "energy:aura-sixth-sense-reaction",
+        "potency": 1,
+        "priority": 100,
+        "effect": {
+          "type": "forced_evasion",
+          "value": {
+            "message": "O Sexto Sentido de Aura percebe o ataque do ponto cego e evita o impacto."
+          }
+        }
+      }
+    ],
+    "interactions": [
+      {
+        "id": "energy:aura-sixth-sense-reaction",
+        "counterplay": "A reação ocorre em ataques marcados com blind_spot e não evita ataques inevitáveis. Não consome Chi nem uma carga por combate."
+      }
+    ],
+    "requirements": [],
+    "properties": ["aura", "sixth-sense", "reaction"]
+  },
+  {
     "id": "energy:unaffiliated-vitality-drain",
     "category": "affinity",
     "name": "Sede Assassina — Restrição Celestial",

@@ -1349,37 +1349,69 @@ describe('deterministic event combat', () => {
             conditions: [],
             effect: {
               type: 'forced_evasion',
-              value: { statusId: 'core:charge', potencyCost: 8 },
+              value: { statusId: 'test:charge', potencyCost: 8 },
             },
           },
         ],
       },
     ]);
-    const attackWith = (potency?: number) =>
-      advanceCombat(
-        createCombatState(
-          `forced-evasion-charge:${potency ?? 'none'}`,
-          [
-            actor('a-attacker', 'party'),
-            actor('z-defender', 'enemy', {
-              tags: ['race:forced-evasion-test'],
-              actions: [],
-              effects:
-                potency === undefined
-                  ? []
-                  : [{ id: 'core:charge', category: 'buff', potency, counter: 99 }],
-            }),
-          ],
-          222,
-          {},
-          evasionTag,
-        ),
-        0,
-      ).log[0]!;
+    const attackWith = (potency?: number, registry: EnemyTagDefinition[] = evasionTag) => {
+      const initial = createCombatState(
+        `forced-evasion-charge:${potency ?? 'none'}`,
+        [
+          actor('a-attacker', 'party'),
+          actor('z-defender', 'enemy', {
+            tags: ['race:forced-evasion-test'],
+            actions: [],
+            effects:
+              potency === undefined
+                ? []
+                : [{ id: 'test:charge', category: 'buff', potency, counter: 99 }],
+          }),
+        ],
+        222,
+        {},
+        registry,
+      );
+      if (potency !== undefined) {
+        expect(
+          initial.actors
+            .find(({ id }) => id === 'z-defender')
+            ?.effects.find(({ id }) => id === 'test:charge')?.potency,
+        ).toBe(potency);
+      }
+      return advanceCombat(initial, 0).log[0]!;
+    };
 
     expect(attackWith().evaded).toBe(false);
     expect(attackWith(4).evaded).toBe(false);
+    expect(attackWith(7).evaded).toBe(false);
     expect(attackWith(8)).toMatchObject({ evaded: true, damageFinal: 0 });
+    const unaffordableChargeCost = evasionTag.map((tag) => ({
+      ...tag,
+      modifiers: tag.modifiers.map((rule) =>
+        rule.effect.type === 'forced_evasion'
+          ? {
+              ...rule,
+              effect: {
+                type: 'forced_evasion' as const,
+                value: { statusId: 'test:charge', potencyCost: Number.MAX_SAFE_INTEGER },
+              },
+            }
+          : rule,
+      ),
+    }));
+    expect(attackWith(8, unaffordableChargeCost)).toMatchObject({ evaded: false });
+
+    const malformedChargeTag = {
+      ...evasionTag[0]!,
+      modifiers: evasionTag[0]!.modifiers.map((rule) =>
+        rule.effect.type === 'forced_evasion'
+          ? { ...rule, effect: { type: 'forced_evasion', value: { statusId: 'test:charge' } } }
+          : rule,
+      ),
+    } as unknown as EnemyTagDefinition;
+    expect(attackWith(8, [malformedChargeTag]).evaded).toBe(false);
   });
 
   it('adds the configured base potency for each successful status application', () => {
@@ -14413,6 +14445,124 @@ describe('Nephalem Oni-potency in automatic combat', () => {
       unexpectedVictory.actors
         .find(({ id }) => id === 'player:persistent-nephalem')!
         .effects.some(({ id }) => id === 'race:nephalem-conviction'),
+    ).toBe(false);
+  });
+
+  it('lets declarative Aura sixth sense repeatedly react to blind-spot attacks without a charge', () => {
+    const senseTag: EnemyTagDefinition = {
+      id: 'test:aura-sixth-sense',
+      category: 'affinity',
+      name: 'Aura sixth sense',
+      description: 'React to blind-spot attacks.',
+      origin: 'energy:aura',
+      activationConditions: [],
+      eventsObserved: ['attack.hit'],
+      modifiers: [
+        {
+          id: 'aura-sixth-sense-reaction',
+          event: 'attack.hit',
+          conditions: [
+            { path: 'attack.properties', op: 'includes', value: 'blind_spot' },
+            { path: 'attack.properties', op: 'not_includes', value: 'inevitable' },
+          ],
+          interactionId: 'energy:aura-sixth-sense-reaction',
+          potency: 1,
+          priority: 100,
+          effect: {
+            type: 'forced_evasion',
+            value: { message: 'Aura sixth sense reacts to the blind spot.' },
+          },
+        },
+      ],
+      interactions: [
+        {
+          id: 'energy:aura-sixth-sense-reaction',
+          counterplay: 'Only actions marked blind_spot trigger the reaction.',
+        },
+      ],
+      requirements: [],
+      properties: ['aura', 'sixth-sense'],
+    };
+    const registry = loadTagRegistry([...BASE_ENEMY_TAGS, senseTag]);
+    const run = (properties: string[], durationMs: number) => {
+      const action: CombatAction = {
+        ...strike,
+        id: `test:sixth-sense-${properties.join('-') || 'ordinary'}`,
+        intervalMs: 1_000,
+        properties,
+        damage: { ...strike.damage!, properties },
+      };
+      const observer = actor('a-aura-equal-heavens', 'party', {
+        tags: [senseTag.id],
+        actions: [],
+        actionPriority: [],
+      });
+      const attacker = actor('z-blind-spot-attacker', 'enemy', {
+        actions: [action],
+        actionPriority: [action.id],
+      });
+      return advanceCombat(
+        createCombatState(
+          `aura-sixth-sense:${properties.join('-')}`,
+          [observer, attacker],
+          702,
+          {},
+          registry,
+        ),
+        durationMs,
+      ).log.filter(({ actionId }) => actionId === action.id);
+    };
+
+    const blindSpotAttacks = run(['blind_spot'], 1_000);
+    expect(blindSpotAttacks).toHaveLength(2);
+    expect(blindSpotAttacks.map(({ evaded }) => evaded)).toEqual([true, true]);
+    expect(blindSpotAttacks[0]?.effectsApplied).toContain(
+      'forced-evasion:energy:aura-sixth-sense-reaction',
+    );
+    expect(
+      blindSpotAttacks[0]?.effectsApplied.some((effect) => effect.startsWith('charge-consumed:')),
+    ).toBe(false);
+    expect(run([], 0)[0]?.evaded).toBe(false);
+    expect(run(['blind_spot', 'inevitable'], 0)[0]?.evaded).toBe(false);
+  });
+
+  it('integrates Equal to Heavens sixth sense with the official Quarry Stalker ambush', () => {
+    const content = loadOfficialContent();
+    const stalkerDefinition = content.enemies.get('core:quarry-stalker')!;
+    const pounce = stalkerDefinition.actions[0]!;
+    expect(pounce.properties).toContain('blind_spot');
+
+    const equalToHeavens = actor('a-aura-equal-to-heavens', 'party', {
+      tags: ['energy:aura-sixth-sense'],
+      actions: [],
+      actionPriority: [],
+    });
+    const stalker = actor('z-quarry-stalker', 'enemy', {
+      tags: [...stalkerDefinition.tags],
+      actions: [{ ...pounce, accuracy: 1 }],
+      actionPriority: [pounce.id],
+      attributes: { ...actor('stalker-stats', 'enemy').attributes, speed: 20 },
+    });
+    const initial = createCombatState(
+      'equal-to-heavens-blind-spot',
+      [equalToHeavens, stalker],
+      703,
+      {},
+      [...content.enemyTags.values()],
+      [...content.effects.values()] as unknown as CombatStatusDefinition[],
+    );
+    const firstAttack = advanceCombat(initial, 0);
+    const secondAttack = advanceCombat(firstAttack, 700);
+    const pounceAttacks = secondAttack.log.filter(({ actionId }) => actionId === pounce.id);
+
+    expect(pounceAttacks.length).toBeGreaterThanOrEqual(2);
+    expect(pounceAttacks.every(({ evaded }) => evaded)).toBe(true);
+    expect(pounceAttacks[0]?.message).toContain('Sexto Sentido de Aura');
+    expect(pounceAttacks[0]?.effectsApplied).toContain(
+      'forced-evasion:energy:aura-sixth-sense-reaction',
+    );
+    expect(
+      pounceAttacks[0]?.effectsApplied.some((effect) => effect.startsWith('charge-consumed:')),
     ).toBe(false);
   });
 

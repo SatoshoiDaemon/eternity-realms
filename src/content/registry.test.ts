@@ -50,7 +50,7 @@ describe('declarative content registry', () => {
     expect(stalker.actions[0]).toMatchObject({
       id: 'core:stalker-pounce',
       kind: 'area',
-      properties: ['surprise'],
+      properties: expect.arrayContaining(['surprise', 'blind_spot']),
       damage: { properties: expect.arrayContaining(['surprise']) },
     });
     expect(premonition.payload).toMatchObject({

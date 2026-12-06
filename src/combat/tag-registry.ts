@@ -397,16 +397,17 @@ const tagEffectSchema = z
         effect.value !== null &&
         z
           .object({
-            statusId: z.string().trim().min(1),
-            potencyCost: z.number().int().positive().safe(),
+            statusId: z.string().trim().min(1).optional(),
+            potencyCost: z.number().int().positive().safe().optional(),
             message: z.string().trim().min(1).optional(),
           })
+          .refine((value) => (value.statusId === undefined) === (value.potencyCost === undefined))
           .safeParse(effect.value).success
       )
     ) {
       context.addIssue({
         code: 'custom',
-        message: 'Forced evasion must declare a status cost.',
+        message: 'Forced evasion must declare both status cost fields or neither.',
       });
     }
     if (

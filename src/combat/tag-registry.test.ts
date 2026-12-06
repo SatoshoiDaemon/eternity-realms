@@ -76,11 +76,14 @@ function matchingContext(conditions: TagCondition[]): Record<string, unknown> {
 const registry = loadTagRegistry(BASE_ENEMY_TAGS);
 
 describe('data driven enemy tags', () => {
-  it('loads the complete namespaced 64 tag core registry including declarative markers', () => {
-    expect(registry).toHaveLength(64);
+  it('loads the complete namespaced 65 tag core registry including declarative markers', () => {
+    expect(registry).toHaveLength(65);
     expect(registry.every((tag) => tag.id.includes(':'))).toBe(true);
     expect(registry.find(({ id }) => id === 'base:malignant')?.modifiers).toEqual([]);
-    expect(new Set(registry.map((tag) => tag.id)).size).toBe(64);
+    expect(new Set(registry.map((tag) => tag.id)).size).toBe(65);
+    expect(registry.find(({ id }) => id === 'energy:aura-sixth-sense')?.name).toBe(
+      'Sexto Sentido — Igual aos Céus',
+    );
   });
 
   it('registers Celestial Premonition as a consumable reaction to surprise attacks', () => {
@@ -1153,7 +1156,7 @@ describe('data driven enemy tags', () => {
     }
   });
 
-  it('requires forced-evasion reactions to declare a valid status cost', () => {
+  it('validates optional forced-evasion costs for free or charged reactions', () => {
     const template = registry[0]!;
     const tagWithForcedEvasion = (value: unknown) => ({
       ...template,
@@ -1173,10 +1176,15 @@ describe('data driven enemy tags', () => {
     expect(
       loadTagRegistry([tagWithForcedEvasion({ statusId: 'core:charge', potencyCost: 8 })]),
     ).toHaveLength(1);
+    expect(
+      loadTagRegistry([tagWithForcedEvasion({ message: 'Reage sem consumir recurso.' })]),
+    ).toHaveLength(1);
     for (const invalidValue of [
       undefined,
       'core:charge',
       { statusId: '', potencyCost: 8 },
+      { statusId: 'core:charge' },
+      { potencyCost: 1 },
       { statusId: 'core:charge', potencyCost: 0 },
       { statusId: 'core:charge', potencyCost: 1.5 },
       { statusId: 'core:charge', potencyCost: 1, message: '  ' },
