@@ -181,6 +181,7 @@ export interface CombatStatusActionRules {
 
 export interface CombatStatusMechanics {
   durationUnit?: 'seconds' | 'turns';
+  tags?: string[];
   maxPotency?: number;
   maxDuration?: number;
   modifiers?: CombatStatusModifier[];

@@ -369,3 +369,9 @@ A ficha do Anão especifica que armaduras mitigam danos internos, mas não infor
 ## Validação do checkpoint Arma de Dúrrin (06/12/2026)
 
 1.209 testes em 65 arquivos; cobertura V8 100% — statements 7.129/7.129, branches 7.712/7.712, functions 1.697/1.697 e lines 6.452/6.452. ESLint, Prettier, typecheck, validação de conteúdo/changelog, build web, `assembleDebug` e `lintDebug` passaram com Gradle 8.14.3. O build web emite avisos conhecidos para o crypto externalizado pelo jeep-sqlite e para o bundle principal de 1.507,94 kB; não impediram o build. APK local de 15.662.102 bytes, SHA-256 `efcb2cf90393f2ab3751394462c1b4f6e5f72e74b1106636406c7216f35a8f85`.
+
+## Casca Vazia da Besta — classificação de status mental (06/12/2026)
+
+O registro canônico define o efeito, sem enumerar quais status são mentais. A adaptação marca `core:confusion`, `core:illusion-dot`, `core:taunt`, `core:mental-control`, `core:terror`, `core:charm`, `core:illusion-cc` e `core:madness` com `mental-negative`, usando os oito estados antes enumerados explicitamente pela regra da Fada. A Fada e a Besta agora leem o mesmo marcador em `status.mechanics.tags`, validado pelo schema, então status de mods podem participar sem alterar o motor.
+
+`race:beast-empty-shell` reage a `status.incoming` e `status.applied`. Aplica duração ×0,5 a categorias `buff` e `energy-buff` quando fonte e alvo diferem; assim cobre buffs recebidos e concedidos e exclui autoaplicações. Ao receber um status `mental-negative`, aplica Potência ×2 e Duração ×2. O arredondamento e o piso mínimo de 1 permanecem os do motor universal.

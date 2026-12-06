@@ -9350,6 +9350,106 @@ describe('deterministic event combat', () => {
     );
   });
 
+  it('executes the Beast empty-shell buff and mental-status rules from status metadata', () => {
+    const content = loadOfficialContent();
+    const beast = content.races.get('beast')!;
+    const statusRegistry = [...content.effects.values()] as unknown as CombatStatusDefinition[];
+    const tags = [...content.enemyTags.values()];
+    const apply = (
+      sourceIsBeast: boolean,
+      status: AppliedCombatEffect,
+      targetSelf = false,
+    ): AppliedCombatEffect | undefined => {
+      const action: CombatAction = {
+        ...strike,
+        id: `test:beast-empty-shell:${status.id}:${sourceIsBeast}:${targetSelf}`,
+        target: targetSelf ? 'self' : 'enemy',
+        effects: [status],
+      };
+      const sourceId = sourceIsBeast ? 'a-beast' : 'z-caster';
+      const sourceSide = sourceIsBeast ? 'party' : 'enemy';
+      const targetId = targetSelf ? sourceId : sourceIsBeast ? 'z-target' : 'a-beast';
+      const targetSide = targetSelf ? sourceSide : sourceIsBeast ? 'enemy' : 'party';
+      const source = actor(sourceId, sourceSide, {
+        speciesId: sourceIsBeast ? beast.id : 'other:test',
+        tags: sourceIsBeast ? beast.combatTags! : [],
+        actions: [action],
+        actionPriority: [action.id],
+        hp: { current: 10_000, maximum: 10_000 },
+      });
+      const target = targetSelf
+        ? source
+        : actor(targetId, targetSide, {
+            speciesId: targetId === 'a-beast' ? beast.id : 'other:test',
+            tags: targetId === 'a-beast' ? beast.combatTags! : [],
+            actions: [],
+            hp: { current: 10_000, maximum: 10_000 },
+            nextEventAt: 10_000,
+          });
+      const result = advanceCombat(
+        createCombatState(
+          `beast-empty-shell:${status.id}:${sourceIsBeast}:${targetSelf}`,
+          targetSelf ? [source, actor('z-enemy', 'enemy', { actions: [] })] : [source, target],
+          711,
+          {},
+          tags,
+          statusRegistry,
+        ),
+        0,
+      );
+      return result.actors
+        .find(({ id }) => id === targetId)
+        ?.effects.find(({ id }) => id === status.id);
+    };
+
+    expect(
+      apply(true, { id: 'core:blessing', category: 'buff', potency: 2, counter: 4 }),
+    ).toMatchObject({ potency: 2, counter: 2 });
+    expect(
+      apply(false, { id: 'core:blessing', category: 'buff', potency: 2, counter: 4 }),
+    ).toMatchObject({ potency: 2, counter: 2 });
+    expect(
+      apply(false, {
+        id: 'test:energy-buff',
+        category: 'energy-buff',
+        potency: 2,
+        counter: 4,
+      }),
+    ).toMatchObject({ potency: 2, counter: 2 });
+    expect(
+      apply(true, { id: 'core:blessing', category: 'buff', potency: 2, counter: 4 }, true),
+    ).toMatchObject({ potency: 2, counter: 4 });
+    expect(
+      apply(true, { id: 'core:blessing', category: 'buff', potency: 2, counter: 3 }),
+    ).toMatchObject({ potency: 2, counter: 1 });
+    for (const statusId of [
+      'core:confusion',
+      'core:illusion-dot',
+      'core:taunt',
+      'core:mental-control',
+      'core:terror',
+      'core:charm',
+      'core:illusion-cc',
+      'core:madness',
+    ]) {
+      const statusDefinition = content.effects.get(statusId)!;
+      expect(
+        apply(false, {
+          id: statusId,
+          category: String(statusDefinition.payload.family),
+          potency: 3,
+          counter: 4,
+        }),
+      ).toMatchObject({ potency: 6, counter: 8 });
+    }
+    expect(
+      apply(false, { id: 'core:terror', category: 'control', potency: 0, counter: 0 }),
+    ).toMatchObject({ potency: 2, counter: 2 });
+    expect(
+      apply(false, { id: 'core:stun', category: 'control', potency: 3, counter: 4 }),
+    ).toMatchObject({ potency: 3, counter: 4 });
+  });
+
   it('uses legacy sourceActorId for source-bound modifiers without a potency map', () => {
     const sourceBoundModifier: AppliedCombatEffect = {
       id: 'test:source-bound-attack-reduction',

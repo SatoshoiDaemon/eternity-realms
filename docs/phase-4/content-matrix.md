@@ -941,3 +941,22 @@ Evolução por Confronto e Sangramento corporal estão implementados; Luz Morren
 #### Validação técnica
 
 Passaram 1.234 testes em 65 arquivos. Cobertura V8: statements 7.228/7.228, branches 7.834/7.834, functions 1.717/1.717 e lines 6.547/6.547 (100%; 69 arquivos instrumentados e três arquivos vazios ignorados). Typecheck, ESLint, Prettier, validação de conteúdo/changelog, build web, `assembleDebug` e `lintDebug` passaram. APK local: `android/app/build/outputs/apk/debug/app-debug.apk` (15.667.134 bytes; SHA-256 `7da50a2f302295f4b9bfc1b9ba98cbfa8e5db9240af959433a473fae8f9d6af1`).
+
+### Fase 4.1 — Casca Vazia da Besta (06/12/2026)
+
+Casca Vazia agora usa uma tag racial universal: buffs `buff`/`energy-buff` recebidos ou concedidos a outra entidade têm duração dividida por dois; status recebidos marcados `mental-negative` têm Potência e Duração multiplicadas por dois. A regra compara identidade de fonte e alvo para preservar buffs próprios. O catálogo marca como mentais negativos os oito status antes enumerados na regra da Fada: Confusão, Ilusão (DoT), Provocar, Domínio mental, Terror, Charme, Ilusão (CC) e Enlouquecido. Fada e Besta consomem o marcador comum; criadores de conteúdo podem reutilizar essa classificação nos próprios status.
+
+| Estado      | Situação                                                                                                                             |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| Documentado | Besta: buffs externos recebidos/concedidos, duração ÷2; status mentais negativos recebidos, Potência/Duração ×2                      |
+| Registrado  | Tag `race:beast-empty-shell`; metadados `mental-negative` nos oito status; feature racial nomeada na ficha                           |
+| Mecânica    | `status.incoming` e `status.applied` aplicam multiplicadores por condição declarativa; self-buffs permanecem intactos                |
+| Interface   | A ficha racial exibe Casca Vazia; status ativos e Potência/Duração continuam visíveis na ficha                                       |
+| Obtenível   | Besta selecionável na criação; o efeito é automático em combate e sessões offline                                                    |
+| Testado     | Integração cobre buffs concedidos/recebidos, categoria de energia, self-buff, os oito status mentais e status de controle não mental |
+
+Casca Vazia, Evolução por Confronto e Sangramento corporal estão implementados. Luz Morrendo, Presa, Maldade Encarnada, restrição de mortes e temor seguem pendentes; a Fase 4.1 continua em andamento.
+
+#### Validação do checkpoint Casca Vazia
+
+Passaram 1.240 testes em 65 arquivos. Cobertura V8: statements 7.228/7.228, branches 7.834/7.834, functions 1.717/1.717 e lines 6.547/6.547 (100%; 69 arquivos instrumentados e três vazios). Typecheck, ESLint, Prettier, validação de conteúdo/changelog, build web, `assembleDebug` e `lintDebug` passaram. APK local: `android/app/build/outputs/apk/debug/app-debug.apk` (15.668.104 bytes; SHA-256 `97706160b49c2b5e9bae6aa3f22f5e814dbf4e4e698c89a7ddf8a38177acf71e`). A Fase 4.1 continua em andamento.

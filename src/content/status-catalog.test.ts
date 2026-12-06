@@ -43,6 +43,30 @@ describe('canonical status effect catalogue', () => {
     });
   });
 
+  it('classifies every canonical negative mental status for reusable racial rules', () => {
+    const content = loadOfficialContent();
+    const mentalStatuses = [
+      'core:confusion',
+      'core:illusion-dot',
+      'core:taunt',
+      'core:mental-control',
+      'core:terror',
+      'core:charm',
+      'core:illusion-cc',
+      'core:madness',
+    ];
+    const classified = [...content.effects.values()]
+      .filter((effect) =>
+        (effect.payload.mechanics as { tags?: string[] } | undefined)?.tags?.includes(
+          'mental-negative',
+        ),
+      )
+      .map(({ id }) => id)
+      .sort();
+    expect(classified).toEqual([...mentalStatuses].sort());
+    expect(mentalStatuses.every((id) => content.effects.has(id))).toBe(true);
+  });
+
   it('executes the racial elf penalty without counting it among the 42 source catalogue effects', () => {
     const penalty = loadOfficialContent().effects.get('race:elf-profane-defeat-penalty');
     expect(penalty?.payload).toMatchObject({

@@ -1013,6 +1013,7 @@ const statusTransformActorOperationSchema = z
 export const statusMechanicsSchema = z
   .object({
     durationUnit: z.enum(['seconds', 'turns']).optional(),
+    tags: z.array(id).optional(),
     maxPotency: z.number().finite().positive().optional(),
     maxDuration: z.number().finite().positive().optional(),
     modifiers: z

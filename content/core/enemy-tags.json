@@ -3607,5 +3607,122 @@
     ],
     "requirements": [],
     "properties": ["adaptive", "source-tracked-protection"]
+  },
+  {
+    "id": "race:beast-empty-shell",
+    "category": "behavior",
+    "name": "Casca Vazia",
+    "description": "Buffs recebidos ou concedidos a outras entidades duram metade; status mentais negativos recebidos têm Potência e Duração dobradas.",
+    "origin": "race:beast",
+    "activationConditions": [
+      "receber de outra entidade um status marcado como buff",
+      "conceder a outra entidade um status marcado como buff",
+      "receber um status marcado como mental-negativo"
+    ],
+    "eventsObserved": ["status.incoming", "status.applied"],
+    "modifiers": [
+      {
+        "id": "beast-empty-shell-received-buff-duration",
+        "event": "status.incoming",
+        "conditions": [
+          {
+            "path": "status.category",
+            "op": "eq_any",
+            "value": ["buff", "energy-buff"]
+          },
+          {
+            "path": "source.id",
+            "op": "neq_field",
+            "value": "target.id"
+          }
+        ],
+        "interactionId": "race:beast:empty-shell-received-buff",
+        "potency": 1,
+        "priority": 50,
+        "effect": {
+          "type": "status_duration_multiplier",
+          "value": 0.5
+        }
+      },
+      {
+        "id": "beast-empty-shell-granted-buff-duration",
+        "event": "status.applied",
+        "conditions": [
+          {
+            "path": "status.category",
+            "op": "eq_any",
+            "value": ["buff", "energy-buff"]
+          },
+          {
+            "path": "source.id",
+            "op": "neq_field",
+            "value": "target.id"
+          }
+        ],
+        "interactionId": "race:beast:empty-shell-granted-buff",
+        "potency": 1,
+        "priority": 50,
+        "effect": {
+          "type": "status_duration_multiplier",
+          "value": 0.5
+        }
+      },
+      {
+        "id": "beast-empty-shell-mental-potency",
+        "event": "status.incoming",
+        "conditions": [
+          {
+            "path": "status.mechanics.tags",
+            "op": "includes",
+            "value": "mental-negative"
+          }
+        ],
+        "interactionId": "race:beast:empty-shell-mental-potency",
+        "potency": 1,
+        "priority": 50,
+        "effect": {
+          "type": "status_potency_multiplier",
+          "value": 2
+        }
+      },
+      {
+        "id": "beast-empty-shell-mental-duration",
+        "event": "status.incoming",
+        "conditions": [
+          {
+            "path": "status.mechanics.tags",
+            "op": "includes",
+            "value": "mental-negative"
+          }
+        ],
+        "interactionId": "race:beast:empty-shell-mental-duration",
+        "potency": 1,
+        "priority": 50,
+        "effect": {
+          "type": "status_duration_multiplier",
+          "value": 2
+        }
+      }
+    ],
+    "interactions": [
+      {
+        "id": "race:beast:empty-shell-received-buff",
+        "counterplay": "Impedir ou remover buffs externos reduz os benefícios temporários da Besta."
+      },
+      {
+        "id": "race:beast:empty-shell-granted-buff",
+        "counterplay": "Buffs concedidos pela Besta a aliados ou inimigos expiram na metade do tempo."
+      },
+      {
+        "id": "race:beast:empty-shell-mental-potency",
+        "counterplay": "Status mentais negativos duram e têm Potência dobradas quando recebidos pela Besta."
+      },
+      {
+        "id": "race:beast:empty-shell-mental-duration",
+        "counterplay": "Status mentais negativos duram e têm Potência dobradas quando recebidos pela Besta."
+      }
+    ],
+    "requirements": [],
+    "properties": ["status-interaction", "racial", "mental-vulnerability"]
   }
 ]

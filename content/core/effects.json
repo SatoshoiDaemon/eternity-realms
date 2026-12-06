@@ -158,7 +158,8 @@
               "amount": 1
             }
           }
-        ]
+        ],
+        "tags": ["mental-negative"]
       }
     },
     "source": "Notion: Eternity Realms — Sistemas originais do RP, Catálogo de efeitos de status (2026-11-08)",
@@ -346,7 +347,8 @@
               "amount": 1
             }
           }
-        ]
+        ],
+        "tags": ["mental-negative"]
       }
     },
     "source": "Notion: Eternity Realms — Sistemas originais do RP, atualização canônica de status (2026-11-28).",
@@ -456,7 +458,8 @@
         ],
         "actionRules": {
           "forceTargetSource": true
-        }
+        },
+        "tags": ["mental-negative"]
       }
     },
     "source": "Notion: Eternity Realms — Sistemas originais do RP, Catálogo de efeitos de status (2026-11-08)",
@@ -489,7 +492,8 @@
         "durationUnit": "turns",
         "actionRules": {
           "forceTargetSource": true
-        }
+        },
+        "tags": ["mental-negative"]
       }
     },
     "source": "Notion: Eternity Realms — Sistemas originais do RP, ficha de Vampiros (2026-11-08).",
@@ -666,7 +670,8 @@
         ],
         "actionRules": {
           "forbidTargetSource": true
-        }
+        },
+        "tags": ["mental-negative"]
       }
     },
     "source": "Notion: Eternity Realms — Sistemas originais do RP, Catálogo de efeitos de status (2026-11-08)",
@@ -707,7 +712,8 @@
         ],
         "actionRules": {
           "forbidTargetSource": true
-        }
+        },
+        "tags": ["mental-negative"]
       }
     },
     "source": "Notion: Eternity Realms — Sistemas originais do RP, Catálogo de efeitos de status (2026-11-08)",
@@ -932,7 +938,8 @@
           "failActionKinds": ["attack", "magic", "ranged", "area", "guard", "intercept", "combo"],
           "consumePotencyOnFailure": 1,
           "keepUntilConsumed": true
-        }
+        },
+        "tags": ["mental-negative"]
       }
     },
     "source": "Notion: Eternity Realms — Sistemas originais do RP, Catálogo de efeitos de status (2026-11-08)",
@@ -1189,7 +1196,8 @@
             "mode": "multiply",
             "valuePerPotency": 0.01
           }
-        ]
+        ],
+        "tags": ["mental-negative"]
       }
     },
     "source": "Notion: Eternity Realms — Sistemas originais do RP, Catálogo de efeitos de status (2026-11-08)",

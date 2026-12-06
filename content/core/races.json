@@ -3648,18 +3648,9 @@
           "event": "status.nearby_applied",
           "conditions": [
             {
-              "path": "status.id",
-              "op": "eq_any",
-              "value": [
-                "core:confusion",
-                "core:illusion-dot",
-                "core:taunt",
-                "core:mental-control",
-                "core:terror",
-                "core:charm",
-                "core:illusion-cc",
-                "core:madness"
-              ]
+              "path": "status.mechanics.tags",
+              "op": "includes",
+              "value": "mental-negative"
             },
             {
               "path": "source.id",
@@ -8352,12 +8343,13 @@
       "presença causa temor."
     ],
     "source": "Notion: Eternity Realms — Sistemas originais do RP (2026-11-08; atualização de Kitsune/2026-11-08)",
-    "adaptationNotes": "Texto canônico resumido; os efeitos marcados como incompletos ou ambíguos permanecem sem valores inventados. A adaptação mecânica aparece em combatTags e activityBonuses. Ficha da raça exposta no perfil e mecânicas quantitativas implementadas em racialMechanics, combatTag e efeitos universais. Ao receber dano, a Besta acumula Proteção 1/1 contra a fonte que causou o dano, até 10 Potências por fonte durante o combate; ataques físicos corporais, sem arma equipada ou com arma natural, causam Sangramento 12/1. Luz Morrendo, Presa, Maldade Encarnada e os demais traços permanecem parciais.",
+    "adaptationNotes": "As regras canônicas são executadas por tags e status universais. Ao receber dano, a Besta acumula Proteção por fonte, até 10 Potências; ataques físicos corporais/naturais aplicam Sangramento 12/1. Casca Vazia reduz pela metade a duração de buffs buff/energy-buff recebidos ou concedidos a outras entidades e dobra Potência/Duração dos oito status marcados mental-negative. O conjunto inicial mental-negative alinha-se aos oito status que a tag reutilizável da Fada já reconhece. Luz Morrendo, Presa, Maldade Encarnada, restrição de mortes e temor permanecem parciais.",
     "combatTags": [
       "base:beast",
       "base:adaptive",
       "race:beast-body-bleeding",
-      "race:beast-confrontation"
+      "race:beast-confrontation",
+      "race:beast-empty-shell"
     ],
     "racialMechanics": {
       "features": [
@@ -8378,8 +8370,8 @@
         },
         {
           "id": "disadvantage-1",
-          "name": "Desvantagem",
-          "description": "Casca Vazia reduz duração de buffs externos e aumenta efeitos mentais negativos"
+          "name": "Casca Vazia",
+          "description": "Buffs recebidos ou concedidos a outras entidades duram metade; status mentais negativos recebidos têm Potência e Duração dobradas."
         },
         {
           "id": "disadvantage-2",
@@ -8401,13 +8393,7 @@
       "statusImmunityCategories": [],
       "statusImmunityExemptions": [],
       "statusPotencyMultipliers": {},
-      "statusDurationMultipliers": {
-        "core:confusion": 2,
-        "core:charm": 2,
-        "core:terror": 2,
-        "core:madness": 2,
-        "core:illusion-cc": 2
-      },
+      "statusDurationMultipliers": {},
       "statusCategoryPotencyMultipliers": {},
       "statusCategoryDurationMultipliers": {},
       "repeatStatusCategories": [],
