@@ -7885,7 +7885,7 @@
       "impulso de proteger a natureza."
     ],
     "source": "Notion: Eternity Realms — Sistemas originais do RP (2026-11-08; atualização de Kitsune/2026-11-08)",
-    "adaptationNotes": "Texto canônico resumido; os efeitos marcados como incompletos ou ambíguos permanecem sem valores inventados. O elemento selecionado é inserido na afinidade de combate e governa a vulnerabilidade ao elemento oposto. Acertos de ações com propriedade energy acumulam Carga 2 por aplicação, preservada até consumo como adaptação idle. Com quatro Cargas, a prioridade automática usa a ação do elemento escolhido e aplica seu efeito canônico. Mix Elemental, Corpo Elementar, Explosão Elemental, custos ambientais e as demais regras da ficha ainda estão pendentes.",
+    "adaptationNotes": "O elemento selecionado entra na afinidade de combate e governa a vulnerabilidade ao elemento oposto. Acertos energizados acumulam Carga 2, e quatro Cargas acionam automaticamente o efeito canônico do elemento escolhido. Corpo Elementar usa a Benção disponível para gerar Escudo 4/2 quando o HP chega a 50% ou menos, ou Proteção 4/2 quando não há uma Proteção ativa; esse custo de duas Bençãos é consumido pelo motor universal. Forma verdadeira, voo, ausência de necessidades biológicas, Mix Elemental, Explosão Elemental, custos ambientais e as demais regras ainda estão pendentes.",
     "combatTags": ["base:elemental"],
     "racialMechanics": {
       "features": [
@@ -7907,7 +7907,7 @@
         {
           "id": "advantage-4",
           "name": "Vantagem",
-          "description": "Corpo Elementar não precisa respirar ou dormir."
+          "description": "Corpo Elementar pode converter duas Bençãos em Escudo 4/2 sob pressão ou Proteção 4/2 quando desprotegido; a forma verdadeira, voo e ausência de necessidades biológicas ainda aguardam integração."
         },
         {
           "id": "disadvantage-1",
@@ -8231,6 +8231,69 @@
             "counter": 1
           }
         ]
+      },
+      {
+        "id": "race:elemental-body-shield",
+        "name": "Corpo Elementar: Escudo",
+        "description": "Gasta duas Bençãos para criar Escudo 4/2 quando o HP chega a metade ou menos.",
+        "origin": {
+          "kind": "race",
+          "id": "elemental"
+        },
+        "kind": "support",
+        "target": "self",
+        "intervalMs": 1000,
+        "accuracy": 1,
+        "requirements": [
+          {
+            "path": "actor.hpRatio",
+            "operator": "lte",
+            "value": 0.5
+          },
+          {
+            "path": "actor.effects",
+            "operator": "not_includes_id",
+            "value": "core:shield"
+          }
+        ],
+        "properties": ["racial", "requires-blessing-2"],
+        "effects": [
+          {
+            "id": "core:shield",
+            "category": "buff",
+            "potency": 4,
+            "counter": 2
+          }
+        ]
+      },
+      {
+        "id": "race:elemental-body-protection",
+        "name": "Corpo Elementar: Proteção",
+        "description": "Gasta duas Bençãos para adquirir Proteção 4/2 quando nenhuma Proteção estiver ativa.",
+        "origin": {
+          "kind": "race",
+          "id": "elemental"
+        },
+        "kind": "support",
+        "target": "self",
+        "intervalMs": 1000,
+        "accuracy": 1,
+        "requirements": [
+          {
+            "path": "actor.effects",
+            "operator": "not_includes_id",
+            "value": "core:protection"
+          }
+        ],
+        "properties": ["racial", "requires-blessing-2"],
+        "effects": [
+          {
+            "id": "core:protection",
+            "category": "buff",
+            "potency": 4,
+            "counter": 2
+          }
+        ]
       }
     ],
     "combatPolicy": {
@@ -8310,6 +8373,33 @@
               "path": "actor.effects",
               "operator": "includes_id",
               "value": "core:charge"
+            }
+          ]
+        },
+        {
+          "actionId": "race:elemental-body-shield",
+          "priority": 120,
+          "conditions": [
+            {
+              "path": "actor.hpRatio",
+              "operator": "lte",
+              "value": 0.5
+            },
+            {
+              "path": "actor.effects",
+              "operator": "not_includes_id",
+              "value": "core:shield"
+            }
+          ]
+        },
+        {
+          "actionId": "race:elemental-body-protection",
+          "priority": 120,
+          "conditions": [
+            {
+              "path": "actor.effects",
+              "operator": "not_includes_id",
+              "value": "core:protection"
             }
           ]
         }

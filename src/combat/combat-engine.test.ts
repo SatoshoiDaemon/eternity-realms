@@ -2041,6 +2041,164 @@ describe('deterministic event combat', () => {
     );
   });
 
+  it('consumes configured Blessing potency for actions that require a Blessing cost', () => {
+    const content = loadOfficialContent();
+    const action: CombatAction = {
+      id: 'test:blessing-shield',
+      name: 'Blessing shield',
+      kind: 'support',
+      target: 'self',
+      intervalMs: 1_000,
+      accuracy: 1,
+      properties: ['requires-blessing-2'],
+      effects: [{ id: 'core:shield', category: 'buff', potency: 4, counter: 2 }],
+    };
+    const result = advanceCombat(
+      createCombatState(
+        'elemental-blessing-cost',
+        [
+          actor('a-elemental', 'party', {
+            actions: [action],
+            actionPriority: [action.id],
+            effects: [{ id: 'core:blessing', category: 'buff', potency: 3, counter: 5 }],
+          }),
+          actor('z-target', 'enemy', { actions: [] }),
+        ],
+        51,
+        {},
+        [...content.enemyTags.values()],
+        [...content.effects.values()] as unknown as CombatStatusDefinition[],
+      ),
+      0,
+    );
+
+    expect(result.log.find(({ actorId }) => actorId === 'a-elemental')?.actionId).toBe(action.id);
+    expect(result.actors.find(({ id }) => id === 'a-elemental')?.effects).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: 'core:blessing', potency: 1 }),
+        expect.objectContaining({ id: 'core:shield', potency: 4, counter: 2 }),
+      ]),
+    );
+  });
+
+  it.each([
+    ['shield', 'race:elemental-body-shield', 40, 'core:shield', 'default'],
+    ['protection', 'race:elemental-body-protection', 80, 'core:protection', 'default'],
+    [
+      'player-prioritized protection',
+      'race:elemental-body-protection',
+      40,
+      'core:protection',
+      'reversed',
+    ],
+  ])(
+    'lets Elemental Body spend two Blessing for %s',
+    (choice, actionId, hp, statusId, priorityOrder) => {
+      const content = loadOfficialContent();
+      const race = content.races.get('elemental')!;
+      const action = race.combatActions?.find(({ id }) => id === actionId);
+      expect(action).toBeDefined();
+      const bodyActions =
+        race.combatActions?.filter(({ id }) =>
+          ['race:elemental-body-shield', 'race:elemental-body-protection'].includes(id),
+        ) ?? [];
+      const prepared = createCharacterCombatActor(
+        createCharacter({
+          id: `elemental-body-${choice}`,
+          name: 'Elemental',
+          raceId: 'elemental',
+          classId: 'wanderer',
+        }),
+        content.items,
+        { accuracy: 1, intervalMs: 1_000 },
+        [],
+        race,
+      );
+      expect(prepared.actions).toContainEqual(expect.objectContaining({ id: action!.id }));
+      expect(prepared.policy.rules.map(({ actionId: policyActionId }) => policyActionId)).toEqual(
+        expect.arrayContaining(bodyActions.map(({ id }) => id)),
+      );
+      const caster = {
+        ...prepared,
+        hp: { current: hp, maximum: 100 },
+        effects: [{ id: 'core:blessing', category: 'buff', potency: 2, counter: 5 }],
+        actions: bodyActions,
+        actionPriority: (priorityOrder === 'reversed'
+          ? [...bodyActions].reverse()
+          : bodyActions
+        ).map(({ id }) => id),
+      };
+      const result = advanceCombat(
+        createCombatState(
+          `elemental-body-${choice}`,
+          [caster, actor('z-target', 'enemy', { actions: [] })],
+          52,
+          {},
+          [...content.enemyTags.values()],
+          [...content.effects.values()] as unknown as CombatStatusDefinition[],
+        ),
+        0,
+      );
+
+      expect(result.log.find(({ actorId }) => actorId === caster.id)?.actionId).toBe(action!.id);
+      expect(result.actors.find(({ id }) => id === caster.id)?.effects).toContainEqual(
+        expect.objectContaining({ id: statusId, potency: 4, counter: 2 }),
+      );
+      expect(result.actors.find(({ id }) => id === caster.id)?.effects).not.toContainEqual(
+        expect.objectContaining({ id: 'core:blessing' }),
+      );
+    },
+  );
+
+  it('waits for two Blessings before activating Elemental Body', () => {
+    const content = loadOfficialContent();
+    const race = content.races.get('elemental')!;
+    const bodyActions =
+      race.combatActions?.filter(({ id }) =>
+        ['race:elemental-body-shield', 'race:elemental-body-protection'].includes(id),
+      ) ?? [];
+    const prepared = createCharacterCombatActor(
+      createCharacter({
+        id: 'elemental-body-insufficient-blessing',
+        name: 'Elemental',
+        raceId: 'elemental',
+        classId: 'wanderer',
+      }),
+      content.items,
+      { accuracy: 1, intervalMs: 1_000 },
+      [],
+      race,
+    );
+    const caster = {
+      ...prepared,
+      hp: { current: 40, maximum: 100 },
+      effects: [{ id: 'core:blessing', category: 'buff', potency: 1, counter: 5 }],
+      actions: bodyActions,
+      actionPriority: bodyActions.map(({ id }) => id),
+    };
+    const result = advanceCombat(
+      createCombatState(
+        'elemental-body-insufficient-blessing',
+        [caster, actor('z-target', 'enemy', { actions: [] })],
+        53,
+        {},
+        [...content.enemyTags.values()],
+        [...content.effects.values()] as unknown as CombatStatusDefinition[],
+      ),
+      0,
+    );
+
+    expect(
+      result.log.some(
+        ({ actorId, actionId }) =>
+          actorId === caster.id && bodyActions.some(({ id }) => id === actionId),
+      ),
+    ).toBe(false);
+    expect(result.actors.find(({ id }) => id === caster.id)?.effects).toContainEqual(
+      expect.objectContaining({ id: 'core:blessing', potency: 1 }),
+    );
+  });
+
   it('gains two Carga when an Elemental lands an energized attack', () => {
     const content = loadOfficialContent();
     const race = content.races.get('elemental')!;

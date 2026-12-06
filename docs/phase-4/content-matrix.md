@@ -165,7 +165,7 @@ Cada acerto do Oni acumula uma unidade de `core:charge`. Com quatro unidades dis
 
 ### Fase 4.1 — ações condicionais e Coração Elementar (04/12/2026)
 
-A disponibilidade de ações agora usa condições declarativas avaliadas pelo mesmo comparador das prioridades, contra o estado do ator e do alvo. O Karatê dos Homens-Peixe exige afinidade Água. Elementais ganham duas Cargas ao acertar com uma ação energizada e, ao acumular quatro, selecionam automaticamente uma das sete ações de Coração Elementar, segundo seu elemento único: Fogo/Queimadura 6/3, Água/Confusão 6/3, Terra/Fragmentação 6/3, Vento/Ruptura 0/2, Escuridão/Lentidão 6/3, Luz/Frágil 4/3 ou Veneno/Veneno 15/1. Testes verificam as sete aplicações, consumo, geração e seleção após dois acertos. O ciclo de Carga foi adaptado para permanecer disponível até ser gasto; Mix Elemental, Corpo Elementar, Explosão Elemental e condições ambientais permanecem pendentes, portanto a raça continua parcial.
+A disponibilidade de ações agora usa condições declarativas avaliadas pelo mesmo comparador das prioridades, contra o estado do ator e do alvo. O Karatê dos Homens-Peixe exige afinidade Água. Elementais ganham duas Cargas ao acertar com uma ação energizada e, ao acumular quatro, selecionam automaticamente uma das sete ações de Coração Elementar, segundo seu elemento único: Fogo/Queimadura 6/3, Água/Confusão 6/3, Terra/Fragmentação 6/3, Vento/Ruptura 0/2, Escuridão/Lentidão 6/3, Luz/Frágil 4/3 ou Veneno/Veneno 15/1. Testes verificam as sete aplicações, consumo, geração e seleção após dois acertos. O ciclo de Carga foi adaptado para permanecer disponível até ser gasto. Corpo Elementar agora pode gastar duas Bençãos para gerar Escudo 4/2 quando HP ≤50% ou Proteção 4/2 quando não há Proteção; a ficha apresenta ambas as ações automáticas. Forma verdadeira, voo, necessidades biológicas, Mix Elemental, Explosão Elemental e condições ambientais permanecem pendentes, portanto a raça continua parcial.
 
 ### Fase 4.1 — Impulso Selvagem do Feral (04/12/2026)
 
@@ -1144,3 +1144,22 @@ A manipulação rápida de Terra e estruturas rígidas cria uma defesa automáti
 #### Validação técnica — Muralha de Terra
 
 1.275 testes em 67 arquivos; cobertura V8 100% — statements 7.401/7.401, branches 8.045/8.045, functions 1.737/1.737 e lines 6.701/6.701 (71 arquivos cobertos e três vazios ignorados). Typecheck, ESLint, Prettier, validação de conteúdo/changelog, build web, `assembleDebug` e `lintDebug` com Gradle 8.14.3 passaram. APK local de 15.678.176 bytes; SHA-256 `5fdabb3b1f3f685a169e40510c6665e0f428b55a5fdf0b9911fc70c1b9ebbea5`. O [CI passou](https://github.com/SatoshoiDaemon/eternity-realms/actions/runs/47689235550); o [workflow Android passou](https://github.com/SatoshoiDaemon/eternity-realms/actions/runs/47689089635) e publicou o [APK debug](https://github.com/SatoshoiDaemon/eternity-realms/actions/runs/47689089635/artifacts/16004520776), disponível até 20/12/2026.
+
+### Fase 4.1 — Corpo Elementar: defesas automáticas (06/12/2026)
+
+O catálogo canônico descreve Corpo Elementar como capaz de consumir duas Bençãos para produzir Escudo 4/2 ou Proteção 4/2, mas não define quando escolher cada defesa. A adaptação usa Escudo quando o HP chega a 50% ou menos e ainda não existe Escudo; fora dessa condição, usa Proteção quando ela não está ativa. O status universal `core:blessing` concede as propriedades reutilizáveis `requires-blessing` e `requires-blessing-2`, que consomem exatamente a Potência correspondente quando a ação é executada.
+
+| Estado      | Situação                                                                                           |
+| ----------- | -------------------------------------------------------------------------------------------------- |
+| Documentado | Duas Bençãos podem ser convertidas em Escudo 4/2 ou Proteção 4/2                                   |
+| Registrado  | `race:elemental-body-shield` e `race:elemental-body-protection`; regra de custo em `core:blessing` |
+| Mecânica    | Ações automáticas verificam HP/status, prioridade e custo; duas Bençãos são consumidas ao usar     |
+| Interface   | A ficha racial mostra nome, custo, efeito e prioridade configurável das duas ações                 |
+| Obtenível   | Elementais recebem as ações ao criar o ator; a ação depende de possuir duas Potências de Benção    |
+| Testado     | Combate integrado confirma consumo e status; UI confirma as duas opções e seu custo                |
+
+A forma verdadeira, voo, ausência de necessidades biológicas, não agressão natural de monstros, Mix Elemental e Explosão Elemental continuam pendentes. O Elemental e a Fase 4.1 permanecem parciais.
+
+#### Validação técnica — Corpo Elementar
+
+1.281 testes em 67 arquivos; cobertura V8 100% — statements 7.401/7.401, branches 8.052/8.052, functions 1.737/1.737 e lines 6.701/6.701 (71 arquivos cobertos, três vazios ignorados). Typecheck, ESLint, Prettier, validação de conteúdo/changelog, build web, APK debug Gradle 8.14.3 e `lintDebug` passaram. APK local de 15.678.891 bytes; SHA-256 `3455493a1bcdb62145ef92f7ae445aa2dc5f476b4a4deb4b41398aabbffcaa2e`.

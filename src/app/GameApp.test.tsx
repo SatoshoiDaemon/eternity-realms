@@ -480,6 +480,19 @@ describe('Eternity Realms navigation and play flow', () => {
     });
   });
 
+  it('shows Elemental Body automatic defenses and their Blessing cost on the racial sheet', async () => {
+    const state = gameWithCharacter('Elemental');
+    state.character!.raceId = 'elemental';
+    await mountApp({ state, content: loadOfficialContent() });
+    tab('Personagem');
+
+    const actions = screen.getByRole('list', { name: 'Prioridade das técnicas raciais' });
+    expect(actions).toHaveTextContent('Corpo Elementar: Escudo');
+    expect(actions).toHaveTextContent('Corpo Elementar: Proteção');
+    expect(actions).toHaveTextContent(/Gasta duas Bençãos/);
+    expect(actions).toHaveTextContent('exige 2 Bençãos');
+  });
+
   it('shows the Human work bonus for each configured profession on the racial sheet', async () => {
     const state = gameWithCharacter('Aria');
     const content = loadOfficialContent();

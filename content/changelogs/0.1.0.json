@@ -147,7 +147,8 @@
       "Checkpoint Megadorza do Gigante: 1.271 testes em 67 arquivos; cobertura V8 100% — statements 7.383/7.383, branches 8.015/8.015, functions 1.736/1.736 e lines 6.686/6.686 (71 arquivos cobertos, três vazios ignorados). Typecheck, ESLint, Prettier, validação de conteúdo/changelog, build web, APK Android Gradle 8.14.3 e lintDebug passaram. APK local de 15.676.097 bytes, SHA-256 9474a73f0b33465001b3b0384a7c8b57c48e4f9f432721609d54d144bb690acf. O Gigante e a Fase 4.1 continuam parciais.",
       "Gigantes executam Passo Terremoto no combate automático: ações de movimento atordoam alvos menores no solo 1/1 a cada cinco ações e aplicam Frágil 3/1 nos intervalos; área, filtros e cadência usam regras declarativas reutilizáveis.",
       "Corpo Pesado dos Gigantes é executável: 5 Lentidões Virtuais permanentes por metro de altura aumentam o intervalo de ações e reduzem a precisão, sem alterar Velocidade base ou dano bruto; o painel racial mostra a Potência atual.",
-      "Megadorza do Gigante agora ergue automaticamente uma Muralha de Terra sobre o aliado mais ferido elegível, aplicando Proteção 5/3; a técnica é descrita e priorizável na ficha racial."
+      "Megadorza do Gigante agora ergue automaticamente uma Muralha de Terra sobre o aliado mais ferido elegível, aplicando Proteção 5/3; a técnica é descrita e priorizável na ficha racial.",
+      "Corpo Elementar converte automaticamente duas Bençãos em Escudo 4/2 sob HP baixo ou Proteção 4/2 quando desprotegido; as duas técnicas aparecem na ficha racial."
     ],
     "improved": [
       "Interface adaptada para telas Android e áreas seguras do sistema.",
@@ -264,7 +265,8 @@
       "Checkpoint Casca Vazia da Besta: 1.240 testes em 65 arquivos; cobertura V8 100% — statements 7.228/7.228, branches 7.834/7.834, functions 1.717/1.717 e lines 6.547/6.547 (69 arquivos instrumentados e três vazios). Typecheck, ESLint, Prettier, registries/changelog, build web, APK Gradle 8.14.3 e lintDebug passaram. APK local de 15.668.104 bytes, SHA-256 97706160b49c2b5e9bae6aa3f22f5e814dbf4e4e698c89a7ddf8a38177acf71e. A Fase 4.1 continua em andamento.",
       "APK debug da Lentidão Virtual do Gigante publicado pelo workflow Android (run 47686651207, artifact 16002722923), com CI e lint Android aprovados.",
       "Checkpoint Megadorza: 1.275 testes em 67 arquivos com 100% de cobertura (7.401 statements, 8.045 branches, 1.737 functions, 6.701 lines); typecheck, lint, formatação, conteúdo, build web, APK debug e lintDebug aprovados. APK local SHA-256 5fdabb3b1f3f685a169e40510c6665e0f428b55a5fdf0b9911fc70c1b9ebbea5.",
-      "CI aprovado (https://github.com/SatoshoiDaemon/eternity-realms/actions/runs/47689235550) e APK debug do checkpoint Megadorza publicado pelo workflow Android (https://github.com/SatoshoiDaemon/eternity-realms/actions/runs/47689089635/artifacts/16004520776), válido até 20/12/2026."
+      "CI aprovado (https://github.com/SatoshoiDaemon/eternity-realms/actions/runs/47689235550) e APK debug do checkpoint Megadorza publicado pelo workflow Android (https://github.com/SatoshoiDaemon/eternity-realms/actions/runs/47689089635/artifacts/16004520776), válido até 20/12/2026.",
+      "Checkpoint Corpo Elementar: 1.281 testes em 67 arquivos; cobertura V8 100% — statements 7.401/7.401, branches 8.052/8.052, functions 1.737/1.737 e lines 6.701/6.701. Typecheck, ESLint, Prettier, validação de conteúdo/changelog, build web, APK debug Gradle 8.14.3 e lintDebug passaram. APK local de 15.678.891 bytes, SHA-256 3455493a1bcdb62145ef92f7ae445aa2dc5f476b4a4deb4b41398aabbffcaa2e."
     ]
   },
   "fixed": [

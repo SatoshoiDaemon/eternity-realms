@@ -2514,15 +2514,17 @@ export function GameApp({
                         const action = activeRacialActions.find(({ id }) => id === actionId)!;
                         const statusRequirement = action.properties?.find(
                           (property) =>
-                            property.startsWith('requires-charge-') ||
-                            property.startsWith('requires-fury-'),
+                            property.startsWith('requires-charge') ||
+                            property.startsWith('requires-fury') ||
+                            property.startsWith('requires-blessing'),
                         );
-                        const requirementAmount = statusRequirement?.slice(
-                          statusRequirement.lastIndexOf('-') + 1,
-                        );
-                        const requirementResource = statusRequirement?.startsWith('requires-fury-')
+                        const requirementAmount =
+                          /-(\d+)$/.exec(statusRequirement ?? '')?.[1] ?? '1';
+                        const requirementResource = statusRequirement?.startsWith('requires-fury')
                           ? 'Fúria'
-                          : 'Cargas';
+                          : statusRequirement?.startsWith('requires-blessing')
+                            ? 'Bençãos'
+                            : 'Cargas';
                         return (
                           <li key={action.id}>
                             <div>

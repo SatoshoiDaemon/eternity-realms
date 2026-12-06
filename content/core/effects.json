@@ -1655,6 +1655,13 @@
         "durationUnit": "turns",
         "maxPotency": 20,
         "maxDuration": 99,
+        "actionRules": {
+          "grantsForProperties": ["requires-blessing", "requires-blessing-2"],
+          "consumePotencyForProperties": {
+            "requires-blessing": 1,
+            "requires-blessing-2": 2
+          }
+        },
         "modifiers": [
           {
             "target": "healing_received",
