@@ -916,6 +916,34 @@ const statusConsumeOperationSchema = z
       });
     }
   });
+const statusDependencyOperationSchema = z
+  .object({
+    trigger: z.literal('turn_end'),
+    operation: z.literal('status_dependency'),
+    stateKey: id,
+    requiredStatuses: z
+      .array(
+        z
+          .object({
+            statusId: id,
+            minimumPotency: z.number().finite().positive(),
+            consume: z.number().finite().positive(),
+          })
+          .refine((status) => status.minimumPotency >= status.consume),
+      )
+      .min(1),
+    missingTurnsBeforePenalty: z.number().int().positive().safe(),
+    penaltyStatus: z
+      .object({
+        id,
+        category: z.string().trim().min(1),
+        potency: z.number().finite().nonnegative().optional(),
+        counter: z.number().finite().nonnegative().optional(),
+      })
+      .passthrough(),
+    recoveryCategories: z.array(z.string().trim().min(1)).min(1),
+  })
+  .passthrough();
 const statusApplyOperationSchema = z
   .object({
     trigger: z.enum(['turn_end', 'action_start']),
@@ -1041,6 +1069,7 @@ export const statusMechanicsSchema = z
         statusResourceRestoreOperationSchema,
         statusResourceTransferOperationSchema,
         statusConsumeOperationSchema,
+        statusDependencyOperationSchema,
         statusApplyOperationSchema,
         statusDecayOperationSchema,
         statusTransformActorOperationSchema,

@@ -352,6 +352,52 @@ describe('declarative content registry', () => {
     ).toBe(false);
   });
 
+  it('validates declarative status dependency thresholds and recovery rules', () => {
+    const dependency = {
+      id: 'mod:energy-dependency',
+      name: 'Energy dependency',
+      description: 'Penalizes prolonged energy deprivation.',
+      kind: 'effect',
+      payload: {
+        system: 'status-effect',
+        mechanics: {
+          operations: [
+            {
+              trigger: 'turn_end',
+              operation: 'status_dependency',
+              stateKey: 'mod:energy-dependency',
+              requiredStatuses: [
+                { statusId: 'mod:fury', minimumPotency: 1, consume: 1 },
+                { statusId: 'core:charge', minimumPotency: 4, consume: 4 },
+              ],
+              missingTurnsBeforePenalty: 3,
+              penaltyStatus: { id: 'core:fragile', category: 'debuff', potency: 1, counter: 1 },
+              recoveryCategories: ['debuff'],
+            },
+          ],
+        },
+      },
+    };
+
+    expect(EffectSchema.safeParse(dependency).success).toBe(true);
+    expect(
+      EffectSchema.safeParse({
+        ...dependency,
+        payload: {
+          ...dependency.payload,
+          mechanics: {
+            operations: [
+              {
+                ...dependency.payload.mechanics.operations[0],
+                missingTurnsBeforePenalty: 0,
+              },
+            ],
+          },
+        },
+      }).success,
+    ).toBe(false);
+  });
+
   it('loads official content through the same validation pipeline as external packs', () => {
     const official = loadOfficialContent();
 

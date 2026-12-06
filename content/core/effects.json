@@ -2440,6 +2440,48 @@
     }
   },
   {
+    "id": "race:dragonborn-energy-dependency",
+    "kind": "effect",
+    "name": "Dependência de Energia Dragonborn",
+    "description": "Após três turnos próprios sem Fúria nem Carga suficiente, acumula Frágil; ao recuperar Fúria ou Carga, consome o limiar e remove debuffs.",
+    "payload": {
+      "system": "status-effect",
+      "family": "racial",
+      "canonicalRule": "Sem Fúria ou Carga por mais de dois turnos acumula Frágil 1/1 até recuperar; ao obter 1 Fúria ou 4 Carga, consome automaticamente para limpar debuffs.",
+      "engineSupport": "implemented: generic status_dependency tracks consecutive deprivation turns, stacks the configured penalty and spends a recovery threshold to cleanse configured categories",
+      "source": "Notion: Eternity Realms — Sistemas originais do RP, ficha de Dragonborn (2026-11-08).",
+      "mechanics": {
+        "operations": [
+          {
+            "trigger": "turn_end",
+            "operation": "status_dependency",
+            "stateKey": "race:dragonborn-energy-dependency",
+            "requiredStatuses": [
+              {
+                "statusId": "race:dragonborn-fury",
+                "minimumPotency": 1,
+                "consume": 1
+              },
+              {
+                "statusId": "core:charge",
+                "minimumPotency": 4,
+                "consume": 4
+              }
+            ],
+            "missingTurnsBeforePenalty": 3,
+            "penaltyStatus": {
+              "id": "core:fragile",
+              "category": "debuff",
+              "potency": 1,
+              "counter": 1
+            },
+            "recoveryCategories": ["debuff"]
+          }
+        ]
+      }
+    }
+  },
+  {
     "id": "race:nephalem-conviction",
     "kind": "effect",
     "name": "Convicção Nephalem",

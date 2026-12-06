@@ -653,13 +653,21 @@
     "disadvantages": [
       "Herdeiros de um Trono: não recebem benefícios diretos de divindades",
       "Tiara zera Fúria",
-      "dependência de Energia causa Fragilidade quando Fúria e Carga faltam por mais de dois turnos."
+      "sem Fúria nem 4 Cargas por três turnos, acumula Frágil até consumir 1 Fúria ou 4 Cargas para limpar debuffs."
     ],
     "source": "Notion: Eternity Realms — Sistemas originais do RP (2026-11-08; atualização de Kitsune/2026-11-08)",
-    "adaptationNotes": "Fúria Escaldante cresce com acertos; a ficha permite selecionar Escamas, Forma Alada ou Forma Híbrida. A ação automática escolhida consome 2, 4 ou 6 Fúria; a Forma Híbrida também consome 2 Fúria a cada turno próprio e termina com os benefícios vinculados quando não puder pagar. A Fúria continua decaindo normalmente ao fim do turno. Proteção natural 1/1 é aplicada no início do combate. Aumentar Cura usa Benção, cujo modificador universal amplia cura recebida e escudos. A Garra Elemental acompanha o elemento escolhido e consome 10 Cargas. Devora uma vez a cada três ações do Dragonborn um ataque mágico marcado como energia cujo dano seja menor que seu Poder Energético, anulando o dano, restaurando o mesmo valor no caminho energético atual e aplicando Benção 7/1. O comparador numérico entre campos, o consumo de status e a absorção são operações universais disponíveis a conteúdo e mods.",
+    "adaptationNotes": "Fúria Escaldante cresce com acertos; a ficha permite selecionar Escamas, Forma Alada ou Forma Híbrida. A ação automática escolhida consome 2, 4 ou 6 Fúria; a Forma Híbrida também consome 2 Fúria a cada turno próprio e termina com os benefícios vinculados quando não puder pagar. A Fúria continua decaindo normalmente ao fim do turno. Proteção natural 1/1 é aplicada no início do combate. A dependência energética conta turnos próprios consecutivos sem Fúria ou ao menos 4 Cargas; após três, reaplica Frágil acumulando Potência. Ao recuperar um dos limiares enquanto Frágil estiver ativo, consome uma unidade de Fúria primeiro, ou 4 Cargas se Fúria faltar, e remove debuffs. A ficha não define se a limpeza abrange todos os debuffs; a adaptação remove efeitos de categoria debuff do próprio Dragonborn. Aumentar Cura usa Benção, cujo modificador universal amplia cura recebida e escudos. A Garra Elemental acompanha o elemento escolhido e consome 10 Cargas. Devora uma vez a cada três ações do Dragonborn um ataque mágico marcado como energia cujo dano seja menor que seu Poder Energético, anulando o dano, restaurando o mesmo valor no caminho energético atual e aplicando Benção 7/1. O comparador numérico entre campos, o consumo de status, as dependências e a absorção são operações universais disponíveis a conteúdo e mods.",
     "combatTags": ["base:draconic"],
     "combatStartEffects": [
-      { "id": "core:protection", "category": "buff", "potency": 1, "counter": 1 }
+      { "id": "core:protection", "category": "buff", "potency": 1, "counter": 1 },
+      {
+        "id": "race:dragonborn-energy-dependency",
+        "category": "buff",
+        "counter": 1,
+        "persistent": true,
+        "combatOnly": true,
+        "source": { "kind": "race", "id": "race:dragonborn-energy-dependency" }
+      }
     ],
     "racialMechanics": {
       "features": [
@@ -696,7 +704,7 @@
         {
           "id": "disadvantage-3",
           "name": "Desvantagem",
-          "description": "dependência de Energia causa Fragilidade quando Fúria e Carga faltam por mais de dois turnos."
+          "description": "Sem Fúria nem 4 Cargas por três turnos próprios, acumula Frágil; ao recuperar um limiar enquanto Frágil estiver ativo, consome 1 Fúria primeiro (ou 4 Cargas) e remove debuffs."
         }
       ],
       "attributeBonuses": {},

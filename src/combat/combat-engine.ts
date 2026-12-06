@@ -146,6 +146,7 @@ function cloneActor(actor: CombatActor): CombatActor {
       ...effect,
       source: effect.source && { ...effect.source },
       sourcePotencies: effect.sourcePotencies && { ...effect.sourcePotencies },
+      mechanicCounters: effect.mechanicCounters && { ...effect.mechanicCounters },
       mechanics: effect.mechanics && structuredClone(effect.mechanics),
       tickDamage: effect.tickDamage && {
         ...effect.tickDamage,
@@ -3862,6 +3863,133 @@ function processStatusMechanics(
           );
         }
         if (!target.effects.includes(effect)) break;
+        continue;
+      }
+      if (operation.operation === 'status_dependency') {
+        effect.mechanicCounters ??= {};
+        const deprivationTurns = effect.mechanicCounters[operation.stateKey] ?? 0;
+        const availableStatus = operation.requiredStatuses
+          .map((requirement) => {
+            const status = target.effects.find(
+              (candidate) => candidate.id === requirement.statusId,
+            );
+            return {
+              requirement,
+              status,
+              potency: status ? Math.max(1, status.potency ?? 1) : 0,
+            };
+          })
+          .find(({ requirement, status, potency }) =>
+            Boolean(status && potency >= requirement.minimumPotency),
+          );
+        const penaltySourceId = effect.source?.id ?? effect.id;
+        const activePenalty = target.effects.find(
+          (candidate) =>
+            candidate.id === operation.penaltyStatus.id && candidate.source?.id === penaltySourceId,
+        );
+        if (availableStatus) {
+          effect.mechanicCounters[operation.stateKey] = 0;
+          if (!activePenalty) continue;
+          const remaining = Math.floor(
+            availableStatus.potency - availableStatus.requirement.consume,
+          );
+          if (remaining <= 0) {
+            removeActorEffects(target, (candidate) => candidate === availableStatus.status);
+          } else {
+            availableStatus.status!.potency = remaining;
+          }
+          const removedDebuffs = removeActorEffects(target, (candidate) =>
+            operation.recoveryCategories.includes(candidate.category),
+          );
+          createLog(state, {
+            timeMs: state.nowMs,
+            kind: 'action_skipped',
+            actorId: target.id,
+            targetId: target.id,
+            hit: true,
+            evaded: false,
+            blocked: false,
+            damageInitial: 0,
+            damageFinal: 0,
+            modifiers: [],
+            tagInteractions: [],
+            resourceChanges: [],
+            effectsApplied: [
+              `status-consumed:${availableStatus.requirement.statusId}`,
+              ...removedDebuffs.map(({ id }) => `status-removed:${id}`),
+            ],
+            killed: false,
+            message: `${target.name} consome ${availableStatus.requirement.statusId} e remove efeitos de ${operation.recoveryCategories.join(', ')}.`,
+          });
+          continue;
+        }
+
+        const nextDeprivationTurns = deprivationTurns + 1;
+        effect.mechanicCounters[operation.stateKey] = nextDeprivationTurns;
+        if (nextDeprivationTurns < operation.missingTurnsBeforePenalty) continue;
+        const statusRegistry = state.statusRegistry ?? CORE_STATUS_REGISTRY;
+        const statusMechanics = resolveStatusMechanics(operation.penaltyStatus, statusRegistry);
+        const maximumPotency = Math.min(
+          statusMechanics?.maxPotency ?? MAX_STATUS_VALUE,
+          target.statusPotencyCaps?.[operation.penaltyStatus.id] ?? MAX_STATUS_VALUE,
+        );
+        const requestedPotency = Math.min(
+          maximumPotency,
+          nextDeprivationTurns - operation.missingTurnsBeforePenalty + 1,
+        );
+        const statusSource = effect.source ?? { kind: 'race' as const, id: effect.id };
+        const penaltyStatus = sourcedStatus(
+          {
+            ...operation.penaltyStatus,
+            potency: requestedPotency,
+            counter: Math.max(1, Math.floor(operation.penaltyStatus.counter ?? 1)),
+          },
+          statusSource,
+        );
+        if (statusIsImmune(target, penaltyStatus, state.tagRegistry, target)) continue;
+        const beforePotency = activePenalty?.potency ?? 0;
+        applyStatus(
+          target,
+          penaltyStatus,
+          state.nowMs,
+          target,
+          state.tagRegistry,
+          statusRegistry,
+          state.resolvingActorId,
+          1,
+          state,
+        );
+        const updatedPenalty = target.effects.find(
+          (candidate) =>
+            candidate.id === operation.penaltyStatus.id && candidate.source?.id === penaltySourceId,
+        );
+        if (!updatedPenalty) continue;
+        updatedPenalty.potency = Math.max(
+          Math.min(maximumPotency, updatedPenalty.potency ?? 1),
+          requestedPotency,
+        );
+        updatedPenalty.counter = Math.max(1, Math.floor(operation.penaltyStatus.counter ?? 1));
+        updatedPenalty.skipTurnAtActionCount = target.actionsTaken;
+        if (statusMechanics?.durationUnit === 'turns') delete updatedPenalty.expiresAt;
+        if (updatedPenalty.potency > beforePotency) {
+          createLog(state, {
+            timeMs: state.nowMs,
+            kind: 'action_skipped',
+            actorId: target.id,
+            targetId: target.id,
+            hit: true,
+            evaded: false,
+            blocked: false,
+            damageInitial: 0,
+            damageFinal: 0,
+            modifiers: [],
+            tagInteractions: [],
+            resourceChanges: [],
+            effectsApplied: [operation.penaltyStatus.id],
+            killed: false,
+            message: `${target.name} acumula ${operation.penaltyStatus.id} ${updatedPenalty.potency}/${updatedPenalty.counter}.`,
+          });
+        }
         continue;
       }
       if (operation.operation === 'damage') {

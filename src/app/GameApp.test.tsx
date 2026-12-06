@@ -540,6 +540,9 @@ describe('Eternity Realms navigation and play flow', () => {
     expect(dragonbornActions).toHaveTextContent('exige 2 Fúria');
     expect(dragonbornActions).toHaveTextContent('exige 4 Fúria');
     expect(dragonbornActions).toHaveTextContent('exige 6 Fúria');
+    expect(
+      screen.getByText(/Sem Fúria nem 4 Cargas por três turnos próprios, acumula Frágil/),
+    ).toBeInTheDocument();
     fireEvent.click(within(dragonbornForms).getByRole('button', { name: 'Forma Híbrida' }));
     await waitFor(() => expect(dragonbornRepository.state?.character?.racialForm).toBe('hybrid'));
   });

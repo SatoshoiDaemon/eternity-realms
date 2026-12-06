@@ -1836,6 +1836,60 @@ describe('shared character combat contract', () => {
     );
   });
 
+  it('applies Dragonborn energy deprivation after three empty turns and cleanses on recovery', () => {
+    const dragonborn = createCharacterCombatActor(
+      { ...character(), raceId: 'dragonborn' },
+      content.items,
+      defaults,
+      [],
+      content.races.get('dragonborn'),
+    );
+    dragonborn.actions = [];
+    dragonborn.actionPriority = [];
+    const dummy = { ...targetDummy(), nextEventAt: 100_000 };
+    const statusRegistry = [...content.effects.values()] as unknown as CombatStatusDefinition[];
+    const initial = createCombatState(
+      'dragonborn-energy-dependency',
+      [dragonborn, dummy],
+      37,
+      {},
+      [...content.enemyTags.values()],
+      statusRegistry,
+    );
+
+    const beforeThreshold = advanceCombat(initial, 1_000);
+    expect(
+      beforeThreshold.actors.find(({ id }) => id === 'player:hero')?.effects,
+    ).not.toContainEqual(expect.objectContaining({ id: 'core:fragile' }));
+    const deprived = advanceCombat(beforeThreshold, 2_000);
+    const deprivedActor = deprived.actors.find(({ id }) => id === 'player:hero')!;
+    expect(deprivedActor.effects).toContainEqual(
+      expect.objectContaining({ id: 'core:fragile', potency: 1 }),
+    );
+    deprivedActor.effects.push(
+      { id: 'core:charge', category: 'buff', potency: 4, counter: 10, persistent: true },
+      {
+        id: 'test:recoverable-debuff',
+        category: 'debuff',
+        potency: 1,
+        counter: 10,
+        persistent: true,
+      },
+    );
+
+    const recovered = advanceCombat(deprived, 3_000);
+    const recoveredActor = recovered.actors.find(({ id }) => id === 'player:hero')!;
+    expect(recoveredActor.effects).not.toContainEqual(
+      expect.objectContaining({ category: 'debuff' }),
+    );
+    expect(recoveredActor.effects).not.toContainEqual(
+      expect.objectContaining({ id: 'core:charge' }),
+    );
+    expect(recoveredActor.effects).toContainEqual(
+      expect.objectContaining({ id: 'race:dragonborn-energy-dependency' }),
+    );
+  });
+
   it('stacks Doll puppet strings and applies Fragility after a heavy hit', () => {
     const doll = createCharacterCombatActor(
       { ...character(), raceId: 'doll' },

@@ -2,7 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { advanceCombat, createCombatState } from './combat-engine';
 import { loadTagRegistry } from './tag-registry';
 import { loadOfficialContent } from '../content/registry';
-import type { AppliedCombatEffect, CombatAction, CombatActor, CombatState } from './types';
+import type {
+  AppliedCombatEffect,
+  CombatAction,
+  CombatActor,
+  CombatState,
+  CombatStatusMechanics,
+} from './types';
 
 const strike: CombatAction = {
   id: 'test:strike',
@@ -1203,6 +1209,250 @@ describe('official status mechanics in combat', () => {
     ).not.toContainEqual(expect.objectContaining({ id: 'test:discarded-form' }));
     expect(discardWhenUnpaid.actors.find(({ id }) => id === 'a-carrier')?.effects).toContainEqual(
       expect.objectContaining({ id: 'core:protection', potency: 4 }),
+    );
+  });
+
+  it('tracks declarative resource dependency and consumes recovery energy to cleanse debuffs', () => {
+    const dependency = (id: string): AppliedCombatEffect =>
+      ({
+        id,
+        category: 'buff',
+        potency: 1,
+        counter: 1,
+        persistent: true,
+        source: { kind: 'race', id },
+        mechanics: {
+          operations: [
+            {
+              trigger: 'turn_end',
+              operation: 'status_dependency',
+              stateKey: 'test:energy-deprivation',
+              requiredStatuses: [
+                { statusId: 'race:dragonborn-fury', minimumPotency: 1, consume: 1 },
+                { statusId: 'core:charge', minimumPotency: 4, consume: 4 },
+              ],
+              missingTurnsBeforePenalty: 3,
+              penaltyStatus: {
+                id: 'core:fragile',
+                category: 'debuff',
+                potency: 1,
+                counter: 1,
+              },
+              recoveryCategories: ['debuff'],
+            },
+          ] as unknown as CombatStatusMechanics['operations'],
+        },
+      }) as AppliedCombatEffect;
+    const createDependencyState = (id: string) =>
+      createCombatState(
+        id,
+        [
+          actor('a-carrier', 'party', {
+            actions: [],
+            effects: [
+              dependency('race:dragonborn-dependency'),
+              {
+                id: 'test:unrelated-debuff',
+                category: 'debuff',
+                potency: 2,
+                counter: 20,
+                persistent: true,
+              },
+              {
+                id: 'test:unrelated-buff',
+                category: 'buff',
+                potency: 2,
+                counter: 20,
+                persistent: true,
+              },
+            ],
+          }),
+          actor('z-target', 'enemy', { actions: [], nextEventAt: 100_000 }),
+        ],
+        37,
+      );
+    const carrier = (state: CombatState) => state.actors.find(({ id }) => id === 'a-carrier')!;
+    type DependencyOperation = Extract<
+      CombatStatusMechanics['operations'][number],
+      { operation: 'status_dependency' }
+    >;
+    const getDependency = (state: CombatState) =>
+      carrier(state).effects.find(({ id }) => id === 'race:dragonborn-dependency')!;
+    const getDependencyOperation = (state: CombatState) =>
+      getDependency(state).mechanics!.operations[0]! as DependencyOperation;
+    const setDependencyOperation = (state: CombatState, operation: DependencyOperation) => {
+      const effect = getDependency(state);
+      effect.mechanics = { ...effect.mechanics!, operations: [operation] };
+      return effect;
+    };
+    const addStatus = (state: CombatState, id: string, potency: number) => {
+      carrier(state).effects.push({ id, category: 'buff', potency, counter: 20, persistent: true });
+      return state;
+    };
+
+    const twoEmptyTurns = advanceCombat(
+      createDependencyState('dependency-before-threshold'),
+      1_000,
+    );
+    expect(carrier(twoEmptyTurns).effects).not.toContainEqual(
+      expect.objectContaining({ id: 'core:fragile' }),
+    );
+    const firstPenalty = advanceCombat(twoEmptyTurns, 2_000);
+    expect(carrier(firstPenalty).effects).toContainEqual(
+      expect.objectContaining({ id: 'core:fragile', potency: 1 }),
+    );
+    const accumulatedPenalty = advanceCombat(firstPenalty, 3_000);
+    expect(carrier(accumulatedPenalty).effects).toContainEqual(
+      expect.objectContaining({ id: 'core:fragile', potency: 2 }),
+    );
+
+    const chargeRecovery = advanceCombat(addStatus(accumulatedPenalty, 'core:charge', 4), 4_000);
+    expect(carrier(chargeRecovery).effects).not.toContainEqual(
+      expect.objectContaining({ category: 'debuff' }),
+    );
+    expect(carrier(chargeRecovery).effects).toContainEqual(
+      expect.objectContaining({ id: 'test:unrelated-buff' }),
+    );
+    expect(carrier(chargeRecovery).effects).not.toContainEqual(
+      expect.objectContaining({ id: 'core:charge' }),
+    );
+    expect(
+      carrier(chargeRecovery).effects.find(({ id }) => id === 'race:dragonborn-dependency')
+        ?.mechanicCounters,
+    ).toEqual({ 'test:energy-deprivation': 0 });
+
+    const furyState = advanceCombat(
+      addStatus(
+        advanceCombat(createDependencyState('dependency-fury-recovery'), 2_000),
+        'race:dragonborn-fury',
+        2,
+      ),
+      3_000,
+    );
+    expect(carrier(furyState).effects).not.toContainEqual(
+      expect.objectContaining({ category: 'debuff' }),
+    );
+    expect(carrier(furyState).effects).toContainEqual(
+      expect.objectContaining({ id: 'race:dragonborn-fury', potency: 1 }),
+    );
+
+    const insufficientCharge = advanceCombat(
+      addStatus(createDependencyState('dependency-insufficient-charge'), 'core:charge', 3),
+      2_000,
+    );
+    expect(carrier(insufficientCharge).effects).toContainEqual(
+      expect.objectContaining({ id: 'core:charge', potency: 3 }),
+    );
+    expect(carrier(insufficientCharge).effects).toContainEqual(
+      expect.objectContaining({ id: 'core:fragile' }),
+    );
+
+    const freeFury = createDependencyState('dependency-resource-before-penalty');
+    carrier(freeFury).effects.push({
+      id: 'race:dragonborn-fury',
+      category: 'buff',
+      potency: undefined,
+      counter: 10,
+      persistent: true,
+    });
+    carrier(freeFury).effects.push({
+      id: 'core:charge',
+      category: 'buff',
+      potency: 0,
+      counter: 10,
+      persistent: true,
+    });
+    const freeFuryTurn = advanceCombat(freeFury, 1_000);
+    expect(carrier(freeFuryTurn).effects).toContainEqual(
+      expect.objectContaining({ id: 'race:dragonborn-fury', potency: undefined }),
+    );
+    expect(carrier(freeFuryTurn).effects).toContainEqual(
+      expect.objectContaining({ id: 'core:charge', potency: 0 }),
+    );
+    expect(getDependency(freeFuryTurn).mechanicCounters).toEqual({
+      'test:energy-deprivation': 0,
+    });
+
+    const immune = createDependencyState('dependency-immune-penalty');
+    carrier(immune).statusImmunities = ['core:fragile'];
+    const immuneTurn = advanceCombat(advanceCombat(advanceCombat(immune, 1_000), 2_000), 3_000);
+    expect(carrier(immuneTurn).effects).not.toContainEqual(
+      expect.objectContaining({ id: 'core:fragile' }),
+    );
+
+    const fallback = createDependencyState('dependency-defaulted-penalty');
+    const fallbackEffect = getDependency(fallback);
+    delete fallbackEffect.source;
+    fallbackEffect.mechanicCounters = { 'test:energy-deprivation': 2 };
+    const fallbackOperation = getDependencyOperation(fallback);
+    setDependencyOperation(fallback, {
+      ...fallbackOperation,
+      penaltyStatus: { id: 'test:unregistered-fragile', category: 'debuff' },
+    });
+    carrier(fallback).effects.push({
+      id: 'test:unregistered-fragile',
+      category: 'debuff',
+      potency: undefined,
+      counter: 1,
+      persistent: true,
+      source: { kind: 'race', id: fallbackEffect.id },
+    });
+    const fallbackWithoutRegistry = createCombatState(
+      'dependency-default-registry',
+      fallback.actors,
+      37,
+    );
+    fallbackWithoutRegistry.statusRegistry = undefined;
+    fallbackWithoutRegistry.actors
+      .find(({ id }) => id === 'a-carrier')!
+      .effects.find(({ id }) => id === 'test:unregistered-fragile')!.potency = undefined;
+    const fallbackTurn = advanceCombat(fallbackWithoutRegistry, 1);
+    expect(carrier(fallbackTurn).effects).toContainEqual(
+      expect.objectContaining({
+        id: 'test:unregistered-fragile',
+        potency: 1,
+        source: { kind: 'race', id: 'race:dragonborn-dependency' },
+      }),
+    );
+
+    const competingPenalty = createDependencyState('dependency-competing-penalty');
+    carrier(competingPenalty).effects.push({
+      id: 'core:fragile',
+      category: 'debuff',
+      potency: 9,
+      counter: 20,
+      persistent: true,
+      source: { kind: 'item', id: 'item:strong-fragile' },
+    });
+    const competingPenaltyTurn = advanceCombat(
+      advanceCombat(advanceCombat(competingPenalty, 1_000), 2_000),
+      3_000,
+    );
+    expect(carrier(competingPenaltyTurn).effects).toContainEqual(
+      expect.objectContaining({
+        id: 'core:fragile',
+        potency: 9,
+        source: { kind: 'item', id: 'item:strong-fragile' },
+      }),
+    );
+
+    const cappedPenalty = createDependencyState('dependency-capped-penalty');
+    carrier(cappedPenalty).statusPotencyCaps = { 'core:fragile': 1 };
+    getDependency(cappedPenalty).mechanicCounters = { 'test:energy-deprivation': 2 };
+    carrier(cappedPenalty).effects.push({
+      id: 'core:fragile',
+      category: 'debuff',
+      potency: 1,
+      counter: 1,
+      persistent: true,
+      source: { kind: 'race', id: 'race:dragonborn-dependency' },
+    });
+    const cappedPenaltyTurn = advanceCombat(cappedPenalty, 1_000);
+    expect(carrier(cappedPenaltyTurn).effects).toContainEqual(
+      expect.objectContaining({ id: 'core:fragile', potency: 1 }),
+    );
+    expect(cappedPenaltyTurn.log).not.toContainEqual(
+      expect.objectContaining({ message: expect.stringContaining('acumula core:fragile') }),
     );
   });
 });

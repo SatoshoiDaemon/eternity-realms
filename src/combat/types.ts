@@ -75,6 +75,19 @@ export type StatusMechanicOperation =
       removeSourceId?: string;
     }
   | {
+      trigger: 'turn_end';
+      operation: 'status_dependency';
+      stateKey: string;
+      requiredStatuses: Array<{
+        statusId: string;
+        minimumPotency: number;
+        consume: number;
+      }>;
+      missingTurnsBeforePenalty: number;
+      penaltyStatus: AppliedCombatEffect;
+      recoveryCategories: string[];
+    }
+  | {
       trigger: StatusMechanicTrigger;
       operation: 'status_apply';
       target: 'self' | 'source';
@@ -237,6 +250,8 @@ export interface AppliedCombatEffect {
   mechanics?: CombatStatusMechanics;
   elapsedTurns?: number;
   persistent?: boolean;
+  /** Per-operation runtime counters used by reusable stateful status mechanics. */
+  mechanicCounters?: Record<string, number>;
   /** Removed automatically when the current combat resolves. */
   combatOnly?: boolean;
   /** Per-opponent portions of an explicitly stackable status. */
