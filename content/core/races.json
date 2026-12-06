@@ -1212,7 +1212,7 @@
     "advantages": [
       "Trabalho Persistente: sem cansaço e sem Confusão",
       "profissão de minerador recebe bônus de 200%",
-      "Mótsognir reage a ataques corporais",
+      "Mótsognir concede Proteção a ataques corporais diretos; o primeiro acerto com arma pesada causa Ruptura e Atordoamento, e os seguintes causam Fragmentação 7/3.",
       "Arma de Dúrrin imbui equipamento para atingir incorpóreos."
     ],
     "disadvantages": [
@@ -1222,13 +1222,13 @@
       "Sem Vínculo: não recebe vantagem mágica e aprende Magia mais lentamente (50% do XP por atividade)."
     ],
     "source": "Notion: Eternity Realms — Sistemas originais do RP (2026-11-08; atualização de Kitsune/2026-11-08)",
-    "adaptationNotes": "Texto canônico resumido; os efeitos marcados como incompletos ou ambíguos permanecem sem valores inventados. A adaptação mecânica aparece em combatTags e activityBonuses. Ficha da raça exposta no perfil e mecânicas quantitativas implementadas em racialMechanics, combatTag e efeitos universais. O evento action.used aplica Redução de Ataque 6/1 antes do golpe quando a ação usa fine-weapon. Sem Vínculo reduz para 0,5× o XP obtido em atividades da skill magic-skill; o multiplicador é uma configuração inicial até haver valor canônico numérico. Passo Preciso acelera cada movimento fino em 10 de Velocidade por estágio usando core:speed-increase, sem teto artificial dentro do combate.",
+    "adaptationNotes": "Texto canônico resumido; os efeitos marcados como incompletos ou ambíguos permanecem sem valores inventados. A adaptação mecânica aparece em combatTags e activityBonuses. Mótsognir concede Proteção 6/6 ao receber até três ataques corporais diretos por combate; o primeiro golpe com arma pesada em cada combate aplica Ruptura 20/1 e Atordoamento 1/1, e golpes pesados seguintes aplicam Fragmentação 7/3. O evento action.used aplica Redução de Ataque 6/1 antes do golpe quando a ação usa fine-weapon. Sem Vínculo reduz para 0,5× o XP obtido em atividades da skill magic-skill; o multiplicador é uma configuração inicial até haver valor canônico numérico. Passo Preciso acelera cada movimento fino em 10 de Velocidade por estágio usando core:speed-increase, sem teto artificial dentro do combate.",
     "combatTags": ["base:metallic", "base:subterranean"],
     "combatTag": {
       "id": "race:dwarf-resilience",
       "category": "behavior",
       "name": "Trabalho Persistente e Corpo Lento",
-      "description": "Anões não sofrem Exaustão ou Confusão nem recebem Pressa; Passo Preciso acelera movimentos finos em estágios e armas refinadas aplicam Redução de Ataque 6/1 antes do golpe.",
+      "description": "Anões não sofrem Exaustão ou Confusão nem recebem Pressa; Mótsognir reage a ataques corporais e golpes pesados, Passo Preciso acelera movimentos finos e armas refinadas aplicam Redução de Ataque 6/1 antes do golpe.",
       "origin": "Notion: Sistemas originais do RP — Anões, Trabalho Persistente e Corpo Lento (2026-11-08)",
       "activationConditions": [
         "efeito de status recebido",
@@ -1440,7 +1440,7 @@
             "type": "on_target_effect",
             "value": {
               "status": {
-                "id": "core:fragile",
+                "id": "core:fragmentation",
                 "category": "debuff",
                 "potency": 7,
                 "counter": 3
@@ -1515,7 +1515,7 @@
         {
           "id": "advantage-3",
           "name": "Vantagem",
-          "description": "Mótsognir reage a ataques corporais"
+          "description": "Mótsognir concede Proteção 6/6 a até três ataques corporais diretos por combate; o primeiro acerto com arma pesada aplica Ruptura 20/1 e Atordoamento 1/1, e golpes seguintes aplicam Fragmentação 7/3."
         },
         {
           "id": "advantage-4",

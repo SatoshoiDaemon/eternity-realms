@@ -852,3 +852,20 @@ A ficha declara a Garra Elemental como origem de técnicas derivadas. Ao selecio
 ### Validação técnica das técnicas derivadas Dragonborn (06/12/2026)
 
 Passaram 1.203 testes em 65 arquivos. Cobertura V8: statements 7.125/7.125, branches 7.698/7.698, functions 1.696/1.696 e lines 6.448/6.448 (100%; 69 arquivos instrumentados e três vazios ignorados). Typecheck, ESLint, Prettier, validação de conteúdo/changelog, build web, `assembleDebug` e `lintDebug` passaram com Gradle 8.14.3. APK debug local de 15.660.555 bytes, SHA-256 `65147ef09e06117dd2a790258ff24894d2c2f34fa3393c89a0c63a86b8d78823`. Dragonborn e a Fase 4.1 permanecem parciais.
+
+### Fase 4.1 — Mótsognir do Anão (06/12/2026)
+
+| Estado            | Situação                                                                                                                                                                                                  |
+| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Documentado       | Proteção 6/6 ao receber ataque corporal direto (até três vezes por combate); o primeiro acerto com arma pesada aplica Ruptura 20/1 e Atordoamento 1/1; golpes pesados seguintes aplicam Fragmentação 7/3. |
+| Registrado        | A tag racial declarativa contém os gatilhos reutilizáveis `damage.received`/`damage.dealt`; `requiresUsedRule` distingue o primeiro acerto pesado dos posteriores.                                        |
+| Mecânica integral | O Anão real recebe Proteção nos ataques corporais diretos; o primeiro golpe pesado aplica Ruptura e Atordoamento, e o segundo e seguintes aplicam `core:fragmentation` 7/3.                               |
+| Interface         | A característica racial lista os valores, a ordem dos gatilhos e os status aplicados na ficha do Anão.                                                                                                    |
+| Obtenível         | A regra é automática ao escolher Anão e usar uma ação de combate marcada com a propriedade `heavy`.                                                                                                       |
+| Testado           | Teste de combate reproduz primeiro Ruptura/Atordoamento e depois Fragmentação, e confirma que a regra não aplica Frágil.                                                                                  |
+
+A implementação anterior apontava os golpes posteriores para `core:fragile`, em desacordo com a ficha canônica. O registry agora aponta para `core:fragmentation`; a operação permanece declarativa e reutiliza o status universal.
+
+### Validação técnica do checkpoint Mótsognir (06/12/2026)
+
+Passaram 1.205 testes em 65 arquivos. Cobertura V8: statements 7.125/7.125, branches 7.698/7.698, functions 1.696/1.696 e lines 6.448/6.448 (100%; 69 arquivos instrumentados e três vazios ignorados). Typecheck, ESLint, Prettier, validação de conteúdo/changelog, build web, `assembleDebug` e `lintDebug` passaram com Gradle 8.14.3. APK debug local de 15.660.909 bytes, SHA-256 `0ac9f183719e37de497459d1612d958c0bf22dd28ce8ca67cdf7710e6f9b5be8`. O Anão e a Fase 4.1 continuam parciais.

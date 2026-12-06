@@ -350,3 +350,11 @@ A exceção permanece declarada no tag racial e compara `damage.element` com `de
 - **Exclusões de recuperação de status:** `status_dependency` aceita `recoveryExcludedStatusIds` para preservar efeitos que não devem ser removidos pela limpeza genérica de categorias. A Dependência de Energia Dragonborn exclui `race:dragonborn-backlash`: a recuperação remove Frágil e outros debuffs, mas não interrompe a Confusão aplicada até o fim do combate.
 
 - **Técnicas derivadas Dragonborn:** o traço da Garra Elemental usa o editor universal de nós. Ao escolher Fogo, Água, Terra ou Ar na ficha, a ação libera os nós de origem, tipo escolhido, golpe e dano correspondentes; o jogador monta, valida, salva e equipa a técnica como construção `technique`, e o compilador existente a executa em combate automático e expedições. A ficha não fixa custo nem formato das derivações, então o grafo permanece configurável e não recebe uma fórmula ou custo inventado. O schema e o registry validam a ação de origem e os nós declarados, mantendo a capacidade disponível a conteúdo de mods.
+
+## Mótsognir do Anão — Fragmentação nos golpes pesados seguintes (06/12/2026)
+
+A ficha canônica de Anões especifica que o primeiro acerto com arma pesada aplica Ruptura 20/1 e Atordoamento 1/1; os golpes seguintes aplicam Fragmentação 7/3. A tag declarativa já separava o primeiro uso com `maxUsesPerCombat` do efeito posterior via `requiresUsedRule`, porém o segundo efeito apontava incorretamente para `core:fragile`. Corrigi apenas o ID de status para `core:fragmentation`, mantendo potência, duração, gatilhos, ordem e operação universal. Os testes de combate confirmam a sequência com um personagem Anão equipado com maça pesada, garantem que Frágil não é aplicado e verificam as três ativações máximas de Proteção por combate.
+
+### Validação do checkpoint Mótsognir (06/12/2026)
+
+1.205 testes em 65 arquivos; cobertura V8 100% — statements 7.125/7.125, branches 7.698/7.698, functions 1.696/1.696 e lines 6.448/6.448. ESLint, Prettier, registry/changelog, build web, `assembleDebug` e `lintDebug` com Gradle 8.14.3 passaram. APK local de 15.660.909 bytes, SHA-256 `0ac9f183719e37de497459d1612d958c0bf22dd28ce8ca67cdf7710e6f9b5be8`.

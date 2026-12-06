@@ -115,7 +115,9 @@
       "Dragonborn: o backlash da Garra Elemental persiste durante toda a luta e aplica Confusão 1/1 ao fim de cada turno próprio, conforme a ficha canônica.",
       "Dragonborn: ataques mágicos energéticos do elemento racial escolhido podem ser devorados sem intervalo; ataques de outros elementos respeitam o intervalo de três ações, com restauração do recurso e Benção 7/1.",
       "Checkpoint Dragonborn — backlash até o fim do combate e devoração sem intervalo do elemento racial: 1.201 testes em 65 arquivos; cobertura V8 100% — statements 7.105/7.105, branches 7.680/7.680, functions 1.689/1.689 e lines 6.431/6.431 (69 arquivos cobertos e três vazios ignorados). Typecheck, ESLint, Prettier, validação de conteúdo/changelog, build web, APK debug Gradle 8.14.3 e lintDebug passaram. APK local de 15.659.321 bytes, SHA-256 f3fa7e373f0d2d60c0828c760036e1eb5d3503feef11c0610e59e4b7f65712ce. A Fase 4.1 segue em andamento.",
-      "Dragonborn podem construir técnicas derivadas da Garra Elemental no editor universal de nós: o elemento racial libera nós-base, e técnicas salvas/equipadas são executadas pelo combate automático."
+      "Dragonborn podem construir técnicas derivadas da Garra Elemental no editor universal de nós: o elemento racial libera nós-base, e técnicas salvas/equipadas são executadas pelo combate automático.",
+      "Teste de combate de Mótsognir confirma Ruptura 20/1 e Atordoamento 1/1 no primeiro golpe pesado, seguidos por Fragmentação 7/3, sem Frágil.",
+      "Checkpoint Mótsognir do Anão: 1.205 testes em 65 arquivos; cobertura V8 100% — statements 7.125/7.125, branches 7.698/7.698, functions 1.696/1.696 e lines 6.448/6.448. Typecheck, lint, formato, registries, build web, assembleDebug e lintDebug passaram; APK local de 15.660.909 bytes (SHA-256 0ac9f183719e37de497459d1612d958c0bf22dd28ce8ca67cdf7710e6f9b5be8). A Fase 4.1 continua em andamento."
     ],
     "improved": [
       "Interface adaptada para telas Android e áreas seguras do sistema.",
@@ -142,7 +144,8 @@
       "A navegação permanece utilizável antes da criação de um personagem.",
       "O tema Tokyo Night agora usa sua paleta azul característica e se distingue do Catppuccin Mocha.",
       "Notificações de sessão deixam de abrir repetidamente a tela de alarmes exatos do Android.",
-      "A falha temporária ao abrir o SQLite oferece nova tentativa sem expor erros técnicos na tela."
+      "A falha temporária ao abrir o SQLite oferece nova tentativa sem expor erros técnicos na tela.",
+      "Mótsognir dos Anões agora aplica Fragmentação 7/3 nos golpes pesados após o primeiro, conforme a ficha canônica; o teste integrado verifica a ordem dos status."
     ],
     "removed": [],
     "technical": [

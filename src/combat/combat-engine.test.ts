@@ -9354,7 +9354,7 @@ describe('deterministic event combat', () => {
     });
   });
 
-  it('uses Rupture and Stun on the first heavy weapon hit and Fragile on later hits', () => {
+  it('uses Rupture and Stun on the first heavy weapon hit and Fragmentation on later hits', () => {
     const content = loadOfficialContent();
     const dwarf = content.races.get('dwarf')!;
     const heavyStrike: CombatAction = {
@@ -9384,7 +9384,7 @@ describe('deterministic event combat', () => {
     expect(dwarfAttacks[0]?.effectsApplied).toEqual(
       expect.arrayContaining(['z-target:core:rupture', 'z-target:core:stun']),
     );
-    expect(dwarfAttacks[1]?.effectsApplied).toContain('z-target:core:fragile');
+    expect(dwarfAttacks[1]?.effectsApplied).toContain('z-target:core:fragmentation');
   });
 
   it.each([

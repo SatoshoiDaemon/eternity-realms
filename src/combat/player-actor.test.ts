@@ -1491,6 +1491,86 @@ describe('shared character combat contract', () => {
     ).toContain('z-dummy:core:fragmentation');
   });
 
+  it('applies Dwarf Mótsognir fragmentation after the first heavy-weapon strike', () => {
+    const dwarf = createCharacterCombatActor(
+      {
+        ...character(),
+        raceId: 'dwarf',
+        equipment: { ...character().equipment, primary: 'gear:iron-maul' },
+      },
+      content.items,
+      { accuracy: 1, intervalMs: 1_000 },
+      [],
+      content.races.get('dwarf'),
+    );
+    dwarf.actionPriority = ['gear:iron-maul'];
+    const result = advanceCombat(
+      createCombatState('dwarf-motsognir-fragmentation', [dwarf, targetDummy()], 404, {}, [
+        ...content.enemyTags.values(),
+      ]),
+      5_000,
+    );
+
+    const maulHits = result.log.filter(
+      ({ actorId, actionId }) => actorId === dwarf.id && actionId === 'gear:iron-maul',
+    );
+    expect(maulHits.length).toBeGreaterThan(1);
+    expect(maulHits[0]?.effectsApplied).toEqual(
+      expect.arrayContaining(['z-dummy:core:rupture', 'z-dummy:core:stun']),
+    );
+    expect(maulHits[1]?.effectsApplied).toContain('z-dummy:core:fragmentation');
+    expect(maulHits.flatMap(({ effectsApplied }) => effectsApplied)).not.toContain(
+      'z-dummy:core:fragile',
+    );
+  });
+
+  it('grants Dwarf Mótsognir protection no more than three times per combat', () => {
+    const dwarf = createCharacterCombatActor(
+      { ...character(), raceId: 'dwarf' },
+      content.items,
+      defaults,
+      [],
+      content.races.get('dwarf'),
+    );
+    dwarf.actions = [];
+    dwarf.actionPriority = [];
+    dwarf.nextEventAt = 10_000;
+    const bodyStrike: CombatAction = {
+      id: 'test:direct-body-strike',
+      name: 'Direct body strike',
+      kind: 'attack',
+      target: 'enemy',
+      intervalMs: 1_000,
+      accuracy: 1,
+      damage: {
+        amount: 10,
+        channel: 'physical',
+        properties: ['direct-body'],
+        origin: { kind: 'ability', id: 'test:direct-body-strike' },
+      },
+    };
+    const attacker = targetDummy('a-body-attacker', bodyStrike);
+    attacker.nextEventAt = 0;
+    const result = advanceCombat(
+      createCombatState('dwarf-motsognir-protection', [attacker, dwarf], 405, {}, [
+        ...content.enemyTags.values(),
+      ]),
+      6_000,
+    );
+
+    const incomingHits = result.log.filter(
+      ({ actorId, kind }) => actorId === attacker.id && kind === 'attack',
+    );
+    const protectionActivations = incomingHits.filter(({ tagInteractions }) =>
+      tagInteractions.some(
+        ({ interactionId }) => interactionId === 'race:dwarf:motsognir-protection',
+      ),
+    );
+    expect(incomingHits.length).toBeGreaterThan(3);
+    expect(protectionActivations).toHaveLength(3);
+    expect(protectionActivations[0]?.effectsApplied).toContain('core:protection');
+  });
+
   it('gates Triton Fish-Man Karate on Water and applies dry-environment penalties', () => {
     const tritonRace = content.races.get('triton')!;
     const waterTriton = createCharacterCombatActor(
