@@ -1,0 +1,198 @@
+import type { RaceDefinition } from '../content/schema';
+import type { Character } from './types';
+import { getRacialNeedPenalties } from './racial-needs';
+
+export type RacialForm = NonNullable<RaceDefinition['racialMechanics']>['forms'][number];
+export type RacialAttributeMilestone = NonNullable<
+  RaceDefinition['racialMechanics']
+>['attributeMilestones'][number];
+export type RacialPermanentEffectMilestone = NonNullable<
+  RaceDefinition['racialMechanics']
+>['permanentEffectMilestones'][number];
+
+export interface RacialAttributeChoice {
+  progressionId: string;
+  index: number;
+  requiredLevel: number;
+  attributes: string[];
+  multiplierPerChoice: number;
+  selectedAttribute?: string;
+  unlocked: boolean;
+}
+
+export interface RacialPermanentEffectChoice {
+  progressionId: string;
+  index: number;
+  requiredLevel: number;
+  effectId: string;
+  potency: number;
+  unlocked: boolean;
+}
+
+export function getRacialPermanentEffectMilestones(
+  character: Character,
+  race: RaceDefinition,
+): RacialPermanentEffectChoice[] {
+  return (race.racialMechanics?.permanentEffectMilestones ?? []).flatMap((milestone) => {
+    const maxCount = Math.floor((milestone.maxLevel ?? character.level) / milestone.everyLevels);
+    return Array.from({ length: maxCount }, (_, index) => {
+      const requiredLevel = (index + 1) * milestone.everyLevels;
+      return {
+        progressionId: milestone.id,
+        index,
+        requiredLevel,
+        effectId: milestone.effect.id,
+        potency: milestone.effect.potency ?? 1,
+        unlocked: character.level >= requiredLevel,
+      };
+    });
+  });
+}
+
+export function getRacialPermanentEffects(character: Character, race: RaceDefinition) {
+  const effects = new Map<string, RacialPermanentEffectMilestone['effect']>();
+  for (const milestone of race.racialMechanics?.permanentEffectMilestones ?? []) {
+    const count = Math.floor(
+      Math.min(character.level, milestone.maxLevel ?? character.level) / milestone.everyLevels,
+    );
+    if (count <= 0) continue;
+    const previous = effects.get(milestone.effect.id);
+    effects.set(milestone.effect.id, {
+      ...(previous ?? milestone.effect),
+      potency: (previous?.potency ?? 0) + (milestone.effect.potency ?? 1) * count,
+      counter: 0,
+      persistent: true,
+    });
+  }
+  return [...effects.values()];
+}
+
+export function getRacialAttributeChoices(
+  character: Character,
+  race: RaceDefinition,
+): RacialAttributeChoice[] {
+  return (race.racialMechanics?.attributeMilestones ?? []).flatMap((milestone) => {
+    const count = milestone.maxLevel
+      ? Math.floor(milestone.maxLevel / milestone.everyLevels)
+      : Math.floor(character.level / milestone.everyLevels);
+    return Array.from({ length: count }, (_, index) => {
+      const requiredLevel = (index + 1) * milestone.everyLevels;
+      return {
+        progressionId: milestone.id,
+        index,
+        requiredLevel,
+        attributes: [...milestone.attributes],
+        multiplierPerChoice: milestone.multiplierPerChoice,
+        selectedAttribute: character.racialAttributeChoices?.[milestone.id]?.[index],
+        unlocked: character.level >= requiredLevel,
+      };
+    });
+  });
+}
+
+export function selectRacialAttribute(
+  character: Character,
+  race: RaceDefinition,
+  progressionId: string,
+  milestoneIndex: number,
+  attributeId: string,
+): Character {
+  if (race.id !== character.raceId) {
+    throw new Error('A character can only select attribute milestones for their own race.');
+  }
+  const progression = race.racialMechanics?.attributeMilestones.find(
+    (candidate) => candidate.id === progressionId,
+  );
+  if (!progression) throw new Error(`Unknown racial attribute progression: ${progressionId}.`);
+  if (!Number.isSafeInteger(milestoneIndex) || milestoneIndex < 0) {
+    throw new Error('Racial attribute milestone index must be a nonnegative safe integer.');
+  }
+  const requiredLevel = (milestoneIndex + 1) * progression.everyLevels;
+  if (
+    character.level < requiredLevel ||
+    (progression.maxLevel !== undefined && requiredLevel > progression.maxLevel)
+  ) {
+    throw new Error(`Racial attribute milestone requires level ${requiredLevel}.`);
+  }
+  if (!progression.attributes.includes(attributeId)) {
+    throw new Error(`Unknown racial attribute choice: ${attributeId}.`);
+  }
+  const choices = [...(character.racialAttributeChoices?.[progressionId] ?? [])];
+  choices[milestoneIndex] = attributeId;
+  return {
+    ...character,
+    racialAttributeChoices: {
+      ...(character.racialAttributeChoices ?? {}),
+      [progressionId]: choices,
+    },
+  };
+}
+
+export function getRacialAttributeMultipliers(
+  character: Character,
+  race: RaceDefinition,
+): Record<string, number> {
+  const bonuses: Record<string, number> = {};
+  for (const choice of getRacialAttributeChoices(character, race)) {
+    if (!choice.unlocked || !choice.selectedAttribute) continue;
+    bonuses[choice.selectedAttribute] =
+      (bonuses[choice.selectedAttribute] ?? 1) + choice.multiplierPerChoice;
+  }
+  return bonuses;
+}
+
+export function getAvailableRacialForms(character: Character, race: RaceDefinition): RacialForm[] {
+  return (race.racialMechanics?.forms ?? []).filter(
+    (form) => character.level >= form.requiredLevel,
+  );
+}
+
+export function selectRacialForm(
+  character: Character,
+  race: RaceDefinition,
+  formId: string | undefined,
+): Character {
+  if (race.id !== character.raceId) {
+    throw new Error('A character can only use forms registered for their own race.');
+  }
+  if (formId === undefined) {
+    const updated = { ...character };
+    delete updated.racialForm;
+    return updated;
+  }
+  const form = race.racialMechanics?.forms.find((candidate) => candidate.id === formId);
+  if (!form) throw new Error(`Unknown racial form: ${formId}.`);
+  if (character.level < form.requiredLevel) {
+    throw new Error(`Racial form ${form.name} requires level ${form.requiredLevel}.`);
+  }
+  if (
+    getRacialNeedPenalties(character, race).suppressedPowerIds.includes(`racial-form:${form.id}`)
+  ) {
+    throw new Error(`Racial form ${form.name} is suppressed by an unmet racial need.`);
+  }
+  return { ...character, racialForm: formId };
+}
+
+export function selectRacialElement(
+  character: Character,
+  race: RaceDefinition,
+  elementId: string | undefined,
+): Character {
+  if (race.id !== character.raceId) {
+    throw new Error('A character can only select elements registered for their own race.');
+  }
+  const requiredLevel = race.racialMechanics?.elementChoiceRequiredLevel;
+  if (elementId !== undefined && requiredLevel !== undefined && character.level < requiredLevel) {
+    throw new Error(`Racial element choice requires level ${requiredLevel}.`);
+  }
+  if (elementId === undefined) {
+    const updated = { ...character };
+    delete updated.racialElement;
+    return updated;
+  }
+  const choice = race.racialMechanics?.elementChoices.find(
+    (candidate) => candidate.id === elementId,
+  );
+  if (!choice) throw new Error(`Unknown racial element: ${elementId}.`);
+  return { ...character, racialElement: elementId };
+}

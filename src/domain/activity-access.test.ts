@@ -1,8 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { loadOfficialContent } from '../content/registry';
-import type { ActivityDefinition } from '../content/schema';
+import type { ActivityDefinition, RegionDefinition } from '../content/schema';
 import { createTestState } from '../test/fixtures';
-import { getActivityAccessError, getUnlockedRegionIds } from './activity-access';
+import {
+  getActivityAccessError,
+  getCharacterTraversalCapabilities,
+  getTraversalCapabilityLabel,
+  getUnlockedRegionIds,
+} from './activity-access';
 
 const content = loadOfficialContent();
 
@@ -17,6 +22,53 @@ describe('activity and region progression access', () => {
       'dross',
       'vaeloria',
     ]);
+  });
+
+  it('lets both Sem Afinidade stages cross mystical barriers while retaining regional level gates', () => {
+    const base = createTestState().character!;
+    const definition = content.energies.get('energy:unaffiliated')!;
+    const barrier = {
+      id: 'mystical-region',
+      kind: 'region',
+      name: 'Mystical barrier',
+      description: '',
+      terrain: [],
+      climate: ['mystical-barrier'],
+      localities: [],
+      materials: [],
+      enemies: [],
+      expeditionIds: [],
+      activityIds: [],
+      unlockRequirements: { level: 18, regionIds: ['unavailable-region'] },
+    } as RegionDefinition;
+    const regions = new Map([[barrier.id, barrier]]);
+    const makeUnaffiliated = (level: number, stage: 'incomplete' | 'celestial-restriction') => ({
+      ...base,
+      level,
+      energy: { affinity: 'unaffiliated', unaffiliatedStage: stage, reserves: {} },
+    });
+    const incompleteBelowGate = makeUnaffiliated(17, 'incomplete');
+    const incompleteAtGate = makeUnaffiliated(18, 'incomplete');
+    const celestialAtGate = makeUnaffiliated(18, 'celestial-restriction');
+    const ordinary = { ...base, level: 18, energy: { affinity: 'mana', reserves: {} } };
+    const activity = {
+      id: 'barrier-activity',
+      name: 'Cross the barrier',
+      description: '',
+      regionId: barrier.id,
+    } as ActivityDefinition;
+    const barrierContent = { ...content, regions };
+
+    expect(getUnlockedRegionIds(incompleteBelowGate, regions, definition)).not.toContain(
+      barrier.id,
+    );
+    expect(getUnlockedRegionIds(incompleteAtGate, regions, definition)).toContain(barrier.id);
+    expect(getUnlockedRegionIds(celestialAtGate, regions, definition)).toContain(barrier.id);
+    expect(getUnlockedRegionIds(ordinary, regions, definition)).not.toContain(barrier.id);
+    expect(getActivityAccessError(incompleteAtGate, activity, barrierContent)).toBeUndefined();
+    expect(getActivityAccessError(ordinary, activity, barrierContent)).toBe(
+      'Region Mystical barrier is locked.',
+    );
   });
 
   it('reports level, skill, and region requirements before a session is enqueued', () => {
@@ -39,6 +91,151 @@ describe('activity and region progression access', () => {
         content,
       ),
     ).toBeUndefined();
+  });
+
+  it('enforces activity traversal requirements from race and energy progression', () => {
+    const base = createTestState().character!;
+    const celestial = {
+      ...base,
+      level: 100,
+      energy: {
+        affinity: 'unaffiliated',
+        unaffiliatedStage: 'celestial-restriction' as const,
+        reserves: {},
+      },
+    };
+    const incomplete = {
+      ...celestial,
+      energy: { affinity: 'unaffiliated', unaffiliatedStage: 'incomplete' as const, reserves: {} },
+    };
+    const ordinary = {
+      ...celestial,
+      energy: { affinity: 'mana', reserves: {} },
+    };
+    const flying = { ...ordinary, raceId: 'ghost' };
+    const wallRoute = content.activities.get('expedition:caelum:quest:2')!;
+    const airJumpRoute = content.activities.get('expedition:caelum:dungeon:3')!;
+
+    expect(getActivityAccessError(ordinary, wallRoute, content)).toBe(
+      'Activity requires one traversal capability: flight or wall-walking.',
+    );
+    expect(getActivityAccessError(incomplete, airJumpRoute, content)).toBe(
+      'Activity requires one traversal capability: flight or air-jump.',
+    );
+    expect(getActivityAccessError(celestial, wallRoute, content)).toBeUndefined();
+    expect(getActivityAccessError(celestial, airJumpRoute, content)).toBeUndefined();
+    expect(getActivityAccessError(flying, wallRoute, content)).toBeUndefined();
+    expect(getActivityAccessError(flying, airJumpRoute, content)).toBeUndefined();
+    expect(getCharacterTraversalCapabilities({ ...celestial, raceId: 'ghost' }, content)).toEqual([
+      'flight',
+      'air-jump',
+      'wall-walking',
+    ]);
+    expect(getTraversalCapabilityLabel('wall-walking')).toBe('Caminhada em paredes');
+    expect(getTraversalCapabilityLabel('mod:gliding')).toBe('mod:gliding');
+  });
+
+  it('grants Dragonborn flight from selected winged forms only', () => {
+    const character = { ...createTestState().character!, raceId: 'dragonborn' };
+    expect(getCharacterTraversalCapabilities(character, content)).not.toContain('flight');
+    expect(
+      getCharacterTraversalCapabilities({ ...character, racialForm: 'scales' }, content),
+    ).not.toContain('flight');
+    expect(
+      getCharacterTraversalCapabilities({ ...character, racialForm: 'winged' }, content),
+    ).toContain('flight');
+    expect(
+      getCharacterTraversalCapabilities({ ...character, racialForm: 'hybrid' }, content),
+    ).toContain('flight');
+  });
+
+  it('supports combined all-of and any-of traversal requirements and reports missing all-of capabilities', () => {
+    const base = createTestState().character!;
+    const activity = {
+      id: 'vertical-activity',
+      name: 'Vertical activity',
+      description: '',
+      traversalRequirements: { allOf: ['wall-walking'], anyOf: ['flight', 'air-jump'] },
+    } as ActivityDefinition;
+    const allOfOnly = {
+      ...activity,
+      traversalRequirements: { allOf: ['wall-walking'] },
+    };
+    const celestial = {
+      ...base,
+      energy: {
+        affinity: 'unaffiliated',
+        unaffiliatedStage: 'celestial-restriction' as const,
+        reserves: {},
+      },
+    };
+    expect(getActivityAccessError(base, activity, content)).toBe(
+      'Activity requires traversal capabilities: wall-walking.',
+    );
+    expect(getActivityAccessError(celestial, activity, content)).toBeUndefined();
+    expect(getActivityAccessError(base, allOfOnly, content)).toBe(
+      'Activity requires traversal capabilities: wall-walking.',
+    );
+    expect(getActivityAccessError(celestial, allOfOnly, content)).toBeUndefined();
+    expect(
+      getCharacterTraversalCapabilities(
+        { ...base, raceId: 'missing-race', energy: { affinity: 'other', reserves: {} } },
+        content,
+      ),
+    ).toEqual([]);
+    expect(
+      getCharacterTraversalCapabilities(
+        {
+          ...base,
+          energy: {
+            affinity: 'unaffiliated',
+            unaffiliatedStage: 'unknown' as never,
+            reserves: {},
+          },
+        },
+        content,
+      ),
+    ).toEqual([]);
+  });
+
+  it('halves numeric skill prerequisites for both Sem Afinidade stages', () => {
+    const base = createTestState().character!;
+    const activity = {
+      ...content.activities.get('mine-adamantite')!,
+      requiredLevel: undefined,
+      requiredSkillLevel: 10,
+      skillId: 'mining-skill',
+      regionId: undefined,
+    };
+    const skilled = {
+      ...base,
+      skills: { ...base.skills, 'mining-skill': { level: 5, experience: 0, extensions: {} } },
+      energy: {
+        affinity: 'unaffiliated' as const,
+        unaffiliatedStage: 'incomplete' as const,
+        reserves: {},
+      },
+    };
+    const ordinary = {
+      ...skilled,
+      energy: { affinity: 'mana' as const, reserves: {} },
+    };
+
+    expect(getActivityAccessError(skilled, activity, content)).toBeUndefined();
+    expect(getActivityAccessError(ordinary, activity, content)).toBe(
+      'Activity requires mining-skill level 10.',
+    );
+  });
+
+  it('blocks activities after a character has died', () => {
+    const character = createTestState().character!;
+    expect(
+      getActivityAccessError(
+        { ...character, extensions: { characterDead: true } },
+        content.activities.get('foraging')!,
+        content,
+      ),
+    ).toBe('A dead character cannot start or continue activities.');
   });
 
   it('rejects invalid region prerequisite cycles without looping', () => {

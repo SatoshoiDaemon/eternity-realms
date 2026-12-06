@@ -1,7 +1,20 @@
 import { describe, expect, it } from 'vitest';
-import { createCharacter, createInitialGameState } from './model';
+import { createCharacter, createInitialGameState, getStarterContentIdentity } from './model';
 
 describe('character model', () => {
+  it('resolves starter race and class identities and rejects missing content', () => {
+    expect(getStarterContentIdentity({ id: 'human' }, { id: 'wanderer' })).toEqual({
+      raceId: 'human',
+      classId: 'wanderer',
+    });
+    expect(() => getStarterContentIdentity(undefined, { id: 'wanderer' })).toThrow(
+      'Nenhuma raça ou classe inicial foi carregada.',
+    );
+    expect(() => getStarterContentIdentity({ id: 'human' }, undefined)).toThrow(
+      'Nenhuma raça ou classe inicial foi carregada.',
+    );
+  });
+
   it('creates an extensible level-one character with empty equipment and inventory', () => {
     const character = createCharacter({
       id: 'c1',
@@ -78,6 +91,7 @@ describe('character model', () => {
       processedEventIds: [],
       missionClaims: [],
       combatRecords: [],
+      enemyBanishments: {},
     });
   });
 });

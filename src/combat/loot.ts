@@ -31,7 +31,7 @@ export interface LootContext {
   tags: string[];
   activityKind: 'quest' | 'dungeon' | 'raid';
   deathCause?: string;
-  environment: Record<string, string | undefined>;
+  environment: Record<string, unknown>;
 }
 
 export interface LootDrop {

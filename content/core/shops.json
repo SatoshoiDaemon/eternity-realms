@@ -160,6 +160,41 @@
         "currency": "fragments",
         "price": 600000,
         "stock": -1
+      },
+      {
+        "itemId": "gear:vampire-stake",
+        "currency": "fragments",
+        "price": 80,
+        "stock": -1,
+        "sellPrice": 40
+      },
+      {
+        "itemId": "gear:soul-piercer",
+        "currency": "fragments",
+        "price": 200,
+        "stock": -1,
+        "sellPrice": 100
+      },
+      {
+        "itemId": "gear:dragonborn-tiara",
+        "currency": "fragments",
+        "price": 80,
+        "stock": -1,
+        "sellPrice": 40
+      },
+      {
+        "itemId": "blood-vial",
+        "currency": "fragments",
+        "price": 20,
+        "stock": -1,
+        "sellPrice": 0
+      },
+      {
+        "itemId": "human-meat",
+        "currency": "fragments",
+        "price": 30,
+        "stock": -1,
+        "sellPrice": 0
       }
     ]
   },

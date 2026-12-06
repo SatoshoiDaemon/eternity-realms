@@ -55,13 +55,48 @@
     "properties": ["undead"]
   },
   {
+    "id": "base:malignant",
+    "category": "nature",
+    "name": "Maligno",
+    "description": "Marcador de alinhamento maligno para condições reutilizáveis de raça e habilidade.",
+    "origin": "base",
+    "activationConditions": ["the entity is explicitly declared malignant by content"],
+    "eventsObserved": [],
+    "modifiers": [],
+    "interactions": [
+      {
+        "id": "alignment",
+        "counterplay": "Apenas conteúdo identificado explicitamente como maligno recebe interações de alinhamento."
+      }
+    ],
+    "requirements": [],
+    "properties": ["malignant"]
+  },
+  {
+    "id": "base:human",
+    "category": "nature",
+    "name": "Humano",
+    "description": "Identifica entidades humanas para interações raciais e comportamentais declarativas.",
+    "origin": "base",
+    "activationConditions": ["entity is human"],
+    "eventsObserved": [],
+    "modifiers": [],
+    "interactions": [],
+    "requirements": [],
+    "properties": ["human", "living"]
+  },
+  {
     "id": "base:ghost",
     "category": "nature",
     "name": "Fantasma",
-    "description": "Natureza espiritual; vulnerável a dano sagrado.",
+    "description": "Natureza espiritual; dano sagrado causa 2× e acertos espirituais são críticos; símbolos sagrados causam Atordoamento.",
     "origin": "base",
-    "activationConditions": ["incoming damage element is holy"],
-    "eventsObserved": ["damage.incoming"],
+    "activationConditions": [
+      "incoming damage element is holy",
+      "a spiritual attack hits the ghost",
+      "the ghost sees a cross or sacred symbol"
+    ],
+    "eventsObserved": ["damage.incoming", "attack.hit", "environment.tick"],
     "modifiers": [
       {
         "id": "holy-weakness",
@@ -78,18 +113,98 @@
         "priority": 100,
         "effect": {
           "type": "damage_multiplier",
-          "value": 1.5
+          "value": 2
+        }
+      },
+      {
+        "id": "spiritual-critical",
+        "event": "attack.hit",
+        "conditions": [
+          {
+            "path": "attack.properties",
+            "op": "includes",
+            "value": "spiritual"
+          }
+        ],
+        "interactionId": "critical:spiritual-against-ghost",
+        "potency": 100,
+        "priority": 100,
+        "effect": {
+          "type": "forced_critical",
+          "value": 1.75
+        }
+      },
+      {
+        "id": "sacred-symbol-stun",
+        "event": "environment.tick",
+        "conditions": [
+          {
+            "path": "environment.hazards",
+            "op": "includes",
+            "value": "sacred-symbol"
+          }
+        ],
+        "interactionId": "environment:sacred-symbol",
+        "potency": 1,
+        "priority": 100,
+        "effect": {
+          "type": "environment_status",
+          "value": {
+            "id": "core:stun",
+            "category": "control",
+            "potency": 1,
+            "counter": 2
+          }
         }
       }
     ],
     "interactions": [
       {
-        "id": "spiritual",
+        "id": "holy",
         "counterplay": "dano sagrado"
+      },
+      {
+        "id": "spiritual",
+        "counterplay": "evitar ataques com propriedade espiritual"
+      },
+      {
+        "id": "sacred-symbol",
+        "counterplay": "evitar contato visual com cruzes ou símbolos sagrados"
       }
     ],
     "requirements": [],
     "properties": ["spiritual"]
+  },
+  {
+    "id": "base:soulless",
+    "category": "nature",
+    "name": "Sem alma",
+    "description": "Bloqueia qualquer ressurreição declarada pelo motor.",
+    "origin": "base",
+    "activationConditions": ["an attempt would revive this entity"],
+    "eventsObserved": ["revival.attempt"],
+    "modifiers": [
+      {
+        "id": "no-revival",
+        "event": "revival.attempt",
+        "conditions": [],
+        "interactionId": "revival:forbidden",
+        "potency": 100,
+        "priority": 100,
+        "effect": {
+          "type": "revival_forbidden",
+          "value": true
+        }
+      }
+    ],
+    "interactions": [
+      {
+        "id": "soul",
+        "counterplay": "a entidade não pode ser revivida"
+      }
+    ],
+    "requirements": [],
+    "properties": ["soulless"]
   },
   {
     "id": "base:construct",
@@ -296,13 +411,39 @@
     "properties": ["celestial"]
   },
   {
+    "id": "base:profane",
+    "category": "nature",
+    "name": "Fonte profana",
+    "description": "Identifica uma entidade que concede benefícios profanos diretos.",
+    "origin": "base",
+    "activationConditions": ["entity is explicitly identified as a direct profane source"],
+    "eventsObserved": [],
+    "modifiers": [],
+    "interactions": [],
+    "requirements": [],
+    "properties": ["profane-source"]
+  },
+  {
+    "id": "base:divine",
+    "category": "nature",
+    "name": "Fonte divina",
+    "description": "Identifica uma entidade que concede benefícios divinos diretos.",
+    "origin": "base",
+    "activationConditions": ["entity is explicitly identified as a direct divine source"],
+    "eventsObserved": [],
+    "modifiers": [],
+    "interactions": [],
+    "requirements": [],
+    "properties": ["divine-source"]
+  },
+  {
     "id": "base:draconic",
     "category": "nature",
     "name": "Dracônico",
     "description": "Anatomia dracônica exposta a técnicas antidracônicas.",
     "origin": "base",
     "activationConditions": ["attack has antidraconic property"],
-    "eventsObserved": ["damage.incoming"],
+    "eventsObserved": ["damage.incoming", "combat.start", "action.select", "status.incoming"],
     "modifiers": [
       {
         "id": "antidraconic",
@@ -321,6 +462,131 @@
           "type": "damage_multiplier",
           "value": 2
         }
+      },
+      {
+        "id": "dragonborn-tiara-seals-fury",
+        "event": "combat.start",
+        "conditions": [
+          {
+            "path": "actor.speciesId",
+            "op": "eq",
+            "value": "dragonborn"
+          },
+          {
+            "path": "actor.equipment",
+            "op": "includes_id",
+            "value": "gear:dragonborn-tiara"
+          }
+        ],
+        "interactionId": "race:dragonborn:tiara-seals-fury",
+        "potency": 1,
+        "priority": 100,
+        "effect": {
+          "type": "on_combat_start_effect",
+          "value": {
+            "target": "self",
+            "status": {
+              "id": "race:dragonborn-tiara-sealed-fury",
+              "category": "buff",
+              "potency": 1,
+              "counter": 1,
+              "persistent": true,
+              "combatOnly": true,
+              "source": {
+                "kind": "item",
+                "id": "gear:dragonborn-tiara"
+              },
+              "mechanics": {
+                "operations": [
+                  {
+                    "trigger": "turn_end",
+                    "operation": "status_remove",
+                    "statusId": "race:dragonborn-fury"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      },
+      {
+        "id": "dragonborn-tiara-forbids-fury-forms",
+        "event": "action.select",
+        "conditions": [
+          {
+            "path": "actor.speciesId",
+            "op": "eq",
+            "value": "dragonborn"
+          },
+          {
+            "path": "actor.equipment",
+            "op": "includes_id",
+            "value": "gear:dragonborn-tiara"
+          },
+          {
+            "path": "action.properties",
+            "op": "includes_any",
+            "value": ["requires-fury-2", "requires-fury-4", "requires-fury-6"]
+          }
+        ],
+        "interactionId": "race:dragonborn:tiara-forbids-fury-forms",
+        "potency": 1,
+        "priority": 100,
+        "effect": {
+          "type": "action_forbidden",
+          "value": "guard"
+        }
+      },
+      {
+        "id": "dragonborn-rejects-direct-deity-buffs",
+        "event": "status.incoming",
+        "conditions": [
+          {
+            "path": "target.speciesId",
+            "op": "eq",
+            "value": "dragonborn"
+          },
+          {
+            "path": "status.category",
+            "op": "eq",
+            "value": "buff"
+          },
+          {
+            "path": "source.tags",
+            "op": "includes_any",
+            "value": ["base:divine", "base:profane"]
+          }
+        ],
+        "interactionId": "race:dragonborn:no-direct-deity-benefits",
+        "potency": 1,
+        "priority": 100,
+        "effect": {
+          "type": "status_immunity",
+          "value": "buff"
+        }
+      },
+      {
+        "id": "dragonborn-rejects-divine-profane-vows",
+        "event": "action.select",
+        "conditions": [
+          {
+            "path": "actor.speciesId",
+            "op": "eq",
+            "value": "dragonborn"
+          },
+          {
+            "path": "action.properties",
+            "op": "includes_any",
+            "value": ["divine-vow", "profane-vow"]
+          }
+        ],
+        "interactionId": "race:dragonborn:forbidden-vows",
+        "potency": 1,
+        "priority": 100,
+        "effect": {
+          "type": "action_property_forbidden",
+          "value": ["divine-vow", "profane-vow"]
+        }
       }
     ],
     "interactions": [
@@ -336,10 +602,10 @@
     "id": "base:beast",
     "category": "nature",
     "name": "Bestial",
-    "description": "Rastreia criaturas ocultas, salta obstáculos e percebe armadilhas.",
+    "description": "Rastreia criaturas ocultas, salta obstáculos e percebe armadilhas; uma Fada só é atacada depois de provocar a criatura com dano.",
     "origin": "base",
     "activationConditions": ["a target is camouflaged or a trap is present"],
-    "eventsObserved": ["targeting.check", "environment.tick"],
+    "eventsObserved": ["targeting.check", "environment.tick", "damage.received"],
     "modifiers": [
       {
         "id": "tracking",
@@ -347,8 +613,8 @@
         "conditions": [
           {
             "path": "target.tags",
-            "op": "includes",
-            "value": "base:camouflaged"
+            "op": "includes_any",
+            "value": ["base:camouflaged", "base:invisible"]
           }
         ],
         "interactionId": "targeting:tracking",
@@ -376,12 +642,34 @@
           "type": "hazard_awareness",
           "value": true
         }
+      },
+      {
+        "id": "provoked-by-attacker",
+        "event": "damage.received",
+        "conditions": [
+          {
+            "path": "damageRatio",
+            "op": "gt",
+            "value": 0
+          }
+        ],
+        "interactionId": "behavior:beast-provocation",
+        "potency": 1,
+        "priority": 100,
+        "effect": {
+          "type": "provoke_source",
+          "value": true
+        }
       }
     ],
     "interactions": [
       {
         "id": "camouflage",
         "counterplay": "ocultação que também evita rastreamento"
+      },
+      {
+        "id": "behavior:beast-provocation",
+        "counterplay": "Uma Fada só é atacada pela criatura após causar dano a ela."
       }
     ],
     "requirements": [],
@@ -1970,6 +2258,48 @@
     "properties": ["camouflaged"]
   },
   {
+    "id": "base:invisible",
+    "category": "movement",
+    "name": "Invisível",
+    "description": "Não pode ser adquirido como alvo sem revelação, rastreamento ou ataque em área.",
+    "origin": "base",
+    "activationConditions": ["target lacks detection or revealing property"],
+    "eventsObserved": ["targeting.check"],
+    "modifiers": [
+      {
+        "id": "invisibility",
+        "event": "targeting.check",
+        "conditions": [
+          {
+            "path": "attack.properties",
+            "op": "not_includes_any",
+            "value": ["revealing", "tracking", "area"]
+          },
+          {
+            "path": "defender.revealed",
+            "op": "neq",
+            "value": true
+          }
+        ],
+        "interactionId": "targeting:invisibility",
+        "potency": 100,
+        "priority": 100,
+        "effect": {
+          "type": "target_gate",
+          "requiredProperties": ["revealing", "tracking", "area"]
+        }
+      }
+    ],
+    "interactions": [
+      {
+        "id": "reveal",
+        "counterplay": "revelação, rastreamento ou ataque em área"
+      }
+    ],
+    "requirements": [],
+    "properties": ["invisible"]
+  },
+  {
     "id": "base:stationary",
     "category": "movement",
     "name": "Estacionário",
@@ -2510,5 +2840,1004 @@
     ],
     "requirements": [],
     "properties": ["adaptive"]
+  },
+  {
+    "id": "race:nephalem-oni-potency",
+    "category": "behavior",
+    "name": "Síndrome da Oni-potência",
+    "description": "A convicção distorce o espaço e a gravidade: um campo automático atrai, desacelera e enraíza oponentes próximos.",
+    "origin": "Notion: Eternity Realms — Sistemas originais do RP; adaptação de combate idle",
+    "activationConditions": [
+      "Ao iniciar o turno do Nephalem, aplica o campo a oponentes vivos a até três unidades Manhattan",
+      "Ao vencer um combate, acumula uma Potência de Convicção Nephalem"
+    ],
+    "eventsObserved": ["environment.tick", "combat.victory"],
+    "modifiers": [
+      {
+        "id": "race:nephalem-oni-potency:conviction-on-victory",
+        "event": "combat.victory",
+        "conditions": [],
+        "interactionId": "race:nephalem:conviction",
+        "potency": 1,
+        "priority": 0,
+        "effect": {
+          "type": "status_stack",
+          "value": {
+            "status": {
+              "id": "race:nephalem-conviction",
+              "category": "buff",
+              "potency": 1,
+              "counter": 0,
+              "persistent": true
+            },
+            "potencyPerTrigger": 1,
+            "sourcePath": "actor.id"
+          }
+        }
+      },
+      {
+        "id": "race:nephalem-oni-potency:gravity-field",
+        "event": "environment.tick",
+        "conditions": [],
+        "interactionId": "race:nephalem:gravity-field",
+        "potency": 1,
+        "priority": 0,
+        "effect": {
+          "type": "area_effect",
+          "value": {
+            "range": 3,
+            "scope": "opposing_side",
+            "sourcePotencyStatusId": "race:nephalem-conviction",
+            "potencyPerStack": 1,
+            "statuses": [
+              {
+                "id": "core:slowness",
+                "category": "debuff",
+                "potency": 1,
+                "counter": 1
+              },
+              {
+                "id": "core:rooted",
+                "category": "debuff",
+                "potency": 1,
+                "counter": 1
+              }
+            ],
+            "movement": {
+              "kind": "pull",
+              "baseDistance": 1,
+              "distancePerStack": 1
+            }
+          }
+        }
+      }
+    ],
+    "interactions": [
+      {
+        "id": "race:nephalem:gravity-field",
+        "counterplay": "O campo alcança somente oponentes vivos a três unidades Manhattan; imunidades bloqueiam individualmente os estados e resistências a deslocamento reduzem ou impedem a atração."
+      },
+      {
+        "id": "race:nephalem:conviction",
+        "counterplay": "Convicção cresce uma Potência por vitória e não possui teto declarado; a Lentidão mantém o limite canônico do próprio status."
+      }
+    ],
+    "requirements": [],
+    "properties": ["racial", "gravity", "area-control"]
+  },
+  {
+    "id": "energy:unaffiliated-sixth-sense",
+    "category": "affinity",
+    "name": "Sexto Sentido — Sem Afinidade",
+    "description": "Detecta energia em usuários de Mana/Aura e a presença etérea sem revelar visualmente o alvo.",
+    "origin": "energy:unaffiliated",
+    "activationConditions": ["select a hidden target with Mana, Aura, or ethereal nature"],
+    "eventsObserved": ["targeting.check"],
+    "modifiers": [
+      {
+        "id": "sense-mana-invisibility",
+        "event": "targeting.check",
+        "conditions": [
+          {
+            "path": "defender.energy.mana",
+            "op": "gt",
+            "value": 0
+          }
+        ],
+        "interactionId": "targeting:invisibility",
+        "potency": 100,
+        "priority": 100,
+        "effect": {
+          "type": "target_gate_bypass",
+          "value": "targeting:invisibility"
+        }
+      },
+      {
+        "id": "sense-mana-camouflage",
+        "event": "targeting.check",
+        "conditions": [
+          {
+            "path": "defender.energy.mana",
+            "op": "gt",
+            "value": 0
+          }
+        ],
+        "interactionId": "targeting:camouflage",
+        "potency": 100,
+        "priority": 100,
+        "effect": {
+          "type": "target_gate_bypass",
+          "value": "targeting:camouflage"
+        }
+      },
+      {
+        "id": "sense-aura-invisibility",
+        "event": "targeting.check",
+        "conditions": [
+          {
+            "path": "defender.energy.aura",
+            "op": "gt",
+            "value": 0
+          }
+        ],
+        "interactionId": "targeting:invisibility",
+        "potency": 100,
+        "priority": 100,
+        "effect": {
+          "type": "target_gate_bypass",
+          "value": "targeting:invisibility"
+        }
+      },
+      {
+        "id": "sense-aura-camouflage",
+        "event": "targeting.check",
+        "conditions": [
+          {
+            "path": "defender.energy.aura",
+            "op": "gt",
+            "value": 0
+          }
+        ],
+        "interactionId": "targeting:camouflage",
+        "potency": 100,
+        "priority": 100,
+        "effect": {
+          "type": "target_gate_bypass",
+          "value": "targeting:camouflage"
+        }
+      },
+      {
+        "id": "sense-ethereal-invisibility",
+        "event": "targeting.check",
+        "conditions": [
+          {
+            "path": "defender.tags",
+            "op": "includes",
+            "value": "base:ethereal"
+          }
+        ],
+        "interactionId": "targeting:invisibility",
+        "potency": 100,
+        "priority": 100,
+        "effect": {
+          "type": "target_gate_bypass",
+          "value": "targeting:invisibility"
+        }
+      },
+      {
+        "id": "sense-ethereal-camouflage",
+        "event": "targeting.check",
+        "conditions": [
+          {
+            "path": "defender.tags",
+            "op": "includes",
+            "value": "base:ethereal"
+          }
+        ],
+        "interactionId": "targeting:camouflage",
+        "potency": 100,
+        "priority": 100,
+        "effect": {
+          "type": "target_gate_bypass",
+          "value": "targeting:camouflage"
+        }
+      }
+    ],
+    "interactions": [
+      {
+        "id": "targeting:invisibility",
+        "counterplay": "Incompleto sente a presença de alvos invisíveis com energia ou natureza etérea, mas não os revela visualmente."
+      },
+      {
+        "id": "targeting:camouflage",
+        "counterplay": "Incompleto detecta energia ou natureza etérea camuflada sem tornar o alvo visível."
+      }
+    ],
+    "requirements": [],
+    "properties": ["energy-sense", "unaffiliated"]
+  },
+  {
+    "id": "energy:unaffiliated-energy-sight",
+    "category": "affinity",
+    "name": "Visão de Energia — Restrição Celestial",
+    "description": "Vê usuários de Mana/Aura e entidades etéreas detectados pelo Sexto Sentido.",
+    "origin": "energy:unaffiliated",
+    "activationConditions": ["select an energy user or ethereal target"],
+    "eventsObserved": ["targeting.check"],
+    "modifiers": [
+      {
+        "id": "sight-mana",
+        "event": "targeting.check",
+        "conditions": [
+          {
+            "path": "defender.energy.mana",
+            "op": "gt",
+            "value": 0
+          }
+        ],
+        "interactionId": "energy:unaffiliated-energy-sight",
+        "potency": 100,
+        "priority": 100,
+        "effect": {
+          "type": "reveal_target",
+          "value": true
+        }
+      },
+      {
+        "id": "sight-aura",
+        "event": "targeting.check",
+        "conditions": [
+          {
+            "path": "defender.energy.aura",
+            "op": "gt",
+            "value": 0
+          }
+        ],
+        "interactionId": "energy:unaffiliated-energy-sight",
+        "potency": 100,
+        "priority": 100,
+        "effect": {
+          "type": "reveal_target",
+          "value": true
+        }
+      },
+      {
+        "id": "sight-ethereal",
+        "event": "targeting.check",
+        "conditions": [
+          {
+            "path": "defender.tags",
+            "op": "includes",
+            "value": "base:ethereal"
+          }
+        ],
+        "interactionId": "energy:unaffiliated-energy-sight",
+        "potency": 100,
+        "priority": 100,
+        "effect": {
+          "type": "reveal_target",
+          "value": true
+        }
+      }
+    ],
+    "interactions": [
+      {
+        "id": "energy:unaffiliated-energy-sight",
+        "counterplay": "A Restrição Celestial revela energia e presença etérea, sem localizar alvos que não apresentem esses sinais."
+      }
+    ],
+    "requirements": [],
+    "properties": ["energy-sight", "unaffiliated"]
+  },
+  {
+    "id": "energy:aura-sense",
+    "category": "affinity",
+    "name": "Sentido de Aura — Devoto",
+    "description": "Percebe todas as energias exceto Nulo, estima a força de adversários e sente alvos ocultos sem revelá-los.",
+    "origin": "energy:aura",
+    "activationConditions": ["sense any opponent carrying non-Nulo energy"],
+    "eventsObserved": ["targeting.check"],
+    "modifiers": [
+      {
+        "id": "sense-energy-invisibility",
+        "event": "targeting.check",
+        "conditions": [
+          {
+            "path": "defender",
+            "op": "has_non_nulo_energy"
+          }
+        ],
+        "interactionId": "targeting:invisibility",
+        "potency": 100,
+        "priority": 100,
+        "effect": {
+          "type": "target_gate_bypass",
+          "value": "targeting:invisibility"
+        }
+      },
+      {
+        "id": "sense-energy-camouflage",
+        "event": "targeting.check",
+        "conditions": [
+          {
+            "path": "defender",
+            "op": "has_non_nulo_energy"
+          }
+        ],
+        "interactionId": "targeting:camouflage",
+        "potency": 100,
+        "priority": 100,
+        "effect": {
+          "type": "target_gate_bypass",
+          "value": "targeting:camouflage"
+        }
+      },
+      {
+        "id": "estimate-energy-user-strength",
+        "event": "targeting.check",
+        "conditions": [
+          {
+            "path": "defender",
+            "op": "has_non_nulo_energy"
+          }
+        ],
+        "interactionId": "energy:aura-strength-estimate",
+        "potency": 100,
+        "priority": 100,
+        "effect": {
+          "type": "targeting_modifier",
+          "value": {
+            "estimateCombatStrength": true
+          }
+        }
+      }
+    ],
+    "interactions": [
+      {
+        "id": "targeting:invisibility",
+        "counterplay": "O Sentido de Aura detecta alvos com qualquer energia diferente de Nulo e os torna selecionáveis sem revelá-los visualmente."
+      },
+      {
+        "id": "targeting:camouflage",
+        "counterplay": "A camuflagem não oculta energias diferentes de Nulo; entidades sem energia continuam camufladas."
+      },
+      {
+        "id": "energy:aura-strength-estimate",
+        "counterplay": "A força estimada soma os seis atributos físicos ao Poder Energético; quando ausente, usa a soma das reservas de energia diferentes de Nulo. É uma estimativa automática registrada no log de combate."
+      }
+    ],
+    "requirements": [],
+    "properties": ["energy-sense", "aura"]
+  },
+  {
+    "id": "energy:aura-sixth-sense",
+    "category": "affinity",
+    "name": "Sexto Sentido — Igual aos Céus",
+    "description": "Reage automaticamente a ataques não inevitáveis recebidos de pontos cegos.",
+    "origin": "energy:aura",
+    "activationConditions": ["aura realm is aura:igual-aos-ceus"],
+    "eventsObserved": ["attack.hit"],
+    "modifiers": [
+      {
+        "id": "aura-sixth-sense-blind-spot-evasion",
+        "event": "attack.hit",
+        "conditions": [
+          {
+            "path": "attack.properties",
+            "op": "includes",
+            "value": "blind_spot"
+          },
+          {
+            "path": "attack.properties",
+            "op": "not_includes",
+            "value": "inevitable"
+          }
+        ],
+        "interactionId": "energy:aura-sixth-sense-reaction",
+        "potency": 1,
+        "priority": 100,
+        "effect": {
+          "type": "forced_evasion",
+          "value": {
+            "message": "O Sexto Sentido de Aura percebe o ataque do ponto cego e evita o impacto."
+          }
+        }
+      }
+    ],
+    "interactions": [
+      {
+        "id": "energy:aura-sixth-sense-reaction",
+        "counterplay": "A reação ocorre em ataques marcados com blind_spot e não evita ataques inevitáveis. Não consome Chi nem uma carga por combate."
+      }
+    ],
+    "requirements": [],
+    "properties": ["aura", "sixth-sense", "reaction"]
+  },
+  {
+    "id": "energy:unaffiliated-vitality-drain",
+    "category": "affinity",
+    "name": "Sede Assassina — Restrição Celestial",
+    "description": "Absorve força vital de inimigos eliminados e aumenta um atributo físico.",
+    "origin": "energy:unaffiliated",
+    "activationConditions": ["defeat a combat target"],
+    "eventsObserved": ["entity.devoured"],
+    "modifiers": [
+      {
+        "id": "assassins-thirst-attribute-harvest",
+        "event": "entity.devoured",
+        "conditions": [],
+        "interactionId": "energy:unaffiliated-vitality-drain",
+        "potency": 1,
+        "priority": 100,
+        "effect": {
+          "type": "attribute_harvest",
+          "value": {
+            "attributes": ["vigor", "resistance", "speed", "dexterity", "precision", "strength"],
+            "selection": "highest",
+            "group": "physical",
+            "percentage": 10
+          }
+        }
+      }
+    ],
+    "interactions": [
+      {
+        "id": "energy:unaffiliated-vitality-drain",
+        "counterplay": "Cada inimigo eliminado concede um aumento permanente de 10% de seu maior atributo físico, arredondado para baixo."
+      }
+    ],
+    "requirements": [],
+    "properties": ["energy-vitality-drain", "unaffiliated"]
+  },
+  {
+    "id": "energy:unaffiliated-invisible",
+    "category": "movement",
+    "name": "Sem Presença — Sem Afinidade",
+    "description": "Oculta a presença e impede detecção mesmo contra rastreamento ou revelação.",
+    "origin": "energy:unaffiliated",
+    "activationConditions": ["a Sem Afinidade stage is active"],
+    "eventsObserved": ["targeting.check"],
+    "modifiers": [
+      {
+        "id": "unaffiliated-absence-from-detection",
+        "event": "targeting.check",
+        "conditions": [
+          {
+            "path": "attack.properties",
+            "op": "not_includes_any",
+            "value": ["area"]
+          }
+        ],
+        "interactionId": "targeting:unaffiliated-absence",
+        "potency": 100,
+        "priority": 100,
+        "effect": {
+          "type": "target_gate",
+          "requiredProperties": ["area"]
+        }
+      }
+    ],
+    "interactions": [
+      {
+        "id": "targeting:unaffiliated-absence",
+        "counterplay": "Somente ataques em área, que não precisam detectar a presença, podem atingir o alvo."
+      }
+    ],
+    "requirements": [],
+    "properties": ["unaffiliated", "undetectable", "no-presence"]
+  },
+  {
+    "id": "energy:unaffiliated-chosen-by-death",
+    "category": "movement",
+    "name": "Escolhidos pela Morte — Restrição Celestial",
+    "description": "Atravessa distorções adversas de tempo, espaço e gravidade sem perder ação ou movimento.",
+    "origin": "energy:unaffiliated",
+    "activationConditions": ["celestial-restriction is active in a distorted environment"],
+    "eventsObserved": ["environment.tick"],
+    "modifiers": [
+      {
+        "id": "chosen-by-death-temporal-resistance",
+        "event": "environment.tick",
+        "conditions": [
+          {
+            "path": "environment.hazards",
+            "op": "includes_any",
+            "value": ["time-distortion", "time-stop", "spacetime-domain"]
+          }
+        ],
+        "interactionId": "environment:chosen-by-death-time",
+        "potency": 1,
+        "priority": 100,
+        "effect": {
+          "type": "environment_modifier",
+          "value": {
+            "ignoreActionIntervalMultiplier": true
+          }
+        }
+      },
+      {
+        "id": "chosen-by-death-spatial-resistance",
+        "event": "environment.tick",
+        "conditions": [
+          {
+            "path": "environment.hazards",
+            "op": "includes_any",
+            "value": ["gravity-distortion", "spatial-distortion", "spacetime-domain"]
+          }
+        ],
+        "interactionId": "environment:chosen-by-death-space",
+        "potency": 1,
+        "priority": 100,
+        "effect": {
+          "type": "environment_modifier",
+          "value": {
+            "ignoreMovementDistanceMultiplier": true
+          }
+        }
+      }
+    ],
+    "interactions": [
+      {
+        "id": "environment:chosen-by-death-time",
+        "counterplay": "A resistência temporal só atua contra `actionIntervalMultiplier` em ambientes marcados como distorção temporal, tempo parado ou domínio espaço-temporal."
+      },
+      {
+        "id": "environment:chosen-by-death-space",
+        "counterplay": "A resistência espacial só atua contra `movementDistanceMultiplier` em ambientes marcados como distorção gravitacional, espacial ou domínio espaço-temporal."
+      }
+    ],
+    "requirements": [],
+    "properties": ["unaffiliated", "environment-resistance", "celestial-restriction"]
+  },
+  {
+    "id": "energy:unaffiliated-premonition",
+    "category": "affinity",
+    "name": "Premonição Instintiva — Restrição Celestial",
+    "description": "O instinto percebe um ataque surpresa e evita o primeiro impacto de cada combate.",
+    "origin": "energy:unaffiliated",
+    "activationConditions": ["celestial-restriction is active"],
+    "eventsObserved": ["combat.start", "attack.hit"],
+    "modifiers": [
+      {
+        "id": "celestial-premonition-ready",
+        "event": "combat.start",
+        "conditions": [],
+        "interactionId": "energy:celestial-premonition-charge",
+        "potency": 1,
+        "priority": 100,
+        "effect": {
+          "type": "on_combat_start_effect",
+          "value": {
+            "target": "self",
+            "status": {
+              "id": "energy:unaffiliated-premonition",
+              "category": "buff",
+              "potency": 1,
+              "counter": 99
+            }
+          }
+        }
+      },
+      {
+        "id": "celestial-premonition-evade-surprise",
+        "event": "attack.hit",
+        "conditions": [
+          {
+            "path": "attack.properties",
+            "op": "includes",
+            "value": "surprise"
+          },
+          {
+            "path": "attack.properties",
+            "op": "not_includes",
+            "value": "inevitable"
+          }
+        ],
+        "interactionId": "energy:celestial-premonition-reaction",
+        "potency": 1,
+        "priority": 100,
+        "effect": {
+          "type": "forced_evasion",
+          "value": {
+            "statusId": "energy:unaffiliated-premonition",
+            "potencyCost": 1,
+            "message": "Prenúncio Celestial identifica a emboscada e evita o ataque surpresa."
+          }
+        }
+      }
+    ],
+    "interactions": [
+      {
+        "id": "energy:celestial-premonition-charge",
+        "counterplay": "O prenúncio é preparado no início de cada combate e dura até ser consumido ou o combate terminar."
+      },
+      {
+        "id": "energy:celestial-premonition-reaction",
+        "counterplay": "Consome uma carga para evitar um ataque marcado como surpresa; ataques inevitáveis não podem ser evitados por este traço."
+      }
+    ],
+    "requirements": [],
+    "properties": ["unaffiliated", "premonition", "celestial-restriction"]
+  },
+  {
+    "id": "race:yordle-capture",
+    "category": "behavior",
+    "name": "Magia de Captura Yordle",
+    "description": "Debilitações e controles têm Potência dobrada e removem as Cargas armazenadas do Yordle.",
+    "origin": "race:yordle",
+    "activationConditions": ["the Yordle receives a debilitation or control status"],
+    "eventsObserved": ["status.incoming"],
+    "modifiers": [
+      {
+        "id": "yordle-capture-charge-reset",
+        "event": "status.incoming",
+        "conditions": [
+          {
+            "path": "status.category",
+            "op": "eq_any",
+            "value": ["debuff", "control"]
+          }
+        ],
+        "interactionId": "race:yordle:capture",
+        "potency": 1,
+        "priority": 100,
+        "effect": {
+          "type": "status_remove",
+          "value": {
+            "target": "owner",
+            "statusId": "core:charge"
+          }
+        }
+      }
+    ],
+    "interactions": [
+      {
+        "id": "race:yordle:capture",
+        "counterplay": "Evitar receber status debilitantes ou de controle enquanto houver Carga acumulada."
+      }
+    ],
+    "requirements": [],
+    "properties": ["race:yordle", "race:captured"]
+  },
+  {
+    "id": "race:beast-body-bleeding",
+    "category": "anatomy",
+    "name": "Ataque Corporal Bestial",
+    "description": "Acertos físicos com o corpo ou arma natural da Besta causam Sangramento 12/1.",
+    "origin": "race:beast",
+    "activationConditions": ["the Beast hits with a physical body or natural-weapon attack"],
+    "eventsObserved": ["damage.dealt"],
+    "modifiers": [
+      {
+        "id": "beast-body-bleeding-on-hit",
+        "event": "damage.dealt",
+        "conditions": [
+          {
+            "path": "damage.channel",
+            "op": "eq",
+            "value": "physical"
+          },
+          {
+            "path": "action.damage.properties",
+            "op": "includes_any",
+            "value": ["unarmed", "natural-weapon", "body"]
+          }
+        ],
+        "interactionId": "race:beast:body-bleeding",
+        "potency": 1,
+        "priority": 50,
+        "effect": {
+          "type": "on_target_effect",
+          "value": {
+            "status": {
+              "id": "core:bleeding",
+              "category": "dot",
+              "potency": 12,
+              "counter": 1
+            }
+          }
+        }
+      }
+    ],
+    "interactions": [
+      {
+        "id": "race:beast:body-bleeding",
+        "counterplay": "Evitar o acerto ou usar proteção contra Sangramento."
+      }
+    ],
+    "requirements": [],
+    "properties": ["natural-weapon", "bleeding"]
+  },
+  {
+    "id": "race:beast-confrontation",
+    "category": "anatomy",
+    "name": "Evolução por Confronto",
+    "description": "Cada fonte que causa dano ao corpo da Besta concede Proteção 1/1 contra aquela fonte, até 10 Potências durante o combate.",
+    "origin": "race:beast",
+    "activationConditions": ["a Besta recebe dano de uma fonte"],
+    "eventsObserved": ["damage.received"],
+    "modifiers": [
+      {
+        "id": "beast-confrontation-protection",
+        "event": "damage.received",
+        "conditions": [
+          {
+            "path": "damageRatio",
+            "op": "gt",
+            "value": 0
+          }
+        ],
+        "interactionId": "race:beast:confrontation",
+        "potency": 1,
+        "priority": 50,
+        "effect": {
+          "type": "status_stack",
+          "value": {
+            "status": {
+              "id": "core:protection",
+              "category": "buff",
+              "potency": 1,
+              "counter": 0,
+              "persistent": true,
+              "combatOnly": true,
+              "mechanics": {
+                "operations": [],
+                "modifiers": [
+                  {
+                    "target": "incoming_damage",
+                    "mode": "multiply",
+                    "valuePerPotency": -0.1,
+                    "onlyAgainstSource": true
+                  }
+                ]
+              }
+            },
+            "potencyPerTrigger": 1,
+            "maximumPotencyPerSource": 10,
+            "sourcePath": "attacker.id"
+          }
+        }
+      }
+    ],
+    "interactions": [
+      {
+        "id": "race:beast:confrontation",
+        "counterplay": "Variar as fontes de dano evita que a Besta acumule Proteção contra um único atacante."
+      }
+    ],
+    "requirements": [],
+    "properties": ["adaptive", "source-tracked-protection"]
+  },
+  {
+    "id": "race:beast-empty-shell",
+    "category": "behavior",
+    "name": "Casca Vazia",
+    "description": "Buffs recebidos ou concedidos a outras entidades duram metade; status mentais negativos recebidos têm Potência e Duração dobradas.",
+    "origin": "race:beast",
+    "activationConditions": [
+      "receber de outra entidade um status marcado como buff",
+      "conceder a outra entidade um status marcado como buff",
+      "receber um status marcado como mental-negativo"
+    ],
+    "eventsObserved": ["status.incoming", "status.applied"],
+    "modifiers": [
+      {
+        "id": "beast-empty-shell-received-buff-duration",
+        "event": "status.incoming",
+        "conditions": [
+          {
+            "path": "status.category",
+            "op": "eq_any",
+            "value": ["buff", "energy-buff"]
+          },
+          {
+            "path": "source.id",
+            "op": "neq_field",
+            "value": "target.id"
+          }
+        ],
+        "interactionId": "race:beast:empty-shell-received-buff",
+        "potency": 1,
+        "priority": 50,
+        "effect": {
+          "type": "status_duration_multiplier",
+          "value": 0.5
+        }
+      },
+      {
+        "id": "beast-empty-shell-granted-buff-duration",
+        "event": "status.applied",
+        "conditions": [
+          {
+            "path": "status.category",
+            "op": "eq_any",
+            "value": ["buff", "energy-buff"]
+          },
+          {
+            "path": "source.id",
+            "op": "neq_field",
+            "value": "target.id"
+          }
+        ],
+        "interactionId": "race:beast:empty-shell-granted-buff",
+        "potency": 1,
+        "priority": 50,
+        "effect": {
+          "type": "status_duration_multiplier",
+          "value": 0.5
+        }
+      },
+      {
+        "id": "beast-empty-shell-mental-potency",
+        "event": "status.incoming",
+        "conditions": [
+          {
+            "path": "status.mechanics.tags",
+            "op": "includes",
+            "value": "mental-negative"
+          }
+        ],
+        "interactionId": "race:beast:empty-shell-mental-potency",
+        "potency": 1,
+        "priority": 50,
+        "effect": {
+          "type": "status_potency_multiplier",
+          "value": 2
+        }
+      },
+      {
+        "id": "beast-empty-shell-mental-duration",
+        "event": "status.incoming",
+        "conditions": [
+          {
+            "path": "status.mechanics.tags",
+            "op": "includes",
+            "value": "mental-negative"
+          }
+        ],
+        "interactionId": "race:beast:empty-shell-mental-duration",
+        "potency": 1,
+        "priority": 50,
+        "effect": {
+          "type": "status_duration_multiplier",
+          "value": 2
+        }
+      }
+    ],
+    "interactions": [
+      {
+        "id": "race:beast:empty-shell-received-buff",
+        "counterplay": "Impedir ou remover buffs externos reduz os benefícios temporários da Besta."
+      },
+      {
+        "id": "race:beast:empty-shell-granted-buff",
+        "counterplay": "Buffs concedidos pela Besta a aliados ou inimigos expiram na metade do tempo."
+      },
+      {
+        "id": "race:beast:empty-shell-mental-potency",
+        "counterplay": "Status mentais negativos duram e têm Potência dobradas quando recebidos pela Besta."
+      },
+      {
+        "id": "race:beast:empty-shell-mental-duration",
+        "counterplay": "Status mentais negativos duram e têm Potência dobradas quando recebidos pela Besta."
+      }
+    ],
+    "requirements": [],
+    "properties": ["status-interaction", "racial", "mental-vulnerability"]
+  },
+  {
+    "id": "race:beast-luz-morrendo",
+    "category": "behavior",
+    "name": "Luz Morrendo",
+    "description": "A Besta persegue sua Presa marcada; ao atingi-la, converte o acúmulo em Aumento de Ataque e Carga.",
+    "origin": "race:beast",
+    "activationConditions": [
+      "a Besta has a marked enemy",
+      "the Beast successfully hits its marked prey",
+      "the marked prey is within the first four actions of its hunt"
+    ],
+    "eventsObserved": ["targeting.check", "attack.outgoing", "damage.dealt"],
+    "modifiers": [
+      {
+        "id": "beast-luz-morrendo-protects-marked-prey",
+        "event": "attack.outgoing",
+        "conditions": [],
+        "interactionId": "race:beast:luz-morrendo-final-course",
+        "potency": 1,
+        "priority": 100,
+        "effect": {
+          "type": "nonlethal_target",
+          "value": {
+            "statusId": "race:beast-prey-mark",
+            "source": "attacker",
+            "beforeActions": 4
+          }
+        }
+      },
+      {
+        "id": "beast-luz-morrendo-prey-priority",
+        "event": "targeting.check",
+        "conditions": [
+          {
+            "path": "target.statusPotencies.race:beast-prey-mark",
+            "op": "truthy"
+          }
+        ],
+        "interactionId": "race:beast:luz-morrendo-prey-priority",
+        "potency": 1,
+        "priority": 100,
+        "effect": {
+          "type": "targeting_modifier",
+          "value": {
+            "targetStatusPriority": {
+              "statusId": "race:beast-prey-mark",
+              "source": "attacker"
+            }
+          }
+        }
+      },
+      {
+        "id": "beast-luz-morrendo-prey-reward",
+        "event": "damage.dealt",
+        "conditions": [
+          {
+            "path": "defender.statusPotencies.race:beast-prey-mark",
+            "op": "truthy"
+          }
+        ],
+        "interactionId": "race:beast:luz-morrendo-prey-reward",
+        "potency": 1,
+        "priority": 100,
+        "effect": {
+          "type": "status_exchange",
+          "value": {
+            "consumeStatusId": "race:beast-prey-mark",
+            "consumeSource": "attacker",
+            "rewards": [
+              {
+                "status": {
+                  "id": "core:attack-increase",
+                  "category": "buff",
+                  "potency": 0,
+                  "counter": 1
+                },
+                "potencyPerConsumed": 1
+              },
+              {
+                "status": {
+                  "id": "core:charge",
+                  "category": "buff",
+                  "potency": 1,
+                  "counter": 1
+                },
+                "stack": true
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "interactions": [
+      {
+        "id": "race:beast:luz-morrendo-final-course",
+        "counterplay": "A Besta não pode matar a Presa que ela própria marcou durante seus quatro primeiros turnos; depois disso a proteção termina."
+      },
+      {
+        "id": "race:beast:luz-morrendo-prey-priority",
+        "counterplay": "A Besta prioriza a Presa que ela própria marcou; encerrar a marca remove essa prioridade."
+      },
+      {
+        "id": "race:beast:luz-morrendo-prey-reward",
+        "counterplay": "Evitar o acerto impede a conversão da Potência da Presa em ataque e Carga."
+      }
+    ],
+    "requirements": [],
+    "properties": [
+      "racial",
+      "prey-mark",
+      "automatic-targeting",
+      "status-exchange",
+      "nonlethal-opening"
+    ]
   }
 ]

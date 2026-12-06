@@ -75,6 +75,16 @@
     "resultItemId": "gear:iron-plate"
   },
   {
+    "id": "forge:iron-shield",
+    "kind": "recipe",
+    "name": "Forjar escudo de ferro",
+    "description": "Forja um escudo corpóreo para ativar Proteção ao receber ataques.",
+    "inputs": {
+      "material-iron": 4
+    },
+    "resultItemId": "gear:iron-shield"
+  },
+  {
     "id": "forge:gold-conductor",
     "kind": "recipe",
     "name": "Forjar condutor de ouro",

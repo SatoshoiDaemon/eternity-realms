@@ -30,7 +30,9 @@ describe('mana affinity progression', () => {
         ?.filter((entry) => entry.sourceStatus === 'conflicting')
         .map((entry) => entry.id),
     ).toEqual(['earth-water-plants', 'water-earth-ice', 'light-fire-ray']);
-    expect(mana.evolutions?.map(({ result }) => result)).toEqual([
+    expect(
+      mana.evolutions?.filter(({ stage }) => stage === 'awakened').map(({ result }) => result),
+    ).toEqual([
       'Plasma',
       'Zero Absoluto',
       'Matéria',

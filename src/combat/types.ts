@@ -1,3 +1,5 @@
+import type { FeralSocialMode } from '../domain/types';
+
 export type DamageChannel = 'physical' | 'magical' | 'true';
 export type PhysicalDamageSubtype = 'cutting' | 'piercing' | 'crushing' | 'other';
 export type CombatSide = 'party' | 'enemy' | string;
@@ -17,6 +19,183 @@ export interface CombatOrigin {
   id: string;
 }
 
+export type StatusMechanicTrigger = 'turn_end' | 'action_start';
+
+export type StatusMechanicOperation =
+  | {
+      trigger: StatusMechanicTrigger;
+      operation: 'damage';
+      formula:
+        | 'potency'
+        | 'potency_per_elapsed_turn'
+        | 'max_hp_percent_per_potency'
+        | 'max_hp_percent_per_potency_per_elapsed_turn'
+        | 'max_hp_percent_per_nearby_status';
+      actionKinds?: CombatActionKind[];
+      percentage?: number;
+      amountPerPotency?: number;
+      channel: DamageChannel;
+      nearbyStatusId?: string;
+      maxNearby?: number;
+      requiresResourceCost?: boolean;
+    }
+  | {
+      trigger: 'turn_end';
+      operation: 'resource_drain';
+      resource: 'all';
+      fractionPerPotency: number;
+    }
+  | {
+      trigger: 'turn_end';
+      operation: 'heal';
+      maxHpPercentPerPotency: number;
+    }
+  | {
+      trigger: StatusMechanicTrigger;
+      operation: 'resource_restore';
+      resource: string;
+      amountPerPotency: number;
+    }
+  | {
+      trigger: StatusMechanicTrigger;
+      operation: 'resource_transfer';
+      from: 'self' | 'source';
+      to: 'self' | 'source';
+      fromResource: string;
+      toResource: string;
+      amountPerPotency: number;
+    }
+  | {
+      trigger: StatusMechanicTrigger;
+      operation: 'status_consume';
+      statusId: string;
+      amount: number;
+      removeSelfWhenInsufficient: boolean;
+      removeStatusIds?: string[];
+      removeSourceId?: string;
+    }
+  | {
+      trigger: 'turn_end';
+      operation: 'status_dependency';
+      stateKey: string;
+      requiredStatuses: Array<{
+        statusId: string;
+        minimumPotency: number;
+        consume: number;
+      }>;
+      missingTurnsBeforePenalty: number;
+      penaltyStatus: AppliedCombatEffect;
+      recoveryCategories: string[];
+      recoveryExcludedStatusIds?: string[];
+    }
+  | {
+      trigger: 'turn_end';
+      operation: 'source_idle_stack';
+      stateKey: string;
+      amountPerTrigger: number;
+    }
+  | {
+      trigger: StatusMechanicTrigger;
+      operation: 'status_remove';
+      statusId: string;
+    }
+  | {
+      trigger: StatusMechanicTrigger;
+      operation: 'status_apply';
+      target: 'self' | 'source';
+      status: AppliedCombatEffect;
+      potencyPerPotency?: number;
+    }
+  | {
+      trigger: StatusMechanicTrigger;
+      operation: 'decay';
+      potency?: {
+        mode: 'subtract' | 'multiply' | 'divide';
+        amount: number;
+        rounding?: 'floor' | 'ceil';
+      };
+      counter?: { mode: 'subtract' | 'half'; amount?: number };
+    }
+  | {
+      trigger: 'on_apply';
+      operation: 'transform_actor';
+      speciesId?: string;
+      side: 'source' | 'unchanged';
+      tags?: string[];
+      replaceTags?: boolean;
+      restoreOnExpire?: boolean;
+    };
+
+export interface CombatStatusDefinition {
+  id: string;
+  payload?: {
+    system?: string;
+    mechanics?: CombatStatusMechanics;
+    [key: string]: unknown;
+  };
+}
+
+export interface CombatStatusModifier {
+  target:
+    | 'attribute'
+    | 'evasion'
+    | 'outgoing_damage'
+    | 'incoming_damage'
+    | 'healing_done'
+    | 'healing_received'
+    | 'action_interval'
+    | 'resource_cost'
+    | 'tenacity_damage'
+    | 'critical_chance'
+    | 'critical_damage'
+    | 'resistance_penetration'
+    | 'offensive_attribute'
+    | 'shield_strength'
+    | 'positive_status_potency'
+    | 'negative_status_potency';
+  attribute?: string;
+  /** Resolve the attribute name or modifier magnitude from the actor at runtime. */
+  attributePath?: string;
+  valuePerPotencyPath?: string;
+  /** Apply only when all listed action properties are present in the current context. */
+  requiredActionProperties?: string[];
+  channel?: DamageChannel;
+  mode: 'add' | 'multiply';
+  valuePerPotency?: number;
+  /** Direct modifier value indexed by integer status potency (last entry repeats). */
+  valueByPotency?: number[];
+  everyPotency?: number;
+  onlyAgainstSource?: boolean;
+}
+
+export interface CombatStatusActionRules {
+  blockedKinds?: CombatActionKind[];
+  exemptProperties?: string[];
+  blockEnergyActions?: boolean;
+  blockMovement?: boolean;
+  noActions?: boolean;
+  forceTargetSource?: boolean;
+  forbidTargetSource?: boolean;
+  failActions?: boolean;
+  failActionKinds?: CombatActionKind[];
+  consumePotencyOnFailure?: number;
+  consumeOnAttack?: boolean;
+  grantsForProperties?: string[];
+  consumePotencyForProperties?: Record<string, number>;
+  keepUntilConsumed?: boolean;
+}
+
+export interface CombatStatusMechanics {
+  durationUnit?: 'seconds' | 'turns';
+  tags?: string[];
+  maxPotency?: number;
+  maxDuration?: number;
+  modifiers?: CombatStatusModifier[];
+  actionRules?: CombatStatusActionRules;
+  shieldPerPotency?: number;
+  operations: StatusMechanicOperation[];
+}
+
 export interface DamageModifier {
   id: string;
   interactionId?: string;
@@ -31,9 +210,16 @@ export interface CombatDamage {
   channel: DamageChannel;
   subtype?: PhysicalDamageSubtype;
   element?: string;
+  /** Additional elements carried by a combined attack alongside the legacy primary element. */
+  elements?: string[];
+  /** Include the acting character's primary selected Mana affinity in the damage elements. */
+  includePrimaryAffinity?: boolean;
+  /** Use this fraction of the target's maximum HP as the pre-modifier damage amount. */
+  targetMaxHpFraction?: number;
   properties: string[];
   origin: CombatOrigin;
   modifiers?: DamageModifier[];
+  attributeScaling?: { attribute: string; perPoint: number; baseValue: number };
 }
 
 export interface CombatSummonSpec {
@@ -44,7 +230,12 @@ export interface CombatSummonSpec {
   attributes: CombatAttributes;
   hp: { current: number; maximum: number };
   tenacity: { current: number; maximum: number };
+  massKg?: number;
   energy: Record<string, number>;
+  energyCapacity?: Record<string, number>;
+  mastery?: Record<string, number>;
+  energyPath?: string;
+  energyPower?: number;
   damage: CombatDamage;
   intervalMs: number;
   accuracy: number;
@@ -55,8 +246,8 @@ export interface CombatSummonSpec {
 export interface AppliedCombatEffect {
   id: string;
   category: string;
-  potency: number;
-  counter: number;
+  potency?: number;
+  counter?: number;
   source?: CombatOrigin;
   damageMultiplier?: number;
   damageChannel?: DamageChannel;
@@ -71,6 +262,20 @@ export interface AppliedCombatEffect {
   tickIntervalMs?: number;
   nextTickAt?: number;
   sourceActorId?: string;
+  mechanics?: CombatStatusMechanics;
+  elapsedTurns?: number;
+  persistent?: boolean;
+  /** Per-operation runtime counters used by reusable stateful status mechanics. */
+  mechanicCounters?: Record<string, number>;
+  /** Removed automatically when the current combat resolves. */
+  combatOnly?: boolean;
+  /** Per-opponent portions of an explicitly stackable status. */
+  sourcePotencies?: Record<string, number>;
+  /** Potency from applications that do not belong to a tracked opponent. */
+  untrackedPotency?: number;
+  actorRestore?: { side: CombatSide; speciesId: string; tags: string[] };
+  shieldRemaining?: number;
+  skipTurnAtActionCount?: number;
 }
 
 export interface ResourceCost {
@@ -93,28 +298,60 @@ export type CombatActionKind =
 
 export interface CombatAction {
   id: string;
+  /** Optional racial or system power group that can be suppressed as one capability. */
+  powerId?: string;
   name: string;
+  origin?: CombatOrigin;
   kind: CombatActionKind;
   target: 'enemy' | 'ally' | 'self' | 'lowest_enemy_hp' | 'lowest_ally_hp';
   intervalMs: number;
   accuracy: number;
+  /** Optional limit shared across all targets for the current combat. */
+  maxUsesPerCombat?: number;
+  maxUsesPerTarget?: number;
+  /** Optional content unlock level, evaluated against the acting character. */
+  requiredLevel?: number;
+  requirements?: CombatPolicyCondition[];
   damage?: CombatDamage;
   summon?: CombatSummonSpec;
   healing?: number;
   cost?: ResourceCost;
   effects?: AppliedCombatEffect[];
   removeEffects?: string[];
+  removeEffectCategories?: string[];
   properties?: string[];
   movement?: {
-    kind: 'advance' | 'retreat' | 'push' | 'pull' | 'burrow' | 'emerge';
+    kind: 'advance' | 'retreat' | 'push' | 'pull' | 'burrow' | 'emerge' | 'teleport';
     distance: number;
   };
 }
 
 export interface CombatPolicyCondition {
   path: string;
-  operator: 'eq' | 'neq' | 'lt' | 'lte' | 'gt' | 'gte';
-  value: number | string | boolean;
+  /** Optional additive threshold for numeric comparisons against another field. */
+  offset?: number;
+  operator:
+    | 'eq'
+    | 'eq_any'
+    | 'neq'
+    | 'eq_field'
+    | 'includes'
+    | 'includes_id'
+    | 'not_includes_id'
+    | 'not_includes'
+    | 'includes_any'
+    | 'not_includes_any'
+    | 'truthy'
+    | 'not_truthy'
+    | 'lt'
+    | 'lte'
+    | 'gt'
+    | 'gte'
+    | 'lt_field'
+    | 'lte_field'
+    | 'gt_field'
+    | 'gte_field';
+  value: number | string | boolean | string[];
 }
 
 export interface CombatPolicyRule {
@@ -130,14 +367,57 @@ export interface CombatPolicy {
 
 export interface CombatActor {
   id: string;
+  level?: number;
   name: string;
   speciesId: string;
+  /** Selected declarative racial form, available to action and tag conditions. */
+  racialForm?: string;
   tags: string[];
   side: CombatSide;
   attributes: CombatAttributes;
   hp: { current: number; maximum: number };
   tenacity: { current: number; maximum: number };
+  massKg?: number;
   energy: Record<string, number>;
+  energyCapacity?: Record<string, number>;
+  mastery?: Record<string, number>;
+  energyPath?: string;
+  energyPower?: number;
+  /** Optional observer-facing energy estimate; it never changes the actor's actual energy power. */
+  perceivedEnergyPower?: number;
+  /** Declarative racial interactions temporarily disabled by a persistent need. */
+  disabledInteractionIds?: string[];
+  /** Optional player-authored Feral animal group and companion behavior. */
+  feralAnimalGroup?: string;
+  feralSocialMode?: FeralSocialMode;
+  feralIntimateCompanionIds?: string[];
+  /** Actor-backed values used by universal status modifiers for Animal Side effects. */
+  feralBodyAttribute?: string;
+  feralBodyBonus?: number;
+  /** Maximum attack speed ratio this actor can perceive; perception does not evade attacks. */
+  perceptionSpeedMultiplier?: number;
+  statusImmunities?: string[];
+  statusPersistenceIds?: string[];
+  statusImmunityCategories?: string[];
+  statusImmunityExemptions?: string[];
+  statusPotencyMultipliers?: Record<string, number>;
+  statusPotencyCaps?: Record<string, number>;
+  statusDurationCaps?: Record<string, number>;
+  statusDurationMultipliers?: Record<string, number>;
+  statusCategoryPotencyMultipliers?: Record<string, number>;
+  statusCategoryDurationMultipliers?: Record<string, number>;
+  repeatStatusCategories?: string[];
+  repeatStatusPotencyMultiplier?: number;
+  repeatStatusDurationMultiplier?: number;
+  statusApplicationCounts?: Record<string, number>;
+  statusBaseBars?: { hpMaximum: number; tenacityMaximum: number };
+  tagUseCounts?: Record<string, number>;
+  tagUseAtActionCounts?: Record<string, number>;
+  tagHitCounts?: Record<string, number>;
+  actionUseCounts?: Record<string, number>;
+  resourceCostMultiplier?: number;
+  elementalCostMultipliers?: Record<string, number>;
+  blockRegeneration?: boolean;
   equipment: Array<{ id: string; properties?: string[] }>;
   actions: CombatAction[];
   effects: AppliedCombatEffect[];
@@ -146,15 +426,27 @@ export interface CombatActor {
   mitigation: { physical: number; magical: number };
   /** Universal multiplicative mitigation, including true damage. */
   damageReduction?: number;
+  /** Multiplier for directly applied Mana/Aura effects, such as Celestial Restriction. */
+  directEnergyEffectMultiplier?: number;
   evasion?: { chance: number; guaranteed: number };
   guarantees?: { hits: number; semiHits: number; evasions: number };
   position: { x: number; y: number };
   affinityElement?: string;
   /** All selected elemental affinities; affinityElement remains the primary legacy field. */
   affinityElements?: string[];
+  /** The racial element chosen by this entity, independent of Mana affinities. */
+  racialElement?: string;
   movementState?: string;
   lastDamageChannel?: DamageChannel;
+  /** Actors that have successfully provoked this actor during the current combat. */
+  provokedBy?: string[];
+  /** Most recent selected target, used by declarative ally-focus coordination. */
+  lastTargetId?: string;
+  /** Targets retained by declarative nonlethal windows until their opening action expires. */
+  nonlethalTargets?: Record<string, string>;
   actionsTaken?: number;
+  /** Number of damaging action attempts made, including misses and blocked attacks. */
+  attacksTaken?: number;
   revealed?: boolean;
   summonCount?: number;
   summonedBy?: string;
@@ -163,7 +455,15 @@ export interface CombatActor {
   /** The soul anchor can prevent one lethal event; its use permanently breaks it. */
   soulAnchorAvailable?: boolean;
   soulAnchorUsed?: boolean;
-  state: 'ready' | 'alive' | 'dead';
+  /** Number of remaining automatic resurrections this actor has in this combat. */
+  revivalCharges?: number;
+  /** A lethal hit only spends a charge while HP is above this fraction. */
+  revivalThresholdRatio?: number;
+  /** World-clock expiry for a target removed from future encounters by banishment. */
+  banishedAt?: number;
+  banishedUntil?: number;
+  banishmentDestination?: string;
+  state: 'ready' | 'alive' | 'dead' | 'banished';
   nextEventAt: number;
   lootTableId?: string;
 }
@@ -184,6 +484,12 @@ export interface CombatLogEntry {
   actionId?: string;
   hit: boolean;
   evaded: boolean;
+  /** The target recognized an attack within its configured perception speed multiplier. */
+  perceived?: boolean;
+  /** True when attack properties or an active combat multiplier mark damage as effective. */
+  effectiveDamage?: boolean;
+  /** Combat strength estimated by an observer's declarative sensory mechanic. */
+  sensedStrengthEstimate?: number;
   blocked: boolean;
   damageInitial: number;
   damageFinal: number;
@@ -202,7 +508,16 @@ export interface CombatEnvironment {
   type?: string;
   condition?: string;
   timeOfDay?: string;
+  /** UTC hour when natural daylight begins; defaults to 06:00. */
+  daylightStartHour?: number;
+  /** UTC hour when natural daylight ends; defaults to 18:00. */
+  nightfallHour?: number;
   hazard?: string;
+  hazards?: string[];
+  /** Multiplies action scheduling for entities exposed to the temporal environment. */
+  actionIntervalMultiplier?: number;
+  /** Multiplies movement distance for entities exposed to gravity or spatial distortion. */
+  movementDistanceMultiplier?: number;
   elementOpposites?: Record<string, string[]>;
 }
 
@@ -211,9 +526,17 @@ export interface CombatState {
   seed: number;
   rngState: number;
   nowMs: number;
+  /** Epoch origin for effects that must persist across offline encounters. */
+  worldTimeStartMs?: number;
+  /** True when time of day is derived from world time rather than fixed by content. */
+  deriveTimeOfDayFromWorld?: boolean;
   actors: CombatActor[];
   /** Optional content snapshot keeps mod-defined tag behaviors executable during offline resumption. */
   tagRegistry?: import('./tag-registry').EnemyTagDefinition[];
+  /** Executable status definitions from the content-pack snapshot used by this combat. */
+  statusRegistry?: CombatStatusDefinition[];
+  /** Internal deterministic combat event context used by status applications. */
+  resolvingActorId?: string;
   log: CombatLogEntry[];
   nextEventNumber: number;
   environment: CombatEnvironment;

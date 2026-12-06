@@ -1237,6 +1237,77 @@ summary {
   font-size: clamp(1.7rem, 7vw, 2.6rem);
 }
 
+.race-picker {
+  display: grid;
+  width: 100%;
+  gap: 0.7rem;
+  margin-block: 0.75rem;
+}
+
+.race-picker .section-heading {
+  margin: 0;
+}
+
+.race-picker .section-heading h2,
+.selected-race-summary h3 {
+  margin: 0;
+}
+
+.race-choice-grid {
+  display: grid;
+  width: 100%;
+  max-height: 18rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  gap: 0.5rem;
+  overflow: auto;
+  padding: 0.15rem;
+}
+
+.race-choice-button {
+  display: grid;
+  min-width: 0;
+  min-height: 4.5rem;
+  align-content: start;
+  gap: 0.3rem;
+  padding: 0.65rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.75rem;
+  color: var(--color-text);
+  background: var(--color-surface-raised);
+  text-align: left;
+}
+
+.race-choice-button[aria-pressed='true'] {
+  border-color: var(--color-accent);
+  background: color-mix(in srgb, var(--color-accent) 18%, var(--color-surface-raised));
+  box-shadow: 0 0 0 1px var(--color-accent);
+}
+
+.race-choice-button span {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--color-muted);
+  font-size: 0.78rem;
+  line-height: 1.35;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.selected-race-summary {
+  display: grid;
+  gap: 0.4rem;
+  padding: 0.8rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.8rem;
+  background: color-mix(in srgb, var(--color-surface-raised) 72%, transparent);
+}
+
+.selected-race-summary p {
+  margin: 0;
+  color: var(--color-muted);
+  line-height: 1.45;
+}
+
 .home-grid,
 .character-detail-grid,
 .skill-grid {
@@ -1439,6 +1510,162 @@ summary {
 
 .energy-choice-group .category-chip:disabled {
   opacity: 0.45;
+}
+
+.racial-trait-group {
+  margin-top: 0.85rem;
+  padding-top: 0.7rem;
+  border-top: 1px solid var(--color-border);
+}
+
+.racial-trait-group h3 {
+  margin: 0 0 0.35rem;
+  color: var(--color-accent);
+  font-size: 0.86rem;
+}
+
+.racial-trait-group ul {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0;
+  padding-left: 1.1rem;
+  color: var(--color-muted);
+  font-size: 0.82rem;
+}
+
+.racial-trait-group p {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 0.82rem;
+}
+
+.sacrificial-wish-panel {
+  padding-left: 0.75rem;
+  border-left: 2px solid color-mix(in srgb, var(--color-accent) 55%, transparent);
+}
+
+.wish-field {
+  display: grid;
+  gap: 0.45rem;
+  color: var(--color-text);
+  font-size: 0.82rem;
+}
+
+.wish-field small {
+  color: var(--color-muted);
+}
+
+.wish-option-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.sacrificial-wish-panel .energy-choice-group {
+  display: grid;
+  gap: 0.75rem;
+  padding: 0.75rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.7rem;
+  background: var(--color-surface);
+}
+
+.sacrificial-wish-panel .category-chip {
+  max-width: 100%;
+  text-align: left;
+}
+
+.wish-confirmation {
+  display: grid;
+  gap: 0.5rem;
+  padding-top: 0.65rem;
+  border-top: 1px solid var(--color-border);
+}
+
+.racial-action-priority-list {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0.45rem 0 0;
+  padding-left: 1.5rem;
+}
+
+.racial-action-priority-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.5rem 0.65rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-small);
+  color: var(--color-muted);
+  font-size: 0.82rem;
+}
+
+.racial-action-priority-list li strong {
+  color: var(--color-text);
+}
+
+.racial-action-priority-controls {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.racial-action-priority-controls span {
+  min-width: 5.8rem;
+  text-align: right;
+}
+
+.racial-action-priority-controls button {
+  min-width: 2rem;
+  min-height: 2rem;
+  padding: 0.2rem;
+}
+
+.racial-form-picker {
+  padding-top: 0.7rem;
+  border-top: 1px solid var(--color-border);
+}
+
+.energy-mastery-list,
+.energy-techniques {
+  margin-top: 0.65rem;
+  padding: 0.7rem 0.8rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-small, 0.7rem);
+  background: color-mix(in srgb, var(--color-surface) 72%, transparent);
+}
+
+.energy-mastery-list p {
+  margin: 0.2rem 0;
+  color: var(--color-muted);
+  font-size: 0.8rem;
+}
+
+.energy-techniques summary {
+  cursor: pointer;
+  color: var(--color-accent-contrast);
+  font-size: 0.85rem;
+}
+
+.energy-techniques ul {
+  display: grid;
+  gap: 0.55rem;
+  max-height: 18rem;
+  overflow: auto;
+  margin: 0.65rem 0 0;
+  padding-left: 1.15rem;
+}
+
+.energy-techniques li span,
+.energy-techniques li small {
+  display: block;
+}
+
+.energy-techniques li small {
+  color: var(--color-muted);
+  font-size: 0.75rem;
 }
 
 .activity-card {

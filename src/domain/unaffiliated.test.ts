@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { loadOfficialContent } from '../content/registry';
+import type { EnergyDefinition } from '../content/schema';
 import { createCharacter } from './model';
 import { getUnaffiliatedEffects } from './unaffiliated';
 
@@ -22,8 +23,17 @@ describe('Sem Afinidade progression effects', () => {
       damageReduction: 0.2,
       physicalAttributeBonus: 40,
       trainingGainMultiplier: 2,
+      requirementMultiplier: 0.5,
       directEnergyEffectMultiplier: 1,
       forbiddenAttributes: ['energy:chi', 'energy:mana', 'energy:spirit'],
+      statusImmunities: [],
+      combatTags: ['base:invisible', 'energy:unaffiliated-invisible'],
+      traversalCapabilities: [],
+      regionAccessBypassTags: ['mystical-barrier'],
+      canAbsorbVitality: false,
+      canSenseEnergy: true,
+      canSenseSupernatural: true,
+      canSeeEnergy: false,
     });
   });
 
@@ -44,7 +54,28 @@ describe('Sem Afinidade progression effects', () => {
       damageReduction: 0.4,
       physicalAttributeBonus: 150,
       trainingGainMultiplier: 2,
+      requirementMultiplier: 0.5,
       directEnergyEffectMultiplier: 0.2,
+      statusImmunities: [
+        'core:confusion',
+        'core:illusion-dot',
+        'core:illusion-cc',
+        'core:mental-control',
+        'core:terror',
+        'core:charm',
+      ],
+      combatTags: [
+        'base:invisible',
+        'energy:unaffiliated-invisible',
+        'energy:unaffiliated-chosen-by-death',
+        'energy:unaffiliated-premonition',
+      ],
+      traversalCapabilities: ['air-jump', 'wall-walking'],
+      regionAccessBypassTags: ['mystical-barrier'],
+      canAbsorbVitality: true,
+      canSenseEnergy: true,
+      canSenseSupernatural: true,
+      canSeeEnergy: true,
     });
   });
 
@@ -78,17 +109,31 @@ describe('Sem Afinidade progression effects', () => {
           damageReduction: Number.NaN,
           physicalAttributeBonus: 'invalid',
           trainingGainMultiplier: Number.POSITIVE_INFINITY,
+          requirementMultiplier: Number.NaN,
           directEnergyEffectMultiplier: 0.5,
           forbiddenAttributes: [5],
+          statusImmunities: [null, 42, 'core:terror'],
+          combatTags: [null, 4, 'base:invisible'],
+          traversalCapabilities: [null, 7, 'wall-walking'],
+          regionAccessBypassTags: ['mystical-barrier', false],
         },
       ],
-    };
+    } as unknown as EnergyDefinition;
     expect(getUnaffiliatedEffects(character(), malformed)).toEqual({
       damageReduction: 0,
       physicalAttributeBonus: 0,
       trainingGainMultiplier: 1,
+      requirementMultiplier: 1,
       directEnergyEffectMultiplier: 0.5,
       forbiddenAttributes: [],
+      statusImmunities: ['core:terror'],
+      combatTags: ['base:invisible'],
+      traversalCapabilities: ['wall-walking'],
+      regionAccessBypassTags: ['mystical-barrier'],
+      canAbsorbVitality: false,
+      canSenseEnergy: false,
+      canSenseSupernatural: false,
+      canSeeEnergy: false,
     });
     expect(
       getUnaffiliatedEffects(character(), {
@@ -99,8 +144,17 @@ describe('Sem Afinidade progression effects', () => {
       damageReduction: 0,
       physicalAttributeBonus: 0,
       trainingGainMultiplier: 1,
+      requirementMultiplier: 1,
       directEnergyEffectMultiplier: 1,
       forbiddenAttributes: [],
+      statusImmunities: [],
+      combatTags: [],
+      traversalCapabilities: [],
+      regionAccessBypassTags: [],
+      canAbsorbVitality: false,
+      canSenseEnergy: false,
+      canSenseSupernatural: false,
+      canSeeEnergy: false,
     });
   });
 });

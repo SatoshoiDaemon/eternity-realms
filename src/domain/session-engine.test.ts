@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { GameState } from './types';
+import type { Character, GameState } from './types';
 import {
   cancelActiveSession,
   editQueuedSession,
@@ -14,10 +14,541 @@ import { testPack } from '../test/fixtures';
 import { equipConstruction, saveConstruction, unlockNodes } from '../nodes/library';
 import type { NodeGraph } from '../nodes/graph';
 import { selectEnergyPath } from './mana-affinities';
+import { getRacialNeedPenalties, getRacialNeedStatusEffects } from './racial-needs';
+import { createRacialTalent } from './racial-talents';
+import { getSacrificialWishEffects, grantSacrificialWish } from './sacrificial-wishes';
+import { createCharacterCombatActor } from '../combat/player-actor';
 
 describe('universal timed session engine', () => {
+  it('enforces vertical traversal when offline sessions enqueue Caelum expeditions', () => {
+    const content = loadOfficialContent();
+    const initial = createTestState();
+    initial.character!.level = 100;
+    initial.character!.energy = {
+      affinity: 'unaffiliated',
+      unaffiliatedStage: 'incomplete',
+      reserves: {},
+    };
+
+    expect(() =>
+      enqueueSession(
+        initial,
+        { id: 'locked-cliff-route', activityId: 'expedition:caelum:quest:2', durationMs: 1_000 },
+        content,
+        1_000,
+      ),
+    ).toThrow('Activity requires one traversal capability: flight or wall-walking.');
+
+    const celestial = {
+      ...initial,
+      character: {
+        ...initial.character!,
+        energy: {
+          affinity: 'unaffiliated',
+          unaffiliatedStage: 'celestial-restriction' as const,
+          reserves: {},
+        },
+      },
+    };
+    const wallRoute = enqueueSession(
+      celestial,
+      { id: 'celestial-wall-route', activityId: 'expedition:caelum:quest:2', durationMs: 1_000 },
+      content,
+      1_000,
+    );
+    const airRoute = enqueueSession(
+      wallRoute,
+      { id: 'celestial-air-route', activityId: 'expedition:caelum:dungeon:3', durationMs: 1_000 },
+      content,
+      1_001,
+    );
+
+    expect(airRoute.queue).toEqual(['celestial-wall-route', 'celestial-air-route']);
+  });
+
+  it('saves persistent racial combat penalties produced by offline defeat', () => {
+    const content = loadOfficialContent();
+    const activityId = 'expedition:apexia:quest:1';
+    const activity = content.activities.get(activityId)!;
+    const sourceExpedition = content.expeditions.get(activity.expeditionId!)!;
+    const sourceEnemy = [...content.enemies.values()].find((entry) =>
+      entry.tags.includes('base:demonic'),
+    )!;
+    const attack = {
+      id: 'test:profane-session-strike',
+      name: 'Profane strike',
+      kind: 'attack' as const,
+      target: 'enemy' as const,
+      intervalMs: 1_000,
+      accuracy: 1,
+      damage: {
+        amount: 1_000,
+        channel: 'physical' as const,
+        subtype: 'crushing' as const,
+        properties: [],
+        origin: { kind: 'ability' as const, id: 'test:profane-session-strike' },
+      },
+    };
+    const profaneEnemy = {
+      ...sourceEnemy,
+      id: 'test:profane-session-enemy',
+      name: 'Profane Session Enemy',
+      tags: ['base:demonic'],
+      attributes: { ...sourceEnemy.attributes, vigor: 100, resistance: 0, speed: 1_000 },
+      hp: { current: 1_000, maximum: 1_000 },
+      tenacity: { current: 0, maximum: 0 },
+      actions: [attack],
+      actionPriority: [attack.id],
+      lootTableId: undefined,
+    };
+    const profaneExpedition = {
+      ...sourceExpedition,
+      id: 'test:profane-session-expedition',
+      spawnIntervalMs: 60_000,
+      encounters: [{ id: 'profane-enemy', enemyId: profaneEnemy.id, weight: 1 }],
+    };
+    const sessionContent = {
+      ...content,
+      activities: new Map(content.activities).set(activityId, {
+        ...activity,
+        expeditionId: profaneExpedition.id,
+      }),
+      expeditions: new Map(content.expeditions).set(profaneExpedition.id, profaneExpedition),
+      enemies: new Map(content.enemies).set(profaneEnemy.id, profaneEnemy),
+    };
+    const initial = createTestState();
+    initial.character!.raceId = 'elf';
+    initial.character!.attributes.physical = {
+      vigor: 1,
+      resistance: 0,
+      speed: 1,
+      dexterity: 1,
+      precision: 1,
+      strength: 1,
+    };
+    const started = enqueueSession(
+      initial,
+      { id: 'elf-profane-session', activityId, durationMs: 1 },
+      sessionContent,
+      1_000,
+    );
+    const completed = reconcileSessions(started, 1_001, sessionContent);
+
+    expect(completed.character!.extensions.persistentCombatEffects).toContainEqual(
+      expect.objectContaining({
+        id: 'race:elf-profane-defeat-penalty',
+        potency: 2,
+        persistent: true,
+        sourcePotencies: { [profaneEnemy.id]: 2 },
+      }),
+    );
+    const nextCombatActor = createCharacterCombatActor(
+      completed.character!,
+      content.items,
+      content.rules.combat,
+      [],
+      content.races.get('elf'),
+      content.systems,
+      [...content.energies.values()],
+      [...content.skills.values()],
+    );
+    expect(nextCombatActor.effects).toContainEqual(
+      expect.objectContaining({
+        id: 'race:elf-profane-defeat-penalty',
+        potency: 2,
+        sourcePotencies: { [profaneEnemy.id]: 2 },
+      }),
+    );
+  });
+
+  it('earns and persists Nephalem conviction through an offline expedition victory', () => {
+    const content = loadOfficialContent();
+    const activityId = 'expedition:apexia:quest:1';
+    const activity = content.activities.get(activityId)!;
+    const sourceExpedition = content.expeditions.get(activity.expeditionId!)!;
+    const sourceEnemy = content.enemies.values().next().value!;
+    const enemy = {
+      ...sourceEnemy,
+      id: 'test:nephalem-conviction-enemy',
+      name: 'Conviction Test Enemy',
+      tags: ['base:human'],
+      attributes: { ...sourceEnemy.attributes, speed: 1 },
+      hp: { current: 1, maximum: 1 },
+      tenacity: { current: 0, maximum: 0 },
+      actions: [],
+      actionPriority: [],
+      lootTableId: undefined,
+    };
+    const expedition = {
+      ...sourceExpedition,
+      id: 'test:nephalem-conviction-expedition',
+      spawnIntervalMs: 60_000,
+      encounters: [{ id: 'conviction-enemy', enemyId: enemy.id, weight: 1 }],
+    };
+    const sessionContent = {
+      ...content,
+      activities: new Map(content.activities).set(activityId, {
+        ...activity,
+        expeditionId: expedition.id,
+      }),
+      expeditions: new Map(content.expeditions).set(expedition.id, expedition),
+      enemies: new Map(content.enemies).set(enemy.id, enemy),
+    };
+    const initial = createTestState();
+    initial.character!.raceId = 'nephalem';
+    initial.character!.attributes.physical = {
+      vigor: 100,
+      resistance: 10,
+      speed: 100,
+      dexterity: 100,
+      precision: 100,
+      strength: 100,
+    };
+    const started = enqueueSession(
+      initial,
+      { id: 'nephalem-conviction-offline', activityId, durationMs: 1 },
+      sessionContent,
+      0,
+    );
+    const completed = reconcileSessions(started, 1, sessionContent);
+
+    expect(completed.sessions[0]?.status).toBe('completed');
+    expect(completed.character!.extensions.persistentCombatEffects).toContainEqual(
+      expect.objectContaining({
+        id: 'race:nephalem-conviction',
+        potency: 1,
+        counter: 0,
+        persistent: true,
+        sourcePotencies: { 'player:character-1': 1 },
+      }),
+    );
+    const nextCombatActor = createCharacterCombatActor(
+      completed.character!,
+      content.items,
+      content.rules.combat,
+      [],
+      content.races.get('nephalem'),
+      content.systems,
+      [...content.energies.values()],
+      [...content.skills.values()],
+    );
+    expect(nextCombatActor.effects).toContainEqual(
+      expect.objectContaining({ id: 'race:nephalem-conviction', potency: 1, persistent: true }),
+    );
+  });
+
+  it('absorbs 20 percent of a defeated Aura user’s Chi through offline combat and save state', () => {
+    const content = loadOfficialContent();
+    const activityId = 'expedition:apexia:quest:1';
+    const activity = content.activities.get(activityId)!;
+    const sourceExpedition = content.expeditions.get(activity.expeditionId!)!;
+    const sourceEnemy = content.enemies.values().next().value!;
+    const enemy = {
+      ...sourceEnemy,
+      id: 'test:aura-chi-absorption-enemy',
+      name: 'Cultivador de Aura',
+      tags: [],
+      energyPath: 'aura',
+      energyPower: 1_000,
+      attributes: { ...sourceEnemy.attributes, speed: 1 },
+      hp: { current: 1, maximum: 1 },
+      tenacity: { current: 0, maximum: 0 },
+      actions: [],
+      actionPriority: [],
+      lootTableId: undefined,
+    };
+    const expedition = {
+      ...sourceExpedition,
+      id: 'test:aura-chi-absorption-expedition',
+      spawnIntervalMs: 60_000,
+      encounters: [{ id: 'aura-user', enemyId: enemy.id, weight: 1 }],
+    };
+    const sessionContent = {
+      ...content,
+      activities: new Map(content.activities).set(activityId, {
+        ...activity,
+        expeditionId: expedition.id,
+      }),
+      expeditions: new Map(content.expeditions).set(expedition.id, expedition),
+      enemies: new Map(content.enemies).set(enemy.id, enemy),
+    };
+    const initial = createTestState();
+    initial.character!.energy = { affinity: 'aura', reserves: { aura: 0 } };
+    initial.character!.attributes.energetic = { chi: 14_900 };
+    initial.character!.attributes.physical = {
+      vigor: 100,
+      resistance: 10,
+      speed: 100,
+      dexterity: 100,
+      precision: 100,
+      strength: 100,
+    };
+    const started = enqueueSession(
+      initial,
+      { id: 'aura-chi-absorption-offline', activityId, durationMs: 1 },
+      sessionContent,
+      0,
+    );
+    const completed = reconcileSessions(started, 1, sessionContent);
+    const reopened = reconcileSessions(completed, 86_401_000, sessionContent);
+
+    expect(completed.sessions[0]?.status).toBe('completed');
+    expect(completed.character?.attributes.energetic.chi).toBe(15_100);
+    expect(completed.character?.energy.reserves.aura).toBe(200);
+    expect(completed.events).toContainEqual(
+      expect.objectContaining({
+        id: 'aura-chi-absorption-offline:energy-combat-reward:0:attribute:energy:chi',
+        type: 'attribute.increased',
+        attributeId: 'energy:chi',
+        amount: 200,
+        total: 15_100,
+      }),
+    );
+    expect(reopened.character).toEqual(completed.character);
+    expect(reopened.events).toEqual(completed.events);
+  });
+
+  it('reconciles a legacy character with no energy path without granting energy combat rewards', () => {
+    const content = loadOfficialContent();
+    const initial = createTestState();
+    initial.character!.energy = { reserves: {} } as unknown as Character['energy'];
+    const started = enqueueSession(
+      initial,
+      { id: 'legacy-energy-path', activityId: 'mining', durationMs: 1 },
+      content,
+      0,
+    );
+    const completed = reconcileSessions(started, 1, content);
+
+    expect(completed.sessions[0]?.status).toBe('completed');
+    expect(completed.character?.energy.affinity).toBeUndefined();
+    expect(completed.character?.attributes.energetic.chi).toBeUndefined();
+  });
+
+  it('persists Oni devouring rewards and resets its need during an offline expedition', () => {
+    const content = loadOfficialContent();
+    const activityId = 'expedition:apexia:quest:1';
+    const activity = content.activities.get(activityId)!;
+    const baseExpedition = content.expeditions.get(activity.expeditionId!)!;
+    const human = content.enemies.get('core:p4-vaeloria-2')!;
+    const devouringExpedition = {
+      ...baseExpedition,
+      id: 'test:oni-devouring',
+      spawnIntervalMs: 1,
+      encounters: [{ id: 'human-prey', enemyId: human.id, weight: 1 }],
+    };
+    const devouringHuman = {
+      ...human,
+      tags: ['base:human'],
+      attributes: { ...human.attributes, speed: 101, strength: 60 },
+      hp: { current: 1, maximum: 1 },
+      actions: [],
+      actionPriority: [],
+    };
+    const devouringContent = {
+      ...content,
+      activities: new Map(content.activities).set(activityId, {
+        ...activity,
+        expeditionId: devouringExpedition.id,
+      }),
+      expeditions: new Map(content.expeditions).set(devouringExpedition.id, devouringExpedition),
+      enemies: new Map(content.enemies).set(devouringHuman.id, devouringHuman),
+    };
+    const initial = createTestState();
+    initial.character!.raceId = 'oni';
+    initial.character!.attributes.physical = {
+      vigor: 100,
+      resistance: 100,
+      speed: 100,
+      dexterity: 100,
+      precision: 100,
+      strength: 100,
+    };
+    const started = enqueueSession(
+      initial,
+      { id: 'oni-devouring-session', activityId, durationMs: 1 },
+      devouringContent,
+      1_000,
+    );
+    const completed = reconcileSessions(started, 1_001, devouringContent);
+
+    expect(completed.character!.attributes.physical.speed).toBe(105);
+    expect(completed.character!.extensions.racialNeeds).toMatchObject({
+      'human-flesh': { fedAt: 1_001, missedIntervals: 0 },
+    });
+    expect(completed.events).toContainEqual(
+      expect.objectContaining({ type: 'racial.need.satisfied', needId: 'human-flesh' }),
+    );
+    expect(completed.events).toContainEqual(
+      expect.objectContaining({
+        type: 'attribute.increased',
+        attributeId: 'physical:speed',
+        amount: 5,
+      }),
+    );
+    expect(reconcileSessions(completed, 86_401_001, devouringContent).character).toMatchObject({
+      attributes: { physical: { speed: 105 } },
+      extensions: {
+        racialNeeds: { 'human-flesh': { fedAt: 1_001, missedIntervals: 0 } },
+      },
+    });
+  });
+
+  it('persists the Celestial Restriction life-force harvest from defeated enemies offline', () => {
+    const content = loadOfficialContent();
+    const activityId = 'expedition:apexia:quest:1';
+    const activity = content.activities.get(activityId)!;
+    const baseExpedition = content.expeditions.get(activity.expeditionId!)!;
+    const human = content.enemies.get('core:p4-vaeloria-2')!;
+    const prey = {
+      ...human,
+      attributes: {
+        vigor: 10,
+        resistance: 20,
+        speed: 101,
+        dexterity: 30,
+        precision: 40,
+        strength: 60,
+      },
+      hp: { current: 1, maximum: 1 },
+      actions: [],
+      actionPriority: [],
+    };
+    const expedition = {
+      ...baseExpedition,
+      id: 'test:celestial-harvest',
+      spawnIntervalMs: 1,
+      encounters: [{ id: 'vital-prey', enemyId: prey.id, weight: 1 }],
+    };
+    const harvestContent = {
+      ...content,
+      activities: new Map(content.activities).set(activityId, {
+        ...activity,
+        expeditionId: expedition.id,
+      }),
+      expeditions: new Map(content.expeditions).set(expedition.id, expedition),
+      enemies: new Map(content.enemies).set(prey.id, prey),
+    };
+    const complete = (stage: 'incomplete' | 'celestial-restriction') => {
+      const initial = createTestState();
+      initial.character!.level = 100;
+      initial.character!.attributes.physical = {
+        vigor: 100,
+        resistance: 100,
+        speed: 100,
+        dexterity: 100,
+        precision: 100,
+        strength: 100,
+      };
+      initial.character!.energy = {
+        affinity: 'unaffiliated',
+        unaffiliatedStage: stage,
+        reserves: {},
+      };
+      const started = enqueueSession(
+        initial,
+        { id: `celestial-harvest-${stage}`, activityId, durationMs: 1 },
+        harvestContent,
+        1_000,
+      );
+      return reconcileSessions(started, 1_001, harvestContent);
+    };
+    const incomplete = complete('incomplete');
+    const celestial = complete('celestial-restriction');
+
+    expect(incomplete.character!.attributes.physical.speed).toBe(100);
+    expect(celestial.character!.attributes.physical.speed).toBe(110);
+    expect(celestial.events).toContainEqual(
+      expect.objectContaining({
+        type: 'attribute.increased',
+        attributeId: 'physical:speed',
+        amount: 10,
+      }),
+    );
+    expect(reconcileSessions(celestial, 2_001, harvestContent).character).toMatchObject({
+      attributes: { physical: { speed: 110 } },
+    });
+  });
+
+  it('saves Angel banishment outcomes and excludes the enemy from later offline sessions', () => {
+    const content = loadOfficialContent();
+    const activityId = 'expedition:apexia:quest:1';
+    const activity = content.activities.get(activityId)!;
+    const expedition = content.expeditions.get(activity.expeditionId!)!;
+    const ghost = content.enemies.get('core:echo-wraith')!;
+    const banishmentContent = {
+      ...content,
+      activities: new Map(content.activities).set(activityId, {
+        ...activity,
+        expeditionId: 'test:angel-banishment',
+      }),
+      expeditions: new Map(content.expeditions).set('test:angel-banishment', {
+        ...expedition,
+        id: 'test:angel-banishment',
+        spawnIntervalMs: 1,
+        encounters: [{ id: 'ghost', enemyId: ghost.id, weight: 1 }],
+      }),
+      enemies: new Map(content.enemies).set(ghost.id, {
+        ...ghost,
+        tags: ['base:ghost'],
+        hp: { current: 100, maximum: 100 },
+        tenacity: { current: 0, maximum: 0 },
+        actions: [],
+      }),
+    };
+    const state = createTestState();
+    state.character!.raceId = 'angel';
+    const first = reconcileSessions(
+      enqueueSession(
+        state,
+        { id: 'angel-banishment-session', activityId, durationMs: 1 },
+        banishmentContent,
+        0,
+      ),
+      1,
+      banishmentContent,
+    );
+
+    const banishedUntil = first.combatRecords?.[0]?.combats[0]?.actors.find(
+      ({ speciesId }) => speciesId === 'core:echo-wraith',
+    )?.banishedUntil;
+    expect(first.enemyBanishments).toEqual({ 'core:echo-wraith': banishedUntil });
+    expect(first.combatRecords?.[0]?.combats[0]?.actors).toContainEqual(
+      expect.objectContaining({
+        speciesId: 'core:echo-wraith',
+        state: 'banished',
+        banishedUntil,
+      }),
+    );
+    expect(first.events).toContainEqual(
+      expect.objectContaining({
+        type: 'enemy.banished',
+        enemyId: 'core:echo-wraith',
+        destination: 'perda de forma',
+        expiresAt: banishedUntil,
+      }),
+    );
+
+    const second = reconcileSessions(
+      enqueueSession(
+        first,
+        { id: 'angel-banishment-resume', activityId, durationMs: 1 },
+        banishmentContent,
+        1,
+      ),
+      2,
+      banishmentContent,
+    );
+    expect(second.enemyBanishments).toEqual(first.enemyBanishments);
+    expect(
+      second.combatRecords?.find(({ id }) => id === 'angel-banishment-resume')?.combats,
+    ).toEqual([]);
+  });
+
   it('starts a declarative activity and awards its saved result once after offline time', () => {
-    const started = enqueueSession(createTestState(), newTestSession('s1'), testCatalog, 1_000);
+    const initial = createTestState();
+    delete initial.enemyBanishments;
+    const started = enqueueSession(initial, newTestSession('s1'), testCatalog, 1_000);
     const completeAt = 1_000 + 1_800_000;
     const completed = reconcileSessions(started, completeAt, testCatalog);
     const reopened = reconcileSessions(completed, completeAt + 86_400_000, testCatalog);
@@ -29,6 +560,7 @@ describe('universal timed session engine', () => {
     expect(completed.character?.inventory['iron-ore']).toBe(2);
     expect(completed.character?.experience).toEqual({ current: 20, total: 120 });
     expect(completed.character?.level).toBe(2);
+    expect(completed.enemyBanishments).toEqual({});
     expect(reopened.character).toEqual(completed.character);
     expect(reopened.events).toEqual(completed.events);
     expect(completed.events.map((event) => event.type)).toEqual([
@@ -40,6 +572,180 @@ describe('universal timed session engine', () => {
       'level.increased',
       'attribute.points_awarded',
       'activity.completed',
+    ]);
+  });
+
+  it('reconciles persistent racial needs while idle between offline sessions', () => {
+    const state = createTestState();
+    state.character!.raceId = 'vampire';
+    state.character!.extensions.racialNeeds = {
+      blood: { fedAt: 0, observedAt: 0, missedIntervals: 0 },
+    };
+
+    const reconciled = reconcileSessions(state, 4 * 86_400_000, loadOfficialContent());
+
+    expect(reconciled.character?.extensions.racialNeeds).toMatchObject({
+      blood: { fedAt: 0, missedIntervals: 4 },
+    });
+    expect(
+      getRacialNeedPenalties(reconciled.character!, loadOfficialContent().races.get('vampire')!)
+        .suppressedPowerIds,
+    ).toHaveLength(1);
+  });
+
+  it('reconciles Nephalem wing sacrifices and irreversible attribute loss while idle offline', () => {
+    const content = loadOfficialContent();
+    const race = content.races.get('nephalem')!;
+    const state = createTestState();
+    const wishTime = 1_800_000_000_000;
+    let character: Character = {
+      ...state.character!,
+      raceId: race.id,
+      inventory: { 'alchemical-implant-01': 4 },
+      attributes: {
+        ...state.character!.attributes,
+        physical: {
+          vigor: 100,
+          resistance: 100,
+          speed: 100,
+          dexterity: 100,
+          precision: 100,
+          strength: 100,
+        },
+      },
+    };
+    for (const [index, effect] of getSacrificialWishEffects(race, content).slice(0, 4).entries()) {
+      character = grantSacrificialWish(
+        character,
+        race,
+        content,
+        {
+          effectId: effect.id,
+          sacrifice: { type: 'item', itemId: 'alchemical-implant-01' },
+        },
+        wishTime + index,
+      );
+    }
+    state.character = character;
+
+    const reconciled = reconcileSessions(
+      state,
+      wishTime + 3 + 2 * race.racialMechanics!.sacrificialWishes!.attributeDecayIntervalMs,
+      content,
+    );
+
+    expect(reconciled.character?.attributes.physical).toEqual({
+      vigor: 81,
+      resistance: 81,
+      speed: 81,
+      dexterity: 81,
+      precision: 81,
+      strength: 81,
+    });
+    expect(reconciled.character?.extensions.progressionLocked).toBe(true);
+    expect(reconciled.character?.extensions.persistentCombatEffects).toHaveLength(4);
+  });
+
+  it('does not train attributes after the fourth Nephalem wish locks progression', () => {
+    const content = loadOfficialContent();
+    const state = createTestState();
+    state.character!.extensions.progressionLocked = true;
+    const startingStrength = state.character!.attributes.physical.strength;
+    const started = enqueueSession(
+      state,
+      { id: 'locked-training', activityId: 'train-physical', durationMs: 1 },
+      content,
+      1_000,
+    );
+
+    const completed = reconcileSessions(started, 1_001, content);
+
+    expect(completed.character?.attributes.physical.strength).toBe(startingStrength);
+    expect(completed.character?.experience.total).toBeGreaterThan(0);
+    expect(completed.character?.skills['physical-training']?.experience).toBeGreaterThan(0);
+  });
+
+  it('activates the Oni hunger status after an offline week', () => {
+    const state = createTestState();
+    state.character!.raceId = 'oni';
+    state.character!.extensions.racialNeeds = {
+      'human-flesh': { fedAt: 0, observedAt: 0, missedIntervals: 0 },
+    };
+    const content = loadOfficialContent();
+    const oni = content.races.get('oni')!;
+
+    const reconciled = reconcileSessions(state, 7 * 86_400_000, content);
+
+    expect(reconciled.character?.extensions.racialNeeds).toMatchObject({
+      'human-flesh': { fedAt: 0, missedIntervals: 1 },
+    });
+    expect(getRacialNeedStatusEffects(reconciled.character!, oni)).toContainEqual(
+      expect.objectContaining({ id: 'core:painful-wounds', potency: 1, persistent: true }),
+    );
+  });
+
+  it('persists transformed Vampire allies through a completed offline expedition session', () => {
+    const content = loadOfficialContent();
+    const state = createTestState();
+    state.character!.raceId = 'vampire';
+    const activityId = 'expedition:apexia:quest:1';
+    const activity = {
+      ...content.activities.get(activityId)!,
+      expeditionId: 'test:vampire-turning',
+    };
+    const enemy = {
+      ...content.enemies.get('core:quarry-stalker')!,
+      id: 'test:weak-enemy',
+      name: 'Alvo debilitado',
+      description: 'Alvo fraco para validar conversão persistente.',
+      tags: [],
+      level: 1,
+      attributes: { vigor: 1, resistance: 0, speed: 1, dexterity: 1, precision: 1, strength: 1 },
+      hp: { current: 1, maximum: 100 },
+      tenacity: { current: 0, maximum: 0 },
+      energy: {},
+      equipment: [],
+      actions: [],
+      effects: [],
+      policy: { id: 'base:idle', rules: [] },
+      actionPriority: [],
+      mitigation: { physical: 0, magical: 0 },
+      position: { x: 1, y: 0 },
+      experience: 0,
+    };
+    const expedition = {
+      ...content.expeditions.get('expedition:apexia:quest:1')!,
+      id: 'test:vampire-turning',
+      name: 'Conversão vampírica',
+      description: 'Expedição reduzida de teste.',
+      activityKind: 'quest' as const,
+      spawnIntervalMs: 1,
+      deathRewardRetention: 1,
+      environment: {},
+      encounters: [{ id: 'weak-target', enemyId: enemy.id, weight: 1 }],
+    };
+    const quickContent = {
+      ...content,
+      activities: new Map(content.activities).set(activityId, activity),
+      expeditions: new Map(content.expeditions).set(expedition.id, expedition),
+      enemies: new Map(content.enemies).set(enemy.id, enemy),
+    };
+    const started = enqueueSession(
+      state,
+      { id: 'offline-thrall-session', activityId, durationMs: 1 },
+      quickContent,
+      0,
+    );
+
+    const completed = reconcileSessions(started, 1, quickContent);
+
+    expect(completed.sessions[0]?.status).toBe('completed');
+    expect(completed.combatRecords?.[0]?.combats[0]?.actors).toContainEqual(
+      expect.objectContaining({ speciesId: 'vampire', side: 'party', state: 'alive' }),
+    );
+    expect(completed.character?.extensions.controlledEntities).toHaveLength(1);
+    expect(completed.character?.extensions.controlledEntities).toEqual([
+      expect.objectContaining({ speciesId: 'vampire', side: 'party', state: 'ready' }),
     ]);
   });
 
@@ -76,6 +782,26 @@ describe('universal timed session engine', () => {
     expect(completed.events.map((event) => event.type)).toContain('currency.earned');
     expect(reopened.character).toEqual(completed.character);
     expect(reopened.events).toEqual(completed.events);
+  });
+
+  it('applies the Dwarf Sem Vínculo penalty to magical skill learning in offline sessions', () => {
+    const content = loadOfficialContent();
+    const initial = createTestState();
+    initial.character!.raceId = 'dwarf';
+    initial.character!.extensions.unlockedRegions = [1, 'apexia'];
+    const started = enqueueSession(
+      initial,
+      { id: 'dwarf-sem-vinculo', activityId: 'spell-research', durationMs: 300_000 },
+      content,
+      0,
+    );
+    const completed = reconcileSessions(started, 300_000, content);
+    const reopened = reconcileSessions(completed, 600_000, content);
+
+    expect(completed.character?.skills['magic-skill']).toMatchObject({ level: 1, experience: 12 });
+    expect(reopened.character?.skills['magic-skill']).toEqual(
+      completed.character?.skills['magic-skill'],
+    );
   });
 
   it('applies valid yield milestones while ignoring malformed or unrelated effects', () => {
@@ -146,6 +872,184 @@ describe('universal timed session engine', () => {
     expect(reopened.events).toEqual(completed.events);
   });
 
+  it('unlocks Equal to Heavens Aura storage at the training milestone during offline reconciliation', () => {
+    const content = loadOfficialContent();
+    const initial = createTestState();
+    initial.character!.energy = { affinity: 'aura', reserves: { aura: 0 } };
+    initial.character!.attributes.energetic = { chi: 99_990 };
+    const started = enqueueSession(
+      initial,
+      { id: 'aura-realm-milestone', activityId: 'meditate-aura', durationMs: 1_800_000 },
+      content,
+      1_000,
+    );
+
+    const completed = reconcileSessions(started, 2_401_000, content);
+    expect(completed.character?.attributes.energetic.chi).toBe(100_000);
+    expect(completed.character?.energy.reserves.aura).toBe(110);
+    expect(completed.character?.extensions).toMatchObject({
+      auraExternalStorageLastObservedAt: 2_401_000,
+      auraExternalStorageRemainder: 0,
+    });
+
+    const actor = createCharacterCombatActor(
+      completed.character!,
+      content.items,
+      content.rules.combat,
+      [],
+      content.races.get(completed.character!.raceId),
+      content.systems,
+      [...content.energies.values()],
+      [...content.skills.values()],
+    );
+    expect(actor.energy.aura).toBe(110);
+
+    const repeated = reconcileSessions(completed, 2_401_000, content);
+    expect(repeated.character?.energy.reserves.aura).toBe(110);
+  });
+
+  it('keeps Devoto Aura collection benefits after advancing into Sábio', () => {
+    const content = loadOfficialContent();
+    const initial = createTestState();
+    initial.character!.energy = { affinity: 'aura', reserves: { aura: 30_000 } };
+    initial.character!.attributes.energetic = { chi: 30_000 };
+    const started = enqueueSession(
+      initial,
+      { id: 'sage-aura-training', activityId: 'meditate-aura', durationMs: 1_800_000 },
+      content,
+      0,
+    );
+
+    const completed = reconcileSessions(started, 1_800_000, content);
+
+    expect(completed.character?.attributes.energetic.chi).toBe(30_010);
+  });
+
+  it('reconciles Equal to Heavens Aura storage while the character has no queued session', () => {
+    const content = loadOfficialContent();
+    const idle = createTestState();
+    idle.character!.energy = {
+      affinity: 'aura',
+      reserves: { aura: 25 },
+    };
+    idle.character!.attributes.energetic = { chi: 100_000 };
+    idle.character!.extensions.auraExternalStorageLastObservedAt = 1_000;
+    idle.character!.extensions.auraExternalStorageRemainder = 0;
+
+    const offline = reconcileSessions(idle, 601_000, content);
+    expect(offline.character?.energy.reserves.aura).toBe(125);
+    expect(offline.character?.extensions.auraExternalStorageLastObservedAt).toBe(601_000);
+    expect(reconcileSessions(offline, 601_000, content).character?.energy.reserves.aura).toBe(125);
+  });
+
+  it('shortens Prodigy training sessions and preserves the requested duration while editing', () => {
+    const content = loadOfficialContent();
+    const activity = content.activities.get('train-physical')!;
+    const trainingContent = {
+      ...content,
+      activities: new Map(content.activities).set(activity.id, {
+        ...activity,
+        trainingEffect: { attributeId: 'physical:strength' as const, amount: 5 },
+      }),
+    };
+    const initial = createTestState();
+    initial.character!.level = 20;
+    initial.character!.prodigy = { archetype: 'intellectual', unlockedAtLevel: 20 };
+    const human = content.races.get('human')!;
+    const trainingTalent = createRacialTalent(initial.character!, human, content, {
+      slotId: 'human:talent:level-1',
+      name: 'Aceleração do Treino',
+      description: 'O treino físico produz maior adaptação.',
+      effect: { type: 'training_multiplier', attributeId: 'physical:strength', multiplier: 1.5 },
+    });
+    initial.character = createRacialTalent(trainingTalent, human, content, {
+      slotId: 'human:talent:prodigy',
+      name: 'Aprendizado Acelerado',
+      description: 'Técnicas de treino são aprendidas rapidamente.',
+      effect: { type: 'skill_experience_multiplier', skillId: 'physical-training', multiplier: 2 },
+    });
+    const started = enqueueSession(
+      initial,
+      { id: 'prodigy-training', activityId: activity.id, durationMs: 60_000 },
+      trainingContent,
+      0,
+    );
+
+    expect(started.sessions[0]).toMatchObject({
+      durationMs: 30_000,
+      requestedDurationMs: 60_000,
+    });
+    const completed = reconcileSessions(started, 30_000, trainingContent);
+    expect(completed.character!.attributes.physical.strength).toBe(
+      initial.character!.attributes.physical.strength + 9,
+    );
+    expect(completed.character!.skills['physical-training']?.experience).toBe(60);
+
+    const queued = enqueueSession(
+      started,
+      { id: 'prodigy-training-queued', activityId: activity.id, durationMs: 60_000 },
+      trainingContent,
+      1,
+    );
+    const edited = editQueuedSession(
+      queued,
+      'prodigy-training-queued',
+      { durationMs: 120_000 },
+      trainingContent,
+    );
+    expect(edited.sessions.find(({ id }) => id === 'prodigy-training-queued')).toMatchObject({
+      durationMs: 60_000,
+      requestedDurationMs: 120_000,
+    });
+
+    const nonTrainingContent = {
+      ...trainingContent,
+      activities: new Map(trainingContent.activities).set(activity.id, {
+        ...activity,
+        trainingEffect: undefined,
+      }),
+    };
+    const nonTrainingSession = enqueueSession(
+      initial,
+      { id: 'prodigy-non-training', activityId: activity.id, durationMs: 60_000 },
+      nonTrainingContent,
+      0,
+    );
+    expect(nonTrainingSession.sessions[0]).toMatchObject({ durationMs: 60_000 });
+    expect(nonTrainingSession.sessions[0]?.requestedDurationMs).toBeUndefined();
+  });
+
+  it('rejects Prodigy training accelerations that exceed the safe duration range', () => {
+    const content = loadOfficialContent();
+    const prodigySystem = content.systems.get('system:prodigies')!;
+    const systems = new Map(content.systems).set('system:prodigies', {
+      ...prodigySystem,
+      entries: prodigySystem.entries.map((entry) =>
+        entry.id === 'archetypes'
+          ? {
+              ...entry,
+              commonBenefits: {
+                trainingSpeedMultiplier: Number.MIN_VALUE,
+              },
+            }
+          : entry,
+      ),
+    });
+    const invalidContent = { ...content, systems };
+    const state = createTestState();
+    state.character!.level = 20;
+    state.character!.prodigy = { archetype: 'physical', unlockedAtLevel: 20 };
+
+    expect(() =>
+      enqueueSession(
+        state,
+        { id: 'overflowed-prodigy-training', activityId: 'train-physical', durationMs: 60_000 },
+        invalidContent,
+        0,
+      ),
+    ).toThrow('Effective session duration exceeds the safe integer range.');
+  });
+
   it('cancels an offline Aura session when the character awakens Mana before settlement', () => {
     const content = loadOfficialContent();
     const initial = createTestState();
@@ -213,6 +1117,32 @@ describe('universal timed session engine', () => {
         amount: 6,
         total: 7,
       }),
+    );
+  });
+
+  it('honors racial restrictions on training attributes when an offline activity completes', () => {
+    const dollRace = loadOfficialContent().races.get('doll')!;
+    const content = {
+      ...testCatalog,
+      races: new Map(testCatalog.races).set('doll', dollRace),
+      activities: new Map(testCatalog.activities).set('mining', {
+        ...testCatalog.activities.get('mining')!,
+        trainingEffect: { attributeId: 'physical:strength', amount: 10 },
+      }),
+    };
+    const initial = createTestState();
+    initial.character!.raceId = 'doll';
+    const started = enqueueSession(
+      initial,
+      newTestSession('forbidden-race-training', 10),
+      content,
+      0,
+    );
+    const completed = reconcileSessions(started, 10, content);
+
+    expect(completed.character?.attributes.physical.strength).toBe(1);
+    expect(completed.events).not.toContainEqual(
+      expect.objectContaining({ type: 'attribute.increased', attributeId: 'physical:strength' }),
     );
   });
 
@@ -487,6 +1417,7 @@ describe('universal timed session engine', () => {
         energetic: {},
       },
     };
+    delete character.energy.mastery;
     const state = { ...createTestState(), character };
     const started = enqueueSession(state, newTestSession('anchor-session', 1_000), content, 0);
     const completed = reconcileSessions(started, 1_000, content);

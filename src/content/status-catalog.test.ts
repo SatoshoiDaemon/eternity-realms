@@ -1,11 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import { loadOfficialContent } from './registry';
+import { statusMechanicsSchema } from './schema';
 
 describe('canonical status effect catalogue', () => {
   it('contains all 42 source effects with their original family counts and rules', () => {
     const content = loadOfficialContent();
     const effects = [...content.effects.values()].filter(
-      (effect) => effect.payload.system === 'status-effect',
+      (effect) =>
+        effect.payload.system === 'status-effect' &&
+        ['dot', 'control', 'debuff', 'buff'].includes(String(effect.payload.family)) &&
+        !effect.id.startsWith('race:') &&
+        !String(effect.payload.source).includes('ficha de Vampiros') &&
+        !String(effect.payload.source).includes('ficha de Fantasmas'),
     );
     const counts = effects.reduce<Record<string, number>>((result, effect) => {
       const family = String(effect.payload.family);
@@ -19,11 +25,133 @@ describe('canonical status effect catalogue', () => {
       debuff: counts.debuff,
       buff: counts.buff,
     }).toEqual({ dot: 8, control: 11, debuff: 10, buff: 13 });
-    expect(content.effects.get('core:poison')?.payload.canonicalRule).toContain(
-      'quantidade de turnos já passados',
+    expect(effects.every((effect) => effect.payload.mechanics !== undefined)).toBe(true);
+    expect(content.effects.get('core:poison')?.payload.canonicalRule).toContain('HP máximo');
+    const charm = content.effects.get('core:charm')?.payload;
+    expect(charm?.engineSupport).toContain('executable status operations');
+    expect(charm?.mechanics).toMatchObject({
+      actionRules: { forbidTargetSource: true },
+      modifiers: [{ target: 'outgoing_damage', onlyAgainstSource: true }],
+    });
+    expect(content.effects.get('core:potency')?.payload.mechanics).not.toHaveProperty('maxPotency');
+    expect(content.effects.get('core:potency')?.payload.mechanics).not.toHaveProperty(
+      'maxDuration',
     );
-    expect(content.effects.get('core:charm')?.payload.engineSupport).toContain(
-      'preserve unusual damage rule',
-    );
+    expect(content.effects.get('core:mental-control')?.payload).toMatchObject({
+      family: 'control',
+      mechanics: { actionRules: { forceTargetSource: true } },
+    });
+  });
+
+  it('classifies every canonical negative mental status for reusable racial rules', () => {
+    const content = loadOfficialContent();
+    const mentalStatuses = [
+      'core:confusion',
+      'core:illusion-dot',
+      'core:taunt',
+      'core:mental-control',
+      'core:terror',
+      'core:charm',
+      'core:illusion-cc',
+      'core:madness',
+    ];
+    const classified = [...content.effects.values()]
+      .filter((effect) =>
+        (effect.payload.mechanics as { tags?: string[] } | undefined)?.tags?.includes(
+          'mental-negative',
+        ),
+      )
+      .map(({ id }) => id)
+      .sort();
+    expect(classified).toEqual([...mentalStatuses].sort());
+    expect(mentalStatuses.every((id) => content.effects.has(id))).toBe(true);
+  });
+
+  it('executes the racial elf penalty without counting it among the 42 source catalogue effects', () => {
+    const penalty = loadOfficialContent().effects.get('race:elf-profane-defeat-penalty');
+    expect(penalty?.payload).toMatchObject({
+      system: 'status-effect',
+      family: 'debuff',
+      mechanics: {
+        maxPotency: 8,
+        durationUnit: 'turns',
+        modifiers: [{ target: 'outgoing_damage', mode: 'add', valuePerPotency: -10 }],
+      },
+    });
+  });
+
+  it('validates status modifiers resolved from actor paths and restricted to action properties', () => {
+    expect(
+      statusMechanicsSchema.safeParse({
+        operations: [],
+        modifiers: [{ target: 'attribute', mode: 'add', valuePerPotency: 1 }],
+      }).success,
+    ).toBe(false);
+    expect(
+      statusMechanicsSchema.safeParse({
+        operations: [],
+        modifiers: [{ target: 'outgoing_damage', mode: 'multiply' }],
+      }).success,
+    ).toBe(false);
+    expect(
+      statusMechanicsSchema.parse({
+        operations: [],
+        modifiers: [
+          {
+            target: 'attribute',
+            attributePath: 'feralBodyAttribute',
+            mode: 'add',
+            valuePerPotencyPath: 'feralBodyBonus',
+          },
+          {
+            target: 'outgoing_damage',
+            mode: 'multiply',
+            valuePerPotency: 1,
+            requiredActionProperties: ['animal-side'],
+          },
+        ],
+      }),
+    ).toMatchObject({
+      modifiers: [
+        { attributePath: 'feralBodyAttribute', valuePerPotencyPath: 'feralBodyBonus' },
+        { requiredActionProperties: ['animal-side'] },
+      ],
+    });
+  });
+
+  it('validates source-idle potency growth with a declared counter and positive amount', () => {
+    expect(
+      statusMechanicsSchema.parse({
+        operations: [
+          {
+            trigger: 'turn_end',
+            operation: 'source_idle_stack',
+            stateKey: 'source-attacks',
+            amountPerTrigger: 1,
+          },
+        ],
+      }).operations,
+    ).toEqual([
+      {
+        trigger: 'turn_end',
+        operation: 'source_idle_stack',
+        stateKey: 'source-attacks',
+        amountPerTrigger: 1,
+      },
+    ]);
+    for (const amountPerTrigger of [0, -1]) {
+      expect(
+        statusMechanicsSchema.safeParse({
+          operations: [
+            {
+              trigger: 'turn_end',
+              operation: 'source_idle_stack',
+              stateKey: 'source-attacks',
+              amountPerTrigger,
+            },
+          ],
+        }).success,
+      ).toBe(false);
+    }
   });
 });

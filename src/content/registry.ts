@@ -188,6 +188,25 @@ export function loadContentPacks(inputs: unknown[]): ContentCatalog {
       packs.flatMap((pack) => pack.sigils ?? []),
     ),
   );
+  const nodeIds = new Set(nodes.map(({ id }) => id));
+
+  for (const race of races.values()) {
+    const sourceActionIds = new Set((race.combatActions ?? []).map(({ id }) => id));
+    for (const technique of race.racialMechanics?.derivedTechniques ?? []) {
+      if (!sourceActionIds.has(technique.sourceActionId)) {
+        throw new Error(
+          `Race "${race.id}" derived technique "${technique.id}" references missing source action "${technique.sourceActionId}".`,
+        );
+      }
+      for (const nodeId of Object.values(technique.nodeUnlocksByElement).flat()) {
+        if (!nodeIds.has(nodeId)) {
+          throw new Error(
+            `Race "${race.id}" derived technique "${technique.id}" references missing node "${nodeId}".`,
+          );
+        }
+      }
+    }
+  }
 
   for (const activity of activityRecords.values()) {
     if (!rewardRecords.has(activity.rewardId)) {
@@ -250,6 +269,33 @@ export function loadContentPacks(inputs: unknown[]): ContentCatalog {
     for (const tagId of race.combatTags ?? []) {
       if (!enemyTags.has(tagId)) {
         throw new Error(`Race "${race.id}" references missing combat tag "${tagId}".`);
+      }
+    }
+    for (const milestone of race.racialMechanics?.combatTagMilestones ?? []) {
+      for (const tagId of milestone.tags) {
+        if (!enemyTags.has(tagId)) {
+          throw new Error(
+            `Race "${race.id}" combat tag milestone "${milestone.id}" references missing combat tag "${tagId}".`,
+          );
+        }
+      }
+    }
+    for (const tagId of [
+      ...(race.combatTags ?? []),
+      ...(race.combatTag ? [race.combatTag.id] : []),
+    ]) {
+      const modifiers = enemyTags.get(tagId)!.modifiers;
+      for (const modifier of modifiers) {
+        if (modifier.effect.type !== 'attribute_harvest') continue;
+        const satisfyNeedId = (modifier.effect.value as Record<string, unknown>).satisfyNeedId;
+        if (
+          typeof satisfyNeedId === 'string' &&
+          !race.racialMechanics?.needs.some((need) => need.id === satisfyNeedId)
+        ) {
+          throw new Error(
+            `Race "${race.id}" combat tag "${tagId}" harvest references missing racial need "${satisfyNeedId}".`,
+          );
+        }
       }
     }
     for (const bonus of race.activityBonuses ?? []) {

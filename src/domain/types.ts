@@ -11,6 +11,35 @@ export interface PhysicalAttributes {
   [key: string]: number;
 }
 
+export type RacialTalentEffect =
+  | { type: 'attribute_bonus'; attributeId: string; amount: number }
+  | { type: 'training_multiplier'; attributeId: string; multiplier: number }
+  | { type: 'skill_experience_multiplier'; skillId: string; multiplier: number };
+
+export interface RacialTalent {
+  id: string;
+  slotId: string;
+  name: string;
+  description: string;
+  effect: RacialTalentEffect;
+}
+
+export type PhysicalAttributeId =
+  'vigor' | 'resistance' | 'speed' | 'dexterity' | 'precision' | 'strength';
+export type FeralSocialMode = 'pack_need' | 'solitary_habit';
+
+export interface FeralProfile {
+  animal: string;
+  bodyDescription: string;
+  bodyAttribute: PhysicalAttributeId;
+  bodyBonus: number;
+  abilityName: string;
+  abilityDescription: string;
+  attackAttribute: 'strength' | 'dexterity' | 'precision';
+  socialMode: FeralSocialMode;
+  intimateCompanionIds: string[];
+}
+
 export interface Character {
   id: string;
   name: string;
@@ -23,8 +52,35 @@ export interface Character {
     affinity: string;
     affinities?: string[];
     unaffiliatedStage?: 'incomplete' | 'celestial-restriction';
+    /** Per-energy progression counters used by declarative techniques. */
+    mastery?: Record<string, number>;
+    /** The Aura manifestation is unique to the character, but uses one of six source styles. */
+    auraEgoStyle?: 'emitter' | 'defensive' | 'offensive' | 'controller' | 'utility' | 'pacifist';
+    /** Equal to Heavens concealment changes only how Aura density is perceived. */
+    auraDensityConcealed?: boolean;
+    auraSuperego?: boolean;
+    auraFeats?: {
+      illuminatedVictory?: boolean;
+      egoDuels?: number;
+      strongerManaVictory?: boolean;
+    };
     reserves: Record<string, number>;
   };
+  /** Optional until the player claims one of the three documented Prodigy archetypes. */
+  prodigy?: {
+    archetype: 'intellectual' | 'emitter' | 'physical';
+    unlockedAtLevel: number;
+  };
+  /** Currently selected form from the character's racial transformation registry. */
+  racialForm?: string;
+  /** Element selected from the race's own elemental repertoire, if one is defined. */
+  racialElement?: string;
+  /** Custom, persistent talents claimed from the character's declarative race slots. */
+  racialTalents?: RacialTalent[];
+  /** Player-authored Feral animal traits and the selected social instinct. */
+  feralProfile?: FeralProfile;
+  /** Player choices for data-driven racial attribute milestones, keyed by milestone registry ID. */
+  racialAttributeChoices?: Record<string, string[]>;
   equipment: {
     head: string | null;
     chest: string | null;
@@ -68,6 +124,8 @@ export type SessionStatus = 'queued' | 'active' | 'completed' | 'cancelled';
 export interface Session {
   id: string;
   activityId: string;
+  /** User-selected duration before activity-specific speed modifiers; absent in legacy saves. */
+  requestedDurationMs?: number;
   durationMs: number;
   status: SessionStatus;
   createdAt: number;
@@ -103,6 +161,7 @@ export type DomainEvent =
   | (EventBase & { type: 'currency.earned'; currency: string; amount: number })
   | (EventBase & { type: 'item.acquired'; itemId: string; quantity: number })
   | (EventBase & { type: 'item.consumed'; itemId: string; quantity: number })
+  | (EventBase & { type: 'racial.need.satisfied'; needId: string })
   | (EventBase & {
       type: 'implant.installed';
       implantId: string;
@@ -114,6 +173,13 @@ export type DomainEvent =
   | (EventBase & { type: 'activity.completed'; activityId: string; sessionId: string })
   | (EventBase & { type: 'quest.completed'; expeditionId: string; sessionId: string })
   | (EventBase & { type: 'enemy.defeated'; enemyId: string; sessionId: string })
+  | (EventBase & {
+      type: 'enemy.banished';
+      enemyId: string;
+      destination: string;
+      expiresAt: number;
+      sessionId: string;
+    })
   | (EventBase & { type: 'region.unlocked'; regionId: string })
   | (EventBase & { type: 'item.crafted'; itemId: string; quantity: number })
   | (EventBase & {
@@ -158,4 +224,6 @@ export interface GameState {
   missionClaims?: string[];
   /** Added without changing schemaVersion; older saves hydrate as an empty list. */
   combatRecords?: ExpeditionCombatRecord[];
+  /** Enemy species temporarily absent from expedition pools after a world-clock banishment. */
+  enemyBanishments?: Record<string, number>;
 }

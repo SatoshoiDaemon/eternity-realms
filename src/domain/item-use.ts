@@ -3,6 +3,8 @@ import type { DomainEvent, GameState } from './types';
 import { getInstalledImplantStatModifiers } from './implants';
 import { getSkillEffectBonus } from './skill-effects';
 import { isEnergyResourceAvailable } from './energy-rules';
+import { satisfyRacialNeed } from './racial-needs';
+import { isCharacterDead } from './sacrificial-wishes';
 
 function validateNow(now: number): void {
   if (!Number.isSafeInteger(now) || now < 0 || !Number.isFinite(new Date(now).getTime())) {
@@ -41,6 +43,9 @@ export function consumeItem(
     return state;
   }
   if (!state.character) throw new Error('A character is required to use items.');
+  if (isCharacterDead(state.character)) {
+    throw new Error('A dead character cannot use items.');
+  }
   const item = content.items.get(itemId);
   if (!item) throw new Error(`Unknown item: ${itemId}.`);
   if (!item.consumable) throw new Error(`Item cannot be consumed: ${itemId}.`);
@@ -91,6 +96,16 @@ export function consumeItem(
       resource: 'hp',
       amount: restored,
     });
+  } else if (item.consumable.effect === 'satisfy-racial-need') {
+    const race = content.races.get(character.raceId);
+    if (!race) throw new Error(`Unknown character race: ${character.raceId}.`);
+    character = satisfyRacialNeed(character, race, item.consumable.needId, itemId, now);
+    secondaryEvents.push({
+      id: `${useId}:racial.need.satisfied`,
+      type: 'racial.need.satisfied',
+      occurredAt: now,
+      needId: item.consumable.needId,
+    });
   } else {
     const maximum = resourceMaximum(character, item.consumable.resource);
     const current = character.energy.reserves[item.consumable.resource] ?? 0;
@@ -140,6 +155,83 @@ export function consumeItem(
   return {
     ...state,
     character,
+    events: [...state.events, ...accepted],
+    processedEventIds: [...state.processedEventIds, ...accepted.map((event) => event.id)],
+  };
+}
+
+export function digestOrganicMaterial(
+  state: GameState,
+  content: ContentCatalog,
+  itemId: string,
+  useId: string,
+  now: number,
+): GameState {
+  validateNow(now);
+  if (!useId.trim()) throw new Error('Item use id cannot be empty.');
+  const eventId = `${useId}:item.consumed`;
+  if (
+    state.processedEventIds.includes(eventId) ||
+    state.events.some((event) => event.id === eventId)
+  ) {
+    return state;
+  }
+  if (!state.character) throw new Error('A character is required to digest organic material.');
+  if (isCharacterDead(state.character)) {
+    throw new Error('A dead character cannot digest organic material.');
+  }
+  const character = state.character;
+  const race = content.races.get(character.raceId);
+  const digestion = race?.racialMechanics?.organicDigestion;
+  if (!digestion) throw new Error('This character cannot digest organic material.');
+  const item = content.items.get(itemId);
+  if (!item) throw new Error(`Unknown item: ${itemId}.`);
+  if (!item.properties?.includes(digestion.itemProperty)) {
+    throw new Error(`Item has no digestible organic material: ${itemId}.`);
+  }
+  const quantity = character.inventory[itemId] ?? 0;
+  if (!Number.isSafeInteger(quantity) || quantity < 1) {
+    throw new Error(`Item is not in inventory: ${itemId}.`);
+  }
+
+  const maximum = character.attributes.physical.vigor * 5;
+  const currentValue = character.extensions.combatHp;
+  const current = typeof currentValue === 'number' ? currentValue : maximum;
+  if (
+    !Number.isSafeInteger(maximum) ||
+    maximum <= 0 ||
+    !Number.isSafeInteger(current) ||
+    current < 0 ||
+    current > maximum
+  ) {
+    throw new Error('Character HP state is invalid.');
+  }
+  if (current >= maximum) throw new Error('Character has no missing HP.');
+
+  const restored = Math.min(digestion.hpPerItem, maximum - current);
+  const events: DomainEvent[] = [
+    { id: eventId, type: 'item.consumed', occurredAt: now, itemId, quantity: 1 },
+    {
+      id: `${useId}:resource.restored:hp`,
+      type: 'resource.restored',
+      occurredAt: now,
+      resource: 'hp',
+      amount: restored,
+    },
+  ];
+  const processed = new Set(state.processedEventIds);
+  const accepted = events.filter((event) => {
+    if (processed.has(event.id)) return false;
+    processed.add(event.id);
+    return true;
+  });
+  return {
+    ...state,
+    character: {
+      ...character,
+      extensions: { ...character.extensions, combatHp: current + restored },
+      inventory: { ...character.inventory, [itemId]: quantity - 1 },
+    },
     events: [...state.events, ...accepted],
     processedEventIds: [...state.processedEventIds, ...accepted.map((event) => event.id)],
   };

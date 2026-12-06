@@ -101,6 +101,119 @@ describe('offline economy', () => {
     ).toThrow('Item is not in the current shop rotation: shop:daily: healing-potion.');
   });
 
+  it('applies Sem Afinidade skill requirements to shop purchases', () => {
+    const source = content.shops.get('shop:daily')!;
+    const entry = {
+      ...source.entries[0]!,
+      price: 0,
+      stock: undefined,
+      requiredSkill: 'mining-skill',
+      requiredSkillLevel: 6,
+    };
+    const entryWithoutLevel = { ...entry, itemId: 'wild-herb', requiredSkillLevel: undefined };
+    const shops = new Map(content.shops).set('test:skill-shop', {
+      ...source,
+      id: 'test:skill-shop',
+      cadence: 'permanent' as const,
+      rotation: undefined,
+      entries: [entry, entryWithoutLevel],
+    });
+    const shopContent = { ...content, shops };
+    const base = createTestState().character!;
+    const incomplete = {
+      ...base,
+      skills: { ...base.skills, 'mining-skill': { level: 3, experience: 0, extensions: {} } },
+      energy: {
+        affinity: 'unaffiliated' as const,
+        unaffiliatedStage: 'incomplete' as const,
+        reserves: {},
+      },
+      extensions: { wallet: { fragments: 0 } },
+    };
+    const ordinary = {
+      ...incomplete,
+      energy: { affinity: 'mana' as const, reserves: {} },
+    };
+
+    expect(
+      buyFromShop(incomplete, shopContent, 'test:skill-shop', entry.itemId, 1, 0).inventory[
+        entry.itemId
+      ],
+    ).toBe(1);
+    const prodigyUnaffiliated = {
+      ...incomplete,
+      skills: {
+        ...incomplete.skills,
+        'mining-skill': { level: 1, experience: 0, extensions: {} },
+      },
+      prodigy: { archetype: 'intellectual' as const, unlockedAtLevel: 20 },
+    };
+    const prodigyMana = {
+      ...prodigyUnaffiliated,
+      energy: { affinity: 'mana' as const, reserves: {} },
+    };
+    expect(() =>
+      buyFromShop(prodigyMana, shopContent, 'test:skill-shop', entry.itemId, 1, 0),
+    ).toThrow('Shop item requires mining-skill level 3.');
+    expect(
+      buyFromShop(prodigyUnaffiliated, shopContent, 'test:skill-shop', entry.itemId, 1, 0)
+        .inventory[entry.itemId],
+    ).toBe(1);
+    expect(
+      buyFromShop(incomplete, shopContent, 'test:skill-shop', entryWithoutLevel.itemId, 1, 0)
+        .inventory[entryWithoutLevel.itemId],
+    ).toBe(1);
+    expect(() => buyFromShop(ordinary, shopContent, 'test:skill-shop', entry.itemId, 1, 0)).toThrow(
+      'Shop item requires mining-skill level 6.',
+    );
+  });
+
+  it('makes the heart stake obtainable from the permanent fragments shop', () => {
+    const buyer = {
+      ...createTestState().character!,
+      extensions: { wallet: { fragments: 100 } },
+    };
+    const purchase = buyFromShop(buyer, content, 'shop:fragments', 'gear:vampire-stake', 1, 0);
+
+    expect(purchase.inventory['gear:vampire-stake']).toBe(1);
+    expect((purchase.extensions.wallet as Record<string, number>).fragments).toBe(20);
+  });
+
+  it('makes the soul blade obtainable from the permanent fragments shop', () => {
+    const buyer = {
+      ...createTestState().character!,
+      extensions: { wallet: { fragments: 200 } },
+    };
+    const purchase = buyFromShop(buyer, content, 'shop:fragments', 'gear:soul-piercer', 1, 0);
+
+    expect(purchase.inventory['gear:soul-piercer']).toBe(1);
+    expect((purchase.extensions.wallet as Record<string, number>).fragments).toBe(0);
+  });
+
+  it('keeps the Vampire blood ration permanently obtainable', () => {
+    const buyer = {
+      ...createTestState().character!,
+      raceId: 'vampire',
+      extensions: { wallet: { fragments: 40 } },
+    };
+    const purchase = buyFromShop(buyer, content, 'shop:fragments', 'blood-vial', 2, 0);
+
+    expect(purchase.inventory['blood-vial']).toBe(2);
+    expect((purchase.extensions.wallet as Record<string, number>).fragments).toBe(0);
+  });
+
+  it('keeps the Oni human-meat ration permanently obtainable', () => {
+    const buyer = {
+      ...createTestState().character!,
+      raceId: 'oni',
+      extensions: { wallet: { fragments: 30 } },
+    };
+    const purchase = buyFromShop(buyer, content, 'shop:fragments', 'human-meat', 1, 0);
+
+    expect(purchase.inventory['human-meat']).toBe(1);
+    expect((purchase.extensions.wallet as Record<string, number>).fragments).toBe(0);
+  });
+
   it('reports current stock, unlimited stock, and period boundaries', () => {
     const character = {
       ...createTestState().character!,

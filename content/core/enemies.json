@@ -29,15 +29,16 @@
       {
         "id": "core:stalker-pounce",
         "name": "Salto de emboscada",
-        "kind": "attack",
+        "kind": "area",
         "target": "enemy",
         "intervalMs": 700,
         "accuracy": 0.82,
+        "properties": ["surprise", "blind_spot"],
         "damage": {
           "amount": 14,
           "channel": "physical",
           "subtype": "piercing",
-          "properties": ["leaping"],
+          "properties": ["leaping", "surprise", "blind_spot"],
           "origin": {
             "kind": "ability",
             "id": "core:stalker-pounce"
@@ -404,6 +405,7 @@
     "description": "Elite dracônico e demoníaco que alterna ataques pesados e fogo.",
     "tags": [
       "base:demonic",
+      "base:malignant",
       "base:draconic",
       "base:armored",
       "base:colossal",
@@ -529,7 +531,7 @@
           "amount": 13,
           "channel": "physical",
           "subtype": "crushing",
-          "properties": ["construct"],
+          "properties": ["construct", "technological"],
           "origin": {
             "kind": "ability",
             "id": "core:p4-apexia-1-action"
@@ -595,7 +597,7 @@
           "amount": 15,
           "channel": "physical",
           "subtype": "piercing",
-          "properties": ["beast"],
+          "properties": ["beast", "technological"],
           "origin": {
             "kind": "ability",
             "id": "core:p4-apexia-2-action"
@@ -815,6 +817,8 @@
           "properties": [
             "area",
             "boss-signature",
+            "technological",
+            "ranged",
             "base:construct",
             "base:arcane",
             "base:guardian"
@@ -1076,7 +1080,7 @@
           "amount": 20,
           "channel": "physical",
           "subtype": "crushing",
-          "properties": ["construct"],
+          "properties": ["construct", "technological"],
           "origin": {
             "kind": "ability",
             "id": "core:p4-dross-3-action"
@@ -1346,8 +1350,8 @@
     "id": "core:p4-vaeloria-2",
     "kind": "enemy",
     "name": "Soldado da Vanguarda",
-    "description": "Soldado da Vanguarda ocupa Vaeloria; sua atuação de guardian exige abordagem própria e suas quedas fornecem recursos regionais.",
-    "tags": ["base:armored"],
+    "description": "Soldado humano da Vanguarda ocupa Vaeloria; sua atuação de guardian exige abordagem própria e suas quedas fornecem recursos regionais.",
+    "tags": ["base:armored", "base:human"],
     "lootTableId": "core:p4-loot-vaeloria-2",
     "experience": 47,
     "attributes": {
@@ -1669,8 +1673,8 @@
     "id": "core:p4-vrakkas-1",
     "kind": "enemy",
     "name": "Gladiador de Arena",
-    "description": "Gladiador de Arena ocupa Vrakkas; sua atuação de ambush exige abordagem própria e suas quedas fornecem recursos regionais.",
-    "tags": ["base:berserker"],
+    "description": "Gladiador humano de Arena ocupa Vrakkas; sua atuação de ambush exige abordagem própria e suas quedas fornecem recursos regionais.",
+    "tags": ["base:berserker", "base:human"],
     "lootTableId": "core:p4-loot-vrakkas-1",
     "experience": 55,
     "attributes": {

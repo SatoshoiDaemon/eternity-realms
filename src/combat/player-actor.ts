@@ -6,12 +6,26 @@ import type {
   SystemDefinition,
 } from '../content/schema';
 import type { Character } from '../domain/types';
+import { getFeralProfile, normalizeFeralAnimalGroup } from '../domain/feral-profile';
+import { isEquipmentCompatibleWithRace } from '../content/equipment';
 import { getInstalledImplantStatModifiers } from '../domain/implants';
 import { selectedCombatAffinities } from '../domain/mana-affinities';
 import { getManaSpiritDamageBonus } from '../domain/mana-progression';
 import { getCombatSkillAction } from '../domain/combat-skill-effects';
 import { isEnergyResourceAvailable } from '../domain/energy-rules';
 import { getUnaffiliatedEffects } from '../domain/unaffiliated';
+import { getSkillAndTechniqueRequirementMultiplier } from '../domain/character-requirements';
+import { getAuraBenefits, getAvailableEnergyTechniques } from '../domain/energy-progression';
+import { getProdigyBenefits } from '../domain/prodigies';
+import { getRacialNeedPenalties, getRacialNeedStatusEffects } from '../domain/racial-needs';
+import { getRacialTalentBonuses } from '../domain/racial-talents';
+import { getRacialCombatActionPriority } from '../domain/racial-action-priority';
+import { getPersistentCombatEffects } from '../domain/persistent-combat-effects';
+import { isCharacterDead } from '../domain/sacrificial-wishes';
+import {
+  getRacialAttributeMultipliers,
+  getRacialPermanentEffects,
+} from '../domain/racial-progression';
 import type { CombatAction, CombatActor, CombatDamage } from './types';
 
 export interface PlayerCombatDefaults {
@@ -48,10 +62,20 @@ function statDamageBonus(character: Character, damage: CombatDamage): number {
   return Math.floor((stat * 7) / 2);
 }
 
+function statDamageAttribute(damage: CombatDamage): string | undefined {
+  if (damage.channel !== 'physical') return undefined;
+  return damage.subtype === 'crushing'
+    ? 'strength'
+    : damage.properties.includes('ranged')
+      ? 'precision'
+      : 'dexterity';
+}
+
 function weaponAction(
   weapon: { id: string; definition: ItemDefinition } | undefined,
   character: Character,
   defaults: PlayerCombatDefaults,
+  grantedProperties: string[] = [],
 ): CombatAction {
   if (!weapon?.definition.combat?.damage) {
     const amount = Math.floor((character.attributes.physical.strength * 7) / 2);
@@ -60,14 +84,20 @@ function weaponAction(
       name: 'Ataque desarmado',
       kind: 'attack',
       target: 'enemy',
+      properties: ['unarmed'],
       intervalMs: defaults.intervalMs,
       accuracy: defaults.accuracy,
       damage: {
         amount,
         channel: 'physical',
         subtype: 'crushing',
-        properties: [],
+        properties: ['unarmed'],
         origin: { kind: 'ability', id: 'base:unarmed-strike' },
+        attributeScaling: {
+          attribute: 'strength',
+          perPoint: 3.5,
+          baseValue: character.attributes.physical.strength,
+        },
       },
     };
   }
@@ -77,6 +107,7 @@ function weaponAction(
       ...(configuredDamage.properties ?? []),
       ...(weapon.definition.properties ?? []),
       ...(weapon.definition.materialProfile?.weaponProperties ?? []),
+      ...grantedProperties,
     ]),
   ];
   return {
@@ -99,6 +130,21 @@ function weaponAction(
         configuredDamage.amount + statDamageBonus(character, { ...configuredDamage, properties }),
       properties,
       origin: { ...configuredDamage.origin },
+      ...(statDamageAttribute({ ...configuredDamage, properties })
+        ? {
+            attributeScaling: {
+              attribute: statDamageAttribute({ ...configuredDamage, properties })!,
+              perPoint: 3.5,
+              baseValue:
+                character.attributes.physical[
+                  statDamageAttribute({
+                    ...configuredDamage,
+                    properties,
+                  })! as keyof typeof character.attributes.physical
+                ]!,
+            },
+          }
+        : {}),
       modifiers: configuredDamage.modifiers?.map((modifier) => ({
         ...modifier,
         origin: { ...modifier.origin },
@@ -129,6 +175,9 @@ export function createCharacterCombatActor(
   energyDefinitions: EnergyDefinition[] = [],
   skillDefinitions: SkillDefinition[] = [],
 ): CombatActor {
+  if (isCharacterDead(character)) {
+    throw new Error('A dead character cannot enter combat.');
+  }
   if (
     !Number.isFinite(defaults.accuracy) ||
     defaults.accuracy < 0 ||
@@ -139,6 +188,37 @@ export function createCharacterCombatActor(
     throw new Error('Combat defaults have invalid accuracy or interval.');
   }
   const basePhysical = character.attributes.physical;
+  const auraDefinition = energyDefinitions.find((definition) => definition.id === 'energy:aura');
+  const auraBenefits = getAuraBenefits(character, auraDefinition);
+  const prodigyBenefits = getProdigyBenefits(character, systems ?? new Map());
+  const racialTalentBonuses = getRacialTalentBonuses(character);
+  const racialMechanics = race?.racialMechanics;
+  const feralProfile = race?.id === 'feral' ? getFeralProfile(character.feralProfile) : undefined;
+  const racialNeedPenalties = race
+    ? getRacialNeedPenalties(character, race)
+    : { suppressedPowerIds: [], attributeMultiplier: 1 };
+  const suppressedRacialPowers = new Set(racialNeedPenalties.suppressedPowerIds);
+  const statusPotencyCaps: Record<string, number> = {};
+  const statusDurationCaps: Record<string, number> = {};
+  const milestoneCombatTags = (racialMechanics?.combatTagMilestones ?? [])
+    .filter(({ requiredLevel }) => character.level >= requiredLevel)
+    .flatMap(({ tags }) => tags);
+  for (const milestone of racialMechanics?.statusCapMilestones ?? []) {
+    if (character.level < milestone.requiredLevel) continue;
+    if (milestone.maxPotency !== undefined) {
+      statusPotencyCaps[milestone.statusId] = milestone.maxPotency;
+    }
+    if (milestone.maxDuration !== undefined) {
+      statusDurationCaps[milestone.statusId] = milestone.maxDuration;
+    }
+  }
+  const racialAttributeMultipliers = race ? getRacialAttributeMultipliers(character, race) : {};
+  const racialForm = racialMechanics?.forms.find(
+    (form) =>
+      form.id === character.racialForm &&
+      character.level >= form.requiredLevel &&
+      !suppressedRacialPowers.has(`racial-form:${form.id}`),
+  );
   const unaffiliated = getUnaffiliatedEffects(
     character,
     energyDefinitions.find((definition) => definition.id === 'energy:unaffiliated'),
@@ -156,8 +236,20 @@ export function createCharacterCombatActor(
   for (const key of Object.keys(physical)) {
     const baseValue = physical[key] ?? 0;
     physical[key] = Math.floor(
-      (baseValue + unaffiliated.physicalAttributeBonus + (implantModifiers.flat[key] ?? 0)) *
-        (implantModifiers.multipliers[key] ?? 1),
+      (baseValue +
+        unaffiliated.physicalAttributeBonus +
+        (racialTalentBonuses.attributeBonuses[`physical:${key}`] ?? 0) +
+        (implantModifiers.flat[key] ?? 0) +
+        (racialMechanics?.attributeBonuses[key] ?? 0) +
+        (feralProfile?.bodyAttribute === key ? feralProfile.bodyBonus : 0) +
+        (racialForm?.attributeBonuses[key] ?? 0)) *
+        (implantModifiers.multipliers[key] ?? 1) *
+        (['strength', 'resistance', 'speed'].includes(key) ? auraBenefits.physicalMultiplier : 1) *
+        prodigyBenefits.physicalAttributeMultiplier *
+        (racialMechanics?.attributeMultipliers[key] ?? 1) *
+        (racialAttributeMultipliers[key] ?? 1) *
+        (racialForm?.attributeMultipliers[key] ?? 1) *
+        racialNeedPenalties.attributeMultiplier,
     );
   }
   if (
@@ -175,26 +267,152 @@ export function createCharacterCombatActor(
   if (physical.speed <= 0) {
     throw new Error('Character needs positive Speed for combat.');
   }
-  const equipped = equippedItems(character, items);
+  const equipped = equippedItems(character, items).filter(({ definition }) => {
+    return isEquipmentCompatibleWithRace(definition, race);
+  });
   const primary =
     equipped.find(({ id }) => character.equipment.primary === id) ??
     equipped.find(({ id }) => character.equipment.secondary === id);
   const manaDefinition = energyDefinitions.find((definition) => definition.id === 'energy:mana');
+  const manaAffinityElements = selectedCombatAffinities(
+    character,
+    energyDefinitions.flatMap((definition) => definition.affinities ?? []),
+  );
+  const primaryAffinityElement = manaAffinityElements[0] ?? character.racialElement;
+  const affinityElements = [
+    ...(character.racialElement ? [character.racialElement] : []),
+    ...manaAffinityElements,
+  ].filter((element, index, elements) => elements.indexOf(element) === index);
+  const energyActions = energyDefinitions.flatMap((definition) =>
+    getAvailableEnergyTechniques(
+      character,
+      definition,
+      systems ?? new Map(),
+      energyDefinitions.find((entry) => entry.id === 'energy:unaffiliated'),
+    ).map((technique) => technique.action),
+  );
+  const feralAnimalAction: CombatAction[] = feralProfile
+    ? [
+        {
+          id: `race:feral-animal-side:${character.id}`,
+          name: feralProfile.abilityName,
+          kind: 'attack',
+          target: 'enemy',
+          intervalMs: defaults.intervalMs,
+          accuracy: defaults.accuracy,
+          properties: ['racial', 'animal-side', 'natural-weapon'],
+          damage: {
+            amount: Math.floor(physical[feralProfile.attackAttribute] * 3.5),
+            channel: 'physical',
+            subtype: feralProfile.attackAttribute === 'strength' ? 'crushing' : 'cutting',
+            properties: ['racial', 'animal-side', 'natural-weapon'],
+            origin: { kind: 'race', id: 'feral-animal-side' },
+            attributeScaling: {
+              attribute: feralProfile.attackAttribute,
+              perPoint: 3.5,
+              baseValue: physical[feralProfile.attackAttribute],
+            },
+          },
+        },
+      ]
+    : [];
   const actions = [
+    ...energyActions,
     weaponAction(
       primary,
       { ...character, attributes: { ...character.attributes, physical } },
       defaults,
+      racialMechanics?.weaponProperties ?? [],
     ),
     ...additionalActions,
-    ...(race?.combatActions ?? []),
+    ...feralAnimalAction,
+    ...(race?.combatActions ?? []).filter(
+      (action) =>
+        !suppressedRacialPowers.has(action.id) && !suppressedRacialPowers.has(action.powerId ?? ''),
+    ),
   ].map((action) => {
-    const damageBonus = getManaSpiritDamageBonus(character, action.damage?.channel, manaDefinition);
+    const requiredLevel =
+      action.requiredLevel === undefined
+        ? undefined
+        : Math.floor(
+            action.requiredLevel *
+              getSkillAndTechniqueRequirementMultiplier(
+                character,
+                systems ?? new Map(),
+                energyDefinitions.find((entry) => entry.id === 'energy:unaffiliated'),
+              ),
+          );
+    const withRequirements = requiredLevel === undefined ? action : { ...action, requiredLevel };
+    const withRacialElement =
+      withRequirements.properties?.includes('racial-element') && withRequirements.damage
+        ? {
+            ...withRequirements,
+            damage: {
+              ...withRequirements.damage,
+              element: character.racialElement ?? withRequirements.damage.element,
+            },
+          }
+        : withRequirements;
+    const withPrimaryAffinity = withRacialElement.damage?.includePrimaryAffinity
+      ? {
+          ...withRacialElement,
+          damage: {
+            ...withRacialElement.damage,
+            elements: [
+              ...new Set([
+                ...(withRacialElement.damage.elements ?? []),
+                ...(withRacialElement.damage.element ? [withRacialElement.damage.element] : []),
+                ...(primaryAffinityElement ? [primaryAffinityElement] : []),
+              ]),
+            ],
+          },
+        }
+      : withRacialElement;
+    const damageBonus = getManaSpiritDamageBonus(
+      character,
+      withPrimaryAffinity.damage?.channel,
+      manaDefinition,
+    );
     const withEnergyBonus =
-      damageBonus > 0 && action.damage
-        ? { ...action, damage: { ...action.damage, amount: action.damage.amount + damageBonus } }
-        : { ...action };
-    return getCombatSkillAction(character, withEnergyBonus, skillDefinitions);
+      damageBonus > 0 && withPrimaryAffinity.damage
+        ? {
+            ...withPrimaryAffinity,
+            damage: {
+              ...withPrimaryAffinity.damage,
+              amount: withPrimaryAffinity.damage.amount + damageBonus,
+            },
+          }
+        : { ...withPrimaryAffinity };
+    const hasAuraDamageProperty =
+      withEnergyBonus.damage?.properties?.includes('aura') === true ||
+      withEnergyBonus.properties?.includes('aura') === true;
+    const withAuraDensity =
+      auraBenefits.auraDensityMultiplier !== 1 && hasAuraDamageProperty && withEnergyBonus.damage
+        ? {
+            ...withEnergyBonus,
+            damage: {
+              ...withEnergyBonus.damage,
+              amount: Math.floor(
+                withEnergyBonus.damage.amount * auraBenefits.auraDensityMultiplier,
+              ),
+            },
+          }
+        : withEnergyBonus;
+    const withSkills = getCombatSkillAction(character, withAuraDensity, skillDefinitions);
+    if (
+      character.prodigy?.archetype === 'emitter' &&
+      withSkills.cost &&
+      withSkills.properties?.includes('energy')
+    ) {
+      return {
+        ...withSkills,
+        cost: {
+          ...withSkills.cost,
+          amount: Math.floor(withSkills.cost.amount * prodigyBenefits.energyCostMultiplier),
+        },
+      };
+    }
+    return withSkills;
   });
   const remainingMitigation = { physical: 1, magical: 1 };
   for (const { definition } of equipped) {
@@ -211,6 +429,7 @@ export function createCharacterCombatActor(
     properties: [
       ...new Set([
         ...(definition.properties ?? []),
+        ...(definition.equipmentProperties ?? []),
         ...(definition.slot === 'primary' || definition.slot === 'secondary'
           ? (definition.materialProfile?.weaponProperties ?? [])
           : (definition.materialProfile?.armorProperties ?? [])),
@@ -225,24 +444,21 @@ export function createCharacterCombatActor(
   if (speed <= 0) {
     throw new Error('Character needs positive Speed for combat.');
   }
-  const maxHp = physical.vigor * 5;
-  const maxTenacity = physical.resistance * 10;
+  const maxHp = Math.floor(physical.vigor * 5 * (racialForm?.hpMultiplier ?? 1));
+  const maxTenacity = Math.floor(physical.resistance * 10 * (racialForm?.tenacityMultiplier ?? 1));
   if (![maxHp, maxTenacity, speed].every(Number.isSafeInteger) || maxHp <= 0 || maxTenacity < 0) {
     throw new Error('Character attributes produce invalid combat bars or Speed.');
   }
   const savedHp = character.extensions.combatHp;
   const currentHp = typeof savedHp === 'number' ? savedHp : maxHp;
-  if (!Number.isSafeInteger(currentHp) || currentHp < 0 || currentHp > maxHp) {
+  const reducedFormHp = (racialForm?.hpMultiplier ?? 1) < 1;
+  if (!Number.isSafeInteger(currentHp) || currentHp < 0 || (currentHp > maxHp && !reducedFormHp)) {
     throw new Error('Character has invalid saved HP.');
   }
   const regenerationPerAction = Math.floor(maxHp * implantModifiers.regenerationPercentPerTurn);
   if (!Number.isSafeInteger(regenerationPerAction) || regenerationPerAction < 0) {
     throw new Error('Character implants produce invalid regeneration.');
   }
-  const affinityElements = selectedCombatAffinities(
-    character,
-    energyDefinitions.flatMap((definition) => definition.affinities ?? []),
-  );
   const energy = { ...character.energy.reserves };
   if (character.energy.affinity === 'unaffiliated') {
     energy.mana = 0;
@@ -265,13 +481,45 @@ export function createCharacterCombatActor(
       energy[resource] = (energy[resource] ?? 0) + amount;
     }
   }
+  const racialActionIds = new Set((race?.combatActions ?? []).map(({ id }) => id));
+  const racialPriority = race ? getRacialCombatActionPriority(character, race) : [];
+  let nextRacialPriorityIndex = 0;
+  const actionPriority = actions.map((action) =>
+    racialActionIds.has(action.id)
+      ? (racialPriority[nextRacialPriorityIndex++] ?? action.id)
+      : action.id,
+  );
   return {
     id: `player:${character.id}`,
+    level: character.level,
     name: character.name,
     speciesId: character.raceId,
+    ...(racialForm ? { racialForm: racialForm.id } : {}),
     tags: [
-      ...new Set([...(race?.combatTags ?? []), ...(race?.combatTag ? [race.combatTag.id] : [])]),
+      ...new Set([
+        ...(race?.combatTags ?? []),
+        ...(race?.combatTag ? [race.combatTag.id] : []),
+        ...milestoneCombatTags,
+        ...unaffiliated.combatTags,
+        ...(auraBenefits.auraSense ? ['energy:aura-sense'] : []),
+        ...(auraBenefits.sixthSense ? ['energy:aura-sixth-sense'] : []),
+        ...(unaffiliated.canSenseEnergy || unaffiliated.canSenseSupernatural
+          ? ['energy:unaffiliated-sixth-sense']
+          : []),
+        ...(unaffiliated.canSeeEnergy ? ['energy:unaffiliated-energy-sight'] : []),
+        ...(unaffiliated.canAbsorbVitality ? ['energy:unaffiliated-vitality-drain'] : []),
+      ]),
     ],
+    disabledInteractionIds: racialNeedPenalties.suppressedPowerIds,
+    ...(feralProfile
+      ? {
+          feralAnimalGroup: normalizeFeralAnimalGroup(feralProfile.animal),
+          feralSocialMode: feralProfile.socialMode,
+          feralIntimateCompanionIds: [...feralProfile.intimateCompanionIds],
+          feralBodyAttribute: feralProfile.bodyAttribute,
+          feralBodyBonus: feralProfile.bodyBonus,
+        }
+      : {}),
     side: 'party',
     attributes: {
       ...physical,
@@ -280,25 +528,121 @@ export function createCharacterCombatActor(
       ),
       speed,
     },
-    hp: { current: currentHp, maximum: maxHp },
+    hp: { current: Math.min(currentHp, maxHp), maximum: maxHp },
     tenacity: { current: maxTenacity, maximum: maxTenacity },
     energy,
+    energyCapacity: {
+      ...(character.energy.affinity === 'mana'
+        ? { mana: (character.attributes.energetic.mana ?? 0) * 10 }
+        : {}),
+      ...(character.energy.affinity === 'aura'
+        ? { aura: character.attributes.energetic.chi ?? 0 }
+        : {}),
+    },
+    mastery: { ...(character.energy.mastery ?? {}) },
+    energyPath: character.energy.affinity,
+    perceptionSpeedMultiplier: prodigyBenefits.perceptionSpeedMultiplier,
+    energyPower:
+      character.energy.affinity === 'aura'
+        ? (character.attributes.energetic.chi ?? 0)
+        : character.energy.affinity === 'mana'
+          ? (character.attributes.energetic.mana ?? 0) +
+            (character.attributes.energetic.spirit ?? 0) +
+            Object.values(character.energy.mastery ?? {}).reduce((total, value) => total + value, 0)
+          : 0,
+    ...(character.energy.affinity === 'aura' &&
+    character.energy.auraDensityConcealed === true &&
+    auraBenefits.sixthSense
+      ? {
+          perceivedEnergyPower: Math.floor(
+            (character.attributes.energetic.chi ?? 0) /
+              Math.max(1, auraBenefits.auraDensityMultiplier),
+          ),
+        }
+      : {}),
     equipment: equippedRecords,
     actions,
-    effects: (race?.combatStartEffects ?? []).map((effect) => ({ ...effect })),
-    policy: { id: 'base:player-priorities', rules: [] },
-    actionPriority: actions.map((action) => action.id),
-    mitigation: {
-      physical: 1 - remainingMitigation.physical,
-      magical: 1 - remainingMitigation.magical,
+    effects: [
+      ...getPersistentCombatEffects(character),
+      ...[
+        ...(race?.combatStartEffects ?? []),
+        ...(race ? getRacialNeedStatusEffects(character, race) : []),
+        ...(race
+          ? getRacialPermanentEffects(character, race).filter(
+              (effect) => !suppressedRacialPowers.has(effect.id),
+            )
+          : []),
+        ...(racialForm?.effects ?? []),
+      ].map((effect) => ({
+        ...effect,
+        source: effect.source ?? { kind: 'race', id: race?.id ?? character.raceId },
+      })),
+    ],
+    policy: {
+      id: race?.combatPolicy?.id ?? 'base:player-priorities',
+      rules: (race?.combatPolicy?.rules ?? []).map((rule) => ({
+        ...rule,
+        conditions: rule.conditions?.map((condition) => ({ ...condition })),
+      })),
     },
-    damageReduction: unaffiliated.damageReduction,
+    actionPriority,
+    mitigation: {
+      physical:
+        1 -
+        remainingMitigation.physical *
+          (1 - (racialMechanics?.mitigation.physical ?? 0)) *
+          (1 - (racialForm?.mitigation?.physical ?? 0)) *
+          (1 - auraBenefits.physicalDamageReduction),
+      magical:
+        1 -
+        remainingMitigation.magical *
+          (1 - (racialMechanics?.mitigation.magical ?? 0)) *
+          (1 - (racialForm?.mitigation?.magical ?? 0)),
+    },
+    damageReduction: Number(
+      (
+        1 -
+        (1 - unaffiliated.damageReduction) *
+          (1 - (racialMechanics?.damageReduction ?? 0)) *
+          (1 - (racialForm?.damageReduction ?? 0))
+      ).toFixed(12),
+    ),
+    directEnergyEffectMultiplier: unaffiliated.directEnergyEffectMultiplier,
     evasion: readEvasion(character),
-    guarantees: { hits: 0, semiHits: 0, evasions: 0 },
+    guarantees: { hits: 0, semiHits: 0, evasions: racialForm?.guaranteedEvasions ?? 0 },
+    statusImmunities: [
+      ...new Set([...(racialMechanics?.statusImmunities ?? []), ...unaffiliated.statusImmunities]),
+    ],
+    statusPersistenceIds: [...(racialMechanics?.statusPersistenceIds ?? [])],
+    statusImmunityCategories: [...(racialMechanics?.statusImmunityCategories ?? [])],
+    statusImmunityExemptions: [...(racialMechanics?.statusImmunityExemptions ?? [])],
+    statusPotencyMultipliers: { ...(racialMechanics?.statusPotencyMultipliers ?? {}) },
+    statusPotencyCaps,
+    statusDurationCaps,
+    statusDurationMultipliers: { ...(racialMechanics?.statusDurationMultipliers ?? {}) },
+    statusCategoryPotencyMultipliers: {
+      ...(racialMechanics?.statusCategoryPotencyMultipliers ?? {}),
+    },
+    statusCategoryDurationMultipliers: {
+      ...(racialMechanics?.statusCategoryDurationMultipliers ?? {}),
+    },
+    repeatStatusCategories: [...(racialMechanics?.repeatStatusCategories ?? [])],
+    repeatStatusPotencyMultiplier: racialMechanics?.repeatStatusPotencyMultiplier,
+    repeatStatusDurationMultiplier: racialMechanics?.repeatStatusDurationMultiplier,
+    statusApplicationCounts: {},
+    resourceCostMultiplier: racialMechanics?.resourceCostMultiplier ?? 1,
+    elementalCostMultipliers: { ...(racialMechanics?.elementalCostMultipliers ?? {}) },
+    blockRegeneration: racialMechanics?.blockRegeneration ?? false,
     position: { x: 0, y: 0 },
+    racialElement: character.racialElement,
     ...(affinityElements.length ? { affinityElement: affinityElements[0], affinityElements } : {}),
-    regenerationPerAction,
+    regenerationPerAction:
+      regenerationPerAction +
+      (racialMechanics?.regenerationPerAction ?? 0) +
+      (racialForm?.regenerationPerAction ?? 0),
     soulAnchorAvailable: implantModifiers.soulAnchorAvailable,
+    revivalCharges: racialMechanics?.revivalCharges ?? 0,
+    revivalThresholdRatio: racialMechanics?.revivalThresholdRatio ?? 0,
     state: 'ready',
     nextEventAt: 0,
   };

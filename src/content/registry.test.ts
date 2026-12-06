@@ -1,9 +1,512 @@
 import { describe, expect, it } from 'vitest';
-import { RaceSchema, ShopSchema } from './schema';
+import {
+  ContentRecordSchema,
+  EffectSchema,
+  RaceSchema,
+  ShopSchema,
+  type RaceDefinition,
+} from './schema';
 import { loadContentPacks, loadOfficialContent } from './registry';
 import { testPack } from '../test/fixtures';
 
 describe('declarative content registry', () => {
+  it('validates source actions and node IDs declared for derived techniques', () => {
+    const content = loadOfficialContent();
+    const dragonborn = content.races.get('dragonborn')!;
+    const derivative = dragonborn.racialMechanics!.derivedTechniques[0]!;
+    const nodeIds = new Set(content.nodes.map(({ id }) => id));
+    expect(dragonborn.combatActions?.some(({ id }) => id === derivative.sourceActionId)).toBe(true);
+    expect(
+      Object.values(derivative.nodeUnlocksByElement)
+        .flat()
+        .every((id) => nodeIds.has(id)),
+    ).toBe(true);
+
+    const raceWithTechnique = (sourceActionId: string, nodeId: string) => ({
+      id: 'mod:derived-race',
+      kind: 'race',
+      name: 'Derived Race',
+      description: 'A race that derives techniques.',
+      combatActions: [
+        {
+          id: 'mod:claw',
+          name: 'Claw',
+          kind: 'attack',
+          target: 'enemy',
+          intervalMs: 1_000,
+          accuracy: 1,
+        },
+      ],
+      racialMechanics: {
+        derivedTechniques: [
+          {
+            id: 'mod:derived-claw',
+            name: 'Derived Claw',
+            sourceActionId,
+            sourceActionName: 'Claw',
+            description: 'Build from the source action.',
+            nodeUnlocksByElement: { fire: [nodeId] },
+          },
+        ],
+      },
+    });
+    const packWithRace = (race: object) => ({
+      manifest: { id: 'test.derived', name: 'Derived Test', version: '1.0.0' },
+      records: [race],
+    });
+
+    expect(() =>
+      loadOfficialContent([
+        packWithRace(raceWithTechnique('mod:missing-action', 'core:source-caster')),
+      ]),
+    ).toThrow('references missing source action "mod:missing-action"');
+    expect(() =>
+      loadOfficialContent([packWithRace(raceWithTechnique('mod:claw', 'mod:missing-node'))]),
+    ).toThrow('references missing node "mod:missing-node"');
+  });
+
+  it('configures Slime organic digestion through reusable race and item properties', () => {
+    const content = loadOfficialContent();
+    const slime = content.races.get('slime')!;
+    expect(slime.racialMechanics?.organicDigestion).toEqual({
+      itemProperty: 'organic',
+      hpPerItem: 10,
+    });
+    expect(content.items.get('wild-herb')?.properties).toContain('organic');
+    expect(content.items.get('human-meat')?.properties).toContain('organic');
+    expect(content.items.get('iron-ore')?.properties ?? []).not.toContain('organic');
+  });
+
+  it('configures Caelum time distortion and unlocks the celestial countermeasure by stage', () => {
+    const content = loadOfficialContent();
+    const energy = content.energies.get('energy:unaffiliated')!;
+    const celestial = energy.progression.find(({ stage }) => stage === 'celestial-restriction')!;
+    const incomplete = energy.progression.find(({ stage }) => stage === 'incomplete')!;
+    const expedition = content.expeditions.get('core:p4-caelum-quest-1')!;
+
+    expect(expedition.environment).toMatchObject({
+      hazard: 'time-distortion',
+      actionIntervalMultiplier: 2,
+    });
+    expect(celestial.combatTags).toContain('energy:unaffiliated-chosen-by-death');
+    expect(incomplete.combatTags).not.toContain('energy:unaffiliated-chosen-by-death');
+  });
+
+  it('connects Celestial Premonition to the official quarry stalker ambush', () => {
+    const content = loadOfficialContent();
+    const energy = content.energies.get('energy:unaffiliated')!;
+    const celestial = energy.progression.find(({ stage }) => stage === 'celestial-restriction')!;
+    const incomplete = energy.progression.find(({ stage }) => stage === 'incomplete')!;
+    const stalker = content.enemies.get('core:quarry-stalker')!;
+    const premonition = content.effects.get('energy:unaffiliated-premonition')!;
+
+    expect(celestial.combatTags).toContain('energy:unaffiliated-premonition');
+    expect(incomplete.combatTags).not.toContain('energy:unaffiliated-premonition');
+    expect(stalker.actions[0]).toMatchObject({
+      id: 'core:stalker-pounce',
+      kind: 'area',
+      properties: expect.arrayContaining(['surprise', 'blind_spot']),
+      damage: { properties: expect.arrayContaining(['surprise']) },
+    });
+    expect(premonition.payload).toMatchObject({
+      system: 'status-effect',
+      family: 'special',
+      canonicalRule: expect.stringContaining('premonição instintiva'),
+      mechanics: { durationUnit: 'turns', actionRules: { keepUntilConsumed: true } },
+    });
+  });
+
+  it('registers usable vertical traversal on Celestial Restriction and the matching Caelum routes', () => {
+    const content = loadOfficialContent();
+    const celestial = content.energies
+      .get('energy:unaffiliated')!
+      .progression.find(({ stage }) => stage === 'celestial-restriction')!;
+
+    expect(celestial.traversalCapabilities).toEqual(['air-jump', 'wall-walking']);
+    expect(content.races.get('ghost')?.traversalCapabilities).toContain('flight');
+    expect(content.races.get('fairy')?.traversalCapabilities).toContain('flight');
+    expect(content.races.get('yordle')?.traversalCapabilities).toContain('flight');
+    expect(content.activities.get('expedition:caelum:quest:2')?.traversalRequirements).toEqual({
+      anyOf: ['flight', 'wall-walking'],
+    });
+    expect(content.activities.get('expedition:caelum:dungeon:3')?.traversalRequirements).toEqual({
+      anyOf: ['flight', 'air-jump'],
+    });
+  });
+
+  it('validates non-empty traversal alternatives on declarative activities', () => {
+    const activity = {
+      id: 'mod:cliff-route',
+      name: 'Cliff Route',
+      description: 'A vertical route.',
+      kind: 'activity',
+      rewardId: 'mod:reward',
+      category: 'expedition',
+      traversalRequirements: { anyOf: ['flight', 'wall-walking'] },
+    };
+
+    expect(ContentRecordSchema.safeParse(activity).success).toBe(true);
+    expect(
+      ContentRecordSchema.safeParse({
+        ...activity,
+        traversalRequirements: { anyOf: [] },
+      }).success,
+    ).toBe(false);
+    expect(
+      ContentRecordSchema.safeParse({
+        ...activity,
+        traversalRequirements: { allOf: ['air-jump'] },
+      }).success,
+    ).toBe(true);
+    expect(
+      ContentRecordSchema.safeParse({
+        ...activity,
+        traversalRequirements: {},
+      }).success,
+    ).toBe(false);
+  });
+
+  it('validates finite temporal and spatial multipliers for mod expeditions', () => {
+    const record = {
+      id: 'mod:distorted-field',
+      name: 'Distorted Field',
+      description: 'Time and movement vary across this field.',
+      kind: 'expedition',
+      activityKind: 'quest',
+      spawnIntervalMs: 1_000,
+      deathRewardRetention: 0,
+      environment: { actionIntervalMultiplier: 2, movementDistanceMultiplier: 0 },
+      encounters: [{ id: 'mod:field-encounter', enemyId: 'mod:field-enemy', weight: 1 }],
+    };
+
+    expect(ContentRecordSchema.safeParse(record).success).toBe(true);
+    expect(
+      ContentRecordSchema.safeParse({
+        ...record,
+        environment: { actionIntervalMultiplier: 0 },
+      }).success,
+    ).toBe(false);
+    expect(
+      ContentRecordSchema.safeParse({
+        ...record,
+        environment: { actionIntervalMultiplier: Number.POSITIVE_INFINITY },
+      }).success,
+    ).toBe(false);
+    expect(
+      ContentRecordSchema.safeParse({
+        ...record,
+        environment: { movementDistanceMultiplier: -0.1 },
+      }).success,
+    ).toBe(false);
+  });
+
+  it('validates executable status operations and rejects unknown mechanics', () => {
+    const valid = {
+      id: 'mod:burn',
+      name: 'Burn',
+      description: 'Turn damage.',
+      kind: 'effect',
+      payload: {
+        system: 'status-effect',
+        mechanics: {
+          durationUnit: 'turns',
+          operations: [
+            {
+              trigger: 'turn_end',
+              operation: 'damage',
+              formula: 'potency',
+              amountPerPotency: 2,
+              channel: 'magical',
+            },
+          ],
+        },
+      },
+    };
+
+    expect(EffectSchema.safeParse(valid).success).toBe(true);
+    expect(
+      EffectSchema.safeParse({
+        ...valid,
+        payload: {
+          ...valid.payload,
+          mechanics: {
+            operations: [
+              {
+                trigger: 'action_start',
+                operation: 'resource_transfer',
+                from: 'source',
+                to: 'self',
+                fromResource: 'mana',
+                toResource: 'aura',
+                amountPerPotency: 3,
+              },
+            ],
+          },
+        },
+      }).success,
+    ).toBe(true);
+    expect(
+      EffectSchema.safeParse({
+        ...valid,
+        payload: {
+          ...valid.payload,
+          mechanics: {
+            operations: [
+              {
+                trigger: 'turn_end',
+                operation: 'resource_transfer',
+                from: 'source',
+                to: 'source',
+                fromResource: 'mana',
+                toResource: 'aura',
+                amountPerPotency: -1,
+              },
+            ],
+          },
+        },
+      }).success,
+    ).toBe(false);
+    expect(
+      EffectSchema.safeParse({
+        ...valid,
+        payload: {
+          ...valid.payload,
+          mechanics: {
+            operations: [
+              {
+                trigger: 'on_apply',
+                operation: 'transform_actor',
+                speciesId: 'vampire',
+                side: 'source',
+                tags: ['base:vampiric'],
+                replaceTags: true,
+              },
+            ],
+          },
+        },
+      }).success,
+    ).toBe(true);
+    expect(
+      EffectSchema.safeParse({
+        ...valid,
+        payload: {
+          ...valid.payload,
+          mechanics: {
+            operations: [
+              {
+                trigger: 'on_apply',
+                operation: 'transform_actor',
+                speciesId: '',
+                side: 'source',
+              },
+            ],
+          },
+        },
+      }).success,
+    ).toBe(false);
+    expect(
+      EffectSchema.safeParse({
+        ...valid,
+        payload: {
+          ...valid.payload,
+          mechanics: {
+            durationUnit: 'turns',
+            operations: [{ trigger: 'turn_end', operation: 'explode' }],
+          },
+        },
+      }).success,
+    ).toBe(false);
+  });
+
+  it('validates status upkeep and source-scoped effect cleanup operations', () => {
+    const valid = {
+      id: 'mod:maintained-form',
+      name: 'Maintained form',
+      description: 'Consumes a status on each action.',
+      kind: 'effect',
+      payload: {
+        system: 'status-effect',
+        mechanics: {
+          durationUnit: 'turns',
+          operations: [
+            {
+              trigger: 'action_start',
+              operation: 'status_consume',
+              statusId: 'mod:fury',
+              amount: 2,
+              removeSelfWhenInsufficient: true,
+              removeStatusIds: ['mod:protection'],
+              removeSourceId: 'mod:maintained-form',
+            },
+          ],
+        },
+      },
+    };
+
+    expect(EffectSchema.safeParse(valid).success).toBe(true);
+    expect(
+      EffectSchema.safeParse({
+        ...valid,
+        payload: {
+          ...valid.payload,
+          mechanics: {
+            operations: [
+              {
+                ...valid.payload.mechanics.operations[0],
+                removeStatusIds: undefined,
+                removeSourceId: undefined,
+              },
+            ],
+          },
+        },
+      }).success,
+    ).toBe(true);
+    expect(
+      EffectSchema.safeParse({
+        ...valid,
+        payload: {
+          ...valid.payload,
+          mechanics: {
+            operations: [
+              {
+                ...valid.payload.mechanics.operations[0],
+                removeStatusIds: [],
+                removeSourceId: undefined,
+              },
+            ],
+          },
+        },
+      }).success,
+    ).toBe(true);
+    expect(
+      EffectSchema.safeParse({
+        ...valid,
+        payload: {
+          ...valid.payload,
+          mechanics: {
+            operations: [{ ...valid.payload.mechanics.operations[0], amount: 0 }],
+          },
+        },
+      }).success,
+    ).toBe(false);
+    expect(
+      EffectSchema.safeParse({
+        ...valid,
+        payload: {
+          ...valid.payload,
+          mechanics: {
+            operations: [
+              {
+                ...valid.payload.mechanics.operations[0],
+                removeSourceId: undefined,
+              },
+            ],
+          },
+        },
+      }).success,
+    ).toBe(false);
+  });
+
+  it('validates declarative status dependency thresholds and recovery rules', () => {
+    const dependency = {
+      id: 'mod:energy-dependency',
+      name: 'Energy dependency',
+      description: 'Penalizes prolonged energy deprivation.',
+      kind: 'effect',
+      payload: {
+        system: 'status-effect',
+        mechanics: {
+          operations: [
+            {
+              trigger: 'turn_end',
+              operation: 'status_dependency',
+              stateKey: 'mod:energy-dependency',
+              requiredStatuses: [
+                { statusId: 'mod:fury', minimumPotency: 1, consume: 1 },
+                { statusId: 'core:charge', minimumPotency: 4, consume: 4 },
+              ],
+              missingTurnsBeforePenalty: 3,
+              penaltyStatus: { id: 'core:fragile', category: 'debuff', potency: 1, counter: 1 },
+              recoveryCategories: ['debuff'],
+            },
+          ],
+        },
+      },
+    };
+
+    expect(EffectSchema.safeParse(dependency).success).toBe(true);
+    expect(
+      EffectSchema.safeParse({
+        ...dependency,
+        payload: {
+          ...dependency.payload,
+          mechanics: {
+            operations: [
+              {
+                ...dependency.payload.mechanics.operations[0],
+                missingTurnsBeforePenalty: 0,
+              },
+            ],
+          },
+        },
+      }).success,
+    ).toBe(false);
+  });
+
+  it('validates generic status removal mechanics for combat content', () => {
+    const removableEffect = {
+      id: 'mod:status-remover',
+      name: 'Status remover',
+      description: 'Removes one configured status at the end of the turn.',
+      kind: 'effect',
+      payload: {
+        system: 'status-effect',
+        mechanics: {
+          operations: [
+            {
+              trigger: 'turn_end',
+              operation: 'status_remove',
+              statusId: 'core:burn',
+            },
+          ],
+        },
+      },
+    };
+
+    expect(EffectSchema.safeParse(removableEffect).success).toBe(true);
+    expect(
+      EffectSchema.safeParse({
+        ...removableEffect,
+        payload: {
+          ...removableEffect.payload,
+          mechanics: {
+            operations: [
+              {
+                ...removableEffect.payload.mechanics.operations[0],
+                trigger: 'combat_start',
+              },
+            ],
+          },
+        },
+      }).success,
+    ).toBe(false);
+  });
+
+  it('makes the Dragonborn Tiara equippable and obtainable from the fragment shop', () => {
+    const content = loadOfficialContent();
+    const tiara = content.items.get('gear:dragonborn-tiara')!;
+    const offer = content.shops
+      .get('shop:fragments')!
+      .entries.find(({ itemId }) => itemId === tiara.id);
+
+    expect(tiara).toMatchObject({
+      name: 'Tiara Dracônica',
+      slot: 'head',
+      properties: ['dragonborn-tiara'],
+    });
+    expect(offer).toMatchObject({ itemId: tiara.id, currency: 'fragments', stock: -1 });
+  });
+
   it('loads official content through the same validation pipeline as external packs', () => {
     const official = loadOfficialContent();
 
@@ -11,6 +514,16 @@ describe('declarative content registry', () => {
     expect(official.regions.size).toBe(9);
     expect(official.skills.size).toBeGreaterThanOrEqual(16);
     expect(official.races.get('human')?.name).toBe('Humano');
+    expect(official.races.get('human')?.racialMechanics?.talentSlots).toEqual([
+      { id: 'human:talent:level-1', requiredLevel: 1 },
+      { id: 'human:talent:level-200', requiredLevel: 200 },
+      { id: 'human:talent:level-500', requiredLevel: 500 },
+      { id: 'human:talent:level-700', requiredLevel: 700 },
+    ]);
+    expect(official.races.get('human')?.racialMechanics?.prodigyTalentSlot).toEqual({
+      id: 'human:talent:prodigy',
+      requiredLevel: 1,
+    });
     expect(official.activities.get('mining')?.rewardId).toBe('mining-iron');
     expect(official.activities.get('foraging')?.rewardId).toBe('foraging-herbs');
     expect(official.rewards.get('mining-iron')?.items[0]?.itemId).toBe('iron-ore');
@@ -20,6 +533,134 @@ describe('declarative content registry', () => {
     expect(official.missions.get('first-steps')?.cadence).toBe('main');
     expect(official.missions.get('daily-routine')?.target).toBe(3);
     expect(official.effects.has('focused-work')).toBe(true);
+    expect(official.effects.get('core:vampire-subverted')?.payload.mechanics).toMatchObject({
+      operations: [
+        { trigger: 'on_apply', operation: 'transform_actor', speciesId: 'vampire', side: 'source' },
+      ],
+    });
+    expect(official.races.get('vampire')?.combatActions?.map(({ id }) => id)).toContain(
+      'race:vampire-subversion-bite',
+    );
+    expect(official.effects.get('core:ghost-possession')?.payload.mechanics).toMatchObject({
+      durationUnit: 'turns',
+      operations: [
+        {
+          trigger: 'on_apply',
+          operation: 'transform_actor',
+          side: 'source',
+          restoreOnExpire: true,
+        },
+        { trigger: 'turn_end', operation: 'decay', counter: { mode: 'subtract', amount: 1 } },
+      ],
+    });
+    expect(official.races.get('ghost')?.combatActions?.map(({ id }) => id)).toContain(
+      'race:ghost-possession',
+    );
+    expect(official.effects.get('race:doll-puppet-strings')?.payload.mechanics).toMatchObject({
+      durationUnit: 'turns',
+      maxPotency: 10,
+      maxDuration: 1,
+      modifiers: [{ target: 'attribute', attribute: 'speed', valuePerPotency: -0.1 }],
+    });
+    expect(official.effects.get('race:doll-toy')?.payload.mechanics).toMatchObject({
+      maxDuration: 3,
+      operations: expect.arrayContaining([
+        {
+          trigger: 'on_apply',
+          operation: 'transform_actor',
+          side: 'source',
+          restoreOnExpire: true,
+        },
+      ]),
+    });
+    expect(
+      official.races.get('doll')?.combatActions?.find(({ id }) => id === 'race:doll-puppeteer-toy'),
+    ).toMatchObject({
+      requirements: [
+        {
+          path: 'target.effects.race:doll-puppet-strings.potency',
+          operator: 'gte',
+          value: 10,
+        },
+      ],
+      effects: [{ id: 'race:doll-toy', counter: 3 }],
+    });
+    const dollEnchantments = official.races
+      .get('doll')
+      ?.combatActions?.filter(({ id }) => id.startsWith('race:doll-enchantment-'));
+    expect(dollEnchantments).toHaveLength(12);
+    expect(dollEnchantments?.map(({ effects }) => effects?.[0]?.id)).toEqual(
+      expect.arrayContaining(['core:terror', 'core:taunt', 'core:confusion', 'core:charm']),
+    );
+    expect(official.effects.get('core:charge')?.payload.mechanics).toMatchObject({
+      actionRules: {
+        grantsForProperties: expect.arrayContaining(['requires-charge-6', 'requires-charge-12']),
+        consumePotencyForProperties: { 'requires-charge-6': 6, 'requires-charge-12': 12 },
+      },
+    });
+    expect(official.races.get('doll')?.racialMechanics).toMatchObject({
+      blockRegeneration: true,
+      forbiddenTrainingAttributes: [
+        'physical:vigor',
+        'physical:resistance',
+        'physical:speed',
+        'physical:dexterity',
+        'physical:precision',
+        'physical:strength',
+      ],
+    });
+    expect(
+      official.enemyTags
+        .get('race:doll-artificial-body')
+        ?.modifiers.find(({ id }) => id === 'artificial-body-external-buff-immunity'),
+    ).toMatchObject({
+      event: 'status.incoming',
+      conditions: [
+        { path: 'status.category', op: 'eq', value: 'buff' },
+        { path: 'actor.id', op: 'neq_field', value: 'defender.id' },
+      ],
+      effect: { type: 'status_immunity', value: 'buff' },
+    });
+    expect(official.races.get('ghost')?.racialMechanics?.forbiddenEquipmentProperties).toEqual([
+      'corporeal-weapon',
+      'corporeal-armor',
+    ]);
+    expect(
+      [...official.items.values()]
+        .filter(({ slot }) => slot === 'primary' || slot === 'secondary')
+        .every(
+          ({ equipmentProperties }) =>
+            equipmentProperties?.includes('corporeal-weapon') ||
+            equipmentProperties?.includes('corporeal-shield'),
+        ),
+    ).toBe(true);
+    expect(official.items.get('gear:iron-shield')?.equipmentProperties).toContain(
+      'corporeal-shield',
+    );
+    expect(
+      [...official.items.values()]
+        .filter(({ slot }) => ['head', 'chest', 'legs', 'hands', 'feet'].includes(slot ?? ''))
+        .every(({ equipmentProperties }) => equipmentProperties?.includes('corporeal-armor')),
+    ).toBe(true);
+    const poltergeist = official.races
+      .get('ghost')
+      ?.combatActions?.find(({ id }) => id === 'race:ghost-poltergeist');
+    expect(poltergeist).toMatchObject({
+      requirements: [{ path: 'target.massKg', operator: 'lte_field', value: 'actor.energyPower' }],
+      damage: {
+        amount: 0,
+        channel: 'physical',
+        attributeScaling: { attribute: 'energyPower', perPoint: 1, baseValue: 0 },
+      },
+      movement: { kind: 'push', distance: 1 },
+    });
+    expect(
+      official.enemyTags
+        .get('base:ghost')
+        ?.modifiers?.some(
+          ({ id, event }) => id === 'sacred-symbol-stun' && event === 'environment.tick',
+        ),
+    ).toBe(true);
     expect(official.enemies.has('core:iron-sentinel')).toBe(true);
     expect(official.expeditions.get('core:lost-foundry')?.encounters.length).toBeGreaterThan(4);
     expect(official.expeditions.get('core:ashen-raid')?.activityKind).toBe('raid');
@@ -43,6 +684,42 @@ describe('declarative content registry', () => {
     expect(official.rules.experiencePerLevel).toBe(80);
   });
 
+  it('registers Fairy elemental branches and a charge-gated once-per-combat Rupture', () => {
+    const content = loadOfficialContent();
+    const fairy = content.races.get('fairy')!;
+    const modifiers = content.enemyTags.get('race:fairy-elemental-typing')!.modifiers;
+    const effectiveness = modifiers.filter(
+      ({ interactionId }) => interactionId === 'race:fairy:element-effective',
+    );
+    const chargeBuilders = modifiers.filter(
+      ({ interactionId }) => interactionId === 'race:fairy:spell-charge',
+    );
+    const rupture = fairy.combatActions!.find(({ id }) => id === 'race:fairy-rupture');
+
+    expect(effectiveness).toHaveLength(4);
+    expect(chargeBuilders).toHaveLength(4);
+    expect(
+      effectiveness.map(
+        (modifier) =>
+          modifier.conditions?.find(({ path }) => path === 'attacker.affinityElement')?.value,
+      ),
+    ).toEqual(['fire', 'water', 'earth', 'air']);
+    expect(effectiveness.every(({ effect }) => effect.type === 'damage_multiplier')).toBe(true);
+    expect(chargeBuilders.every(({ effect }) => effect.type === 'on_hit_effect')).toBe(true);
+    expect(rupture).toMatchObject({
+      maxUsesPerCombat: 1,
+      properties: expect.arrayContaining(['requires-charge-8']),
+      requirements: expect.arrayContaining([
+        {
+          path: 'actor.effects.core:charge.potency',
+          operator: 'gte',
+          value: 8,
+        },
+      ]),
+      effects: [{ id: 'core:rupture', potency: 0, counter: 3 }],
+    });
+  });
+
   it('accepts fractional status counters and expirations produced by exact racial multipliers', () => {
     const angel = loadOfficialContent().races.get('angel')!;
     const result = RaceSchema.safeParse({
@@ -59,6 +736,108 @@ describe('declarative content registry', () => {
     });
 
     expect(result.success).toBe(true);
+  });
+
+  it('accepts an optional explicit level on enemy content for relative combat requirements', () => {
+    const enemy = loadOfficialContent().enemies.get('core:quarry-stalker')!;
+    const result = ContentRecordSchema.safeParse({ ...enemy, level: 50 });
+    const invalid = ContentRecordSchema.safeParse({ ...enemy, level: 0 });
+
+    expect(result.success).toBe(true);
+    expect(invalid.success).toBe(false);
+  });
+
+  it('validates configurable UTC daylight boundaries on expedition content', () => {
+    const expedition = [...loadOfficialContent().expeditions.values()][0]!;
+    const valid = ContentRecordSchema.safeParse({
+      ...expedition,
+      environment: { ...expedition.environment, daylightStartHour: 5, nightfallHour: 19 },
+    });
+    const overnight = ContentRecordSchema.safeParse({
+      ...expedition,
+      environment: { ...expedition.environment, daylightStartHour: 18, nightfallHour: 6 },
+    });
+    const invalidRange = ContentRecordSchema.safeParse({
+      ...expedition,
+      environment: { ...expedition.environment, daylightStartHour: 24 },
+    });
+    const invalidEqual = ContentRecordSchema.safeParse({
+      ...expedition,
+      environment: { ...expedition.environment, daylightStartHour: 8, nightfallHour: 8 },
+    });
+
+    expect(valid.success).toBe(true);
+    expect(overnight.success).toBe(true);
+    expect(invalidRange.success).toBe(false);
+    expect(invalidEqual.success).toBe(false);
+  });
+
+  it('validates level-gated racial caps for status Potency', () => {
+    const kitsune = loadOfficialContent().races.get('kitsune')!;
+    const milestone = {
+      id: 'kitsune:kurama-eighth-tail-charge-cap',
+      requiredLevel: 700,
+      statusId: 'core:charge',
+      maxPotency: 20,
+      maxDuration: 10,
+    };
+
+    expect(kitsune.racialMechanics?.statusCapMilestones).toContainEqual(milestone);
+    const durationOnly = RaceSchema.safeParse({
+      ...kitsune,
+      racialMechanics: {
+        ...kitsune.racialMechanics,
+        statusCapMilestones: [
+          {
+            id: 'mod:charge-decay-cap',
+            requiredLevel: 10,
+            statusId: 'core:charge',
+            maxDuration: 5,
+          },
+        ],
+      },
+    });
+    expect(durationOnly.success).toBe(true);
+    for (const invalidMilestone of [
+      { ...milestone, requiredLevel: 0 },
+      { ...milestone, maxPotency: 1.5 },
+      { ...milestone, maxDuration: 1.5 },
+      { ...milestone, maxPotency: undefined, maxDuration: undefined },
+      { ...milestone, statusId: '' },
+    ]) {
+      const result = RaceSchema.safeParse({
+        ...kitsune,
+        racialMechanics: {
+          ...kitsune.racialMechanics,
+          statusCapMilestones: [invalidMilestone],
+        },
+      });
+      expect(result.success).toBe(false);
+    }
+  });
+
+  it('validates level-gated racial combat tag milestones', () => {
+    const kitsune = loadOfficialContent().races.get('kitsune')!;
+    const milestone = {
+      id: 'kitsune:kurama-second-tail-flight',
+      requiredLevel: 100,
+      tags: ['base:flying'],
+    };
+    expect(kitsune.racialMechanics?.combatTagMilestones).toContainEqual(milestone);
+    for (const invalidMilestone of [
+      { ...milestone, requiredLevel: 0 },
+      { ...milestone, tags: [] },
+      { ...milestone, tags: [''] },
+    ]) {
+      const result = RaceSchema.safeParse({
+        ...kitsune,
+        racialMechanics: {
+          ...kitsune.racialMechanics,
+          combatTagMilestones: [invalidMilestone],
+        },
+      });
+      expect(result.success).toBe(false);
+    }
   });
 
   it('loads regions, shops, and energy systems from mod packs and validates their references', () => {
@@ -251,7 +1030,7 @@ describe('declarative content registry', () => {
           activityKind: 'dungeon',
           spawnIntervalMs: 1000,
           deathRewardRetention: 0.25,
-          environment: {},
+          environment: { hazards: ['garlic'] },
           encounters: [{ id: 'entry', enemyId: 'mod:enemy', weight: 1 }],
         },
       ],
@@ -260,6 +1039,7 @@ describe('declarative content registry', () => {
     expect(loaded.enemyTags.has('mod:charged')).toBe(true);
     expect(loaded.enemies.get('mod:enemy')?.tags).toEqual(['mod:charged']);
     expect(loaded.expeditions.get('mod:expedition')?.encounters[0]?.enemyId).toBe('mod:enemy');
+    expect(loaded.expeditions.get('mod:expedition')?.environment.hazards).toEqual(['garlic']);
     expect(loaded.lootTables.has('mod:loot')).toBe(true);
 
     expect(() =>
@@ -274,6 +1054,18 @@ describe('declarative content registry', () => {
         },
       ]),
     ).toThrow('Expedition "mod:expedition" references missing enemy "missing".');
+    expect(() =>
+      loadContentPacks([
+        {
+          ...modPack,
+          records: modPack.records.map((record) =>
+            record.id === 'mod:expedition'
+              ? { ...record, environment: { hazards: ['garlic', 1] } }
+              : record,
+          ),
+        },
+      ]),
+    ).toThrow();
     expect(() =>
       loadContentPacks([
         {
@@ -499,6 +1291,72 @@ describe('declarative content registry', () => {
         message: 'Race "human" references missing combat tag "base:missing-race-tag".',
       },
       {
+        id: 'bad-race-milestone-tag',
+        records: testPack.records.map((record) =>
+          record.id === 'human'
+            ? {
+                ...baseRace,
+                racialMechanics: {
+                  ...(baseRace as RaceDefinition).racialMechanics,
+                  combatTagMilestones: [
+                    {
+                      id: 'test:bad-flight',
+                      requiredLevel: 2,
+                      tags: ['base:missing-race-tag'],
+                    },
+                  ],
+                },
+              }
+            : record,
+        ),
+        message:
+          'Race "human" combat tag milestone "test:bad-flight" references missing combat tag "base:missing-race-tag".',
+      },
+      {
+        id: 'bad-race-harvest-need',
+        records: testPack.records.map((record) =>
+          record.id === 'human'
+            ? {
+                ...baseRace,
+                combatTag: {
+                  id: 'mod:human-harvest',
+                  category: 'behavior',
+                  name: 'Harvest',
+                  description: 'Harvest a victim attribute.',
+                  origin: 'test',
+                  activationConditions: [],
+                  eventsObserved: ['entity.devoured'],
+                  modifiers: [
+                    {
+                      id: 'harvest',
+                      event: 'entity.devoured',
+                      conditions: [],
+                      interactionId: 'mod:human-harvest',
+                      potency: 1,
+                      priority: 1,
+                      effect: {
+                        type: 'attribute_harvest',
+                        value: {
+                          attributes: ['strength'],
+                          selection: 'highest',
+                          group: 'physical',
+                          percentage: 5,
+                          satisfyNeedId: 'missing-need',
+                        },
+                      },
+                    },
+                  ],
+                  interactions: [],
+                  requirements: [],
+                  properties: ['racial'],
+                },
+              }
+            : record,
+        ),
+        message:
+          'Race "human" combat tag "mod:human-harvest" harvest references missing racial need "missing-need".',
+      },
+      {
         id: 'bad-race-skill',
         records: testPack.records.map((record) =>
           record.id === 'human'
@@ -592,5 +1450,53 @@ describe('declarative content registry', () => {
         loadContentPacks([{ manifest: manifest(invalid.id), records: invalid.records }]),
       ).toThrow(invalid.message);
     }
+  });
+
+  it('allows a data-driven attribute harvest that does not satisfy a racial need', () => {
+    const baseRace = testPack.records.find((record) => record.id === 'human')!;
+    const humanWithHarvest = {
+      ...baseRace,
+      combatTag: {
+        id: 'mod:harvest-without-need',
+        category: 'behavior',
+        name: 'Harvest',
+        description: 'Harvest one victim attribute.',
+        origin: 'test',
+        activationConditions: [],
+        eventsObserved: ['entity.devoured'],
+        modifiers: [
+          {
+            id: 'harvest',
+            event: 'entity.devoured',
+            conditions: [],
+            interactionId: 'mod:harvest-without-need',
+            potency: 1,
+            priority: 1,
+            effect: {
+              type: 'attribute_harvest',
+              value: {
+                attributes: ['strength'],
+                selection: 'highest',
+                group: 'physical',
+                percentage: 5,
+              },
+            },
+          },
+        ],
+        interactions: [],
+        requirements: [],
+        properties: ['racial'],
+      },
+    };
+    const catalog = loadContentPacks([
+      {
+        manifest: { id: 'test.harvest-without-need', name: 'Harvest', version: '1.0.0' },
+        records: testPack.records.map((record) =>
+          record.id === 'human' ? humanWithHarvest : record,
+        ),
+      },
+    ]);
+
+    expect(catalog.races.get('human')?.combatTag?.id).toBe('mod:harvest-without-need');
   });
 });

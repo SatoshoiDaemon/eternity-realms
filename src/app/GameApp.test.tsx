@@ -2,7 +2,12 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testi
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { loadContentPacks, loadOfficialContent } from '../content/registry';
 import type { ContentCatalog } from '../content/registry';
-import type { SystemDefinition, ItemDefinition } from '../content/schema';
+import type {
+  EnergyDefinition,
+  ItemDefinition,
+  RaceDefinition,
+  SystemDefinition,
+} from '../content/schema';
 import { createCharacter, createInitialGameState } from '../domain/model';
 import type { GameState } from '../domain/types';
 import { testCatalog, testPack } from '../test/fixtures';
@@ -205,6 +210,1237 @@ afterEach(() => {
 });
 
 describe('Eternity Realms navigation and play flow', () => {
+  it('makes every loaded race selectable and creates the chosen race', async () => {
+    const content = loadOfficialContent();
+    const modRace = {
+      ...content.races.get('human')!,
+      id: 'mod:starborn',
+      name: 'Asteriano',
+      description: 'Uma raça adicionada por mod.',
+    };
+    content.races.set(modRace.id, modRace);
+    const { repository } = await mountApp({ content });
+    const raceChoices = await screen.findByRole('group', { name: 'Raças disponíveis' });
+
+    expect(within(raceChoices).getAllByRole('button')).toHaveLength(30);
+    fireEvent.click(
+      within(raceChoices).getByRole('button', { name: 'Selecionar raça: Asteriano' }),
+    );
+    expect(screen.getByRole('heading', { name: 'Asteriano' })).toBeInTheDocument();
+    const dwarfChoice = within(raceChoices).getByRole('button', {
+      name: 'Selecionar raça: Anão',
+    });
+    fireEvent.click(dwarfChoice);
+    expect(dwarfChoice).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('heading', { name: 'Anão' })).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText('Nome do personagem'), {
+      target: { value: 'Ferro' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Criar personagem' }));
+    await screen.findByRole('heading', { name: 'Ferro' });
+
+    expect(repository.state?.character).toMatchObject({ name: 'Ferro', raceId: 'dwarf' });
+  });
+
+  it('does not allow character creation when the active content has no race', async () => {
+    const content = loadOfficialContent();
+    content.races.clear();
+    await mountApp({ content });
+
+    expect(screen.getByText('Nenhuma raça está disponível neste conteúdo.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Criar personagem' })).toBeDisabled();
+  });
+
+  it('does not allow character creation when the active content has no class', async () => {
+    const content = loadOfficialContent();
+    content.classes.clear();
+    await mountApp({ content });
+
+    expect(screen.getByRole('button', { name: 'Criar personagem' })).toBeDisabled();
+  });
+
+  it('shows absorbed Chi among recent activity events', async () => {
+    const state = gameWithCharacter();
+    state.events.push(
+      {
+        id: 'aura-chi-reward',
+        type: 'attribute.increased',
+        occurredAt: 999,
+        attributeId: 'energy:chi',
+        amount: 200,
+        total: 215,
+      },
+      {
+        id: 'physical-reward',
+        type: 'attribute.increased',
+        occurredAt: 998,
+        attributeId: 'physical:strength',
+        amount: 5,
+        total: 15,
+      },
+      {
+        id: 'mod-attribute-reward',
+        type: 'attribute.increased',
+        occurredAt: 997,
+        attributeId: 'unknown',
+        amount: 1,
+        total: 1,
+      },
+      {
+        id: 'activity-reward',
+        type: 'reward.granted',
+        occurredAt: 996,
+        sessionId: 'activity-session',
+        rewardId: 'activity-reward',
+      },
+    );
+
+    await mountApp({ state });
+
+    expect(await screen.findByText('+200 Chi')).toBeInTheDocument();
+    expect(screen.getByText('+5 Força')).toBeInTheDocument();
+    expect(screen.getByText('+1 unknown')).toBeInTheDocument();
+    expect(screen.getByText('Sessão concluída')).toBeInTheDocument();
+  });
+
+  it('lets a Slime digest organic inventory materials and persists the recovered HP', async () => {
+    const state = gameWithCharacter('Gel');
+    state.character!.raceId = 'slime';
+    state.character!.attributes.physical.vigor = 20;
+    state.character!.extensions.combatHp = 5;
+    state.character!.inventory['wild-herb'] = 1;
+    const { repository } = await mountApp({ state, content: loadOfficialContent() });
+
+    tab('Personagem');
+    expect(screen.getByText(/cada unidade restaura até 10 HP/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('tab', { name: 'Inventário' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Digerir Erva silvestre' }));
+
+    await waitFor(() => {
+      expect(repository.state?.character?.extensions.combatHp).toBe(15);
+      expect(repository.state?.character?.inventory['wild-herb']).toBe(0);
+    });
+    expect(repository.state?.events.map(({ type }) => type)).toEqual([
+      'item.consumed',
+      'resource.restored',
+    ]);
+  });
+
+  it('lets a Slime select amorphous disguises and save a witnessed appearance', async () => {
+    const state = gameWithCharacter('Gel');
+    state.character!.raceId = 'slime';
+    const { repository } = await mountApp({ state, content: loadOfficialContent() });
+    tab('Personagem');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Forma humanoide' }));
+    await waitFor(() => expect(repository.state?.character?.racialForm).toBe('humanoid'));
+    fireEvent.click(screen.getByRole('button', { name: 'Forma de objeto' }));
+    await waitFor(() => expect(repository.state?.character?.racialForm).toBe('object'));
+    fireEvent.click(screen.getByRole('button', { name: 'Aparência testemunhada' }));
+    await waitFor(() => expect(repository.state?.character?.racialForm).toBe('witnessed-face'));
+    await screen.findByLabelText('Pessoa cuja aparência foi vista');
+    fireEvent.change(screen.getByLabelText('Pessoa cuja aparência foi vista'), {
+      target: { value: 'Capitã Íris' },
+    });
+
+    await waitFor(() =>
+      expect(repository.state?.character?.extensions.racialAppearance).toBe('Capitã Íris'),
+    );
+    expect(screen.getByText(/Aparência ativa: Capitã Íris/)).toBeInTheDocument();
+  });
+
+  it('shows active persistent combat effects and their tracked sources on the character sheet', async () => {
+    const state = gameWithCharacter('Aurelia');
+    state.character!.raceId = 'elf';
+    state.character!.extensions.persistentCombatEffects = [
+      {
+        id: 'race:elf-profane-defeat-penalty',
+        category: 'debuff',
+        potency: 4,
+        counter: 0,
+        persistent: true,
+        sourcePotencies: { 'core:profane-opponent': 4 },
+      },
+      { id: 'test:unresolved-combat-effect', category: 'buff', counter: 0, persistent: true },
+    ];
+    await mountApp({ state, content: loadOfficialContent() });
+    tab('Personagem');
+
+    expect(screen.getByRole('heading', { name: 'Efeitos de combate ativos' })).toBeInTheDocument();
+    expect(screen.getByText('Soberba Ferida')).toBeInTheDocument();
+    expect(screen.getByText(/Potência 4/)).toBeInTheDocument();
+    expect(screen.getByText(/core:profane-opponent/)).toBeInTheDocument();
+    expect(screen.getByText('test:unresolved-combat-effect').parentElement).toHaveTextContent(
+      'Potência 1 · permanente',
+    );
+  });
+
+  it('shows flight and active Celestial traversal on the character sheet', async () => {
+    const state = gameWithCharacter('Eos');
+    state.character!.raceId = 'ghost';
+    state.character!.level = 100;
+    state.character!.energy = {
+      affinity: 'unaffiliated',
+      unaffiliatedStage: 'celestial-restriction',
+      reserves: {},
+    };
+    const content = loadOfficialContent();
+    const ghost = content.races.get('ghost')!;
+    content.races.set('ghost', {
+      ...ghost,
+      traversalCapabilities: [...(ghost.traversalCapabilities ?? []), 'mod:gliding'],
+    });
+    await mountApp({ state, content });
+    tab('Personagem');
+
+    expect(screen.getByRole('heading', { name: 'Mobilidade e travessia' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: 'Mobilidade e travessia' }).parentElement,
+    ).toHaveTextContent(/Voo.*mod:gliding.*Salto aéreo.*Caminhada em paredes/);
+    expect(
+      screen.getByText(/salto aéreo e caminhada em paredes para rotas verticais de Caelum/),
+    ).toBeInTheDocument();
+  });
+
+  it('shows the Dwarf refined-weapon penalty on the racial character sheet', async () => {
+    const state = gameWithCharacter('Brom');
+    state.character!.raceId = 'dwarf';
+    await mountApp({ state, content: loadOfficialContent() });
+    tab('Personagem');
+
+    expect(screen.getAllByText(/Redução de Ataque 6\/1 antes do golpe/)).toHaveLength(2);
+    expect(screen.getByText(/Magia progride com metade do XP por atividade/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/Passo Preciso: movimentos finos aceleram 40% no primeiro turno/),
+    ).toBeInTheDocument();
+    expect(screen.getByText('Magia:').parentElement).toHaveTextContent(/XP de skill ×0.5 \(-50%\)/);
+  });
+
+  it('saves the Feral Animal Side and social-instinct choice from the character sheet', async () => {
+    const state = gameWithCharacter('Lobo');
+    state.character!.raceId = 'feral';
+    const { repository } = await mountApp({ state, content: loadOfficialContent() });
+    tab('Personagem');
+
+    expect(
+      screen.getByRole('heading', { name: 'Lado Animal e instinto social' }),
+    ).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Espécie animal'), { target: { value: 'Lobo' } });
+    fireEvent.change(screen.getByLabelText('Alteração corporal e sentidos'), {
+      target: { value: 'Audição ampliada' },
+    });
+    fireEvent.change(screen.getByLabelText('Modificador corporal configurado'), {
+      target: { value: '5' },
+    });
+    fireEvent.change(screen.getByLabelText('Nome da habilidade automática'), {
+      target: { value: 'Mordida' },
+    });
+    fireEvent.change(screen.getByLabelText('Como a habilidade funciona'), {
+      target: { value: 'Morde o alvo mais fraco.' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Hábito Solitário' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar Lado Animal' }));
+
+    await waitFor(() =>
+      expect(repository.state?.character?.feralProfile).toMatchObject({
+        animal: 'Lobo',
+        bodyAttribute: 'strength',
+        bodyBonus: 5,
+        abilityName: 'Mordida',
+        attackAttribute: 'strength',
+        socialMode: 'solitary_habit',
+      }),
+    );
+    expect(
+      screen.getByText(/Ferais de mesmo animal coordenam seu foco sem copiar habilidades/),
+    ).toBeInTheDocument();
+  });
+
+  it('shows the Human work bonus for each configured profession on the racial sheet', async () => {
+    const state = gameWithCharacter('Aria');
+    const content = loadOfficialContent();
+    const human = content.races.get('human')!;
+    const races = new Map(content.races).set('human', {
+      ...human,
+      activityBonuses: [
+        ...human.activityBonuses!.map((bonus) =>
+          bonus.skillId === 'mining-skill' ? { ...bonus, skillExperienceMultiplier: 1.5 } : bonus,
+        ),
+        { skillId: 'unknown-profession', yieldMultiplier: 2 },
+      ],
+    });
+    await mountApp({ state, content: { ...content, races } });
+    tab('Personagem');
+
+    expect(screen.getByRole('heading', { name: 'Bônus de atividades' })).toBeInTheDocument();
+    expect(screen.getByText('Forja:').parentElement).toHaveTextContent(/produção ×3 \(\+200%\)/);
+    expect(screen.getByText('Mineração:').parentElement).toHaveTextContent(
+      /produção ×3 \(\+200%\)/,
+    );
+    expect(screen.getByText('Mineração:').parentElement).toHaveTextContent(
+      /XP de skill ×1.5 \(\+50%\)/,
+    );
+    expect(screen.getByText('unknown-profession:').parentElement).toHaveTextContent(
+      /produção ×2 \(\+100%\)/,
+    );
+  });
+
+  it('lets Humans author a persistent talent with an executable attribute effect', async () => {
+    const state = gameWithCharacter('Aria');
+    state.character!.level = 200;
+    state.character!.prodigy = { archetype: 'intellectual', unlockedAtLevel: 20 };
+    const { repository } = await mountApp({ state, content: loadOfficialContent() });
+    tab('Personagem');
+
+    expect(screen.getByRole('heading', { name: 'Talentos autorais' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Criar talento' })).toBeDisabled();
+    fireEvent.change(screen.getByLabelText('Nome do talento'), {
+      target: { value: 'Hiperforça de Aria' },
+    });
+    fireEvent.change(screen.getByLabelText('Descrição autoral'), {
+      target: { value: 'A personagem concentra potência nos golpes.' },
+    });
+    fireEvent.change(screen.getByLabelText('Bônus permanente'), { target: { value: '20' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Criar talento' }));
+
+    await waitFor(() => expect(repository.state?.character?.racialTalents).toHaveLength(1));
+    expect(repository.state?.character?.racialTalents?.[0]).toMatchObject({
+      name: 'Hiperforça de Aria',
+      effect: { type: 'attribute_bonus', attributeId: 'physical:strength', amount: 20 },
+    });
+    expect(screen.getByRole('button', { name: /Talento nível 1 · escolhido/ })).toBeDisabled();
+    expect(screen.getByText(/Bônus ativo physical:strength: \+20/)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Talento nível 200' }));
+    fireEvent.change(screen.getByLabelText('Nome do talento'), {
+      target: { value: 'Aceleração Cognitiva' },
+    });
+    fireEvent.change(screen.getByLabelText('Descrição autoral'), {
+      target: { value: 'Treina Velocidade de forma concentrada.' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Treinamento' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Velocidade' }));
+    fireEvent.change(screen.getByLabelText('Multiplicador'), { target: { value: '1.5' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Criar talento' }));
+    await waitFor(() => expect(repository.state?.character?.racialTalents).toHaveLength(2));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Talento adicional de Prodígio' }));
+    fireEvent.change(screen.getByLabelText('Nome do talento'), {
+      target: { value: 'Memória de Forja' },
+    });
+    fireEvent.change(screen.getByLabelText('Descrição autoral'), {
+      target: { value: 'Aprende técnicas de forja rapidamente.' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Aprendizado' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Forja' }));
+    fireEvent.change(screen.getByLabelText('Multiplicador'), { target: { value: '2' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Criar talento' }));
+    await waitFor(() => expect(repository.state?.character?.racialTalents).toHaveLength(3));
+    expect(screen.getByText(/Treinamento Velocidade ×1.5/)).toBeInTheDocument();
+    expect(screen.getByText(/XP de Forja ×2/)).toBeInTheDocument();
+  });
+
+  it('shows racial immunities, transformations, and element choices in the character sheet', async () => {
+    const state = gameWithCharacter('Vera');
+    state.character!.raceId = 'vampire';
+    state.character!.level = 1;
+    const { repository } = await mountApp({ state, content: loadOfficialContent() });
+    tab('Personagem');
+
+    expect(screen.getByRole('heading', { name: 'Vampiro' })).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: 'Transformações raciais' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Demoníaca · nível 100/ })).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Lobo gigante' }));
+    await waitFor(() => expect(repository.state?.character?.racialForm).toBe('wolf'));
+    expect(screen.getByText(/Ativa: Lobo gigante/)).toBeInTheDocument();
+    expect(screen.getByText(/Efeitos ao entrar em combate:/)).toHaveTextContent('Pressa');
+    fireEvent.click(screen.getByRole('button', { name: 'Lobo gigante' }));
+    await waitFor(() => expect(repository.state?.character?.racialForm).toBeUndefined());
+
+    cleanup();
+    const dwarf = gameWithCharacter('Borin');
+    dwarf.character!.raceId = 'dwarf';
+    await mountApp({ state: dwarf, content: loadOfficialContent() });
+    tab('Personagem');
+    expect(screen.getByRole('heading', { name: 'Anão' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Imunidades de status' })).toBeInTheDocument();
+
+    cleanup();
+    const dragonborn = gameWithCharacter('Saphira');
+    dragonborn.character!.raceId = 'dragonborn';
+    const { repository: dragonbornRepository } = await mountApp({
+      state: dragonborn,
+      content: loadOfficialContent(),
+    });
+    tab('Personagem');
+    fireEvent.click(screen.getByRole('button', { name: 'Fogo' }));
+    await waitFor(() => expect(screen.getByText(/sopro e garras/)).toBeInTheDocument());
+    fireEvent.click(screen.getByRole('button', { name: 'Fogo' }));
+    await waitFor(() => expect(screen.queryByText(/sopro e garras/)).toBeNull());
+    const dragonbornForms = screen.getByRole('group', { name: 'Transformações raciais' });
+    expect(within(dragonbornForms).getByRole('button', { name: 'Escamas' })).toBeInTheDocument();
+    expect(
+      within(dragonbornForms).getByRole('button', { name: 'Forma Alada' }),
+    ).toBeInTheDocument();
+    expect(
+      within(dragonbornForms).getByRole('button', { name: 'Forma Híbrida' }),
+    ).toBeInTheDocument();
+    const dragonbornActions = screen.getByRole('list', { name: 'Prioridade das técnicas raciais' });
+    expect(dragonbornActions).toHaveTextContent('exige 2 Fúria');
+    expect(dragonbornActions).toHaveTextContent('exige 4 Fúria');
+    expect(dragonbornActions).toHaveTextContent('exige 6 Fúria');
+    expect(
+      screen.getByText(/Sem Fúria nem 4 Cargas por três turnos próprios, acumula Frágil/),
+    ).toBeInTheDocument();
+    fireEvent.click(within(dragonbornForms).getByRole('button', { name: 'Forma Híbrida' }));
+    await waitFor(() => expect(dragonbornRepository.state?.character?.racialForm).toBe('hybrid'));
+  });
+
+  it('opens the Dragonborn derived-technique builder with nodes for the selected element', async () => {
+    const state = gameWithCharacter('Saphira');
+    state.character!.raceId = 'dragonborn';
+    const { repository } = await mountApp({ state, content: loadOfficialContent() });
+    tab('Personagem');
+
+    const createTechnique = screen.getByRole('button', { name: 'Criar técnica derivada' });
+    expect(createTechnique).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Fogo' }));
+    await waitFor(() => expect(createTechnique).toBeEnabled());
+    fireEvent.click(createTechnique);
+
+    await waitFor(() => {
+      expect(repository.state?.character?.nodeLibrary?.unlockedNodeIds).toEqual(
+        expect.arrayContaining([
+          'core:source-caster',
+          'core:type-fire',
+          'core:form-weapon-strike',
+          'core:effect-damage',
+        ]),
+      );
+      expect(screen.getByRole('tab', { name: 'Construções' })).toHaveAttribute(
+        'aria-selected',
+        'true',
+      );
+    });
+    expect(screen.getByText('Editor universal de nós')).toBeInTheDocument();
+  });
+
+  it('explains the Nephalem tragedy spread on the character sheet', async () => {
+    const state = gameWithCharacter('Aster');
+    state.character!.raceId = 'nephalem';
+    await mountApp({ state, content: loadOfficialContent() });
+
+    tab('Personagem');
+
+    expect(screen.getByRole('heading', { name: 'Nephalem' })).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        /debuffs recebidos duram o dobro e se espalham para entidades vivas adjacentes/,
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it('shows the active Nephalem conviction and automatic gravity field on the character sheet', async () => {
+    const state = gameWithCharacter('Aster');
+    state.character!.raceId = 'nephalem';
+    state.character!.extensions.persistentCombatEffects = [
+      {
+        id: 'race:nephalem-conviction',
+        category: 'buff',
+        potency: 2,
+        counter: 0,
+        persistent: true,
+        sourcePotencies: { [`player:${state.character!.id}`]: 2 },
+      },
+    ];
+    await mountApp({ state, content: loadOfficialContent() });
+
+    tab('Personagem');
+
+    expect(
+      screen.getByText(/convicção acumulada por vitórias amplia sua força/),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/Síndrome da Oni-potência:/)).toBeInTheDocument();
+    expect(screen.getByText('Convicção Nephalem').closest('li')).toHaveTextContent(
+      `Potência 2 · permanente · Fontes: ${state.character!.name}`,
+    );
+  });
+
+  it('lets a Nephalem confirm a persistent wish by sacrificing a valuable item and wing', async () => {
+    const state = gameWithCharacter('Wishbound Nephalem');
+    state.character!.raceId = 'nephalem';
+    state.character!.inventory['alchemical-implant-01'] = 1;
+    const { repository } = await mountApp({
+      state,
+      content: loadOfficialContent(),
+      clock: () => 1_000,
+    });
+
+    tab('Personagem');
+    const wishPanel = screen
+      .getByRole('heading', { name: 'Anjo Caído — desejos' })
+      .closest('section')!;
+    expect(wishPanel).toHaveTextContent('Asas sacrificadas: 0/4');
+    fireEvent.click(screen.getByRole('button', { name: 'Desejo: Aumento de Ataque' }));
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: 'Sacrificar objeto: Dispositivo alquímico — Braço Mecânico',
+      }),
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Preparar desejo' }));
+    expect(screen.getByRole('group', { name: 'Confirmar desejo' })).toHaveTextContent(
+      /uma asa por Aumento de Ataque permanente/,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Confirmar desejo' }));
+
+    await waitFor(() => {
+      expect(repository.state?.character?.inventory['alchemical-implant-01']).toBeUndefined();
+      expect(repository.state?.character?.extensions.persistentCombatEffects).toContainEqual(
+        expect.objectContaining({ id: 'core:attack-increase', persistent: true }),
+      );
+    });
+    expect(wishPanel).toHaveTextContent('Asas sacrificadas: 1/4');
+    expect(wishPanel).toHaveTextContent(
+      /Aumento de Ataque · custo: Dispositivo alquímico — Braço Mecânico/,
+    );
+  });
+
+  it('shows offline vampire hunger and lets the player feed to restore racial powers', async () => {
+    const state = gameWithCharacter('Thirsty Vampire');
+    const now = 4 * 86_400_000 + 1_000;
+    state.character!.raceId = 'vampire';
+    state.character!.inventory['blood-vial'] = 1;
+    state.character!.extensions.racialNeeds = {
+      blood: { fedAt: 1_000, observedAt: 1_000, missedIntervals: 0 },
+    };
+    const { repository } = await mountApp({ state, clock: () => now });
+
+    tab('Personagem');
+    await waitFor(() =>
+      expect(screen.getByText(/4 períodos de 1 dia sem alimento/)).toBeInTheDocument(),
+    );
+    expect(screen.getByText(/1\/7 poderes suprimidos/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('tab', { name: 'Inventário' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Usar Frasco de sangue' }));
+    await waitFor(() => expect(repository.state?.character?.inventory['blood-vial']).toBe(0));
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Visão geral' }));
+    await waitFor(() =>
+      expect(screen.getByText(/0 períodos de 1 dia sem alimento/)).toBeInTheDocument(),
+    );
+    expect(screen.getByText(/0\/7 poderes suprimidos/)).toBeInTheDocument();
+  });
+
+  it('shows Oni hunger and clears persistent Painful Wounds when human meat is consumed', async () => {
+    const state = gameWithCharacter('Hungry Oni');
+    const week = 7 * 86_400_000;
+    state.character!.raceId = 'oni';
+    state.character!.inventory['human-meat'] = 1;
+    state.character!.extensions.racialNeeds = {
+      'human-flesh': { fedAt: 1_000, observedAt: 1_000, missedIntervals: 0 },
+    };
+    const { repository } = await mountApp({ state, clock: () => 1_000 + week });
+
+    tab('Personagem');
+    await waitFor(() =>
+      expect(screen.getByText(/1 período de 7 dias sem alimento/)).toBeInTheDocument(),
+    );
+    expect(screen.getByText(/penalidade ativa: Feridas Dolorosas, Potência 1/)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Inventário' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Usar Carne humana' }));
+    await waitFor(() => expect(repository.state?.character?.inventory['human-meat']).toBe(0));
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Visão geral' }));
+    await waitFor(() =>
+      expect(screen.getByText(/0 períodos de 7 dias sem alimento/)).toBeInTheDocument(),
+    );
+    expect(
+      screen.getByText(/após 1 período, aplica Feridas Dolorosas Potência 1/),
+    ).toBeInTheDocument();
+  });
+
+  it('shows configurable hunger thresholds and fallbacks for modded need status labels', async () => {
+    const state = gameWithCharacter('Modded Oni Need');
+    const week = 7 * 86_400_000;
+    state.character!.raceId = 'oni';
+    state.character!.inventory['human-meat'] = 1;
+    state.character!.extensions.racialNeeds = {
+      'human-flesh': { fedAt: 1_000, observedAt: 1_000, missedIntervals: 0 },
+    };
+    const content = loadOfficialContent();
+    const oni = content.races.get('oni')!;
+    const need = oni.racialMechanics!.needs.find(({ id }) => id === 'human-flesh')!;
+    const penaltyEffect = {
+      id: 'core:painful-wounds',
+      category: 'debuff',
+      counter: 0,
+      persistent: true,
+    } as NonNullable<typeof need.penaltyEffect>;
+    content.races.set('oni', {
+      ...oni,
+      racialMechanics: {
+        ...oni.racialMechanics!,
+        needs: oni.racialMechanics!.needs.map((entry) =>
+          entry.id === need.id ? { ...entry, graceIntervals: 1, penaltyEffect } : entry,
+        ),
+      },
+    });
+    content.effects.delete('core:painful-wounds');
+    const { repository } = await mountApp({ state, clock: () => 1_000 + 2 * week, content });
+
+    tab('Personagem');
+    await waitFor(() =>
+      expect(screen.getByText(/2 períodos de 7 dias sem alimento/)).toBeInTheDocument(),
+    );
+    expect(
+      screen.getByText(/penalidade ativa: core:painful-wounds, Potência 1/),
+    ).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Inventário' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Usar Carne humana' }));
+    await waitFor(() => expect(repository.state?.character?.inventory['human-meat']).toBe(0));
+    fireEvent.click(screen.getByRole('tab', { name: 'Visão geral' }));
+    await waitFor(() =>
+      expect(screen.getByText(/0 períodos de 7 dias sem alimento/)).toBeInTheDocument(),
+    );
+    expect(
+      screen.getByText(/após 2 períodos, aplica core:painful-wounds Potência 1/),
+    ).toBeInTheDocument();
+  });
+
+  it('shows the configured racial need id when its optional item definition is unavailable', async () => {
+    const state = gameWithCharacter('Legacy vampire need');
+    state.character!.raceId = 'vampire';
+    const content = loadOfficialContent();
+    const vampire = content.races.get('vampire')!;
+    content.races.set('vampire', {
+      ...vampire,
+      racialMechanics: {
+        ...vampire.racialMechanics!,
+        needs: vampire.racialMechanics!.needs.map((need) => ({
+          ...need,
+          itemId: 'legacy:blood',
+        })),
+      },
+    });
+    await mountApp({ state, content, clock: () => 1_000 });
+
+    tab('Personagem');
+
+    expect(screen.getByText(/legacy:blood:/)).toBeInTheDocument();
+  });
+
+  it('disables a racial need consumable when the character has no matching need', async () => {
+    const state = gameWithCharacter('Human cannot feed');
+    state.character!.inventory['blood-vial'] = 1;
+    await mountApp({ state });
+    tab('Personagem');
+    fireEvent.click(screen.getByRole('tab', { name: 'Inventário' }));
+
+    expect(screen.getByRole('button', { name: 'Usar Frasco de sangue' })).toBeDisabled();
+  });
+
+  it('shows Kitsune traits and locks Kurama choices until their real unlock levels', async () => {
+    const state = gameWithCharacter('Kitsune');
+    state.character!.raceId = 'kitsune';
+    state.character!.level = 799;
+    await mountApp({ state, content: loadOfficialContent() });
+    tab('Personagem');
+
+    expect(screen.getByRole('heading', { name: 'Características mecânicas' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: 'Técnicas raciais automáticas' }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/Fogo-fátuo da Sétima Cauda/).closest('li')).toHaveTextContent(
+      'disponível',
+    );
+    expect(screen.getByText(/Esfera Elemental da Nona Cauda/).closest('li')).toHaveTextContent(
+      'desbloqueia no nível 800',
+    );
+    expect(screen.getByRole('button', { name: 'Fogo' })).toBeDisabled();
+
+    cleanup();
+    const unlocked = gameWithCharacter('Kitsune ascendente');
+    unlocked.character!.raceId = 'kitsune';
+    unlocked.character!.level = 800;
+    const { repository } = await mountApp({ state: unlocked, content: loadOfficialContent() });
+    tab('Personagem');
+    expect(screen.getByRole('button', { name: 'Fogo' })).toBeEnabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Água' }));
+    await waitFor(() => expect(repository.state?.character?.racialElement).toBe('water'));
+  });
+
+  it('shows the Fairy spell family and persists its selected element on the character sheet', async () => {
+    const state = gameWithCharacter('Fada elemental');
+    state.character!.raceId = 'fairy';
+    const { repository } = await mountApp({ state, content: loadOfficialContent() });
+    tab('Personagem');
+
+    expect(screen.getByRole('heading', { name: 'Fada' })).toBeInTheDocument();
+    expect(screen.getByText(/Magias do elemento escolhido e suas vertentes/)).toBeInTheDocument();
+    expect(screen.getAllByText(/Confusão 12\/1/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Frágil 7\/3/).length).toBeGreaterThan(0);
+    expect(screen.getByText(/Tipagem: Ruptura/).closest('li')).toHaveTextContent('exige 8 Cargas');
+    fireEvent.click(screen.getByRole('button', { name: 'Fogo' }));
+    await waitFor(() => expect(repository.state?.character?.racialElement).toBe('fire'));
+    expect(screen.getByRole('button', { name: 'Fogo' })).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('shows Vampire hypnosis, illusions, and the level requirement on the race sheet', async () => {
+    const state = gameWithCharacter('Vampire mesmerist');
+    state.character!.raceId = 'vampire';
+    state.character!.level = 49;
+    state.character!.extensions.controlledEntities = [
+      {
+        id: 'subverted-npc',
+        level: 3,
+        name: 'Nocturno I',
+        speciesId: 'vampire',
+        tags: ['base:vampiric'],
+        side: 'party',
+        attributes: { vigor: 5, resistance: 5, speed: 5, dexterity: 5, precision: 5, strength: 5 },
+        hp: { current: 20, maximum: 20 },
+        tenacity: { current: 0, maximum: 0 },
+        energy: {},
+        equipment: [],
+        actions: [],
+        effects: [{ id: 'core:vampire-subverted', category: 'racial', persistent: true }],
+        policy: { id: 'base:default', rules: [] },
+        actionPriority: [],
+        mitigation: { physical: 0, magical: 0 },
+        position: { x: 0, y: 0 },
+        state: 'alive',
+        nextEventAt: 0,
+      },
+      {
+        id: 'subverted-without-level',
+        name: 'Sem nível',
+        speciesId: 'vampire',
+        tags: ['base:vampiric'],
+        side: 'party',
+        attributes: { vigor: 5, resistance: 5, speed: 5, dexterity: 5, precision: 5, strength: 5 },
+        hp: { current: 20, maximum: 20 },
+        tenacity: { current: 0, maximum: 0 },
+        energy: {},
+        equipment: [],
+        actions: [],
+        effects: [{ id: 'core:vampire-subverted', category: 'racial', persistent: true }],
+        policy: { id: 'base:default', rules: [] },
+        actionPriority: [],
+        mitigation: { physical: 0, magical: 0 },
+        position: { x: 0, y: 0 },
+        state: 'alive',
+        nextEventAt: 0,
+      },
+    ];
+    await mountApp({ state, content: loadOfficialContent() });
+    tab('Personagem');
+
+    expect(screen.getByText(/Hipnose vampírica/).closest('li')).toHaveTextContent(
+      'disponível no combate automático',
+    );
+    expect(screen.getByText(/Ilusão vampírica/).closest('li')).toHaveTextContent(
+      'disponível no combate automático',
+    );
+    expect(screen.getByText(/Domínio mental/).closest('li')).toHaveTextContent(
+      'disponível no combate automático',
+    );
+    expect(screen.getByText(/pelo menos 50 níveis abaixo/)).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: 'Aliados — Vampiros subvertidos' }),
+    ).toBeInTheDocument();
+    expect(screen.getByText('Nocturno I')).toBeInTheDocument();
+    expect(screen.getByText(/nível 3/)).toBeInTheDocument();
+    expect(screen.getByText('Sem nível').parentElement).not.toHaveTextContent(/· nível/);
+  });
+
+  it('shows automatic Ghost possession and its five-turn duration on the race sheet', async () => {
+    const state = gameWithCharacter('Ghost controller');
+    state.character!.raceId = 'ghost';
+    await mountApp({ state, content: loadOfficialContent() });
+    tab('Personagem');
+
+    expect(screen.getByText(/Possessão espectral/).closest('li')).toHaveTextContent(
+      'disponível no combate automático',
+    );
+    expect(
+      screen
+        .getAllByRole('listitem')
+        .some(
+          (item) =>
+            item.textContent?.includes('Poltergeist: arremesso telecinético') &&
+            item.textContent.includes('disponível no combate automático'),
+        ),
+    ).toBe(true);
+    expect(
+      screen
+        .getAllByRole('listitem')
+        .some((item) =>
+          item.textContent?.includes('Possessão controla alvo debilitado por até cinco turnos'),
+        ),
+    ).toBe(true);
+    expect(
+      screen.getByText(/Equipamentos incompatíveis: corporeal-weapon, corporeal-armor/),
+    ).toBeInTheDocument();
+  });
+
+  it('shows the Doll puppeteering threshold and automatic toy control on the race sheet', async () => {
+    const state = gameWithCharacter('Puppeteer');
+    state.character!.raceId = 'doll';
+    await mountApp({ state, content: loadOfficialContent() });
+    tab('Personagem');
+
+    expect(
+      screen
+        .getAllByRole('listitem')
+        .some(
+          (item) =>
+            item.textContent?.includes('Titeleiro: Brinquedo') &&
+            item.textContent.includes('disponível no combate automático'),
+        ),
+    ).toBe(true);
+    expect(
+      screen
+        .getAllByRole('listitem')
+        .some((item) =>
+          item.textContent?.includes('ao chegar a dez, o Boneco automatiza Brinquedo 1/3'),
+        ),
+    ).toBe(true);
+    expect(
+      screen
+        .getAllByRole('listitem')
+        .some(
+          (item) =>
+            item.textContent?.includes('Encanto Mágico: Temor') &&
+            item.textContent.includes('exige 6 Cargas'),
+        ),
+    ).toBe(true);
+    expect(
+      screen
+        .getAllByRole('listitem')
+        .some(
+          (item) =>
+            item.textContent?.includes('Temor (Duração dobrada)') &&
+            item.textContent.includes('exige 12 Cargas'),
+        ),
+    ).toBe(true);
+  });
+
+  it('lets the player prioritize Doll enchantments and saves the order for combat', async () => {
+    const state = gameWithCharacter('Enchanter');
+    state.character!.raceId = 'doll';
+    const { repository } = await mountApp({ state, content: loadOfficialContent() });
+    tab('Personagem');
+
+    const list = screen.getByRole('list', { name: 'Prioridade das técnicas raciais' });
+    const initialItems = Array.from(list.querySelectorAll('li'));
+    const durationIndex = initialItems.findIndex((item) =>
+      item.textContent?.includes('Encanto Mágico: Temor (Duração dobrada)'),
+    );
+    expect(durationIndex).toBeGreaterThan(0);
+
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: 'Mover Encanto Mágico: Temor (Duração dobrada) para cima',
+      }),
+    );
+
+    await waitFor(() => {
+      const items = Array.from(list.querySelectorAll('li'));
+      expect(items[durationIndex - 1]?.textContent).toContain(
+        'Encanto Mágico: Temor (Duração dobrada)',
+      );
+      expect(repository.state?.character?.extensions.racialCombatActionPriority).toEqual(
+        expect.objectContaining({
+          doll: expect.arrayContaining(['race:doll-enchantment-terror-duration-12']),
+        }),
+      );
+    });
+
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: 'Mover Encanto Mágico: Temor (Duração dobrada) para baixo',
+      }),
+    );
+    await waitFor(() => {
+      const items = Array.from(list.querySelectorAll('li'));
+      expect(items[durationIndex]?.textContent).toContain(
+        'Encanto Mágico: Temor (Duração dobrada)',
+      );
+      expect(repository.state?.character?.extensions.racialCombatActionPriority).toEqual(
+        expect.objectContaining({
+          doll: expect.arrayContaining(['race:doll-enchantment-terror-duration-12']),
+        }),
+      );
+    });
+  });
+
+  it('shows racial and energy fallbacks for legacy identifiers and missing reserves', async () => {
+    const official = loadOfficialContent();
+    const state = gameWithCharacter('Legacy Vampire');
+    state.character!.raceId = 'vampire';
+    state.character!.racialForm = 'bat';
+    state.character!.level = 100;
+    state.character!.energy.affinity = 'aura';
+    state.character!.energy.reserves = {};
+    state.character!.energy.auraFeats = {};
+    delete state.character!.attributes.energetic.chi;
+    const vampire = official.races.get('vampire')!;
+    const alteredRace = {
+      ...vampire,
+      racialMechanics: {
+        ...vampire.racialMechanics!,
+        statusImmunities: ['mod:unknown-immunity'],
+        forbiddenEquipmentProperties: ['metallic-armor'],
+        permanentEffectMilestones: [
+          {
+            id: 'test:legacy-milestone',
+            everyLevels: 100,
+            effect: {
+              id: 'mod:unknown-milestone-effect',
+              category: 'buff',
+              potency: 1,
+              counter: 0,
+            },
+          },
+        ],
+        forms: vampire.racialMechanics!.forms.map((form) =>
+          form.id === 'bat'
+            ? {
+                ...form,
+                effects: [
+                  {
+                    id: 'mod:unknown-form-effect',
+                    category: 'buff',
+                    potency: 1,
+                    counter: 1,
+                  },
+                ],
+              }
+            : form,
+        ),
+      },
+    } as unknown as RaceDefinition;
+    const aura = official.energies.get('energy:aura')!;
+    const auraWithoutRealms = { ...aura, realms: [] } as unknown as EnergyDefinition;
+    const customContent = {
+      ...official,
+      races: new Map(official.races).set('vampire', alteredRace),
+      energies: new Map(official.energies).set('energy:aura', auraWithoutRealms),
+    };
+    await mountApp({ state, content: customContent });
+    tab('Personagem');
+
+    expect(screen.getByText('mod:unknown-immunity')).toBeInTheDocument();
+    expect(screen.getByText(/Equipamentos incompatíveis: metallic-armor/)).toBeInTheDocument();
+    expect(screen.getByText(/Ativa: Morcego/)).toBeInTheDocument();
+    expect(screen.getByText(/mod:unknown-form-effect/)).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: 'Benefício racial nível 100' })).toHaveTextContent(
+      'mod:unknown-milestone-effect',
+    );
+    expect(screen.getByText(/Reino:/)).toHaveTextContent('Iniciado');
+    expect(screen.getByText(/Reino:/)).toHaveTextContent('Chi: 0');
+
+    cleanup();
+    const manaState = gameWithCharacter('Legacy Mana');
+    manaState.character!.energy.affinity = 'mana';
+    manaState.character!.energy.affinities = ['legacy-affinity'];
+    manaState.character!.energy.reserves = {};
+    const mana = official.energies.get('energy:mana')!;
+    const firstTechnique = mana.techniques && mana.techniques[0];
+    if (!firstTechnique) throw new Error('Expected a Mana technique in official content.');
+    const costlessMana = {
+      ...mana,
+      techniques: [
+        {
+          ...firstTechnique,
+          requiredAffinities: [],
+          action: { ...firstTechnique.action, cost: undefined },
+        },
+      ],
+    } as unknown as EnergyDefinition;
+    const manaContent = {
+      ...official,
+      energies: new Map(official.energies).set('energy:mana', costlessMana),
+    };
+    await mountApp({ state: manaState, content: manaContent });
+    tab('Personagem');
+
+    expect(screen.getByText(/legacy-affinity: 0 \/ 300 de maestria/)).toBeInTheDocument();
+    fireEvent.click(screen.getByText(/Técnicas automáticas:/));
+    expect(screen.getByText(firstTechnique.action.name)).toBeInTheDocument();
+    expect(screen.getByText(/Desbloqueada · usada automaticamente em combate/)).toBeInTheDocument();
+  });
+
+  it('lets Warforged assign each unlocked attribute milestone from the racial sheet', async () => {
+    const state = gameWithCharacter('Tess');
+    state.character!.raceId = 'warforged';
+    state.character!.level = 200;
+    const { repository } = await mountApp({ state, content: loadOfficialContent() });
+    tab('Personagem');
+
+    const unlocked = screen.getByRole('group', { name: 'Marco racial nível 200' });
+    const locked = screen.getByRole('group', { name: 'Marco racial nível 400' });
+    expect(screen.getByRole('group', { name: 'Benefício racial nível 100' })).toHaveTextContent(
+      'Ativo: Potência 1 permanente.',
+    );
+    expect(screen.getByRole('group', { name: 'Benefício racial nível 300' })).toHaveTextContent(
+      'Desbloqueia no nível 300',
+    );
+    expect(within(unlocked).getByRole('button', { name: 'Vigor' })).toBeEnabled();
+    expect(within(locked).getByRole('button', { name: 'Vigor' })).toBeDisabled();
+    fireEvent.click(within(unlocked).getByRole('button', { name: 'Vigor' }));
+
+    await waitFor(() => {
+      expect(
+        repository.state?.character?.racialAttributeChoices?.['warforged:physical-evolution'],
+      ).toEqual(['vigor']);
+      expect(within(unlocked).getByRole('button', { name: 'Vigor' })).toHaveAttribute(
+        'aria-pressed',
+        'true',
+      );
+    });
+  });
+
+  it('renders Mana affinities, seals the selection, and exposes learned techniques and reserves', async () => {
+    const state = gameWithCharacter('Mira');
+    state.character!.energy.affinity = 'mana';
+    state.character!.energy.affinities = ['fire'];
+    state.character!.energy.mastery = { 'mana:fire': 300 };
+    delete state.character!.energy.reserves.mana;
+    state.character!.attributes.energetic.mana = 25;
+    const { repository } = await mountApp({ state, content: loadOfficialContent() });
+    tab('Personagem');
+
+    const fire = screen.getByRole('button', { name: 'Fogo' });
+    expect(fire).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByText('Fogo: 300 / 300 de maestria')).toBeInTheDocument();
+    const techniques = screen.getByText(/Técnicas automáticas:/);
+    fireEvent.click(techniques);
+    expect(
+      screen.getAllByText(/Desbloqueada · usada automaticamente em combate/).length,
+    ).toBeGreaterThan(0);
+    fireEvent.click(screen.getByRole('button', { name: 'Água' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Selar afinidades escolhidas' }));
+    await waitFor(() =>
+      expect(repository.state?.character?.extensions.manaAffinitiesLocked).toBe(true),
+    );
+    expect(screen.getByRole('status')).toHaveTextContent('Esta escolha inicial é permanente');
+    expect(screen.getByRole('button', { name: 'Fogo' })).toBeDisabled();
+    expect(screen.getByText('250')).toBeInTheDocument();
+  });
+
+  it('shows Prodigy-reduced level requirements for available energy techniques', async () => {
+    const state = gameWithCharacter('Lia');
+    state.character!.level = 20;
+    state.character!.prodigy = { archetype: 'intellectual', unlockedAtLevel: 20 };
+    state.character!.energy.affinity = 'mana';
+    state.character!.energy.affinities = ['fire'];
+    const content = loadOfficialContent();
+    const mana = content.energies.get('energy:mana')!;
+    const fireBasic = mana.techniques!.find(({ id }) => id === 'mana:fire-basic')!;
+    content.energies.set('energy:mana', {
+      ...mana,
+      techniques: [
+        {
+          ...fireBasic,
+          action: { ...fireBasic.action, requiredLevel: 40 },
+        },
+      ],
+    });
+    await mountApp({ state, content });
+    tab('Personagem');
+
+    fireEvent.click(screen.getByText(/Técnicas automáticas:/));
+
+    expect(screen.getByText(/Nível exigido: 20/)).toBeInTheDocument();
+    expect(screen.getByText(/Desbloqueada · usada automaticamente em combate/)).toBeInTheDocument();
+  });
+
+  it('lets an unawakened character choose an energy path from the game interface', async () => {
+    const state = gameWithCharacter('Sol');
+    state.character!.energy.affinity = 'unawakened';
+    const { repository } = await mountApp({ state, content: loadOfficialContent() });
+    tab('Personagem');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Mana' }));
+    await waitFor(() => expect(repository.state?.character?.energy.affinity).toBe('mana'));
+    await waitFor(() =>
+      expect(screen.getByRole('group', { name: 'Afinidades de Mana' })).toBeInTheDocument(),
+    );
+    expect(screen.getByRole('button', { name: 'Mana' })).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('shows Aura cultivation and unlocks Superego only after its Chi and combat feats', async () => {
+    const blocked = gameWithCharacter('Kael');
+    blocked.character!.energy.affinity = 'aura';
+    blocked.character!.attributes.energetic.chi = 49_999;
+    const auraContent = loadOfficialContent();
+    await mountApp({ state: blocked, content: auraContent });
+    tab('Personagem');
+    expect(screen.getByText(/Reino:/)).toHaveTextContent('Sábio');
+    expect(screen.getByText(/Coleta de Aura ×2/)).toBeInTheDocument();
+    expect(screen.getByText(/Sentido de Aura ativo/)).toBeInTheDocument();
+    expect(screen.getByText(/Sentido de Aura ativo/)).toHaveTextContent(
+      'detecta todas as energias exceto Nulo e estima a força dos adversários',
+    );
+    expect(screen.getByText(/Próximo reino: Iluminado/)).toHaveTextContent('Falta 1 Chi');
+    expect(screen.getByText(/Fortalecimento controlado ×2/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Despertar Superego/ })).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Defensivo' }));
+
+    cleanup();
+    const missingDuelCount = gameWithCharacter('Nilo');
+    missingDuelCount.character!.energy.affinity = 'aura';
+    missingDuelCount.character!.energy.auraFeats = {
+      illuminatedVictory: true,
+      strongerManaVictory: true,
+    };
+    missingDuelCount.character!.attributes.energetic.chi = 50_000;
+    await mountApp({ state: missingDuelCount, content: auraContent });
+    tab('Personagem');
+    expect(screen.getByText(/Fortalecimento controlado ×2 ativo/)).toBeInTheDocument();
+    expect(screen.getByText(/Superego habilitado após três feitos/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Despertar Superego/ })).toBeDisabled();
+
+    cleanup();
+    const ready = gameWithCharacter('Rin');
+    ready.character!.energy.affinity = 'aura';
+    ready.character!.energy.auraFeats = {
+      illuminatedVictory: true,
+      egoDuels: 21,
+      strongerManaVictory: true,
+    };
+    ready.character!.attributes.energetic.chi = 100_000;
+    delete ready.character!.energy.reserves.aura;
+    const { repository } = await mountApp({ state: ready, content: auraContent });
+    tab('Personagem');
+    const unlock = screen.getByRole('button', { name: /Despertar Superego/ });
+    expect(unlock).toBeEnabled();
+    fireEvent.click(unlock);
+    await waitFor(() => expect(repository.state?.character?.energy.auraSuperego).toBe(true));
+    expect(screen.getByRole('status')).toHaveTextContent('Superego desperto');
+    expect(screen.getByText('Igual aos Céus')).toBeInTheDocument();
+    expect(
+      screen.getByText(/Sexto sentido ativo: reage automaticamente a ataques de pontos cegos/),
+    ).toBeInTheDocument();
+    const concealAura = screen.getByRole('button', { name: 'Ocultar densidade de Aura' });
+    expect(concealAura).toHaveAttribute('aria-pressed', 'false');
+    fireEvent.click(concealAura);
+    await waitFor(() =>
+      expect(repository.state?.character?.energy.auraDensityConcealed).toBe(true),
+    );
+    expect(
+      await screen.findByRole('button', { name: 'Revelar densidade de Aura' }),
+    ).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByText(/parece um usuário iniciante de Aura/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Revelar densidade de Aura' }));
+    await waitFor(() =>
+      expect(repository.state?.character?.energy.auraDensityConcealed).toBe(false),
+    );
+    expect(
+      await screen.findByRole('button', { name: 'Ocultar densidade de Aura' }),
+    ).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.getByText(/Armazenamento externo: \+10 Aura\/min/)).toBeInTheDocument();
+    expect(screen.getByText(/Todos os reinos de Aura alcançados/)).toBeInTheDocument();
+    expect(screen.getByText(/Técnicas automáticas:/)).toBeInTheDocument();
+  });
+
+  it('shows the next Aura realm threshold and its newly earned benefits', async () => {
+    const state = gameWithCharacter('Praticante');
+    state.character!.energy.affinity = 'aura';
+    state.character!.attributes.energetic.chi = 15_000;
+    await mountApp({ state, content: loadOfficialContent() });
+    tab('Personagem');
+
+    expect(screen.getByText(/Reino:/)).toHaveTextContent('Devoto');
+    expect(screen.getByText(/Próximo reino: Sábio/)).toHaveTextContent('Faltam 15.000 Chi');
+    expect(screen.getByText(/Redução de dano físico 20%/)).toBeInTheDocument();
+    expect(screen.getByText(/Densidade de Aura ×10/)).toBeInTheDocument();
+    expect(screen.getByText(/Materialização de Aura/)).toBeInTheDocument();
+  });
+
+  it('shows a zero-chi perceived value for a modded Aura sixth-sense realm and a legacy save', async () => {
+    const state = gameWithCharacter('Aura sem Chi salvo');
+    state.character!.energy = {
+      affinity: 'aura',
+      reserves: {},
+      auraDensityConcealed: true,
+    };
+    const moddedContent = loadOfficialContent();
+    const aura = moddedContent.energies.get('energy:aura')!;
+    moddedContent.energies.set('energy:aura', {
+      ...aura,
+      realms: aura.realms?.map((realm) => ({
+        ...realm,
+        minimumChi: 0,
+        benefits: { ...realm.benefits, sixthSense: true, auraDensityMultiplier: 100 },
+      })),
+    });
+
+    await mountApp({ state, content: moddedContent });
+    tab('Personagem');
+
+    expect(screen.getByText(/percebem cerca de 0 Chi/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Revelar densidade de Aura' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+  });
+
+  it('makes Celestial Restriction reachable and lets level twenty characters claim a Prodigy', async () => {
+    const state = gameWithCharacter('Vale');
+    state.character!.energy.affinity = 'unaffiliated';
+    state.character!.level = 100;
+    state.character!.extensions.attributePoints = 0;
+    const { repository } = await mountApp({ state, content: loadOfficialContent() });
+    tab('Personagem');
+
+    expect(screen.getByRole('status')).toHaveTextContent('invisibilidade sem presença');
+    expect(screen.getByRole('status')).toHaveTextContent('travessia de barreiras mágicas');
+    expect(screen.getByRole('status')).toHaveTextContent('metade dos requisitos numéricos');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Despertar Restrição Celestial' }));
+    await waitFor(() =>
+      expect(repository.state?.character?.energy.unaffiliatedStage).toBe('celestial-restriction'),
+    );
+    expect(screen.getByRole('status')).toHaveTextContent('Restrição Celestial ativa');
+    expect(screen.getByRole('status')).toHaveTextContent('visão de usuários de Mana/Aura');
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'imunidade a ilusão/subordinação/intimidação/sedução',
+    );
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Sede Assassina (+10% do maior atributo físico',
+    );
+    expect(screen.getByRole('status')).toHaveTextContent('invisibilidade sem presença');
+    expect(screen.getByRole('status')).toHaveTextContent('travessia de barreiras mágicas');
+    expect(screen.getByRole('status')).toHaveTextContent('metade dos requisitos numéricos');
+    expect(screen.getByRole('status')).toHaveTextContent('Escolhidos pela Morte');
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Prenúncio Celestial (evita um ataque surpresa por combate)',
+    );
+    expect(screen.queryByRole('button', { name: 'Despertar Restrição Celestial' })).toBeNull();
+
+    cleanup();
+    const prodigy = gameWithCharacter('Iris');
+    prodigy.character!.level = 20;
+    prodigy.character!.prodigy = undefined;
+    const { repository: prodigyRepository } = await mountApp({
+      state: prodigy,
+      content: loadOfficialContent(),
+    });
+    tab('Personagem');
+    fireEvent.click(screen.getByRole('button', { name: 'Emissor' }));
+    await waitFor(() =>
+      expect(prodigyRepository.state?.character?.prodigy?.archetype).toBe('emitter'),
+    );
+    expect(screen.getByText('custos de energia pela metade')).toBeInTheDocument();
+    expect(screen.getByText(/não concede reação nem esquiva automática/)).toBeInTheDocument();
+    expect(prodigyRepository.state?.character?.extensions.attributePoints).toBe(100);
+  });
+
   it('keeps every main destination usable before a character is created', async () => {
     await mountApp({ state: createInitialGameState() });
 
@@ -1475,10 +2711,10 @@ describe('Eternity Realms navigation and play flow', () => {
         clock={() => 1}
       />,
     );
-    fireEvent.click(await screen.findByRole('button', { name: 'Criar personagem' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Nenhuma raça ou classe inicial foi carregada.',
-    );
+    expect(
+      await screen.findByText('Nenhuma raça está disponível neste conteúdo.'),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Criar personagem' })).toBeDisabled();
   });
 
   it('logs Error objects from profile persistence failures when verbose logs are enabled', async () => {
@@ -1652,8 +2888,10 @@ describe('Eternity Realms navigation and play flow', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Adicionar recurso de teste' }));
     await waitFor(() => expect(repository.state?.character?.inventory['iron-ore']).toBe(5));
     fireEvent.click(screen.getByRole('button', { name: 'Avançar tempo virtual' }));
-    expect(await screen.findByRole('status')).toHaveTextContent(
-      'Uma hora de tempo virtual foi processada',
+    await waitFor(() =>
+      expect(screen.getByRole('status')).toHaveTextContent(
+        'Uma hora de tempo virtual foi processada',
+      ),
     );
     fireEvent.click(screen.getByRole('button', { name: 'Simular combate' }));
     await waitFor(() => expect(repository.state?.combatRecords?.length).toBeGreaterThan(0));
@@ -1964,8 +3202,10 @@ describe('Eternity Realms navigation and play flow', () => {
         unaffiliatedStage: 'incomplete',
       }),
     );
-    expect(screen.getByRole('status')).toHaveTextContent('+40 em cada atributo físico');
-    expect(screen.getByRole('status')).toHaveTextContent('20% menos dano recebido');
+    const activeEffects = await screen.findByRole('status');
+    expect(activeEffects).toHaveTextContent('+40 em cada atributo físico');
+    expect(activeEffects).toHaveTextContent('20% menos dano recebido');
+    expect(activeEffects).toHaveTextContent('percepção de energia e alvos etéreos');
     const reserves = screen.getByLabelText('Reservas de energia');
     expect(within(reserves).queryByText('Aura')).not.toBeInTheDocument();
     expect(within(reserves).queryByText('Mana')).not.toBeInTheDocument();

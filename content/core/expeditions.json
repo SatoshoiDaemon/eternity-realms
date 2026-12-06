@@ -151,7 +151,7 @@
     "id": "core:p4-apexia-quest-2",
     "kind": "expedition",
     "name": "Apexia: rota de risco",
-    "description": "Quest em Apexia com encontros, risco, ambiente e loot regional próprios.",
+    "description": "Rota de risco urbana em Apexia; barricadas de alho colocadas por caçadores expõem Vampiros ao Veneno.",
     "activityKind": "quest",
     "spawnIntervalMs": 45000,
     "deathRewardRetention": 0.25,
@@ -159,6 +159,7 @@
       "type": "urban",
       "condition": "temperate",
       "hazard": "unstable-portal",
+      "hazards": ["garlic"],
       "timeOfDay": "day",
       "elementOpposites": {
         "fire": ["frost", "water"],
@@ -1432,6 +1433,7 @@
       "type": "mountain",
       "condition": "alpine",
       "hazard": "time-distortion",
+      "actionIntervalMultiplier": 2,
       "timeOfDay": "day",
       "elementOpposites": {
         "fire": ["frost", "water"],
@@ -1479,6 +1481,7 @@
       "type": "mountain",
       "condition": "alpine",
       "hazard": "time-distortion",
+      "actionIntervalMultiplier": 2,
       "timeOfDay": "day",
       "elementOpposites": {
         "fire": ["frost", "water"],
@@ -1532,6 +1535,7 @@
       "type": "mountain",
       "condition": "alpine",
       "hazard": "time-distortion",
+      "actionIntervalMultiplier": 2,
       "timeOfDay": "day",
       "elementOpposites": {
         "fire": ["frost", "water"],
@@ -1592,6 +1596,7 @@
       "type": "mountain",
       "condition": "alpine",
       "hazard": "time-distortion",
+      "actionIntervalMultiplier": 2,
       "timeOfDay": "day",
       "elementOpposites": {
         "fire": ["frost", "water"],
@@ -1964,7 +1969,7 @@
     "id": "core:p4-xochitlan-dungeon-3",
     "kind": "expedition",
     "name": "Xochitlan: masmorra regional",
-    "description": "Dungeon em Xochitlan com encontros, risco, ambiente e loot regional próprios.",
+    "description": "Masmorra do Guardião do Templo em Xochitlan, onde símbolos sagrados atordoam Vampiros expostos.",
     "activityKind": "dungeon",
     "spawnIntervalMs": 60000,
     "deathRewardRetention": 0.25,
@@ -1972,6 +1977,7 @@
       "type": "enclosed-valley",
       "condition": "varied",
       "hazard": "mystic-barrier",
+      "hazards": ["sacred-symbol"],
       "timeOfDay": "day",
       "elementOpposites": {
         "fire": ["frost", "water"],

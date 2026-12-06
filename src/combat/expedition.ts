@@ -1,7 +1,8 @@
 import { advanceCombat, createCombatState } from './combat-engine';
 import { rollLoot, type LootContext, type LootDrop, type LootTable } from './loot';
-import type { EnemyTagDefinition } from './tag-registry';
-import type { CombatActor, CombatEnvironment, CombatState } from './types';
+import { evaluateTagEffects, type EnemyTagDefinition, type TagEffect } from './tag-registry';
+import { loadControlledCombatants } from '../domain/controlled-entities';
+import type { CombatActor, CombatEnvironment, CombatState, CombatStatusDefinition } from './types';
 
 export interface EnemyDefinition extends Omit<
   CombatActor,
@@ -41,7 +42,13 @@ export interface ExpeditionSimulationInput {
   lootTables: LootTable[];
   durationMs: number;
   seed: number;
+  controlledEntities?: CombatActor[];
   tagRegistry?: EnemyTagDefinition[];
+  statusRegistry?: CombatStatusDefinition[];
+  /** Epoch timestamp at the start of the offline or online activity. */
+  worldTimeStartMs?: number;
+  /** Per-enemy world-clock banishment expiry persisted from earlier activities. */
+  enemyBanishments?: Record<string, number>;
 }
 
 export interface ExpeditionSimulationResult {
@@ -52,7 +59,56 @@ export interface ExpeditionSimulationResult {
   unlockedNodeIds: string[];
   combats: CombatState[];
   nextPlayer: CombatActor;
+  controlledEntities: CombatActor[];
   virtualDurationMs: number;
+  enemyBanishments: Record<string, number>;
+  harvestedAttributes: Array<{
+    attributeId: string;
+    amount: number;
+    sourceEnemyId: string;
+  }>;
+  satisfiedRacialNeeds: string[];
+}
+
+interface AttributeHarvestValue {
+  attributes: string[];
+  selection: 'highest';
+  group: 'physical' | 'energetic';
+  percentage: number;
+  satisfyNeedId?: string;
+}
+
+function applyAttributeHarvest(
+  effect: TagEffect,
+  target: CombatActor,
+  harvestedAttributes: ExpeditionSimulationResult['harvestedAttributes'],
+  satisfiedRacialNeeds: Set<string>,
+): void {
+  if (effect.type !== 'attribute_harvest') return;
+  const value = effect.value as AttributeHarvestValue;
+  const selected = value.attributes
+    .flatMap((attribute) => {
+      const amount = target.attributes[attribute];
+      return typeof amount === 'number' && Number.isFinite(amount) && amount >= 0
+        ? [{ attribute, amount }]
+        : [];
+    })
+    .sort(
+      (left, right) => right.amount - left.amount || left.attribute.localeCompare(right.attribute),
+    )[0];
+  if (selected) {
+    const amount = Math.floor((selected.amount * value.percentage) / 100);
+    if (amount > 0) {
+      harvestedAttributes.push({
+        attributeId: `${value.group}:${selected.attribute}`,
+        amount,
+        sourceEnemyId: target.speciesId,
+      });
+    }
+  }
+  if (value.satisfyNeedId?.trim()) {
+    satisfiedRacialNeeds.add(value.satisfyNeedId);
+  }
 }
 
 function validateInput(input: ExpeditionSimulationInput): void {
@@ -64,6 +120,19 @@ function validateInput(input: ExpeditionSimulationInput): void {
   }
   if (!Number.isSafeInteger(input.seed) || input.seed < 0) {
     throw new Error('Expedition seed must be a non-negative safe integer.');
+  }
+  if (
+    input.worldTimeStartMs !== undefined &&
+    (!Number.isSafeInteger(input.worldTimeStartMs) || input.worldTimeStartMs < 0)
+  ) {
+    throw new Error('Expedition world time must be a non-negative safe integer.');
+  }
+  if (input.enemyBanishments) {
+    for (const [enemyId, expiresAt] of Object.entries(input.enemyBanishments)) {
+      if (!enemyId.trim() || !Number.isSafeInteger(expiresAt) || expiresAt < 0) {
+        throw new Error('Expedition banishments must contain enemy ids and valid timestamps.');
+      }
+    }
   }
   if (
     !Number.isSafeInteger(input.expedition.spawnIntervalMs) ||
@@ -144,6 +213,7 @@ function toEnemyActor(
   return {
     ...definition,
     id: `${encounterId}:enemy:${index}`,
+    level: definition.level ?? 1,
     name: variantId ? `${definition.name} · ${variantId}` : definition.name,
     speciesId: definition.id,
     tags: [...definition.tags],
@@ -175,10 +245,32 @@ function restoreAfterDeath(actor: CombatActor, template: CombatActor): CombatAct
     hp: { ...template.hp },
     tenacity: { ...template.tenacity },
     energy: { ...template.energy },
-    effects: [],
+    effects: actor.effects
+      .filter((effect) => effect.persistent)
+      .map((effect) => structuredClone(effect)),
     state: 'ready',
     nextEventAt: 0,
   };
+}
+
+function removeDefeatedSourceStacks(player: CombatActor, defeated: CombatActor[]): void {
+  const defeatedSources = new Set(defeated.map(({ speciesId }) => speciesId));
+  player.effects = player.effects.flatMap((effect) => {
+    if (!effect.sourcePotencies) return [effect];
+    const sourcePotencies = { ...effect.sourcePotencies };
+    let changed = false;
+    for (const sourceId of defeatedSources) {
+      if (!(sourceId in sourcePotencies)) continue;
+      delete sourcePotencies[sourceId];
+      changed = true;
+    }
+    if (!changed) return [effect];
+    const remainingPotency =
+      (effect.untrackedPotency ?? 0) +
+      Object.values(sourcePotencies).reduce((total, value) => total + value, 0);
+    if (remainingPotency <= 0) return [];
+    return [{ ...effect, potency: remainingPotency, sourcePotencies }];
+  });
 }
 
 export function simulateExpedition(input: ExpeditionSimulationInput): ExpeditionSimulationResult {
@@ -186,12 +278,23 @@ export function simulateExpedition(input: ExpeditionSimulationInput): Expedition
   const enemies = new Map(input.enemies.map((enemy) => [enemy.id, enemy]));
   const lootTables = new Map(input.lootTables.map((table) => [table.id, table]));
   const random = randomSource(input.seed);
+  const worldTimeStartMs = input.worldTimeStartMs ?? 0;
+  const worldTimeEndMs = worldTimeStartMs + input.durationMs;
+  if (!Number.isSafeInteger(worldTimeEndMs)) {
+    throw new Error('Expedition world time exceeds the safe integer range.');
+  }
+  const enemyBanishments = Object.fromEntries(
+    Object.entries(input.enemyBanishments ?? {}).filter(
+      ([, expiresAt]) => expiresAt > worldTimeStartMs,
+    ),
+  );
   const playerTemplate: CombatActor = {
     ...input.player,
     hp: { ...input.player.hp },
     tenacity: { ...input.player.tenacity },
     energy: { ...input.player.energy },
   };
+  let controlledEntities = loadControlledCombatants(input.controlledEntities);
   let player: CombatActor = { ...playerTemplate, side: 'party', state: 'ready', nextEventAt: 0 };
   let elapsed = 0;
   let kills = 0;
@@ -199,6 +302,8 @@ export function simulateExpedition(input: ExpeditionSimulationInput): Expedition
   let experience = 0;
   let killNumber = 0;
   const drops: LootDrop[] = [];
+  const harvestedAttributes: ExpeditionSimulationResult['harvestedAttributes'] = [];
+  const satisfiedRacialNeeds = new Set<string>();
   const unlockedNodeIds = new Set(
     input.expedition.activityKind === 'dungeon' || input.expedition.activityKind === 'raid'
       ? (input.expedition.nodeUnlocks ?? [])
@@ -207,12 +312,34 @@ export function simulateExpedition(input: ExpeditionSimulationInput): Expedition
   const combats: CombatState[] = [];
 
   while (elapsed < input.durationMs) {
-    const entry = chooseEncounter(input.expedition, random);
+    const worldTimeNow = worldTimeStartMs + elapsed;
+    const availableEncounters = input.expedition.encounters.filter(
+      ({ enemyId }) => (enemyBanishments[enemyId] ?? 0) <= worldTimeNow,
+    );
+    if (availableEncounters.length === 0) {
+      const nextBanishmentExpiry = Math.min(
+        ...Object.values(enemyBanishments).filter((expiresAt) => expiresAt > worldTimeNow),
+      );
+      if (nextBanishmentExpiry >= worldTimeEndMs) {
+        elapsed = input.durationMs;
+        break;
+      }
+      elapsed = nextBanishmentExpiry - worldTimeStartMs;
+      continue;
+    }
+    const entry = chooseEncounter({ ...input.expedition, encounters: availableEncounters }, random);
     const enemy = enemies.get(entry.enemyId)!;
     const count = entry.count ?? 1;
     const encounterId = `${input.sessionId}:combat:${combats.length + 1}`;
     const actors = [
       player,
+      ...controlledEntities.map((ally, index) => ({
+        ...structuredClone(ally),
+        side: 'party',
+        state: 'ready' as const,
+        nextEventAt: 0,
+        position: { x: player.position.x - 1, y: player.position.y + index },
+      })),
       ...Array.from({ length: count }, (_, index) =>
         toEnemyActor(enemy, encounterId, index + 1, entry.variantId ?? enemy.variantId),
       ),
@@ -224,22 +351,57 @@ export function simulateExpedition(input: ExpeditionSimulationInput): Expedition
         Math.floor(random() * 0x1_0000_0000),
         input.expedition.environment,
         input.tagRegistry,
+        input.statusRegistry,
+        worldTimeStartMs + elapsed,
       ),
     );
     combats.push(combat);
+    for (const banished of combat.actors.filter(
+      (actor) => actor.side === 'enemy' && actor.state === 'banished' && actor.banishedUntil,
+    )) {
+      enemyBanishments[banished.speciesId] = banished.banishedUntil!;
+    }
+    controlledEntities = loadControlledCombatants(
+      combat.actors.filter((actor) =>
+        actor.effects.some(
+          (effect) =>
+            effect.persistent &&
+            effect.mechanics?.operations.some(
+              (operation) =>
+                operation.trigger === 'on_apply' && operation.operation === 'transform_actor',
+            ),
+        ),
+      ),
+    );
     const playerAfterFight = combat.actors.find((actor) => actor.id === player.id)!;
+    const deadEnemies = combat.actors.filter(
+      (actor) => actor.side === 'enemy' && actor.state === 'dead',
+    );
+    removeDefeatedSourceStacks(playerAfterFight, deadEnemies);
     if (playerAfterFight.state === 'dead') {
       deaths += 1;
       player = restoreAfterDeath(playerAfterFight, playerTemplate);
     } else {
-      player = { ...playerAfterFight, state: 'ready', nextEventAt: 0, effects: [] };
+      player = {
+        ...playerAfterFight,
+        state: 'ready',
+        nextEventAt: 0,
+        effects: playerAfterFight.effects.filter((effect) => effect.persistent),
+      };
     }
-
-    const deadEnemies = combat.actors.filter(
-      (actor) => actor.side === 'enemy' && actor.state === 'dead',
-    );
     for (const dead of deadEnemies) {
       const definition = enemies.get(dead.speciesId)!;
+      if (playerAfterFight.state !== 'dead' && input.tagRegistry) {
+        const devouringEffects = evaluateTagEffects(
+          playerAfterFight.tags,
+          'entity.devoured',
+          { actor: playerAfterFight, target: dead },
+          input.tagRegistry,
+        );
+        for (const effect of devouringEffects) {
+          applyAttributeHarvest(effect, dead, harvestedAttributes, satisfiedRacialNeeds);
+        }
+      }
       kills += 1;
       experience += definition.experience;
       if (!Number.isSafeInteger(experience)) {
@@ -254,7 +416,7 @@ export function simulateExpedition(input: ExpeditionSimulationInput): Expedition
         tags: definition.tags,
         activityKind: input.expedition.activityKind,
         deathCause: dead.lastDamageChannel,
-        environment: input.expedition.environment as Record<string, string | undefined>,
+        environment: { ...input.expedition.environment },
       };
       const rolled = rollLoot(
         table,
@@ -287,6 +449,12 @@ export function simulateExpedition(input: ExpeditionSimulationInput): Expedition
     unlockedNodeIds: [...unlockedNodeIds].sort(),
     combats,
     nextPlayer: player,
+    controlledEntities,
     virtualDurationMs: elapsed,
+    harvestedAttributes,
+    satisfiedRacialNeeds: [...satisfiedRacialNeeds].sort(),
+    enemyBanishments: Object.fromEntries(
+      Object.entries(enemyBanishments).filter(([, expiresAt]) => expiresAt > worldTimeEndMs),
+    ),
   };
 }

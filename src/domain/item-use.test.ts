@@ -3,11 +3,22 @@ import { loadOfficialContent } from '../content/registry';
 import { createTestState } from '../test/fixtures';
 import type { ContentCatalog } from '../content/registry';
 import type { ItemDefinition } from '../content/schema';
-import { consumeItem } from './item-use';
+import { consumeItem, digestOrganicMaterial } from './item-use';
+import { getRacialNeedPenalties } from './racial-needs';
 
 const content = loadOfficialContent();
 
 describe('consumable items', () => {
+  it('prevents dead characters from using consumables', () => {
+    const state = createTestState();
+    state.character!.extensions.characterDead = true;
+    state.character!.inventory['healing-potion'] = 1;
+
+    expect(() => consumeItem(state, content, 'healing-potion', 'use:dead:1', 123)).toThrow(
+      'A dead character cannot use items.',
+    );
+  });
+
   it('uses a healing potion, records its event, and remains idempotent after save reload', () => {
     const state = createTestState();
     state.character!.inventory['healing-potion'] = 1;
@@ -37,6 +48,55 @@ describe('consumable items', () => {
       resource: 'mana',
       amount: 10,
     });
+  });
+
+  it('feeds a Vampire, restores suppressed racial powers, and records the need event', () => {
+    const state = createTestState();
+    state.character!.raceId = 'vampire';
+    state.character!.inventory['blood-vial'] = 1;
+    state.character!.extensions.racialNeeds = {
+      blood: { fedAt: 0, observedAt: 6 * 86_400_000, missedIntervals: 6 },
+    };
+    const vampire = content.races.get('vampire')!;
+    expect(getRacialNeedPenalties(state.character!, vampire).suppressedPowerIds).not.toHaveLength(
+      0,
+    );
+
+    const fed = consumeItem(state, content, 'blood-vial', 'use:blood:vampire', 6 * 86_400_000);
+
+    expect(fed.character?.inventory['blood-vial']).toBe(0);
+    expect(getRacialNeedPenalties(fed.character!, vampire)).toEqual({
+      suppressedPowerIds: [],
+      attributeMultiplier: 1,
+    });
+    expect(fed.events).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ type: 'item.consumed', itemId: 'blood-vial' }),
+        expect.objectContaining({ type: 'racial.need.satisfied', needId: 'blood' }),
+      ]),
+    );
+  });
+
+  it('does not let another race consume blood as a racial need', () => {
+    const state = createTestState();
+    state.character!.inventory['blood-vial'] = 1;
+
+    expect(() => consumeItem(state, content, 'blood-vial', 'use:blood:human', 123)).toThrow(
+      'Unknown racial need: blood.',
+    );
+    expect(state.character!.inventory['blood-vial']).toBe(1);
+  });
+
+  it('reports a missing race definition for a racial consumable', () => {
+    const state = createTestState();
+    state.character!.raceId = 'vampire';
+    state.character!.inventory['blood-vial'] = 1;
+    const missingRace = { ...content, races: new Map(content.races) };
+    missingRace.races.delete('vampire');
+
+    expect(() =>
+      consumeItem(state, missingRace, 'blood-vial', 'use:blood:missing-race', 123),
+    ).toThrow('Unknown character race: vampire.');
   });
 
   it('applies the catalytic heart potency to consumed positive effects', () => {
@@ -285,5 +345,147 @@ describe('consumable items', () => {
     expect(() => consumeItem(aura, content, 'mana-potion', 'wrong-path:mana', 123)).toThrow(
       'Character has no mana capacity.',
     );
+  });
+});
+
+describe('Slime organic digestion', () => {
+  it('digests an organic inventory item into persisted HP recovery', () => {
+    const state = createTestState();
+    state.character!.raceId = 'slime';
+    state.character!.attributes.physical.vigor = 20;
+    state.character!.extensions.combatHp = 5;
+    state.character!.inventory['wild-herb'] = 1;
+
+    const digested = digestOrganicMaterial(state, content, 'wild-herb', 'digest:slime:herb', 123);
+
+    expect(digested.character?.inventory['wild-herb']).toBe(0);
+    expect(digested.character?.extensions.combatHp).toBe(15);
+    expect(digested.events).toEqual([
+      {
+        id: 'digest:slime:herb:item.consumed',
+        type: 'item.consumed',
+        occurredAt: 123,
+        itemId: 'wild-herb',
+        quantity: 1,
+      },
+      {
+        id: 'digest:slime:herb:resource.restored:hp',
+        type: 'resource.restored',
+        occurredAt: 123,
+        resource: 'hp',
+        amount: 10,
+      },
+    ]);
+    const reopened = JSON.parse(JSON.stringify(digested));
+    expect(digestOrganicMaterial(reopened, content, 'wild-herb', 'digest:slime:herb', 456)).toEqual(
+      reopened,
+    );
+  });
+
+  it('requires a configured Slime, an organic item, owned quantity, and missing HP', () => {
+    const state = createTestState();
+    state.character!.inventory['wild-herb'] = 1;
+    expect(() => digestOrganicMaterial(state, content, 'wild-herb', 'digest:human', 123)).toThrow(
+      'This character cannot digest organic material.',
+    );
+
+    const slime = createTestState();
+    slime.character!.raceId = 'slime';
+    slime.character!.inventory['iron-ore'] = 1;
+    expect(() =>
+      digestOrganicMaterial(slime, content, 'iron-ore', 'digest:slime:ore', 123),
+    ).toThrow('Item has no digestible organic material: iron-ore.');
+    expect(() =>
+      digestOrganicMaterial(slime, content, 'wild-herb', 'digest:slime:absent', 123),
+    ).toThrow('Item is not in inventory: wild-herb.');
+
+    const unknown = { ...content, items: new Map(content.items) };
+    unknown.items.delete('wild-herb');
+    expect(() =>
+      digestOrganicMaterial(slime, unknown, 'wild-herb', 'digest:slime:unknown', 123),
+    ).toThrow('Unknown item: wild-herb.');
+
+    const notOwned = createTestState();
+    notOwned.character!.raceId = 'slime';
+    expect(() =>
+      digestOrganicMaterial(notOwned, content, 'wild-herb', 'digest:slime:not-owned', 123),
+    ).toThrow('Item is not in inventory: wild-herb.');
+
+    const full = createTestState();
+    full.character!.raceId = 'slime';
+    full.character!.attributes.physical.vigor = 20;
+    full.character!.inventory['wild-herb'] = 1;
+    expect(() =>
+      digestOrganicMaterial(full, content, 'wild-herb', 'digest:slime:full', 123),
+    ).toThrow('Character has no missing HP.');
+  });
+
+  it('uses saved item-consumed events as an idempotency record and caps recovery at maximum HP', () => {
+    const state = createTestState();
+    state.character!.raceId = 'slime';
+    state.character!.attributes.physical.vigor = 4;
+    state.character!.extensions.combatHp = 15;
+    state.character!.inventory['wild-herb'] = 1;
+    state.events.push({
+      id: 'digest:slime:saved:item.consumed',
+      type: 'item.consumed',
+      occurredAt: 123,
+      itemId: 'wild-herb',
+      quantity: 1,
+    });
+    expect(digestOrganicMaterial(state, content, 'wild-herb', 'digest:slime:saved', 456)).toBe(
+      state,
+    );
+
+    state.events = [];
+    const digested = digestOrganicMaterial(state, content, 'wild-herb', 'digest:slime:capped', 456);
+    expect(digested.character?.extensions.combatHp).toBe(20);
+    expect(digested.events.at(-1)).toMatchObject({ type: 'resource.restored', amount: 5 });
+  });
+
+  it('rejects missing actors, dead Slimes, empty operation ids, and invalid HP state', () => {
+    const noCharacter = { ...createTestState(), character: null };
+    expect(() =>
+      digestOrganicMaterial(noCharacter, content, 'wild-herb', 'digest:no-character', 123),
+    ).toThrow('A character is required to digest organic material.');
+
+    const dead = createTestState();
+    dead.character!.raceId = 'slime';
+    dead.character!.extensions.characterDead = true;
+    expect(() => digestOrganicMaterial(dead, content, 'wild-herb', 'digest:dead', 123)).toThrow(
+      'A dead character cannot digest organic material.',
+    );
+
+    const noId = createTestState();
+    expect(() => digestOrganicMaterial(noId, content, 'wild-herb', '  ', 123)).toThrow(
+      'Item use id cannot be empty.',
+    );
+
+    const invalidHp = createTestState();
+    invalidHp.character!.raceId = 'slime';
+    invalidHp.character!.inventory['wild-herb'] = 1;
+    invalidHp.character!.extensions.combatHp = -1;
+    expect(() =>
+      digestOrganicMaterial(invalidHp, content, 'wild-herb', 'digest:invalid-hp', 123),
+    ).toThrow('Character HP state is invalid.');
+  });
+
+  it('does not duplicate an already processed HP restoration event', () => {
+    const state = createTestState();
+    state.character!.raceId = 'slime';
+    state.character!.attributes.physical.vigor = 20;
+    state.character!.extensions.combatHp = 5;
+    state.character!.inventory['wild-herb'] = 1;
+    state.processedEventIds.push('digest:slime:partial:resource.restored:hp');
+    const digested = digestOrganicMaterial(
+      state,
+      content,
+      'wild-herb',
+      'digest:slime:partial',
+      123,
+    );
+    expect(digested.character?.extensions.combatHp).toBe(15);
+    expect(digested.events.map(({ type }) => type)).toEqual(['item.consumed']);
+    expect(digested.processedEventIds).toContain('digest:slime:partial:item.consumed');
   });
 });

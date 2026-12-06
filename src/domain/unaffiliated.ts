@@ -5,16 +5,34 @@ export interface UnaffiliatedEffects {
   damageReduction: number;
   physicalAttributeBonus: number;
   trainingGainMultiplier: number;
+  requirementMultiplier: number;
   directEnergyEffectMultiplier: number;
   forbiddenAttributes: string[];
+  statusImmunities: string[];
+  combatTags: string[];
+  traversalCapabilities: string[];
+  regionAccessBypassTags: string[];
+  canAbsorbVitality: boolean;
+  canSenseEnergy: boolean;
+  canSenseSupernatural: boolean;
+  canSeeEnergy: boolean;
 }
 
 const NO_UNAFFILIATED_EFFECTS: UnaffiliatedEffects = {
   damageReduction: 0,
   physicalAttributeBonus: 0,
   trainingGainMultiplier: 1,
+  requirementMultiplier: 1,
   directEnergyEffectMultiplier: 1,
   forbiddenAttributes: [],
+  statusImmunities: [],
+  combatTags: [],
+  traversalCapabilities: [],
+  regionAccessBypassTags: [],
+  canAbsorbVitality: false,
+  canSenseEnergy: false,
+  canSenseSupernatural: false,
+  canSeeEnergy: false,
 };
 
 function finiteNumber(record: Record<string, unknown>, key: string, fallback: number): number {
@@ -37,11 +55,38 @@ export function getUnaffiliatedEffects(
         (attribute): attribute is string => typeof attribute === 'string',
       )
     : [];
+  const statusImmunities = Array.isArray(stage.statusImmunities)
+    ? stage.statusImmunities.filter((statusId): statusId is string => typeof statusId === 'string')
+    : [];
+  const combatTags = Array.isArray(stage.combatTags)
+    ? stage.combatTags.filter((tag): tag is string => typeof tag === 'string')
+    : [];
+  const traversalCapabilities = Array.isArray(stage.traversalCapabilities)
+    ? stage.traversalCapabilities.filter(
+        (capability): capability is string => typeof capability === 'string',
+      )
+    : [];
+  const regionAccessBypassTags = Array.isArray(stage.regionAccessBypassTags)
+    ? stage.regionAccessBypassTags.filter((tag): tag is string => typeof tag === 'string')
+    : [];
+  const energySense =
+    typeof stage.energySense === 'object' && stage.energySense !== null
+      ? (stage.energySense as Record<string, unknown>)
+      : {};
   return {
     damageReduction: finiteNumber(stage, 'damageReduction', 0),
     physicalAttributeBonus: finiteNumber(stage, 'physicalAttributeBonus', 0),
     trainingGainMultiplier: finiteNumber(stage, 'trainingGainMultiplier', 1),
+    requirementMultiplier: finiteNumber(stage, 'requirementMultiplier', 1),
     directEnergyEffectMultiplier: finiteNumber(stage, 'directEnergyEffectMultiplier', 1),
     forbiddenAttributes,
+    statusImmunities,
+    combatTags,
+    traversalCapabilities,
+    regionAccessBypassTags,
+    canAbsorbVitality: stage.vitalityDrain === true,
+    canSenseEnergy: energySense.detectsEnergyUsers === true,
+    canSenseSupernatural: energySense.perceivesEthereal === true,
+    canSeeEnergy: energySense.visuallyReveals === true,
   };
 }
