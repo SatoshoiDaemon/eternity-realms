@@ -420,7 +420,19 @@ function tagEffectAvailable(actor: CombatActor, effect: TagEffect): boolean {
 }
 
 function onlyAvailableTagEffects(actor: CombatActor, effects: TagEffect[]): TagEffect[] {
-  return effects.filter((effect) => tagEffectAvailable(actor, effect));
+  return effects.filter(
+    (effect) => tagEffectAvailable(actor, effect) && tagEffectCostAvailable(actor, effect),
+  );
+}
+
+function tagEffectCostAvailable(actor: CombatActor, effect: TagEffect): boolean {
+  if (effect.type !== 'area_effect' || typeof effect.value !== 'object' || effect.value === null) {
+    return true;
+  }
+  const cost = (effect.value as AreaEffectConfiguration).cost;
+  if (!cost) return true;
+  const status = actor.effects.find(({ id }) => id === cost.statusId);
+  return Boolean(status && Math.max(1, status.potency ?? 1) >= cost.amount);
 }
 
 function recordTagEffectUse(actor: CombatActor, effect: TagEffect): void {
@@ -2284,8 +2296,18 @@ function environmentBlocksHealing(state: CombatState, actor: CombatActor): boole
   );
 }
 
-function applyAreaEffect(state: CombatState, source: CombatActor, effect: TagEffect): string[] {
+function applyAreaEffect(
+  state: CombatState,
+  source: CombatActor,
+  effect: TagEffect,
+  action?: CombatAction,
+): string[] {
   const configuration = effect.value as AreaEffectConfiguration;
+  const costStatus = configuration.cost
+    ? source.effects.find(({ id }) => id === configuration.cost!.statusId)
+    : undefined;
+  const availableCost = costStatus ? Math.max(1, costStatus.potency ?? 1) : 0;
+  if (configuration.cost && (!costStatus || availableCost < configuration.cost.amount)) return [];
   const sourceStatus = configuration.sourcePotencyStatusId
     ? source.effects.find(({ id }) => id === configuration.sourcePotencyStatusId)
     : undefined;
@@ -2361,6 +2383,59 @@ function applyAreaEffect(state: CombatState, source: CombatActor, effect: TagEff
         continue;
       }
       applied.push(`${target.id}:${status.id}`);
+      if (action) {
+        const reactions = runStatusAppliedReactions(state, source, target, action, status);
+        applied.push(...reactions.applied);
+      }
+    }
+  }
+  for (const definition of configuration.selfStatuses ?? []) {
+    const basePotency =
+      definition.potency === undefined || definition.potency === 0 ? 1 : definition.potency;
+    const potency = Math.floor(basePotency + sourceStacks * potencyPerStack);
+    if (!Number.isSafeInteger(potency) || potency < 0) {
+      throw new Error('Area status potency exceeds the safe integer range.');
+    }
+    const status = sourcedStatus(
+      {
+        ...definition,
+        potency,
+        counter: definition.counter === 0 ? 1 : (definition.counter ?? 1),
+      },
+      { kind: 'race', id: effect.tagId },
+    );
+    if (
+      statusIsImmune(source, status, state.tagRegistry, source, state.statusRegistry) ||
+      !applyStatus(
+        source,
+        status,
+        state.nowMs,
+        source,
+        state.tagRegistry,
+        state.statusRegistry ?? CORE_STATUS_REGISTRY,
+        state.resolvingActorId,
+        1,
+        state,
+      )
+    ) {
+      continue;
+    }
+    applied.push(`${source.id}:${status.id}`);
+    if (action) {
+      const reactions = runStatusAppliedReactions(state, source, source, action, status);
+      applied.push(...reactions.applied);
+    }
+  }
+  if (applied.length > 0 && configuration.cost && costStatus) {
+    const remaining = Math.floor(availableCost - configuration.cost.amount);
+    if (remaining <= 0) {
+      removeActorEffects(source, (candidate) => candidate === costStatus);
+    } else {
+      costStatus.potency = remaining;
+    }
+    applied.push(`status-consumed:${configuration.cost.statusId}`);
+    if (configuration.cost.statusId === 'core:charge') {
+      applied.push(`charge-consumed:${configuration.cost.statusId}`);
     }
   }
   return applied;
@@ -3032,7 +3107,7 @@ function runEffects(
     damageRatio: entry.damageFinal / Math.max(1, defender.hp.maximum),
     effectiveDamage: entry.effectiveDamage === true,
     attacker,
-    defender,
+    defender: { ...defender, hpRatio: defender.hp.current / defender.hp.maximum },
     action,
   };
   const reactiveEffects =
@@ -3052,6 +3127,14 @@ function runEffects(
         const reactions = runStatusAppliedReactions(state, defender, defender, action, status);
         applied.push(...reactions.applied);
         entry.tagInteractions.push(...interactionLogs(reactions.rules));
+      }
+      continue;
+    }
+    if (effect.type === 'area_effect') {
+      const appliedArea = applyAreaEffect(state, defender, effect, action);
+      if (appliedArea.length > 0) {
+        applied.push(...appliedArea);
+        if (hasTagUsageConstraint(effect)) recordTagEffectUse(defender, effect);
       }
       continue;
     }
@@ -3526,6 +3609,38 @@ function processDamageReactions(
         }
       }
       entry.tagInteractions.push(...interactionLogs([effect]));
+    } else if (effect.type === 'on_self_effects' && Array.isArray(effect.value)) {
+      let appliedAny = false;
+      for (const value of effect.value) {
+        if (typeof value !== 'object' || value === null || !('id' in value)) continue;
+        const payload = sourcedStatus(value as AppliedCombatEffect, {
+          kind: 'race',
+          id: effect.tagId,
+        });
+        if (
+          typeof payload.id !== 'string' ||
+          statusIsImmune(attacker, payload, state.tagRegistry, attacker, state.statusRegistry) ||
+          !applyStatus(
+            attacker,
+            payload,
+            state.nowMs,
+            attacker,
+            state.tagRegistry,
+            state.statusRegistry ?? CORE_STATUS_REGISTRY,
+            state.resolvingActorId,
+            1,
+            state,
+          )
+        ) {
+          continue;
+        }
+        entry.effectsApplied.push(`${attacker.id}:${payload.id}`);
+        const reactions = runStatusAppliedReactions(state, attacker, attacker, action, payload);
+        entry.effectsApplied.push(...reactions.applied);
+        entry.tagInteractions.push(...interactionLogs(reactions.rules));
+        appliedAny = true;
+      }
+      if (appliedAny) entry.tagInteractions.push(...interactionLogs([effect]));
     } else if (
       (effect.type === 'vampirism' || effect.type === 'flat_vampirism') &&
       typeof effect.value === 'number' &&

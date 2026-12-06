@@ -7902,7 +7902,7 @@
         {
           "id": "advantage-3",
           "name": "Vantagem",
-          "description": "efeitos e Mix Elemental dependem da afinidade"
+          "description": "Efeitos e Mix Elemental dependem da afinidade. Explosão Elemental: acertos do elemento de origem aplicam Redução de Defesa 6/1 e concedem Aumento de Ataque 4/1, Pressa 4/2 e Benção 4/2 a cada quatro ações; sob dano pesado ou HP ≤30%, gasta 8 Cargas para afetar inimigos a 1 célula e ganhar Escudo 10/4 e Benção 4/4."
         },
         {
           "id": "advantage-4",
@@ -7982,10 +7982,10 @@
       "id": "race:elemental-single-origin",
       "name": "Trava Elemental",
       "category": "affinity",
-      "description": "A afinidade escolhida reduz dano do mesmo elemento e dobra dano do elemento oposto.",
+      "description": "A afinidade escolhida reduz dano do mesmo elemento e dobra dano do elemento oposto. Explosão Elemental: acertos com o elemento de origem aplicam Redução de Defesa 6/1 e concedem Aumento de Ataque 4/1, Pressa 4/2 e Benção 4/2, com intervalo de quatro ações. Ao receber dano pesado (ao menos 20% do HP máximo) ou chegar a 30% do HP, consome 8 Cargas para explodir em raio 1, aplicar o efeito do elemento de origem aos inimigos próximos e ganhar Escudo 10/4 e Benção 4/4.",
       "origin": "Notion: Sistemas originais do RP — Elementais",
       "activationConditions": ["recebe dano elemental"],
-      "eventsObserved": ["damage.incoming", "damage.dealt"],
+      "eventsObserved": ["damage.incoming", "damage.dealt", "damage.received"],
       "modifiers": [
         {
           "id": "elemental-opposed-vulnerability",
@@ -8024,12 +8024,291 @@
               "potencyPerApplication": 1
             }
           }
+        },
+        {
+          "id": "elemental-explosion-defense-reduction",
+          "event": "damage.dealt",
+          "conditions": [
+            {
+              "path": "damage.element",
+              "op": "eq_field",
+              "value": "attacker.affinityElement"
+            }
+          ],
+          "interactionId": "race:elemental:explosion-on-origin-hit",
+          "potency": 1,
+          "priority": 30,
+          "cooldownTurns": 4,
+          "effect": {
+            "type": "on_target_effect",
+            "value": {
+              "status": {
+                "id": "core:defense-reduction",
+                "category": "debuff",
+                "potency": 6,
+                "counter": 1
+              }
+            }
+          }
+        },
+        {
+          "id": "elemental-explosion-hit-buffs",
+          "event": "damage.dealt",
+          "conditions": [
+            {
+              "path": "damage.element",
+              "op": "eq_field",
+              "value": "attacker.affinityElement"
+            }
+          ],
+          "interactionId": "race:elemental:explosion-hit-buffs",
+          "potency": 1,
+          "priority": 29,
+          "cooldownTurns": 4,
+          "cooldownFromRule": "elemental-explosion-defense-reduction",
+          "effect": {
+            "type": "on_self_effects",
+            "value": [
+              {
+                "id": "core:attack-increase",
+                "category": "buff",
+                "potency": 4,
+                "counter": 1
+              },
+              {
+                "id": "core:haste",
+                "category": "buff",
+                "potency": 4,
+                "counter": 2
+              },
+              {
+                "id": "core:blessing",
+                "category": "buff",
+                "potency": 4,
+                "counter": 2
+              }
+            ]
+          }
+        },
+        {
+          "id": "elemental-explosion-emergency-fire",
+          "event": "damage.received",
+          "conditions": [
+            { "path": "defender.affinityElement", "op": "eq", "value": "fire" },
+            { "path": "defender.state", "op": "eq", "value": "alive" }
+          ],
+          "anyConditions": [
+            { "path": "defender.hpRatio", "op": "lte", "value": 0.3 },
+            { "path": "damageRatio", "op": "gte", "value": 0.2 }
+          ],
+          "interactionId": "race:elemental:explosion-emergency",
+          "potency": 1,
+          "priority": 40,
+          "effect": {
+            "type": "area_effect",
+            "value": {
+              "range": 1,
+              "scope": "opposing_side",
+              "statuses": [{ "id": "core:burn", "category": "dot", "potency": 6, "counter": 3 }],
+              "selfStatuses": [
+                { "id": "core:shield", "category": "buff", "potency": 10, "counter": 4 },
+                { "id": "core:blessing", "category": "buff", "potency": 4, "counter": 4 }
+              ],
+              "cost": { "statusId": "core:charge", "amount": 8 }
+            }
+          }
+        },
+        {
+          "id": "elemental-explosion-emergency-water",
+          "event": "damage.received",
+          "conditions": [
+            { "path": "defender.affinityElement", "op": "eq", "value": "water" },
+            { "path": "defender.state", "op": "eq", "value": "alive" }
+          ],
+          "anyConditions": [
+            { "path": "defender.hpRatio", "op": "lte", "value": 0.3 },
+            { "path": "damageRatio", "op": "gte", "value": 0.2 }
+          ],
+          "interactionId": "race:elemental:explosion-emergency",
+          "potency": 1,
+          "priority": 40,
+          "effect": {
+            "type": "area_effect",
+            "value": {
+              "range": 1,
+              "scope": "opposing_side",
+              "statuses": [
+                { "id": "core:confusion", "category": "debuff", "potency": 6, "counter": 3 }
+              ],
+              "selfStatuses": [
+                { "id": "core:shield", "category": "buff", "potency": 10, "counter": 4 },
+                { "id": "core:blessing", "category": "buff", "potency": 4, "counter": 4 }
+              ],
+              "cost": { "statusId": "core:charge", "amount": 8 }
+            }
+          }
+        },
+        {
+          "id": "elemental-explosion-emergency-earth",
+          "event": "damage.received",
+          "conditions": [
+            { "path": "defender.affinityElement", "op": "eq", "value": "earth" },
+            { "path": "defender.state", "op": "eq", "value": "alive" }
+          ],
+          "anyConditions": [
+            { "path": "defender.hpRatio", "op": "lte", "value": 0.3 },
+            { "path": "damageRatio", "op": "gte", "value": 0.2 }
+          ],
+          "interactionId": "race:elemental:explosion-emergency",
+          "potency": 1,
+          "priority": 40,
+          "effect": {
+            "type": "area_effect",
+            "value": {
+              "range": 1,
+              "scope": "opposing_side",
+              "statuses": [
+                { "id": "core:fragmentation", "category": "debuff", "potency": 6, "counter": 3 }
+              ],
+              "selfStatuses": [
+                { "id": "core:shield", "category": "buff", "potency": 10, "counter": 4 },
+                { "id": "core:blessing", "category": "buff", "potency": 4, "counter": 4 }
+              ],
+              "cost": { "statusId": "core:charge", "amount": 8 }
+            }
+          }
+        },
+        {
+          "id": "elemental-explosion-emergency-air",
+          "event": "damage.received",
+          "conditions": [
+            { "path": "defender.affinityElement", "op": "eq", "value": "air" },
+            { "path": "defender.state", "op": "eq", "value": "alive" }
+          ],
+          "anyConditions": [
+            { "path": "defender.hpRatio", "op": "lte", "value": 0.3 },
+            { "path": "damageRatio", "op": "gte", "value": 0.2 }
+          ],
+          "interactionId": "race:elemental:explosion-emergency",
+          "potency": 1,
+          "priority": 40,
+          "effect": {
+            "type": "area_effect",
+            "value": {
+              "range": 1,
+              "scope": "opposing_side",
+              "statuses": [
+                { "id": "core:rupture", "category": "debuff", "potency": 0, "counter": 2 }
+              ],
+              "selfStatuses": [
+                { "id": "core:shield", "category": "buff", "potency": 10, "counter": 4 },
+                { "id": "core:blessing", "category": "buff", "potency": 4, "counter": 4 }
+              ],
+              "cost": { "statusId": "core:charge", "amount": 8 }
+            }
+          }
+        },
+        {
+          "id": "elemental-explosion-emergency-shadow",
+          "event": "damage.received",
+          "conditions": [
+            { "path": "defender.affinityElement", "op": "eq", "value": "shadow" },
+            { "path": "defender.state", "op": "eq", "value": "alive" }
+          ],
+          "anyConditions": [
+            { "path": "defender.hpRatio", "op": "lte", "value": 0.3 },
+            { "path": "damageRatio", "op": "gte", "value": 0.2 }
+          ],
+          "interactionId": "race:elemental:explosion-emergency",
+          "potency": 1,
+          "priority": 40,
+          "effect": {
+            "type": "area_effect",
+            "value": {
+              "range": 1,
+              "scope": "opposing_side",
+              "statuses": [
+                { "id": "core:slowness", "category": "debuff", "potency": 6, "counter": 3 }
+              ],
+              "selfStatuses": [
+                { "id": "core:shield", "category": "buff", "potency": 10, "counter": 4 },
+                { "id": "core:blessing", "category": "buff", "potency": 4, "counter": 4 }
+              ],
+              "cost": { "statusId": "core:charge", "amount": 8 }
+            }
+          }
+        },
+        {
+          "id": "elemental-explosion-emergency-light",
+          "event": "damage.received",
+          "conditions": [
+            { "path": "defender.affinityElement", "op": "eq", "value": "light" },
+            { "path": "defender.state", "op": "eq", "value": "alive" }
+          ],
+          "anyConditions": [
+            { "path": "defender.hpRatio", "op": "lte", "value": 0.3 },
+            { "path": "damageRatio", "op": "gte", "value": 0.2 }
+          ],
+          "interactionId": "race:elemental:explosion-emergency",
+          "potency": 1,
+          "priority": 40,
+          "effect": {
+            "type": "area_effect",
+            "value": {
+              "range": 1,
+              "scope": "opposing_side",
+              "statuses": [
+                { "id": "core:fragile", "category": "debuff", "potency": 4, "counter": 3 }
+              ],
+              "selfStatuses": [
+                { "id": "core:shield", "category": "buff", "potency": 10, "counter": 4 },
+                { "id": "core:blessing", "category": "buff", "potency": 4, "counter": 4 }
+              ],
+              "cost": { "statusId": "core:charge", "amount": 8 }
+            }
+          }
+        },
+        {
+          "id": "elemental-explosion-emergency-poison",
+          "event": "damage.received",
+          "conditions": [
+            { "path": "defender.affinityElement", "op": "eq", "value": "poison" },
+            { "path": "defender.state", "op": "eq", "value": "alive" }
+          ],
+          "anyConditions": [
+            { "path": "defender.hpRatio", "op": "lte", "value": 0.3 },
+            { "path": "damageRatio", "op": "gte", "value": 0.2 }
+          ],
+          "interactionId": "race:elemental:explosion-emergency",
+          "potency": 1,
+          "priority": 40,
+          "effect": {
+            "type": "area_effect",
+            "value": {
+              "range": 1,
+              "scope": "opposing_side",
+              "statuses": [{ "id": "core:poison", "category": "dot", "potency": 15, "counter": 1 }],
+              "selfStatuses": [
+                { "id": "core:shield", "category": "buff", "potency": 10, "counter": 4 },
+                { "id": "core:blessing", "category": "buff", "potency": 4, "counter": 4 }
+              ],
+              "cost": { "statusId": "core:charge", "amount": 8 }
+            }
+          }
         }
       ],
       "interactions": [
         {
           "id": "element-lock",
           "counterplay": "Escolha uma origem elemental e proteja-se do elemento oposto."
+        },
+        {
+          "id": "explosion-origin-hit",
+          "counterplay": "Evite o elemento de origem para impedir as aplicações a cada quatro ações."
+        },
+        {
+          "id": "explosion-emergency",
+          "counterplay": "Mantenha HP acima de 30% e evite golpes pesados enquanto o Elemental acumula oito Cargas."
         }
       ],
       "requirements": [],

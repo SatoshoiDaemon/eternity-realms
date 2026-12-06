@@ -62,6 +62,32 @@ function actor(
   };
 }
 
+function areaEffectTag(id: string, event: string, value: unknown): EnemyTagDefinition {
+  return {
+    id,
+    category: 'behavior',
+    name: 'Area-effect test',
+    description: 'Reusable area-effect test tag.',
+    origin: 'test',
+    activationConditions: [],
+    eventsObserved: [event],
+    modifiers: [
+      {
+        id: `${id}:rule`,
+        event,
+        conditions: [],
+        interactionId: `${id}:interaction`,
+        potency: 1,
+        priority: 1,
+        effect: { type: 'area_effect', value },
+      },
+    ],
+    interactions: [{ id: `${id}:interaction`, counterplay: 'Test area-effect behavior.' }],
+    requirements: [],
+    properties: ['test'],
+  };
+}
+
 describe('deterministic event combat', () => {
   it('rejects invalid world-clock origins and safely declines overflowed banishment expiry', () => {
     const actors = [actor('a-player', 'party'), actor('z-enemy', 'enemy')];
@@ -2801,8 +2827,8 @@ describe('deterministic event combat', () => {
     };
     const malformedListTag: EnemyTagDefinition = {
       ...sourceTag,
-      eventsObserved: ['damage.received', 'action.used'],
-      modifiers: (['damage.received', 'action.used'] as const).flatMap((event) =>
+      eventsObserved: ['damage.received', 'damage.dealt', 'action.used'],
+      modifiers: (['damage.received', 'damage.dealt', 'action.used'] as const).flatMap((event) =>
         (event === 'action.used'
           ? [[], multipleStatusPayload.value]
           : [multipleStatusPayload.value]
@@ -2820,15 +2846,7 @@ describe('deterministic event combat', () => {
       ...[...content.enemyTags.values()].filter(({ id }) => id !== sourceTag.id),
       malformedListTag,
     ]);
-    const selfSupport: CombatAction = {
-      id: 'test:multiple-self-effects-action',
-      name: 'Self support',
-      kind: 'support',
-      target: 'self',
-      intervalMs: 1_000,
-      accuracy: 1,
-      effects: [],
-    };
+    const selfSupport: CombatAction = { ...strike, id: 'test:multiple-self-effects-action' };
     const feral = actor('a-feral', 'party', {
       tags: [malformedListTag.id],
       actions: [selfSupport],
@@ -4394,6 +4412,651 @@ describe('deterministic event combat', () => {
         tagUseAtActionCounts: { 'source-stun-rule': 0 },
       }).effects,
     ).not.toEqual(expect.arrayContaining([expect.objectContaining({ id: 'core:fragile' })]));
+  });
+
+  it('executes a charged area reaction to heavy damage and grants its configured self statuses', () => {
+    const content = loadOfficialContent();
+    const elementalExplosion = {
+      id: 'mod:charged-damage-area',
+      category: 'behavior' as const,
+      name: 'Charged damage area',
+      description: 'A costly reaction that affects nearby opponents and its source.',
+      origin: 'mod:test',
+      activationConditions: ['receive heavy damage'],
+      eventsObserved: ['damage.received'],
+      modifiers: [
+        {
+          id: 'mod:charged-damage-area:rule',
+          event: 'damage.received',
+          conditions: [{ path: 'defender.affinityElement', op: 'eq', value: 'fire' }],
+          anyConditions: [{ path: 'damageRatio', op: 'gte', value: 0.2 }],
+          interactionId: 'mod:charged-damage-area',
+          potency: 1,
+          priority: 1,
+          cooldownTurns: 4,
+          effect: {
+            type: 'area_effect' as const,
+            value: {
+              range: 1,
+              scope: 'opposing_side' as const,
+              statuses: [{ id: 'core:burn', category: 'dot', potency: 6, counter: 3 }],
+              selfStatuses: [
+                { id: 'core:shield', category: 'buff', potency: 10, counter: 4 },
+                { id: 'core:blessing', category: 'buff', potency: 4, counter: 4 },
+              ],
+              cost: { statusId: 'core:charge', amount: 8 },
+            },
+          },
+        },
+      ],
+      interactions: [{ id: 'charged-area', counterplay: 'Avoid causing a charged hit.' }],
+      requirements: [],
+      properties: ['modded'],
+    };
+    const tagRegistry = loadTagRegistry([...content.enemyTags.values(), elementalExplosion]);
+    const result = advanceCombat(
+      createCombatState(
+        'charged-damage-area',
+        [
+          actor('a-elemental', 'party', {
+            tags: [elementalExplosion.id],
+            affinityElement: 'fire',
+            actions: [],
+            effects: [{ id: 'core:charge', category: 'buff', potency: 8, counter: 99 }],
+          }),
+          actor('z-attacker', 'enemy'),
+        ],
+        82,
+        {},
+        tagRegistry,
+        [...content.effects.values()] as unknown as CombatStatusDefinition[],
+      ),
+      0,
+    );
+
+    const elemental = result.actors.find(({ id }) => id === 'a-elemental')!;
+    const attacker = result.actors.find(({ id }) => id === 'z-attacker')!;
+    expect(attacker.effects).toContainEqual(
+      expect.objectContaining({ id: 'core:burn', potency: 6, counter: 3 }),
+    );
+    expect(elemental.effects).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: 'core:shield', potency: 10, counter: 4 }),
+        expect.objectContaining({ id: 'core:blessing', potency: 4, counter: 4 }),
+      ]),
+    );
+    expect(elemental.effects).not.toContainEqual(expect.objectContaining({ id: 'core:charge' }));
+  });
+
+  it('applies zero and omitted self-status values through an action-used area effect', () => {
+    const content = loadOfficialContent();
+    const tag = areaEffectTag('mod:default-self-area', 'action.used', {
+      range: 1,
+      scope: 'opposing_side',
+      statuses: [{ id: 'core:burn', category: 'dot', potency: 2, counter: 3 }],
+      selfStatuses: [
+        { id: 'core:blessing', category: 'buff', potency: 0, counter: 0 },
+        { id: 'core:shield', category: 'buff' },
+      ],
+    });
+    const support: CombatAction = {
+      id: 'test:default-self-area-action',
+      name: 'Area support',
+      kind: 'support',
+      target: 'self',
+      intervalMs: 1_000,
+      accuracy: 1,
+      effects: [],
+    };
+    const state = createCombatState(
+      'default-self-area',
+      [
+        actor('a-source', 'party', {
+          tags: [tag.id],
+          actions: [support],
+          actionPriority: [support.id],
+        }),
+        actor('z-target', 'enemy', { actions: [], nextEventAt: 100_000 }),
+      ],
+      90,
+      {},
+      [...content.enemyTags.values(), tag],
+      [...content.effects.values()] as unknown as CombatStatusDefinition[],
+    );
+    state.statusRegistry = undefined;
+
+    const result = advanceCombat(state, 0);
+
+    expect(result.actors.find(({ id }) => id === 'a-source')?.effects).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: 'core:blessing', potency: 1, counter: 1 }),
+        expect.objectContaining({ id: 'core:shield', potency: 1, counter: 1 }),
+      ]),
+    );
+    expect(result.actors.find(({ id }) => id === 'z-target')?.effects).toContainEqual(
+      expect.objectContaining({ id: 'core:burn', potency: 2, counter: 3 }),
+    );
+  });
+
+  it('preserves area cost when every target and self status is immune', () => {
+    const content = loadOfficialContent();
+    const tag = areaEffectTag('mod:immune-area-cost', 'damage.received', {
+      range: 1,
+      scope: 'opposing_side',
+      statuses: [{ id: 'core:burn', category: 'dot', potency: 2, counter: 3 }],
+      selfStatuses: [{ id: 'core:shield', category: 'buff' }],
+      cost: { statusId: 'core:charge', amount: 8 },
+    });
+    const result = advanceCombat(
+      createCombatState(
+        'immune-area-cost',
+        [
+          actor('a-source', 'party', {
+            tags: [tag.id],
+            actions: [],
+            statusImmunities: ['core:shield'],
+            effects: [{ id: 'core:charge', category: 'buff', potency: 8, counter: 99 }],
+          }),
+          actor('z-attacker', 'enemy', {
+            actions: [strike],
+            statusImmunities: ['core:burn'],
+          }),
+        ],
+        91,
+        {},
+        [...content.enemyTags.values(), tag],
+        [...content.effects.values()] as unknown as CombatStatusDefinition[],
+      ),
+      0,
+    );
+
+    expect(result.actors.find(({ id }) => id === 'a-source')?.effects).toContainEqual(
+      expect.objectContaining({ id: 'core:charge', potency: 8 }),
+    );
+    expect(result.actors.find(({ id }) => id === 'a-source')?.effects).not.toEqual(
+      expect.arrayContaining([expect.objectContaining({ id: 'core:shield' })]),
+    );
+    expect(result.actors.find(({ id }) => id === 'z-attacker')?.effects).not.toEqual(
+      expect.arrayContaining([expect.objectContaining({ id: 'core:burn' })]),
+    );
+  });
+
+  it('supports partial non-Charge area costs without spending resources on failed self applications', () => {
+    const content = loadOfficialContent();
+    const tag = areaEffectTag('mod:partial-area-cost', 'damage.received', {
+      range: 1,
+      scope: 'opposing_side',
+      statuses: [{ id: 'core:burn', category: 'dot', potency: 2, counter: 3 }],
+      selfStatuses: [{ id: 'core:blessing', category: 'buff', potency: 0, counter: 0 }],
+      cost: { statusId: 'core:blessing', amount: 4 },
+    });
+    const result = advanceCombat(
+      createCombatState(
+        'partial-area-cost',
+        [
+          actor('a-source', 'party', {
+            tags: [tag.id],
+            actions: [],
+            effects: [{ id: 'core:blessing', category: 'buff', potency: 8, counter: 99 }],
+          }),
+          actor('z-attacker', 'enemy'),
+        ],
+        92,
+        {},
+        [...content.enemyTags.values(), tag],
+        [...content.effects.values()] as unknown as CombatStatusDefinition[],
+      ),
+      0,
+    );
+
+    const source = result.actors.find(({ id }) => id === 'a-source')!;
+    const triggeringLog = result.log.find(({ actorId }) => actorId === 'z-attacker')!;
+    expect(source.effects).toContainEqual(
+      expect.objectContaining({ id: 'core:blessing', potency: 4 }),
+    );
+    expect(triggeringLog.effectsApplied).toContain('status-consumed:core:blessing');
+    expect(triggeringLog.effectsApplied).not.toContain('charge-consumed:core:charge');
+    expect(result.actors.find(({ id }) => id === 'z-attacker')?.effects).toContainEqual(
+      expect.objectContaining({ id: 'core:burn', potency: 2 }),
+    );
+  });
+
+  it('uses omitted status potency as one when checking and consuming an area-effect cost', () => {
+    const content = loadOfficialContent();
+    const tag = areaEffectTag('mod:default-cost-area', 'damage.received', {
+      range: 1,
+      scope: 'opposing_side',
+      statuses: [{ id: 'core:burn', category: 'dot', potency: 2, counter: 3 }],
+      cost: { statusId: 'core:charge', amount: 1 },
+    });
+    const state = createCombatState(
+      'default-cost-area',
+      [
+        actor('a-source', 'party', {
+          tags: [tag.id],
+          actions: [],
+          effects: [{ id: 'core:charge', category: 'buff', potency: 4, counter: 99 }],
+        }),
+        actor('z-attacker', 'enemy'),
+      ],
+      95,
+      {},
+      [...content.enemyTags.values(), tag],
+      [...content.effects.values()] as unknown as CombatStatusDefinition[],
+    );
+    state.actors.find(({ id }) => id === 'a-source')!.effects[0]!.potency = undefined;
+    const result = advanceCombat(state, 0);
+
+    expect(result.actors.find(({ id }) => id === 'z-attacker')?.effects).toContainEqual(
+      expect.objectContaining({ id: 'core:burn', potency: 2, counter: 3 }),
+    );
+    expect(result.actors.find(({ id }) => id === 'a-source')?.effects).not.toEqual(
+      expect.arrayContaining([expect.objectContaining({ id: 'core:charge' })]),
+    );
+    expect(result.log.find(({ actorId }) => actorId === 'z-attacker')?.effectsApplied).toEqual(
+      expect.arrayContaining(['z-attacker:core:burn', 'status-consumed:core:charge']),
+    );
+  });
+
+  it.each([undefined, 7])(
+    'declines environmental area effects when eight Cargas are missing or insufficient',
+    (charge) => {
+      const content = loadOfficialContent();
+      const tag = areaEffectTag('mod:environment-cost', 'environment.tick', {
+        range: 1,
+        scope: 'opposing_side',
+        statuses: [{ id: 'core:burn', category: 'dot', potency: 2, counter: 3 }],
+        cost: { statusId: 'core:charge', amount: 8 },
+      });
+      const source = actor('a-source', 'party', {
+        tags: [tag.id],
+        actions: [],
+        effects:
+          charge === undefined
+            ? []
+            : [{ id: 'core:charge', category: 'buff', potency: charge, counter: 99 }],
+      });
+      const result = advanceCombat(
+        createCombatState(
+          `environment-area-cost:${String(charge)}`,
+          [source, actor('z-target', 'enemy', { actions: [], nextEventAt: 100_000 })],
+          93,
+          {},
+          [...content.enemyTags.values(), tag],
+          [...content.effects.values()] as unknown as CombatStatusDefinition[],
+        ),
+        0,
+      );
+
+      expect(result.actors.find(({ id }) => id === 'z-target')?.effects).not.toEqual(
+        expect.arrayContaining([expect.objectContaining({ id: 'core:burn' })]),
+      );
+      if (charge === undefined) {
+        expect(result.actors.find(({ id }) => id === 'a-source')?.effects).not.toEqual(
+          expect.arrayContaining([expect.objectContaining({ id: 'core:charge' })]),
+        );
+      } else {
+        expect(result.actors.find(({ id }) => id === 'a-source')?.effects).toContainEqual(
+          expect.objectContaining({ id: 'core:charge', potency: 7 }),
+        );
+      }
+    },
+  );
+
+  it('rejects unsafe self-status potency from an environmental area effect', () => {
+    const tag = areaEffectTag('mod:unsafe-self-area', 'environment.tick', {
+      range: 1,
+      scope: 'opposing_side',
+      statuses: [{ id: 'core:burn', category: 'dot', potency: 1, counter: 2 }],
+      selfStatuses: [{ id: 'core:shield', category: 'buff', potency: Number.MAX_SAFE_INTEGER + 1 }],
+    });
+    const state = createCombatState(
+      'unsafe-self-area',
+      [
+        actor('a-source', 'party', { tags: [tag.id], actions: [] }),
+        actor('z-target', 'enemy', { actions: [], nextEventAt: 100_000 }),
+      ],
+      94,
+      {},
+      [tag],
+    );
+
+    expect(() => advanceCombat(state, 0)).toThrow(
+      'Area status potency exceeds the safe integer range.',
+    );
+  });
+
+  it.each([
+    ['fire', 'core:burn', 6, 3],
+    ['water', 'core:confusion', 6, 3],
+    ['earth', 'core:fragmentation', 6, 3],
+    ['air', 'core:rupture', 1, 2],
+    ['shadow', 'core:slowness', 6, 3],
+    ['light', 'core:fragile', 4, 3],
+    ['poison', 'core:poison', 15, 1],
+  ])(
+    'Elemental explosion spends eight Carga and applies the %s reaction to nearby enemies',
+    (element, statusId, potency, duration) => {
+      const content = loadOfficialContent();
+      const race = content.races.get('elemental')!;
+      const result = advanceCombat(
+        createCombatState(
+          `elemental-explosion:${element}`,
+          [
+            actor('a-elemental', 'party', {
+              tags: [race.combatTag!.id],
+              affinityElement: element,
+              actions: [],
+              hp: { current: 100, maximum: 100 },
+              effects: [{ id: 'core:charge', category: 'buff', potency: 8, counter: 99 }],
+            }),
+            actor('b-nearby-enemy', 'enemy', { actions: [], nextEventAt: 100_000 }),
+            actor('z-attacker', 'enemy', { nextEventAt: 0 }),
+          ],
+          83,
+          {},
+          [...content.enemyTags.values()],
+          [...content.effects.values()] as unknown as CombatStatusDefinition[],
+        ),
+        0,
+      );
+
+      const elemental = result.actors.find(({ id }) => id === 'a-elemental')!;
+      if (statusId === 'core:rupture') {
+        expect(
+          result.log.find(({ actorId }) => actorId === 'z-attacker')?.effectsApplied,
+        ).toContain('b-nearby-enemy:core:rupture');
+      } else {
+        for (const targetId of ['b-nearby-enemy', 'z-attacker']) {
+          expect(result.actors.find(({ id }) => id === targetId)?.effects).toContainEqual(
+            expect.objectContaining({ id: statusId, potency, counter: duration }),
+          );
+        }
+      }
+      expect(elemental.effects).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ id: 'core:shield', potency: 10, counter: 4 }),
+          expect.objectContaining({ id: 'core:blessing', potency: 4, counter: 4 }),
+        ]),
+      );
+      expect(elemental.effects).not.toContainEqual(expect.objectContaining({ id: 'core:charge' }));
+    },
+  );
+
+  it('triggers Elemental explosion below thirty percent HP after a light hit', () => {
+    const content = loadOfficialContent();
+    const race = content.races.get('elemental')!;
+    const result = advanceCombat(
+      createCombatState(
+        'elemental-explosion-low-hp',
+        [
+          actor('a-elemental', 'party', {
+            tags: [race.combatTag!.id],
+            affinityElement: 'water',
+            actions: [],
+            hp: { current: 30, maximum: 100 },
+            effects: [{ id: 'core:charge', category: 'buff', potency: 8, counter: 99 }],
+          }),
+          actor('z-attacker', 'enemy', {
+            actions: [
+              {
+                ...strike,
+                damage: { ...strike.damage!, amount: 5 },
+              },
+            ],
+          }),
+        ],
+        84,
+        {},
+        [...content.enemyTags.values()],
+        [...content.effects.values()] as unknown as CombatStatusDefinition[],
+      ),
+      0,
+    );
+
+    expect(result.actors.find(({ id }) => id === 'a-elemental')?.effects).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: 'core:shield', potency: 10, counter: 4 }),
+        expect.objectContaining({ id: 'core:blessing', potency: 4, counter: 4 }),
+      ]),
+    );
+    expect(result.actors.find(({ id }) => id === 'z-attacker')?.effects).toContainEqual(
+      expect.objectContaining({ id: 'core:confusion', potency: 6, counter: 3 }),
+    );
+  });
+
+  it('requires eight Carga and an emergency trigger before Elemental explosion', () => {
+    const content = loadOfficialContent();
+    const race = content.races.get('elemental')!;
+    const resolve = (charges: number, damage: number) =>
+      advanceCombat(
+        createCombatState(
+          `elemental-explosion-gate:${charges}:${damage}`,
+          [
+            actor('a-elemental', 'party', {
+              tags: [race.combatTag!.id],
+              affinityElement: 'fire',
+              actions: [],
+              hp: { current: 100, maximum: 100 },
+              effects:
+                charges > 0
+                  ? [{ id: 'core:charge', category: 'buff', potency: charges, counter: 99 }]
+                  : [],
+            }),
+            actor('z-attacker', 'enemy', {
+              actions: [
+                {
+                  ...strike,
+                  damage: { ...strike.damage!, amount: damage },
+                },
+              ],
+            }),
+          ],
+          85 + charges + damage,
+          {},
+          [...content.enemyTags.values()],
+          [...content.effects.values()] as unknown as CombatStatusDefinition[],
+        ),
+        0,
+      );
+
+    const insufficientCharge = resolve(7, 40);
+    const safeHit = resolve(8, 10);
+    const missingCharge = resolve(0, 40);
+    for (const result of [insufficientCharge, safeHit, missingCharge]) {
+      expect(result.actors.find(({ id }) => id === 'a-elemental')?.effects).not.toEqual(
+        expect.arrayContaining([expect.objectContaining({ id: 'core:shield' })]),
+      );
+      expect(result.actors.find(({ id }) => id === 'z-attacker')?.effects).not.toEqual(
+        expect.arrayContaining([expect.objectContaining({ id: 'core:burn' })]),
+      );
+    }
+    expect(
+      insufficientCharge.actors.find(({ id }) => id === 'a-elemental')?.effects,
+    ).toContainEqual(expect.objectContaining({ id: 'core:charge', potency: 7 }));
+    expect(safeHit.actors.find(({ id }) => id === 'a-elemental')?.effects).toContainEqual(
+      expect.objectContaining({ id: 'core:charge', potency: 8 }),
+    );
+    expect(missingCharge.actors.find(({ id }) => id === 'a-elemental')?.effects).not.toEqual(
+      expect.arrayContaining([expect.objectContaining({ id: 'core:charge' })]),
+    );
+  });
+
+  it.each([
+    ['fire', 'fire', true],
+    ['water', 'water', true],
+    ['fire', 'water', false],
+  ])(
+    'Elemental origin hit %s with affinity %s triggers only when the elements match',
+    (affinityElement, hitElement, matchesAffinity) => {
+      const content = loadOfficialContent();
+      const race = content.races.get('elemental')!;
+      const originAttack: CombatAction = {
+        ...strike,
+        id: `test:elemental-origin-${hitElement}`,
+        kind: 'magic',
+        damage: { ...strike.damage!, amount: 10, channel: 'magical', element: hitElement },
+      };
+      const characterActor = createCharacterCombatActor(
+        {
+          ...createCharacter({
+            id: `elemental-origin-${affinityElement}-${hitElement}`,
+            name: 'Elemental',
+            raceId: 'elemental',
+            classId: 'wanderer',
+          }),
+          racialElement: affinityElement,
+        },
+        content.items,
+        { accuracy: 1, intervalMs: 1_000 },
+        [],
+        race,
+      );
+      expect(characterActor.affinityElement).toBe(affinityElement);
+      const sourceId = characterActor.id;
+      const result = advanceCombat(
+        createCombatState(
+          `elemental-origin-hit:${hitElement}`,
+          [
+            {
+              ...characterActor,
+              actions: [originAttack],
+              actionPriority: [originAttack.id],
+            },
+            actor('z-target', 'enemy', {
+              actions: [],
+              hp: { current: 10_000, maximum: 10_000 },
+              nextEventAt: 100_000,
+            }),
+          ],
+          87,
+          {},
+          [...content.enemyTags.values()],
+          [...content.effects.values()] as unknown as CombatStatusDefinition[],
+        ),
+        0,
+      );
+
+      if (matchesAffinity) {
+        expect(result.actors.find(({ id }) => id === 'z-target')?.effects).toContainEqual(
+          expect.objectContaining({ id: 'core:defense-reduction', potency: 6, counter: 1 }),
+        );
+        expect(result.actors.find(({ id }) => id === sourceId)?.effects).toEqual(
+          expect.arrayContaining([
+            expect.objectContaining({ id: 'core:attack-increase', potency: 4, counter: 1 }),
+            expect.objectContaining({ id: 'core:haste', potency: 4, counter: 2 }),
+            expect.objectContaining({ id: 'core:blessing', potency: 4, counter: 2 }),
+          ]),
+        );
+      } else {
+        expect(result.actors.find(({ id }) => id === 'z-target')?.effects).not.toEqual(
+          expect.arrayContaining([expect.objectContaining({ id: 'core:defense-reduction' })]),
+        );
+        expect(result.actors.find(({ id }) => id === sourceId)?.effects).not.toEqual(
+          expect.arrayContaining([expect.objectContaining({ id: 'core:attack-increase' })]),
+        );
+      }
+    },
+  );
+
+  it('reuses Elemental origin-hit effects after four of its own turns', () => {
+    const content = loadOfficialContent();
+    const race = content.races.get('elemental')!;
+    const originAttack: CombatAction = {
+      ...strike,
+      id: 'test:elemental-origin-cooldown',
+      intervalMs: 1_000,
+      kind: 'magic',
+      damage: { ...strike.damage!, amount: 10, channel: 'magical', element: 'fire' },
+    };
+    let state = createCombatState(
+      'elemental-origin-cooldown',
+      [
+        actor('a-elemental', 'party', {
+          tags: [race.combatTag!.id],
+          affinityElement: 'fire',
+          actions: [originAttack],
+          actionPriority: [originAttack.id],
+        }),
+        actor('z-target', 'enemy', {
+          actions: [],
+          hp: { current: 10_000, maximum: 10_000 },
+          nextEventAt: 1_000_000,
+        }),
+      ],
+      88,
+      {},
+      [...content.enemyTags.values()],
+      [...content.effects.values()] as unknown as CombatStatusDefinition[],
+    );
+
+    for (let turn = 0; turn < 5; turn += 1) {
+      const source = state.actors.find(({ id }) => id === 'a-elemental')!;
+      state = advanceCombat(state, Math.max(state.nowMs, source.nextEventAt));
+    }
+
+    const source = state.actors.find(({ id }) => id === 'a-elemental')!;
+    expect(source.actionsTaken).toBe(5);
+    expect(source.tagUseCounts?.['elemental-explosion-defense-reduction']).toBe(2);
+    expect(source.tagUseCounts?.['elemental-explosion-hit-buffs']).toBe(2);
+  });
+
+  it('runs status-applied reactions for declarative multi-status damage triggers', () => {
+    const content = loadOfficialContent();
+    const template = content.enemyTags.get('race:elemental-single-origin')!;
+    const reactiveTag: EnemyTagDefinition = {
+      ...template,
+      id: 'mod:multi-status-reaction',
+      name: 'Multi-status reaction',
+      eventsObserved: ['damage.dealt', 'status.applied'],
+      modifiers: [
+        {
+          id: 'mod:multi-status-reaction:grant',
+          event: 'damage.dealt',
+          conditions: [],
+          interactionId: 'mod:multi-status-reaction:grant',
+          potency: 1,
+          priority: 1,
+          effect: {
+            type: 'on_self_effects',
+            value: [{ id: 'core:blessing', category: 'buff', potency: 1, counter: 2 }],
+          },
+        },
+        {
+          id: 'mod:multi-status-reaction:follow-up',
+          event: 'status.applied',
+          conditions: [{ path: 'status.id', op: 'eq', value: 'core:blessing' }],
+          interactionId: 'mod:multi-status-reaction:follow-up',
+          potency: 1,
+          priority: 1,
+          effect: {
+            type: 'on_self_effect',
+            value: { id: 'core:attack-increase', category: 'buff', potency: 2, counter: 1 },
+          },
+        },
+      ],
+    };
+    const result = advanceCombat(
+      createCombatState(
+        'multi-status-applied-reaction',
+        [
+          actor('a-source', 'party', { tags: [reactiveTag.id] }),
+          actor('z-target', 'enemy', { actions: [], nextEventAt: 100_000 }),
+        ],
+        89,
+        {},
+        [...content.enemyTags.values(), reactiveTag],
+        [...content.effects.values()] as unknown as CombatStatusDefinition[],
+      ),
+      0,
+    );
+
+    expect(result.actors.find(({ id }) => id === 'a-source')?.effects).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: 'core:blessing', potency: 1 }),
+        expect.objectContaining({ id: 'core:attack-increase', potency: 2 }),
+      ]),
+    );
   });
 
   it('stops damage at a status shield and skips an expired shield before it', () => {

@@ -293,6 +293,44 @@ describe('data driven enemy tags', () => {
     }
   });
 
+  it('combines required conditions with any matching alternative condition', () => {
+    const template = registry[0]!;
+    const ruleTag = {
+      ...template,
+      id: 'mod:any-condition-group',
+      modifiers: [
+        {
+          ...template.modifiers[0]!,
+          id: 'mod:any-condition-group:rule',
+          event: 'damage.received',
+          conditions: [{ path: 'defender.affinityElement', op: 'eq', value: 'fire' }],
+          anyConditions: [
+            { path: 'defender.hpRatio', op: 'lte', value: 0.3 },
+            { path: 'damageRatio', op: 'gte', value: 0.2 },
+          ],
+          interactionId: 'mod:any-condition-group',
+          effect: {
+            type: 'on_self_effect',
+            value: { id: 'core:shield', category: 'buff', potency: 1, counter: 1 },
+          },
+        },
+      ],
+    };
+    const alternativeRegistry = loadTagRegistry([ruleTag]);
+    const evaluate = (hpRatio: number, damageRatio: number, affinityElement = 'fire') =>
+      evaluateTagEffects(
+        [ruleTag.id],
+        'damage.received',
+        { defender: { hpRatio, affinityElement }, damageRatio },
+        alternativeRegistry,
+      );
+
+    expect(evaluate(0.25, 0)).toHaveLength(1);
+    expect(evaluate(0.8, 0.25)).toHaveLength(1);
+    expect(evaluate(0.8, 0.1)).toHaveLength(0);
+    expect(evaluate(0.25, 0, 'water')).toHaveLength(0);
+  });
+
   it('matches status modifiers by affected attribute and direction', () => {
     const template = registry[0]!;
     const speedImmunity: EnemyTagDefinition = {
@@ -1317,7 +1355,7 @@ describe('data driven enemy tags', () => {
     }
   });
 
-  it('validates reusable area effects for environment and action events', () => {
+  it('validates reusable area effects for environment, action, and damage-received events', () => {
     const areaEffect = (value: unknown, event = 'environment.tick') => ({
       ...registry[0]!,
       id: 'test:area-effect',
@@ -1342,10 +1380,13 @@ describe('data driven enemy tags', () => {
         { id: 'core:slowness', category: 'debuff', potency: 1, counter: 1 },
         { id: 'core:rooted', category: 'debuff', potency: 1, counter: 1 },
       ],
+      selfStatuses: [{ id: 'core:shield', category: 'buff', potency: 10, counter: 4 }],
+      cost: { statusId: 'core:charge', amount: 8 },
       movement: { kind: 'pull', baseDistance: 1, distancePerStack: 1 },
     };
 
     expect(loadTagRegistry([areaEffect(valid)])).toHaveLength(1);
+    expect(loadTagRegistry([areaEffect(valid, 'damage.received')])).toHaveLength(1);
     for (const invalid of [
       undefined,
       { ...valid, range: -1 },
@@ -1353,6 +1394,8 @@ describe('data driven enemy tags', () => {
       { ...valid, statuses: [] },
       { ...valid, statuses: [{ id: '', category: 'debuff' }] },
       { ...valid, movement: { kind: 'orbit' } },
+      { ...valid, cost: { statusId: 'core:charge', amount: 0 } },
+      { ...valid, selfStatuses: [] },
       { ...valid, excludeTargetTags: [''] },
       { ...valid, groundedTargetsOnly: 'yes' },
     ]) {

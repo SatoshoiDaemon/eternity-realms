@@ -491,6 +491,9 @@ describe('Eternity Realms navigation and play flow', () => {
     expect(actions).toHaveTextContent('Corpo Elementar: Proteção');
     expect(actions).toHaveTextContent(/Gasta duas Bençãos/);
     expect(actions).toHaveTextContent('exige 2 Bençãos');
+    const explosion = screen.getByText(/A afinidade escolhida reduz.*Explosão Elemental/s);
+    expect(explosion).toHaveTextContent(/Aumento de Ataque 4\/1/);
+    expect(explosion).toHaveTextContent(/dano pesado.*8 Cargas.*Escudo 10\/4/);
   });
 
   it('shows the Human work bonus for each configured profession on the racial sheet', async () => {

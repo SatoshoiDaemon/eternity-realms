@@ -1158,8 +1158,27 @@ O catálogo canônico descreve Corpo Elementar como capaz de consumir duas Benç
 | Obtenível   | Elementais recebem as ações ao criar o ator; a ação depende de possuir duas Potências de Benção    |
 | Testado     | Combate integrado confirma consumo e status; UI confirma as duas opções e seu custo                |
 
-A forma verdadeira, voo, ausência de necessidades biológicas, não agressão natural de monstros, Mix Elemental e Explosão Elemental continuam pendentes. O Elemental e a Fase 4.1 permanecem parciais.
+A forma verdadeira, voo, ausência de necessidades biológicas, não agressão natural de monstros, Mix Elemental e custos ambientais continuam pendentes. O Elemental e a Fase 4.1 permanecem parciais.
 
 #### Validação técnica — Corpo Elementar
 
 1.281 testes em 67 arquivos; cobertura V8 100% — statements 7.401/7.401, branches 8.052/8.052, functions 1.737/1.737 e lines 6.701/6.701 (71 arquivos cobertos, três vazios ignorados). Typecheck, ESLint, Prettier, validação de conteúdo/changelog, build web, APK debug Gradle 8.14.3 e `lintDebug` passaram. APK local de 15.678.891 bytes; SHA-256 `3455493a1bcdb62145ef92f7ae445aa2dc5f476b4a4deb4b41398aabbffcaa2e`.
+
+### Fase 4.1 — Explosão Elemental (06/12/2026)
+
+A origem elemental escolhida pelo personagem agora controla duas reações reais no combate automático. Acertos que usam esse elemento aplicam Redução de Defesa 6/1 ao alvo e concedem Aumento de Ataque 4/1, Pressa 4/2 e Benção 4/2, uma vez a cada quatro ações do Elemental. Ao receber dano final igual ou superior a 20% do HP máximo em um golpe, ou quando seu HP após o golpe fica em 30% ou menos, o Elemental gasta oito Cargas para afetar os inimigos num raio Manhattan 1 com o status do elemento e recebe Escudo 10/4 e Benção 4/4.
+
+| Estado      | Situação                                                                                                                                                                                                                                                                        |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Documentado | A ficha de Elemental descreve acertos com a origem elemental, intervalo, resposta a dano pesado/HP baixo, custo em Cargas, status do elemento e estados de defesa próprios                                                                                                      |
+| Registrado  | `race:elemental-single-origin` observa `damage.dealt` e `damage.received`; condições compostas usam AND/OR; o efeito de área declara custo, status para inimigos próximos e estados próprios                                                                                    |
+| Mecânica    | A origem funciona sem Mana; o evento recebido expõe `hpRatio` e `damageRatio`; oito Cargas só são consumidas quando algum status do efeito realmente é aplicado; a aplicação de múltiplos status também executa reações `status.applied`                                        |
+| Interface   | A ficha racial explica o gatilho, os efeitos, o intervalo, o custo e o raio; a escolha de origem permanece configurável na própria ficha                                                                                                                                        |
+| Obtenível   | Ao escolher Elemental e uma origem na ficha, `racialElement` alimenta a afinidade de combate e ativa as regras raciais automaticamente, mesmo com o caminho energético Sem Afinidade                                                                                            |
+| Testado     | Sete status elementais, valor zero de Ruptura, custo insuficiente, golpe abaixo do limiar, HP baixo, alvo adjacente, status próprios, origem incompatível, cooldown de quatro ações, reação em cadeia de status e descrição da ficha têm testes comportamentais e de integração |
+
+Mix Elemental, forma verdadeira, voo, necessidades biológicas, não agressão natural de monstros e custos ambientais seguem pendentes. Nenhuma dessas lacunas altera a mecânica de Explosão Elemental concluída neste checkpoint.
+
+#### Validação técnica — Explosão Elemental
+
+1.304 testes em 67 arquivos; cobertura V8 100% — statements 7.461/7.461, branches 8.136/8.136, functions 1.742/1.742 e lines 6.755/6.755 (71 arquivos cobertos, três vazios ignorados). Typecheck, ESLint, Prettier, 29 validações de conteúdo, validação do changelog, build web, APK debug Gradle 8.14.3 e `lintDebug` passaram. APK local de 15.680.796 bytes; SHA-256 `28bd7783ca83d9ddaecc7d2d5f3a9dbc574d0e32e2bc1c6cff3339470a376ace`.

@@ -203,6 +203,17 @@ export const EnemyTagRecordSchema = z
             offset: z.number().finite().optional(),
           }),
         ),
+        anyConditions: z
+          .array(
+            z.object({
+              path: z.string(),
+              op: z.string(),
+              value: z.unknown().optional(),
+              offset: z.number().finite().optional(),
+            }),
+          )
+          .min(1)
+          .optional(),
         interactionId: id,
         potency: z.number().finite().nonnegative(),
         priority: z.number().finite(),
@@ -211,6 +222,8 @@ export const EnemyTagRecordSchema = z
         everyHits: z.number().int().positive().safe().optional(),
         requiresUsedRule: id.optional(),
         cooldownTurns: z.number().int().positive().safe().optional(),
+        cooldownFromRule: id.optional(),
+        onlyDuringCooldown: z.boolean().optional(),
         effect: z.object({ type: z.string() }).passthrough(),
       }),
     ),

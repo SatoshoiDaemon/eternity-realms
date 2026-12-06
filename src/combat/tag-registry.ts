@@ -199,6 +199,8 @@ const areaEffectValueSchema = z
     range: z.number().finite().nonnegative(),
     scope: z.enum(['all', 'same_side', 'opposing_side']),
     statuses: z.array(supportStatusSchema).min(1),
+    selfStatuses: z.array(supportStatusSchema).min(1).optional(),
+    cost: statusCostSchema.optional(),
     excludeTargetTags: z.array(z.string().trim().min(1)).optional(),
     groundedTargetsOnly: z.boolean().optional(),
     sourcePotencyStatusId: z.string().trim().min(1).optional(),
@@ -651,6 +653,7 @@ const tagRuleSchema = z
     id: z.string().trim().min(1),
     event: z.string().trim().min(1),
     conditions: z.array(conditionSchema),
+    anyConditions: z.array(conditionSchema).min(1).optional(),
     interactionId: z.string().trim().min(1),
     potency: z.number().finite().nonnegative(),
     priority: z.number().finite(),
@@ -707,11 +710,12 @@ const tagRuleSchema = z
     if (
       rule.effect.type === 'area_effect' &&
       rule.event !== 'environment.tick' &&
-      rule.event !== 'action.used'
+      rule.event !== 'action.used' &&
+      rule.event !== 'damage.received'
     ) {
       context.addIssue({
         code: 'custom',
-        message: 'Area effects must run on environment.tick or action.used.',
+        message: 'Area effects must run on environment.tick, action.used, or damage.received.',
       });
     }
     if (rule.effect.type === 'nonlethal_target' && rule.event !== 'attack.outgoing') {
@@ -1062,7 +1066,9 @@ export function evaluateTagEffects(
         rule.event !== event ||
         (Array.isArray(disabledInteractions) &&
           disabledInteractions.includes(rule.interactionId)) ||
-        !rule.conditions.every((condition) => matchesCondition(condition, context))
+        !rule.conditions.every((condition) => matchesCondition(condition, context)) ||
+        (rule.anyConditions !== undefined &&
+          !rule.anyConditions.some((condition) => matchesCondition(condition, context)))
       ) {
         continue;
       }

@@ -266,13 +266,17 @@
       "APK debug da Lentidão Virtual do Gigante publicado pelo workflow Android (run 47686651207, artifact 16002722923), com CI e lint Android aprovados.",
       "Checkpoint Megadorza: 1.275 testes em 67 arquivos com 100% de cobertura (7.401 statements, 8.045 branches, 1.737 functions, 6.701 lines); typecheck, lint, formatação, conteúdo, build web, APK debug e lintDebug aprovados. APK local SHA-256 5fdabb3b1f3f685a169e40510c6665e0f428b55a5fdf0b9911fc70c1b9ebbea5.",
       "CI aprovado (https://github.com/SatoshoiDaemon/eternity-realms/actions/runs/47689235550) e APK debug do checkpoint Megadorza publicado pelo workflow Android (https://github.com/SatoshoiDaemon/eternity-realms/actions/runs/47689089635/artifacts/16004520776), válido até 20/12/2026.",
-      "Checkpoint Corpo Elementar: 1.281 testes em 67 arquivos; cobertura V8 100% — statements 7.401/7.401, branches 8.052/8.052, functions 1.737/1.737 e lines 6.701/6.701. Typecheck, ESLint, Prettier, validação de conteúdo/changelog, build web, APK debug Gradle 8.14.3 e lintDebug passaram. APK local de 15.678.891 bytes, SHA-256 3455493a1bcdb62145ef92f7ae445aa2dc5f476b4a4deb4b41398aabbffcaa2e."
+      "Checkpoint Corpo Elementar: 1.281 testes em 67 arquivos; cobertura V8 100% — statements 7.401/7.401, branches 8.052/8.052, functions 1.737/1.737 e lines 6.701/6.701. Typecheck, ESLint, Prettier, validação de conteúdo/changelog, build web, APK debug Gradle 8.14.3 e lintDebug passaram. APK local de 15.678.891 bytes, SHA-256 3455493a1bcdb62145ef92f7ae445aa2dc5f476b4a4deb4b41398aabbffcaa2e.",
+      "Explosão Elemental do Elemental aplica efeitos do elemento de origem em acertos e ao receber dano pesado/HP baixo; condições AND/OR, efeitos de área e consumo de Carga usam o motor universal. Mix Elemental, forma verdadeira, voo, necessidades biológicas e custos ambientais permanecem parciais.",
+      "Checkpoint Explosão Elemental: sete variantes, origem elemental sem Mana, custo de oito Cargas, limiares de dano/HP, estados próprios e cooldown de quatro ações passam por testes integrados; o Elemental e a Fase 4.1 seguem parciais.",
+      "Checkpoint Explosão Elemental validado localmente: 1.304 testes em 67 arquivos; cobertura V8 100% — statements 7.461/7.461, branches 8.136/8.136, functions 1.742/1.742 e lines 6.755/6.755. Typecheck, ESLint, Prettier, 29 validações de conteúdo, changelog, build web, APK debug Gradle 8.14.3 e lintDebug passaram. APK de 15.680.796 bytes, SHA-256 28bd7783ca83d9ddaecc7d2d5f3a9dbc574d0e32e2bc1c6cff3339470a376ace."
     ]
   },
   "fixed": [
     "O motor não impõe mais limite geral de 99 à Potência ou à Duração de status; máximos só valem quando declarados na mecânica do efeito.",
     "Desarme agora respeita exceções de ataque especial declaradas nas propriedades da ação e do dano.",
     "O lint Android mantém windowLightNavigationBar em resources API 27+ e preserva compatibilidade com minSdk 24.",
-    "Auditoria de dependências corrigida: atualizações transitivas e tar 8.0.2 para o Capacitor CLI deixam npm audit sem vulnerabilidades."
+    "Auditoria de dependências corrigida: atualizações transitivas e tar 8.0.2 para o Capacitor CLI deixam npm audit sem vulnerabilidades.",
+    "O schema de conteúdo preserva condições alternativas e referências de cooldown nas regras de tag, evitando que o parsing descarte partes das mecânicas declarativas."
   ]
 }
