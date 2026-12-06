@@ -1522,6 +1522,61 @@ summary {
   background: color-mix(in srgb, var(--color-surface) 82%, var(--color-accent) 18%);
 }
 
+.mana-progression {
+  display: grid;
+  gap: 1rem;
+  margin-top: 1rem;
+}
+
+.mana-progression > section {
+  min-width: 0;
+}
+
+.mana-progression h3 {
+  margin: 0 0 0.65rem;
+  font-size: 1rem;
+}
+
+.mana-progress-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: 0.6rem;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.mana-progress-list li {
+  display: grid;
+  gap: 0.3rem;
+  min-width: 0;
+  padding: 0.7rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-small);
+  background: var(--color-surface-raised);
+}
+
+.mana-progress-list li > .mana-unlock-state {
+  color: var(--color-accent);
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.mana-progress-list li[data-state='available'] > .mana-unlock-state {
+  color: var(--color-green);
+}
+
+.mana-progress-list li > small {
+  color: var(--color-muted);
+  overflow-wrap: anywhere;
+}
+
+.mana-technique-list {
+  max-height: 24rem;
+  overflow: auto;
+  padding-right: 0.25rem;
+}
+
 .aura-ego-composer > p,
 .aura-ego-effects > p {
   margin: 0;

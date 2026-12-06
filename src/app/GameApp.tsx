@@ -35,6 +35,7 @@ import {
 } from '../domain/energy-progression';
 import { claimProdigy, getProdigyBenefits, type ProdigyArchetype } from '../domain/prodigies';
 import { describeNextAuraRealmBenefits } from './aura-progress';
+import { ManaProgression } from './ManaProgression';
 import {
   getRacialAttributeChoices,
   getRacialPermanentEffectMilestones,
@@ -2968,6 +2969,14 @@ export function GameApp({
                       })}
                     </div>
                   </fieldset>
+                )}
+                {character.energy.affinity === 'mana' && (
+                  <ManaProgression
+                    character={character}
+                    definition={activeContent.energies.get('energy:mana')}
+                    systems={activeContent.systems}
+                    unaffiliatedDefinition={activeContent.energies.get('energy:unaffiliated')}
+                  />
                 )}
                 {character.energy.affinity === 'aura' && (
                   <fieldset className="energy-choice-group">

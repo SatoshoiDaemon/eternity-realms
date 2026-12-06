@@ -515,3 +515,15 @@ Nome, descrição, estilo e composição persistem no save do personagem. Como a
 ### Validação local do checkpoint Ego autoral
 
 Passaram 1.334 testes em 68 arquivos; cobertura V8 100% — 7.582 statements, 8.266 branches, 1.786 functions e 6.869 lines (73 arquivos cobertos e três vazios). Typecheck, ESLint sem avisos, Prettier, validação de conteúdo/changelog, build web, `assembleDebug` e `lintDebug` passaram com Gradle 8.14.3. O APK local tem 15.686.191 bytes e SHA-256 `f1c2af4616a59293b7b498664c75aa389d51dfacdc5ad6967c0b8dfea7965638`. O build web mantém os avisos existentes de `crypto` externalizado pelo `jeep-sqlite` e do bundle principal acima de 500 kB; ambos terminaram com sucesso. Este é um checkpoint parcial; Mana, Aura, Sem Afinidade, Prodígios e as 29 raças continuam sob implementação/auditoria integral da Fase 4.1.
+
+## Decisão executada — painel de progressão de Mana (06/12/2026)
+
+Os registros já liberavam as técnicas por afinidade e maestria no ator automático, mas a ficha não agrupava separadamente combinações elementais e evoluções. A ficha agora deriva cada estado de desbloqueio dos mesmos registros usados pelo combate: combinações procuram técnicas com o mesmo conjunto de afinidades; evoluções procuram técnicas da afinidade e estágio documentados. O progresso numérico reaproveita os requisitos declarados, o multiplicador efetivo de Prodígio e os valores atuais de maestria.
+
+A UI enumera as sete afinidades, as 18 combinações e as 21 evoluções (intermediárias, avançadas e despertas), mostrando quais técnicas entram automaticamente em combate. Fonte conflitante permanece visível como variantes jogáveis. Se um pacote declarar conteúdo sem técnica executável, a ficha o indica como não registrado em vez de afirmar que está desbloqueado.
+
+A adaptação não altera requisitos nem cria recompensas; revela de forma verificável a progressão já aplicada pelo motor. A auditoria mecânica individual das técnicas e interações de Mana continua aberta.
+
+### Validação local do painel de Mana
+
+Passaram 1.341 testes em 69 arquivos; cobertura V8 100% — 7.640 statements, 8.342 branches, 1.811 functions e 6.920 lines. Typecheck, ESLint, Prettier, registries/changelog, build web, `assembleDebug` e `lintDebug` com Gradle 8.14.3 passaram. APK local de 15.687.932 bytes; SHA-256 `338894e4b7f766d7cffa031b485dbcc98b5d18bf9e025e946b6dfb40bc338d6c`. Build web exibiu os avisos existentes sobre `crypto` externalizado pelo `jeep-sqlite` e bundle acima de 500 kB, sem impedir o build.

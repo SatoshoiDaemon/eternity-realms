@@ -1335,6 +1335,9 @@ describe('Eternity Realms navigation and play flow', () => {
       expect(screen.getByRole('group', { name: 'Afinidades de Mana' })).toBeInTheDocument(),
     );
     expect(screen.getByRole('button', { name: 'Mana' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('region', { name: 'Progressão de Mana' })).toBeInTheDocument();
+    expect(screen.getByText('Combinações elementais')).toBeInTheDocument();
+    expect(screen.getByText('Evoluções despertas')).toBeInTheDocument();
   });
 
   it('shows Aura cultivation and unlocks Superego only after its Chi and combat feats', async () => {
