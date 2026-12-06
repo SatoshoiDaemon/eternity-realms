@@ -119,6 +119,7 @@ const effectType = z.enum([
   'forced_evasion',
   'status_duration_refresh',
   'status_modify',
+  'status_remove',
   'status_stack',
   'attack_stat_modifier',
   'execute_target',
@@ -143,6 +144,10 @@ const statusModifyValueSchema = z.object({
       mechanics: statusMechanicsSchema.optional(),
     })
     .refine((changes) => Object.keys(changes).length > 0),
+});
+const statusRemoveValueSchema = z.object({
+  target: z.enum(['owner', 'counterpart']),
+  statusId: z.string().trim().min(1),
 });
 const supportStatusSchema = z
   .object({
@@ -515,6 +520,15 @@ const tagEffectSchema = z
       context.addIssue({
         code: 'custom',
         message: 'Status modification must name an active status and at least one valid change.',
+      });
+    }
+    if (
+      effect.type === 'status_remove' &&
+      !statusRemoveValueSchema.safeParse(effect.value).success
+    ) {
+      context.addIssue({
+        code: 'custom',
+        message: 'Status removal must name its owner or counterpart and a status ID.',
       });
     }
     if (effect.type === 'status_stack' && !statusStackValueSchema.safeParse(effect.value).success) {

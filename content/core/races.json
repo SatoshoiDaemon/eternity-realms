@@ -1416,7 +1416,11 @@
             {
               "path": "status.mechanics.modifiers",
               "op": "has_status_modifier",
-              "value": { "target": "attribute", "attribute": "speed", "direction": "increase" }
+              "value": {
+                "target": "attribute",
+                "attribute": "speed",
+                "direction": "increase"
+              }
             }
           ],
           "interactionId": "race:dwarf:speed-buff-immunity",
@@ -1424,7 +1428,11 @@
           "priority": 100,
           "effect": {
             "type": "status_modifier_immunity",
-            "value": { "target": "attribute", "attribute": "speed", "direction": "increase" }
+            "value": {
+              "target": "attribute",
+              "attribute": "speed",
+              "direction": "increase"
+            }
           }
         },
         {
@@ -1434,7 +1442,10 @@
             {
               "path": "status.mechanics.modifiers",
               "op": "has_status_modifier",
-              "value": { "target": "action_interval", "direction": "increase" }
+              "value": {
+                "target": "action_interval",
+                "direction": "increase"
+              }
             }
           ],
           "interactionId": "race:dwarf:action-speed-buff-immunity",
@@ -1442,7 +1453,10 @@
           "priority": 100,
           "effect": {
             "type": "status_modifier_immunity",
-            "value": { "target": "action_interval", "direction": "increase" }
+            "value": {
+              "target": "action_interval",
+              "direction": "increase"
+            }
           }
         },
         {
@@ -7634,8 +7648,8 @@
       "Espaço Pessoal impede pactos e buffs de terceiros."
     ],
     "source": "Notion: Eternity Realms — Sistemas originais do RP (2026-11-08; atualização de Kitsune/2026-11-08)",
-    "adaptationNotes": "Texto canônico resumido; os efeitos marcados como incompletos ou ambíguos permanecem sem valores inventados. A adaptação mecânica aparece em combatTags e activityBonuses. Ficha da raça exposta no perfil e mecânicas quantitativas implementadas em racialMechanics, combatTag e efeitos universais.",
-    "combatTags": ["base:fast", "base:flying"],
+    "adaptationNotes": "Texto canônico resumido; os efeitos marcados como incompletos ou ambíguos permanecem sem valores inventados. A adaptação mecânica aparece em combatTags e activityBonuses. Ficha da raça exposta no perfil e mecânicas quantitativas implementadas em racialMechanics, combatTag e efeitos universais. Magia de Captura dobra a Potência de efeitos debilitantes e de controle e remove Carga ao recebê-los; Colhedor de Sonhos, Polimorfo e limitações comportamentais ainda aguardam integração.",
+    "combatTags": ["base:fast", "base:flying", "race:yordle-capture"],
     "traversalCapabilities": ["flight"],
     "racialMechanics": {
       "features": [
@@ -7680,7 +7694,10 @@
       "statusImmunityExemptions": [],
       "statusPotencyMultipliers": {},
       "statusDurationMultipliers": {},
-      "statusCategoryPotencyMultipliers": {},
+      "statusCategoryPotencyMultipliers": {
+        "debuff": 2,
+        "control": 2
+      },
       "statusCategoryDurationMultipliers": {},
       "repeatStatusCategories": [],
       "forbiddenEquipmentProperties": [],

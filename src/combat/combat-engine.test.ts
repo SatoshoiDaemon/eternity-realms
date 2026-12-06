@@ -9087,6 +9087,125 @@ describe('deterministic event combat', () => {
     );
   });
 
+  it('lets a status.incoming reaction remove a named status from its owner', () => {
+    const content = loadOfficialContent();
+    const race = content.races.get('yordle')!;
+    const tags = [...content.enemyTags.values()];
+    const stunStrike: CombatAction = {
+      ...strike,
+      kind: 'ranged',
+      properties: ['ranged'],
+      damage: { ...strike.damage!, properties: ['ranged'] },
+      effects: [
+        { id: 'core:stun', category: 'control', potency: 2, counter: 1 },
+        { id: 'core:fragile', category: 'debuff', potency: 1, counter: 2 },
+      ],
+    };
+    const target = createCharacterCombatActor(
+      createCharacter({ id: 'z-captured', name: 'Yordle', raceId: 'yordle', classId: 'wanderer' }),
+      content.items,
+      { accuracy: 1, intervalMs: 1_000 },
+      [],
+      race,
+      content.systems,
+      [...content.energies.values()],
+    );
+    target.side = 'enemy';
+    target.position = { x: 1, y: 0 };
+    target.actions = [];
+    target.actionPriority = [];
+    target.nextEventAt = 10_000;
+    target.effects.push({ id: 'core:charge', category: 'buff', potency: 5, counter: 2 });
+    expect(target.tags).toContain('race:yordle-capture');
+    expect(target.statusCategoryPotencyMultipliers).toMatchObject({ control: 2, debuff: 2 });
+    expect(
+      evaluateTagEffects(
+        target.tags,
+        'status.incoming',
+        { status: { id: 'core:stun', category: 'control' } },
+        tags,
+      ),
+    ).toContainEqual(expect.objectContaining({ type: 'status_remove' }));
+    const result = advanceCombat(
+      createCombatState(
+        'incoming-status-removal',
+        [actor('a-captor', 'party', { actions: [stunStrike] }), target],
+        45,
+        {},
+        tags,
+        [...content.effects.values()] as unknown as CombatStatusDefinition[],
+      ),
+      0,
+    );
+    const captured = result.actors.find(({ id }) => id === target.id)!;
+
+    expect(captured.effects).toContainEqual(
+      expect.objectContaining({ id: 'core:stun', potency: 4 }),
+    );
+    expect(captured.effects).not.toContainEqual(expect.objectContaining({ id: 'core:charge' }));
+    expect(captured.effects).toContainEqual(
+      expect.objectContaining({ id: 'core:fragile', potency: 2 }),
+    );
+  });
+
+  it('lets a status.applied reaction remove a named status from the event counterpart', () => {
+    const content = loadOfficialContent();
+    const removalTag = {
+      id: 'mod:counterpart-status-removal',
+      category: 'behavior' as const,
+      name: 'Counterpart status removal',
+      description: 'An applied status removes charge from its holder.',
+      origin: 'mod:test',
+      activationConditions: ['a status is applied'],
+      eventsObserved: ['status.applied'],
+      modifiers: [
+        {
+          id: 'counterpart-status-removal-rule',
+          event: 'status.applied',
+          conditions: [{ path: 'status.id', op: 'eq' as const, value: 'core:fragile' }],
+          interactionId: 'mod:counterpart-status-removal',
+          potency: 1,
+          priority: 1,
+          maxUsesPerCombat: 1,
+          effect: {
+            type: 'status_remove',
+            value: { target: 'counterpart', statusId: 'core:charge' },
+          },
+        },
+      ],
+      interactions: [
+        { id: 'mod:counterpart-status-removal', counterplay: 'Prevent the applied status.' },
+      ],
+      requirements: [],
+      properties: [],
+    } as unknown as EnemyTagDefinition;
+    const tags = loadTagRegistry([...content.enemyTags.values(), removalTag]);
+    const fragileStrike: CombatAction = {
+      ...strike,
+      effects: [{ id: 'core:fragile', category: 'debuff', potency: 1, counter: 1 }],
+    };
+    const target = actor('z-status-holder', 'enemy', {
+      actions: [],
+      effects: [{ id: 'core:charge', category: 'buff', potency: 3, counter: 2 }],
+      nextEventAt: 10_000,
+    });
+    const result = advanceCombat(
+      createCombatState(
+        'counterpart-status-removal',
+        [actor('a-source', 'party', { tags: [removalTag.id], actions: [fragileStrike] }), target],
+        46,
+        {},
+        tags,
+        [...content.effects.values()] as unknown as CombatStatusDefinition[],
+      ),
+      0,
+    );
+
+    expect(result.actors.find(({ id }) => id === target.id)?.effects).not.toContainEqual(
+      expect.objectContaining({ id: 'core:charge' }),
+    );
+  });
+
   it('runs target status reactions, stacks their payloads, and ignores malformed optional payloads', () => {
     const reactionTag = {
       id: 'mod:target-status-reactions',

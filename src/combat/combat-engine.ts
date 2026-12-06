@@ -3102,6 +3102,16 @@ function runStatusAppliedReactions(
   const applied: string[] = [];
   const used: TagEffect[] = [];
   for (const { rule, owner, counterpart, statusHolder } of rules) {
+    if (rule.type === 'status_remove') {
+      const value = rule.value as { target: 'owner' | 'counterpart'; statusId: string };
+      const recipient = value.target === 'owner' ? owner : counterpart;
+      const removed = removeActorEffects(recipient, (effect) => effect.id === value.statusId);
+      if (!removed.length) continue;
+      applied.push(...removed.map((effect) => `status-removed:${recipient.id}:${effect.id}`));
+      if (hasTagUsageConstraint(rule)) recordTagEffectUse(owner, rule);
+      used.push(rule);
+      continue;
+    }
     if (rule.type === 'copy_status') {
       const options =
         rule.value === true

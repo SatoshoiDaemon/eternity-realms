@@ -81,11 +81,11 @@ function matchingContext(conditions: TagCondition[]): Record<string, unknown> {
 const registry = loadTagRegistry(BASE_ENEMY_TAGS);
 
 describe('data driven enemy tags', () => {
-  it('loads the complete namespaced 67 tag core registry including declarative markers', () => {
-    expect(registry).toHaveLength(67);
+  it('loads the complete namespaced 68 tag core registry including declarative markers', () => {
+    expect(registry).toHaveLength(68);
     expect(registry.every((tag) => tag.id.includes(':'))).toBe(true);
     expect(registry.find(({ id }) => id === 'base:malignant')?.modifiers).toEqual([]);
-    expect(new Set(registry.map((tag) => tag.id)).size).toBe(67);
+    expect(new Set(registry.map((tag) => tag.id)).size).toBe(68);
     expect(registry.find(({ id }) => id === 'base:divine')?.properties).toContain('divine-source');
     expect(registry.find(({ id }) => id === 'base:profane')?.properties).toContain(
       'profane-source',
@@ -1022,6 +1022,36 @@ describe('data driven enemy tags', () => {
       expect(() => loadTagRegistry([statusModification(invalid)])).toThrow(
         'Invalid enemy tag rule',
       );
+    }
+  });
+
+  it('validates event-driven status removal targets and IDs', () => {
+    const statusRemoval = (value: unknown) => ({
+      ...registry[0]!,
+      id: 'test:status-removal',
+      modifiers: [
+        {
+          ...registry[0]!.modifiers[0]!,
+          id: 'test:status-removal:rule',
+          event: 'status.incoming',
+          interactionId: 'test:status-removal',
+          effect: { type: 'status_remove', value },
+        },
+      ],
+    });
+
+    expect(
+      loadTagRegistry([statusRemoval({ target: 'owner', statusId: 'core:charge' })]),
+    ).toHaveLength(1);
+    expect(
+      loadTagRegistry([statusRemoval({ target: 'counterpart', statusId: 'core:charge' })]),
+    ).toHaveLength(1);
+    for (const invalid of [
+      undefined,
+      { target: 'both', statusId: 'core:charge' },
+      { target: 'owner', statusId: '' },
+    ]) {
+      expect(() => loadTagRegistry([statusRemoval(invalid)])).toThrow('Invalid enemy tag rule');
     }
   });
 

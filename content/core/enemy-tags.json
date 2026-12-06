@@ -3458,5 +3458,45 @@
     ],
     "requirements": [],
     "properties": ["unaffiliated", "premonition", "celestial-restriction"]
+  },
+  {
+    "id": "race:yordle-capture",
+    "category": "behavior",
+    "name": "Magia de Captura Yordle",
+    "description": "Debilitações e controles têm Potência dobrada e removem as Cargas armazenadas do Yordle.",
+    "origin": "race:yordle",
+    "activationConditions": ["the Yordle receives a debilitation or control status"],
+    "eventsObserved": ["status.incoming"],
+    "modifiers": [
+      {
+        "id": "yordle-capture-charge-reset",
+        "event": "status.incoming",
+        "conditions": [
+          {
+            "path": "status.category",
+            "op": "eq_any",
+            "value": ["debuff", "control"]
+          }
+        ],
+        "interactionId": "race:yordle:capture",
+        "potency": 1,
+        "priority": 100,
+        "effect": {
+          "type": "status_remove",
+          "value": {
+            "target": "owner",
+            "statusId": "core:charge"
+          }
+        }
+      }
+    ],
+    "interactions": [
+      {
+        "id": "race:yordle:capture",
+        "counterplay": "Evitar receber status debilitantes ou de controle enquanto houver Carga acumulada."
+      }
+    ],
+    "requirements": [],
+    "properties": ["race:yordle", "race:captured"]
   }
 ]
