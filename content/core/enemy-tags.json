@@ -3498,5 +3498,54 @@
     ],
     "requirements": [],
     "properties": ["race:yordle", "race:captured"]
+  },
+  {
+    "id": "race:beast-body-bleeding",
+    "category": "anatomy",
+    "name": "Ataque Corporal Bestial",
+    "description": "Acertos físicos com o corpo ou arma natural da Besta causam Sangramento 12/1.",
+    "origin": "race:beast",
+    "activationConditions": ["the Beast hits with a physical body or natural-weapon attack"],
+    "eventsObserved": ["damage.dealt"],
+    "modifiers": [
+      {
+        "id": "beast-body-bleeding-on-hit",
+        "event": "damage.dealt",
+        "conditions": [
+          {
+            "path": "damage.channel",
+            "op": "eq",
+            "value": "physical"
+          },
+          {
+            "path": "action.damage.properties",
+            "op": "includes_any",
+            "value": ["unarmed", "natural-weapon", "body"]
+          }
+        ],
+        "interactionId": "race:beast:body-bleeding",
+        "potency": 1,
+        "priority": 50,
+        "effect": {
+          "type": "on_target_effect",
+          "value": {
+            "status": {
+              "id": "core:bleeding",
+              "category": "dot",
+              "potency": 12,
+              "counter": 1
+            }
+          }
+        }
+      }
+    ],
+    "interactions": [
+      {
+        "id": "race:beast:body-bleeding",
+        "counterplay": "Evitar o acerto ou usar proteção contra Sangramento."
+      }
+    ],
+    "requirements": [],
+    "properties": ["natural-weapon", "bleeding"]
   }
 ]

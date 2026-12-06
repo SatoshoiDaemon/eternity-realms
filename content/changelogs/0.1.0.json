@@ -124,7 +124,9 @@
       "Dúrrin agora aplica Corpo Lento no combate: buffs que aumentam Velocidade são bloqueados ou filtrados por modificador, e Passo Preciso acelera movimentos finos em quatro estágios de 40% a 100%; explosões ficam isentas. A altura máxima fisiológica de 1,40 m é exibida na ficha, pois personagens ainda não armazenam altura numérica.",
       "Checkpoint de seleção racial: 1.224 testes passaram com 100% de statements, branches, functions e lines; build web, APK Android e lintDebug passaram.",
       "A operação universal `status_remove` reage a eventos declarativos e remove um status do dono ou do counterpart; Yordles recebem o dobro de Potência em debuffs/controle e perdem Carga ao serem capturados.",
-      "Checkpoint Magia de Captura Yordle: 1.228 testes passaram com 100% de cobertura em statements, branches, functions e lines; APK Android e lintDebug passaram."
+      "Checkpoint Magia de Captura Yordle: 1.228 testes passaram com 100% de cobertura em statements, branches, functions e lines; APK Android e lintDebug passaram.",
+      "Bestas aplicam Sangramento 12/1 ao acertar com o corpo ou uma arma natural; a tag universal exige dano físico e não ativa em armas comuns ou ataques mágicos.",
+      "Checkpoint de Besta: 1.230 testes passaram com 100% de cobertura em statements, branches, functions e lines; build web, APK Android e lintDebug passaram."
     ],
     "improved": [
       "Interface adaptada para telas Android e áreas seguras do sistema.",

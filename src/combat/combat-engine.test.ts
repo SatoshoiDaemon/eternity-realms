@@ -9206,6 +9206,59 @@ describe('deterministic event combat', () => {
     );
   });
 
+  it('makes Beast body attacks cause Bleeding while ordinary weapon attacks do not', () => {
+    const content = loadOfficialContent();
+    const race = content.races.get('beast')!;
+    const bodyAttack: CombatAction = {
+      ...strike,
+      id: 'test:beast-body-attack',
+      properties: ['unarmed'],
+      damage: { ...strike.damage!, properties: ['unarmed'] },
+    };
+    const armedAttack: CombatAction = {
+      ...bodyAttack,
+      id: 'test:beast-armed-attack',
+      properties: ['metal-weapon'],
+      damage: { ...bodyAttack.damage!, properties: ['metal-weapon'] },
+    };
+    const magicalBodyAttack: CombatAction = {
+      ...bodyAttack,
+      id: 'test:beast-magical-body-attack',
+      kind: 'magic',
+      damage: { ...bodyAttack.damage!, channel: 'magical' },
+    };
+    const fight = (action: CombatAction, seed: number) =>
+      advanceCombat(
+        createCombatState(
+          `beast-body-bleeding-${seed}`,
+          [
+            actor('a-beast', 'party', {
+              speciesId: race.id,
+              tags: [...race.combatTags!, 'race:beast-body-bleeding'],
+              actions: [action],
+              actionPriority: [action.id],
+            }),
+            actor('z-victim', 'enemy', { actions: [], nextEventAt: 10_000 }),
+          ],
+          seed,
+          {},
+          [...content.enemyTags.values()],
+          [...content.effects.values()] as unknown as CombatStatusDefinition[],
+        ),
+        0,
+      );
+
+    const bodyHit = fight(bodyAttack, 47).actors.find(({ id }) => id === 'z-victim')!;
+    const weaponHit = fight(armedAttack, 48).actors.find(({ id }) => id === 'z-victim')!;
+    const magicalHit = fight(magicalBodyAttack, 49).actors.find(({ id }) => id === 'z-victim')!;
+
+    expect(bodyHit.effects).toContainEqual(
+      expect.objectContaining({ id: 'core:bleeding', potency: 12, counter: 1 }),
+    );
+    expect(weaponHit.effects).not.toContainEqual(expect.objectContaining({ id: 'core:bleeding' }));
+    expect(magicalHit.effects).not.toContainEqual(expect.objectContaining({ id: 'core:bleeding' }));
+  });
+
   it('runs target status reactions, stacks their payloads, and ignores malformed optional payloads', () => {
     const reactionTag = {
       id: 'mod:target-status-reactions',
