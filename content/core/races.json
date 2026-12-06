@@ -4752,24 +4752,24 @@
       "preservar a seleção da ficha, sem impor uma espécie padrão."
     ],
     "source": "Notion: Eternity Realms — Sistemas originais do RP (2026-11-08; atualização de Kitsune/2026-11-08)",
-    "adaptationNotes": "Acertos físicos geram uma Carga como fonte inicial configurável, pois a ficha não especifica como esse recurso é obtido. Com quatro Cargas, Impulso Selvagem é priorizado automaticamente e aplica Pressa 4/1 e Aumento de Ataque 4/1; acertos físicos renovam a duração desses dois status. A cada cinco acertos físicos, o motor reaplica Pressa 1/1 e concede Proteção 1/1 por uma regra universal de cadência de acertos. Presa Natural aplica Medo 15 e Fragilidade 7 até o fim do combate quando o Feral recebe um golpe de força massiva, um ataque efetivo, dano acima de 15% do HP máximo ou dano de um atacante ao menos 50 níveis superior. O Lado Animal autoral, a duplicação de seus benefícios, a configuração entre matilha e autonomia e outras desvantagens dependentes da espécie ainda precisam de escolhas persistentes do personagem.",
+    "adaptationNotes": "Acertos físicos geram Carga; com quatro, Impulso Selvagem usa Pressa 4/1 e Aumento de Ataque 4/1, renovados por acertos físicos. A cada cinco acertos físicos, Pressa 1/1 e Proteção 1/1 são reaplicadas. O Lado Animal é uma configuração persistente do jogador: descreve animal e corpo, ajusta um atributo físico e cria um ataque natural automático baseado no atributo ofensivo escolhido; Ferais do mesmo animal compartilham foco sem copiar habilidades. O painel exige escolher Necessidade de Bando ou Hábito Solitário e permite marcar companheiros íntimos. O Instinto de Perigo reutiliza percepção bestial contra alvos invisíveis/camuflados e armadilhas. Presa Natural aplica Medo 15 e Fragilidade 7 até o fim do combate por força massiva, efetividade, dano acima de 15% do HP máximo ou fonte 50 níveis superior. Interações sociais/ambientais específicas da espécie podem ser declaradas por futuras regras do mesmo motor.",
     "combatTags": ["base:beast", "base:pack_hunter"],
     "racialMechanics": {
       "features": [
         {
           "id": "advantage-1",
-          "name": "Vantagem",
-          "description": "Lado Animal permite escolher espécie e criar uma habilidade coerente"
+          "name": "Lado Animal",
+          "description": "O jogador configura espécie, alteração corporal e habilidade própria; o atributo escolhido muda de valor e a habilidade vira um ataque natural automático. Ferais do mesmo animal coordenam foco sem copiar suas habilidades."
         },
         {
           "id": "advantage-2",
-          "name": "Vantagem",
-          "description": "sentidos e traços dependem do animal escolhido"
+          "name": "Instinto de Perigo",
+          "description": "Sentidos ampliados detectam alvos invisíveis/camuflados e armadilhas pela percepção bestial compartilhada."
         },
         {
           "id": "advantage-3",
-          "name": "Vantagem",
-          "description": "sinergia de matilha ou autonomia conforme espécie."
+          "name": "Instinto Social",
+          "description": "Escolha Necessidade de Bando ou Hábito Solitário; a condição selecionada aplica penalidades de combate a cada ataque."
         },
         {
           "id": "feral-primal-surge",
@@ -4788,13 +4788,13 @@
         },
         {
           "id": "disadvantage-1",
-          "name": "Desvantagem",
-          "description": "A desvantagem depende da espécie escolhida e da relação com matilha"
+          "name": "Necessidade de Bando",
+          "description": "Sem outro companheiro vivo no grupo, cada ataque aplica Fragilidade 2/1 e Redução de Ataque 2/1."
         },
         {
           "id": "disadvantage-2",
-          "name": "Desvantagem",
-          "description": "preservar a seleção da ficha, sem impor uma espécie padrão."
+          "name": "Hábito Solitário",
+          "description": "Com mais de um companheiro vivo fora da lista de amizades íntimas, cada ataque aplica Fragilidade 2/1 e Redução de Ataque 2/1."
         }
       ],
       "attributeBonuses": {},
@@ -4826,7 +4826,7 @@
       "category": "behavior",
       "origin": "Notion: Eternity Realms — Sistemas originais do RP, Ferais (2026-11-08)",
       "activationConditions": ["acerto físico", "status de Impulso Selvagem ativo"],
-      "eventsObserved": ["damage.dealt", "damage.received"],
+      "eventsObserved": ["damage.dealt", "damage.received", "action.used", "targeting.check"],
       "modifiers": [
         {
           "id": "feral-physical-charge",
@@ -5083,6 +5083,111 @@
               }
             ]
           }
+        },
+        {
+          "id": "feral-pack-need-attack-penalty",
+          "event": "action.used",
+          "conditions": [
+            {
+              "path": "actor.feralSocialMode",
+              "op": "eq",
+              "value": "pack_need"
+            },
+            {
+              "path": "actor.aliveCompanions",
+              "op": "lte",
+              "value": 0
+            },
+            {
+              "path": "action.kind",
+              "op": "eq_any",
+              "value": ["attack", "ranged", "magic", "area", "combo"]
+            }
+          ],
+          "interactionId": "race:feral:pack-need-attack-penalty",
+          "potency": 1,
+          "priority": 30,
+          "effect": {
+            "type": "on_self_effects",
+            "value": [
+              {
+                "id": "core:fragile",
+                "category": "debuff",
+                "potency": 2,
+                "counter": 1
+              },
+              {
+                "id": "core:attack-reduction",
+                "category": "debuff",
+                "potency": 2,
+                "counter": 1
+              }
+            ]
+          }
+        },
+        {
+          "id": "feral-solitary-habit-attack-penalty",
+          "event": "action.used",
+          "conditions": [
+            {
+              "path": "actor.feralSocialMode",
+              "op": "eq",
+              "value": "solitary_habit"
+            },
+            {
+              "path": "actor.aliveNonIntimateCompanions",
+              "op": "gt",
+              "value": 1
+            },
+            {
+              "path": "action.kind",
+              "op": "eq_any",
+              "value": ["attack", "ranged", "magic", "area", "combo"]
+            }
+          ],
+          "interactionId": "race:feral:solitary-habit-attack-penalty",
+          "potency": 1,
+          "priority": 30,
+          "effect": {
+            "type": "on_self_effects",
+            "value": [
+              {
+                "id": "core:fragile",
+                "category": "debuff",
+                "potency": 2,
+                "counter": 1
+              },
+              {
+                "id": "core:attack-reduction",
+                "category": "debuff",
+                "potency": 2,
+                "counter": 1
+              }
+            ]
+          }
+        },
+        {
+          "id": "feral-animal-side-target-focus",
+          "event": "targeting.check",
+          "conditions": [
+            {
+              "path": "actor.feralAnimalGroup",
+              "op": "truthy"
+            }
+          ],
+          "interactionId": "race:feral:animal-side-target-focus",
+          "potency": 1,
+          "priority": 30,
+          "effect": {
+            "type": "targeting_modifier",
+            "value": {
+              "shareTargetFocus": {
+                "allyGroupPath": "feralAnimalGroup",
+                "range": 1,
+                "leader": "highest_level"
+              }
+            }
+          }
         }
       ],
       "interactions": [
@@ -5150,6 +5255,12 @@
             "id": "core:attack-increase",
             "category": "buff",
             "potency": 4,
+            "counter": 1
+          },
+          {
+            "id": "race:feral-animal-side-surge",
+            "category": "buff",
+            "potency": 1,
             "counter": 1
           }
         ]

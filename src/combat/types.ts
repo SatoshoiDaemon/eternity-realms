@@ -1,3 +1,5 @@
+import type { FeralSocialMode } from '../domain/types';
+
 export type DamageChannel = 'physical' | 'magical' | 'true';
 export type PhysicalDamageSubtype = 'cutting' | 'piercing' | 'crushing' | 'other';
 export type CombatSide = 'party' | 'enemy' | string;
@@ -118,9 +120,14 @@ export interface CombatStatusModifier {
     | 'positive_status_potency'
     | 'negative_status_potency';
   attribute?: string;
+  /** Resolve the attribute name or modifier magnitude from the actor at runtime. */
+  attributePath?: string;
+  valuePerPotencyPath?: string;
+  /** Apply only when all listed action properties are present in the current context. */
+  requiredActionProperties?: string[];
   channel?: DamageChannel;
   mode: 'add' | 'multiply';
-  valuePerPotency: number;
+  valuePerPotency?: number;
   everyPotency?: number;
   onlyAgainstSource?: boolean;
 }
@@ -337,6 +344,13 @@ export interface CombatActor {
   energyPower?: number;
   /** Declarative racial interactions temporarily disabled by a persistent need. */
   disabledInteractionIds?: string[];
+  /** Optional player-authored Feral animal group and companion behavior. */
+  feralAnimalGroup?: string;
+  feralSocialMode?: FeralSocialMode;
+  feralIntimateCompanionIds?: string[];
+  /** Actor-backed values used by universal status modifiers for Animal Side effects. */
+  feralBodyAttribute?: string;
+  feralBodyBonus?: number;
   /** Maximum attack speed ratio this actor can perceive; perception does not evade attacks. */
   perceptionSpeedMultiplier?: number;
   statusImmunities?: string[];

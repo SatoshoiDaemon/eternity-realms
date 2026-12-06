@@ -6,6 +6,7 @@ import type {
   SystemDefinition,
 } from '../content/schema';
 import type { Character } from '../domain/types';
+import { getFeralProfile, normalizeFeralAnimalGroup } from '../domain/feral-profile';
 import { isEquipmentCompatibleWithRace } from '../content/equipment';
 import { getInstalledImplantStatModifiers } from '../domain/implants';
 import { selectedCombatAffinities } from '../domain/mana-affinities';
@@ -192,6 +193,7 @@ export function createCharacterCombatActor(
   const prodigyBenefits = getProdigyBenefits(character, systems ?? new Map());
   const racialTalentBonuses = getRacialTalentBonuses(character);
   const racialMechanics = race?.racialMechanics;
+  const feralProfile = race?.id === 'feral' ? getFeralProfile(character.feralProfile) : undefined;
   const racialNeedPenalties = race
     ? getRacialNeedPenalties(character, race)
     : { suppressedPowerIds: [], attributeMultiplier: 1 };
@@ -239,6 +241,7 @@ export function createCharacterCombatActor(
         (racialTalentBonuses.attributeBonuses[`physical:${key}`] ?? 0) +
         (implantModifiers.flat[key] ?? 0) +
         (racialMechanics?.attributeBonuses[key] ?? 0) +
+        (feralProfile?.bodyAttribute === key ? feralProfile.bodyBonus : 0) +
         (racialForm?.attributeBonuses[key] ?? 0)) *
         (implantModifiers.multipliers[key] ?? 1) *
         (['strength', 'resistance', 'speed'].includes(key) ? auraBenefits.physicalMultiplier : 1) *
@@ -288,6 +291,31 @@ export function createCharacterCombatActor(
       energyDefinitions.find((entry) => entry.id === 'energy:unaffiliated'),
     ).map((technique) => technique.action),
   );
+  const feralAnimalAction: CombatAction[] = feralProfile
+    ? [
+        {
+          id: `race:feral-animal-side:${character.id}`,
+          name: feralProfile.abilityName,
+          kind: 'attack',
+          target: 'enemy',
+          intervalMs: defaults.intervalMs,
+          accuracy: defaults.accuracy,
+          properties: ['racial', 'animal-side', 'natural-weapon'],
+          damage: {
+            amount: Math.floor(physical[feralProfile.attackAttribute] * 3.5),
+            channel: 'physical',
+            subtype: feralProfile.attackAttribute === 'strength' ? 'crushing' : 'cutting',
+            properties: ['racial', 'animal-side', 'natural-weapon'],
+            origin: { kind: 'race', id: 'feral-animal-side' },
+            attributeScaling: {
+              attribute: feralProfile.attackAttribute,
+              perPoint: 3.5,
+              baseValue: physical[feralProfile.attackAttribute],
+            },
+          },
+        },
+      ]
+    : [];
   const actions = [
     ...energyActions,
     weaponAction(
@@ -297,6 +325,7 @@ export function createCharacterCombatActor(
       racialMechanics?.weaponProperties ?? [],
     ),
     ...additionalActions,
+    ...feralAnimalAction,
     ...(race?.combatActions ?? []).filter(
       (action) =>
         !suppressedRacialPowers.has(action.id) && !suppressedRacialPowers.has(action.powerId ?? ''),
@@ -463,6 +492,15 @@ export function createCharacterCombatActor(
       ]),
     ],
     disabledInteractionIds: racialNeedPenalties.suppressedPowerIds,
+    ...(feralProfile
+      ? {
+          feralAnimalGroup: normalizeFeralAnimalGroup(feralProfile.animal),
+          feralSocialMode: feralProfile.socialMode,
+          feralIntimateCompanionIds: [...feralProfile.intimateCompanionIds],
+          feralBodyAttribute: feralProfile.bodyAttribute,
+          feralBodyBonus: feralProfile.bodyBonus,
+        }
+      : {}),
     side: 'party',
     attributes: {
       ...physical,

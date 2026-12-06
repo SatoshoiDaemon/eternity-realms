@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createCharacter } from '../domain/model';
+import { createFeralProfile } from '../domain/feral-profile';
 import { loadOfficialContent } from '../content/registry';
 import {
   chooseEncounter,
@@ -85,6 +86,59 @@ const lootTables: LootTable[] = [
 const officialContent = loadOfficialContent();
 
 describe('expedition combat integration', () => {
+  it('uses a configured Feral natural attack in offline expedition combat', () => {
+    const race = officialContent.races.get('feral')!;
+    const character = createFeralProfile(
+      createCharacter({
+        id: 'feral-offline-expedition',
+        name: 'Feral Scout',
+        raceId: 'feral',
+        classId: 'wanderer',
+      }),
+      race,
+      {
+        animal: 'Gray Wolf',
+        bodyDescription: 'A powerful jaw and keen hearing.',
+        bodyAttribute: 'strength',
+        bodyBonus: 4,
+        abilityName: 'Rending bite',
+        abilityDescription: 'A focused natural attack.',
+        attackAttribute: 'strength',
+        socialMode: 'solitary_habit',
+        intimateCompanionIds: [],
+      },
+    );
+    const builtActor = createCharacterCombatActor(
+      character,
+      officialContent.items,
+      { accuracy: 1, intervalMs: 1_000 },
+      [],
+      race,
+      officialContent.systems,
+      [...officialContent.energies.values()],
+    );
+    const animalAttack = builtActor.actions.find(({ id }) => id.includes('animal-side'))!;
+    const result = simulateExpedition({
+      sessionId: 'feral-animal-side-offline',
+      player: { ...builtActor, actions: [animalAttack], actionPriority: [animalAttack.id] },
+      expedition,
+      enemies: [{ ...enemy, hp: { current: 40, maximum: 40 }, actions: [] }],
+      lootTables,
+      durationMs: 1_000,
+      seed: 915,
+      tagRegistry: [...officialContent.enemyTags.values()],
+      statusRegistry: [...officialContent.effects.values()] as unknown as CombatStatusDefinition[],
+    });
+
+    expect(result.combats[0]?.log).toContainEqual(
+      expect.objectContaining({
+        actorId: builtActor.id,
+        actionId: animalAttack.id,
+        damageFinal: expect.any(Number),
+      }),
+    );
+  });
+
   it('runs Celestial Premonition against an official ambush in an expedition', () => {
     const stalkerDefinition = officialContent.enemies.get('core:quarry-stalker')!;
     const stalker = {

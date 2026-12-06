@@ -935,13 +935,26 @@ export const statusMechanicsSchema = z
               'negative_status_potency',
             ]),
             attribute: z.string().optional(),
+            attributePath: z.string().trim().min(1).optional(),
             channel: z.enum(['physical', 'magical', 'true']).optional(),
             mode: z.enum(['add', 'multiply']),
-            valuePerPotency: z.number().finite(),
+            valuePerPotency: z.number().finite().optional(),
+            valuePerPotencyPath: z.string().trim().min(1).optional(),
+            requiredActionProperties: z.array(z.string().trim().min(1)).optional(),
             everyPotency: z.number().finite().positive().optional(),
             onlyAgainstSource: z.boolean().optional(),
           })
-          .passthrough(),
+          .passthrough()
+          .refine(
+            (modifier) =>
+              modifier.attribute !== undefined ||
+              modifier.attributePath !== undefined ||
+              modifier.target !== 'attribute',
+          )
+          .refine(
+            (modifier) =>
+              modifier.valuePerPotency !== undefined || modifier.valuePerPotencyPath !== undefined,
+          ),
       )
       .optional(),
     actionRules: z

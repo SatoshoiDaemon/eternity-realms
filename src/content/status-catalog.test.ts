@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { loadOfficialContent } from './registry';
+import { statusMechanicsSchema } from './schema';
 
 describe('canonical status effect catalogue', () => {
   it('contains all 42 source effects with their original family counts and rules', () => {
@@ -52,6 +53,45 @@ describe('canonical status effect catalogue', () => {
         durationUnit: 'turns',
         modifiers: [{ target: 'outgoing_damage', mode: 'add', valuePerPotency: -10 }],
       },
+    });
+  });
+
+  it('validates status modifiers resolved from actor paths and restricted to action properties', () => {
+    expect(
+      statusMechanicsSchema.safeParse({
+        operations: [],
+        modifiers: [{ target: 'attribute', mode: 'add', valuePerPotency: 1 }],
+      }).success,
+    ).toBe(false);
+    expect(
+      statusMechanicsSchema.safeParse({
+        operations: [],
+        modifiers: [{ target: 'outgoing_damage', mode: 'multiply' }],
+      }).success,
+    ).toBe(false);
+    expect(
+      statusMechanicsSchema.parse({
+        operations: [],
+        modifiers: [
+          {
+            target: 'attribute',
+            attributePath: 'feralBodyAttribute',
+            mode: 'add',
+            valuePerPotencyPath: 'feralBodyBonus',
+          },
+          {
+            target: 'outgoing_damage',
+            mode: 'multiply',
+            valuePerPotency: 1,
+            requiredActionProperties: ['animal-side'],
+          },
+        ],
+      }),
+    ).toMatchObject({
+      modifiers: [
+        { attributePath: 'feralBodyAttribute', valuePerPotencyPath: 'feralBodyBonus' },
+        { requiredActionProperties: ['animal-side'] },
+      ],
     });
   });
 });

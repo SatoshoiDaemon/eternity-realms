@@ -97,6 +97,29 @@ describe('versioned save files', () => {
     expect(migrated.gameState.character?.racialTalents).toBeUndefined();
   });
 
+  it('persists a configured Feral Animal Side and accepts legacy saves without it', () => {
+    const state = createTestState();
+    state.character!.raceId = 'feral';
+    state.character!.feralProfile = {
+      animal: 'Gray Wolf',
+      bodyDescription: 'Keen hearing and a powerful jaw.',
+      bodyAttribute: 'strength',
+      bodyBonus: 4,
+      abilityName: 'Rending bite',
+      abilityDescription: 'A focused natural attack.',
+      attackAttribute: 'strength',
+      socialMode: 'pack_need',
+      intimateCompanionIds: ['player:friend'],
+    };
+    const parsed = parseSaveFile(createSaveFile(state, metadata));
+    const legacy = createTestState() as unknown as Record<string, unknown>;
+    delete (legacy.character as Record<string, unknown>).feralProfile;
+    const migrated = parseSaveFile(JSON.stringify(legacy));
+
+    expect(parsed.gameState.character?.feralProfile).toEqual(state.character!.feralProfile);
+    expect(migrated.gameState.character?.feralProfile).toBeUndefined();
+  });
+
   it('preserves selected racial attribute milestones through save export and import', () => {
     const state = createTestState();
     state.character!.raceId = 'warforged';

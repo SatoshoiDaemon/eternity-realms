@@ -323,6 +323,46 @@ describe('Eternity Realms navigation and play flow', () => {
     expect(screen.getByText('Magia:').parentElement).toHaveTextContent(/XP de skill ×0.5 \(-50%\)/);
   });
 
+  it('saves the Feral Animal Side and social-instinct choice from the character sheet', async () => {
+    const state = gameWithCharacter('Lobo');
+    state.character!.raceId = 'feral';
+    const { repository } = await mountApp({ state, content: loadOfficialContent() });
+    tab('Personagem');
+
+    expect(
+      screen.getByRole('heading', { name: 'Lado Animal e instinto social' }),
+    ).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Espécie animal'), { target: { value: 'Lobo' } });
+    fireEvent.change(screen.getByLabelText('Alteração corporal e sentidos'), {
+      target: { value: 'Audição ampliada' },
+    });
+    fireEvent.change(screen.getByLabelText('Modificador corporal configurado'), {
+      target: { value: '5' },
+    });
+    fireEvent.change(screen.getByLabelText('Nome da habilidade automática'), {
+      target: { value: 'Mordida' },
+    });
+    fireEvent.change(screen.getByLabelText('Como a habilidade funciona'), {
+      target: { value: 'Morde o alvo mais fraco.' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Hábito Solitário' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar Lado Animal' }));
+
+    await waitFor(() =>
+      expect(repository.state?.character?.feralProfile).toMatchObject({
+        animal: 'Lobo',
+        bodyAttribute: 'strength',
+        bodyBonus: 5,
+        abilityName: 'Mordida',
+        attackAttribute: 'strength',
+        socialMode: 'solitary_habit',
+      }),
+    );
+    expect(
+      screen.getByText(/Ferais de mesmo animal coordenam seu foco sem copiar habilidades/),
+    ).toBeInTheDocument();
+  });
+
   it('shows the Human work bonus for each configured profession on the racial sheet', async () => {
     const state = gameWithCharacter('Aria');
     const content = loadOfficialContent();

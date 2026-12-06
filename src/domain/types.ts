@@ -24,6 +24,22 @@ export interface RacialTalent {
   effect: RacialTalentEffect;
 }
 
+export type PhysicalAttributeId =
+  'vigor' | 'resistance' | 'speed' | 'dexterity' | 'precision' | 'strength';
+export type FeralSocialMode = 'pack_need' | 'solitary_habit';
+
+export interface FeralProfile {
+  animal: string;
+  bodyDescription: string;
+  bodyAttribute: PhysicalAttributeId;
+  bodyBonus: number;
+  abilityName: string;
+  abilityDescription: string;
+  attackAttribute: 'strength' | 'dexterity' | 'precision';
+  socialMode: FeralSocialMode;
+  intimateCompanionIds: string[];
+}
+
 export interface Character {
   id: string;
   name: string;
@@ -59,6 +75,8 @@ export interface Character {
   racialElement?: string;
   /** Custom, persistent talents claimed from the character's declarative race slots. */
   racialTalents?: RacialTalent[];
+  /** Player-authored Feral animal traits and the selected social instinct. */
+  feralProfile?: FeralProfile;
   /** Player choices for data-driven racial attribute milestones, keyed by milestone registry ID. */
   racialAttributeChoices?: Record<string, string[]>;
   equipment: {

@@ -513,7 +513,7 @@ describe('data driven enemy tags', () => {
     }
   });
 
-  it('validates shared target-focus configuration for group intelligence', () => {
+  it('validates tag-based and actor-group target-focus configuration', () => {
     const template = registry[0]!;
     const hiveRule = (value: unknown) =>
       loadTagRegistry([
@@ -540,10 +540,21 @@ describe('data driven enemy tags', () => {
     };
 
     expect(hiveRule(valid)).toHaveLength(1);
+    expect(
+      hiveRule({
+        shareTargetFocus: {
+          allyGroupPath: 'animalSideGroup',
+          range: 1,
+          leader: 'highest_level',
+        },
+      }),
+    ).toHaveLength(1);
     for (const invalid of [
       { shareTargetFocus: { allyTag: '', range: 1, leader: 'highest_level' } },
       { shareTargetFocus: { allyTag: 'base:gelatinous', range: -1, leader: 'highest_level' } },
       { shareTargetFocus: { allyTag: 'base:gelatinous', range: 1, leader: 'first' } },
+      { shareTargetFocus: { allyGroupPath: '', range: 1, leader: 'highest_level' } },
+      { shareTargetFocus: { range: 1, leader: 'highest_level' } },
     ]) {
       expect(() => hiveRule(invalid)).toThrow('Invalid enemy tag rule');
     }

@@ -183,11 +183,14 @@ const attackStatModifierValueSchema = z
     resistancePenetration: z.number().finite().nonnegative().optional(),
   })
   .refine((value) => Object.keys(value).length > 0);
-const sharedTargetFocusSchema = z.object({
-  allyTag: z.string().trim().min(1),
-  range: z.number().finite().nonnegative(),
-  leader: z.literal('highest_level'),
-});
+const sharedTargetFocusSchema = z
+  .object({
+    allyTag: z.string().trim().min(1).optional(),
+    allyGroupPath: z.string().trim().min(1).optional(),
+    range: z.number().finite().nonnegative(),
+    leader: z.literal('highest_level'),
+  })
+  .refine((value) => value.allyTag !== undefined || value.allyGroupPath !== undefined);
 const allyEmotionSensingSchema = z.object({
   allyTag: z.string().trim().min(1),
   range: z.number().finite().nonnegative(),
@@ -220,7 +223,8 @@ const tagEffectSchema = z
     ) {
       context.addIssue({
         code: 'custom',
-        message: 'Shared target focus needs an ally tag, a non-negative range, and a leader rule.',
+        message:
+          'Shared target focus needs an ally tag or group path, a non-negative range, and a leader rule.',
       });
     }
     if (

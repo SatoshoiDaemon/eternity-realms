@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createCharacter } from '../domain/model';
+import { createFeralProfile } from '../domain/feral-profile';
 import { selectRacialAttribute } from '../domain/racial-progression';
 import { createRacialTalent } from '../domain/racial-talents';
 import { loadOfficialContent } from '../content/registry';
@@ -51,6 +52,87 @@ describe('shared character combat contract', () => {
     const actor = createCharacterCombatActor(talented, content.items, defaults, [], human);
 
     expect(actor.attributes.strength).toBe(30);
+  });
+
+  it('builds the configured Feral body and its automatic animal attack', () => {
+    const feral = { ...character(), id: 'feral-animal-actor', raceId: 'feral' };
+    const profile = createFeralProfile(feral, content.races.get('feral')!, {
+      animal: 'Gray Wolf',
+      bodyDescription: 'Keen hearing and a powerful jaw.',
+      bodyAttribute: 'strength',
+      bodyBonus: 4,
+      abilityName: 'Rending bite',
+      abilityDescription: 'A focused natural attack.',
+      attackAttribute: 'strength',
+      socialMode: 'pack_need',
+      intimateCompanionIds: ['player:friend'],
+    });
+    const actor = createCharacterCombatActor(
+      profile,
+      content.items,
+      defaults,
+      [],
+      content.races.get('feral')!,
+    );
+
+    expect(actor).toMatchObject({
+      attributes: { strength: 14 },
+      feralAnimalGroup: 'gray wolf',
+      feralSocialMode: 'pack_need',
+      feralIntimateCompanionIds: ['player:friend'],
+      feralBodyAttribute: 'strength',
+      feralBodyBonus: 4,
+    });
+    expect(actor.actions).toContainEqual(
+      expect.objectContaining({
+        id: 'race:feral-animal-side:feral-animal-actor',
+        name: 'Rending bite',
+        properties: ['racial', 'animal-side', 'natural-weapon'],
+        damage: expect.objectContaining({
+          amount: 49,
+          attributeScaling: { attribute: 'strength', perPoint: 3.5, baseValue: 14 },
+        }),
+      }),
+    );
+  });
+
+  it('uses a cutting subtype when the authored animal attack is not strength based', () => {
+    const feral = { ...character(), id: 'feral-precision-actor', raceId: 'feral' };
+    const profile = createFeralProfile(feral, content.races.get('feral')!, {
+      animal: 'Fox',
+      bodyDescription: 'A narrow muzzle and agile forepaws.',
+      bodyAttribute: 'dexterity',
+      bodyBonus: 3,
+      abilityName: 'Claw sweep',
+      abilityDescription: 'A quick slashing motion.',
+      attackAttribute: 'precision',
+      socialMode: 'solitary_habit',
+      intimateCompanionIds: [],
+    });
+    const actor = createCharacterCombatActor(
+      profile,
+      content.items,
+      defaults,
+      [],
+      content.races.get('feral')!,
+    );
+
+    expect(
+      actor.actions.find(({ id }) => id === 'race:feral-animal-side:feral-precision-actor')?.damage,
+    ).toMatchObject({ channel: 'physical', subtype: 'cutting' });
+  });
+
+  it('ignores malformed or non-Feral Animal Side saves safely', () => {
+    const human = { ...character(), feralProfile: { animal: 'Fox' } as never };
+    const actor = createCharacterCombatActor(
+      human,
+      content.items,
+      defaults,
+      [],
+      content.races.get('human'),
+    );
+    expect(actor.actions.some(({ id }) => id.includes('feral-animal-side'))).toBe(false);
+    expect(actor.feralAnimalGroup).toBeUndefined();
   });
 
   it('does not create a combat actor for a character who died to an irreversible racial cost', () => {

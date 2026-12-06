@@ -2180,6 +2180,137 @@ describe('deterministic event combat', () => {
     ).toBe(true);
   });
 
+  it('doubles configured Feral Animal Side benefits during Primal Surge only for its natural attack', () => {
+    const content = loadOfficialContent();
+    const animalAttack: CombatAction = {
+      id: 'race:feral-animal-side:test',
+      name: 'Rending bite',
+      kind: 'attack',
+      target: 'enemy',
+      intervalMs: 1_000,
+      accuracy: 1,
+      properties: ['animal-side', 'natural-weapon'],
+      damage: {
+        amount: 12,
+        channel: 'physical',
+        properties: ['animal-side', 'natural-weapon'],
+        origin: { kind: 'race', id: 'feral-animal-side' },
+        attributeScaling: { attribute: 'strength', perPoint: 1, baseValue: 12 },
+      },
+    };
+    const ordinaryAttack: CombatAction = {
+      ...animalAttack,
+      id: 'base:ordinary-attack',
+      name: 'Ordinary attack',
+      properties: [],
+      damage: {
+        ...animalAttack.damage!,
+        properties: [],
+        origin: { kind: 'ability', id: 'base:ordinary-attack' },
+      },
+    };
+    const feral = actor('a-configured-feral', 'party', {
+      attributes: {
+        vigor: 10,
+        resistance: 0,
+        speed: 10,
+        dexterity: 10,
+        precision: 10,
+        strength: 12,
+      },
+      feralBodyAttribute: 'strength',
+      feralBodyBonus: 4,
+      actions: [animalAttack, ordinaryAttack],
+      actionPriority: [animalAttack.id, ordinaryAttack.id],
+      effects: [
+        {
+          id: 'race:feral-animal-side-surge',
+          category: 'buff',
+          potency: 1,
+          counter: 1,
+          source: { kind: 'race', id: 'feral' },
+        },
+      ],
+    });
+    const target = actor('z-surge-target', 'enemy', {
+      hp: { current: 10_000, maximum: 10_000 },
+      actions: [],
+      nextEventAt: 1_000_000,
+    });
+    let state = createCombatState('feral-animal-side-surge', [feral, target], 911, {}, undefined, [
+      ...content.effects.values(),
+    ] as unknown as CombatStatusDefinition[]);
+
+    state = advanceCombat(state, 0);
+    expect(state.log.find(({ actorId }) => actorId === feral.id)?.damageFinal).toBe(32);
+    const ordinaryFeral = actor('a-ordinary-feral', 'party', {
+      ...feral,
+      id: 'a-ordinary-feral',
+      actions: [ordinaryAttack],
+      actionPriority: [ordinaryAttack.id],
+    });
+    state = createCombatState(
+      'feral-animal-side-surge-ordinary-attack',
+      [
+        ordinaryFeral,
+        actor('z-ordinary-target', 'enemy', {
+          hp: { current: 10_000, maximum: 10_000 },
+          actions: [],
+        }),
+      ],
+      912,
+      {},
+      undefined,
+      [...content.effects.values()] as unknown as CombatStatusDefinition[],
+    );
+    state = advanceCombat(state, 0);
+    expect(
+      state.log.find(
+        ({ actorId, actionId }) => actorId === ordinaryFeral.id && actionId === ordinaryAttack.id,
+      )?.damageFinal,
+    ).toBe(16);
+
+    const legacyFeral = actor('a-legacy-feral', 'party', {
+      attributes: {
+        vigor: 10,
+        resistance: 0,
+        speed: 10,
+        dexterity: 10,
+        precision: 10,
+        strength: 12,
+      },
+      feralBodyAttribute: 'strength',
+      actions: [animalAttack],
+      actionPriority: [animalAttack.id],
+      effects: [
+        {
+          id: 'race:feral-animal-side-surge',
+          category: 'buff',
+          potency: 1,
+          counter: 1,
+        },
+      ],
+    });
+    state = advanceCombat(
+      createCombatState(
+        'feral-animal-side-surge-legacy-actor',
+        [
+          legacyFeral,
+          actor('z-legacy-target', 'enemy', {
+            hp: { current: 10_000, maximum: 10_000 },
+            actions: [],
+          }),
+        ],
+        913,
+        {},
+        undefined,
+        [...content.effects.values()] as unknown as CombatStatusDefinition[],
+      ),
+      0,
+    );
+    expect(state.log.find(({ actorId }) => actorId === legacyFeral.id)?.damageFinal).toBe(24);
+  });
+
   it.each([
     {
       reason: 'mass-strength attack',
@@ -2562,6 +2693,160 @@ describe('deterministic event combat', () => {
 
     expect(result.winner).toBe('enemy');
     expect(result.actors.find(({ id }) => id === 'a-feral')?.effects).toEqual([]);
+  });
+
+  it('applies the selected Feral social penalty to each attack using living companions', () => {
+    const content = loadOfficialContent();
+    const race = content.races.get('feral')!;
+    const tags = [...(race.combatTags ?? []), race.combatTag!.id];
+    const attack: CombatAction = { ...strike, id: 'test:feral-social-attack' };
+    const combat = (
+      mode: 'pack_need' | 'solitary_habit',
+      companionIds: string[],
+      intimateCompanionIds: string[] = [],
+    ) => {
+      const feral = actor('a-feral', 'party', {
+        tags,
+        feralSocialMode: mode,
+        feralIntimateCompanionIds: intimateCompanionIds,
+        actions: [attack],
+        actionPriority: [attack.id],
+      });
+      const companions = companionIds.map((id) => actor(id, 'party', { actions: [] }));
+      const state = createCombatState(
+        `feral-social:${mode}:${companionIds.join(',')}`,
+        [feral, ...companions, actor('z-target', 'enemy', { actions: [] })],
+        87,
+        {},
+        [...content.enemyTags.values()],
+      );
+      return advanceCombat(state, 0).actors.find(({ id }) => id === feral.id)!;
+    };
+
+    const isolated = combat('pack_need', []);
+    expect(isolated.effects).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: 'core:fragile', potency: 2, counter: 1 }),
+        expect.objectContaining({ id: 'core:attack-reduction', potency: 2, counter: 1 }),
+      ]),
+    );
+    expect(combat('pack_need', ['b-companion']).effects).not.toContainEqual(
+      expect.objectContaining({ id: 'core:fragile' }),
+    );
+    expect(
+      combat('solitary_habit', ['b-intimate', 'c-companion'], ['b-intimate']).effects,
+    ).not.toContainEqual(expect.objectContaining({ id: 'core:fragile' }));
+    expect(
+      combat('solitary_habit', ['b-intimate', 'c-companion', 'd-companion'], ['b-intimate'])
+        .effects,
+    ).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: 'core:fragile', potency: 2, counter: 1 }),
+        expect.objectContaining({ id: 'core:attack-reduction', potency: 2, counter: 1 }),
+      ]),
+    );
+  });
+
+  it('shares automatic target focus only with nearby Ferals configured for the same animal', () => {
+    const content = loadOfficialContent();
+    const race = content.races.get('feral')!;
+    const attack: CombatAction = { ...strike, id: 'test:feral-shared-focus', target: 'enemy' };
+    const selectedTarget = (friendGroup: string) => {
+      const tags = [...(race.combatTags ?? []), race.combatTag!.id];
+      const feral = actor('a-feral', 'party', {
+        tags,
+        level: 1,
+        feralAnimalGroup: 'gray wolf',
+        actions: [attack],
+        actionPriority: [attack.id],
+        position: { x: 0, y: 0 },
+      });
+      const friend = actor('b-feral-friend', 'party', {
+        tags,
+        level: 10,
+        feralAnimalGroup: friendGroup,
+        lastTargetId: 'y-target',
+        actions: [],
+        position: { x: 1, y: 0 },
+      });
+      const result = advanceCombat(
+        createCombatState(
+          `feral-shared-focus:${friendGroup}`,
+          [
+            feral,
+            friend,
+            actor('x-target', 'enemy', { actions: [] }),
+            actor('y-target', 'enemy', { actions: [] }),
+          ],
+          88,
+          {},
+          [...content.enemyTags.values()],
+        ),
+        0,
+      );
+      return result.log.find(
+        ({ actorId, actionId }) => actorId === feral.id && actionId === attack.id,
+      )?.targetId;
+    };
+
+    expect(selectedTarget('gray wolf')).toBe('y-target');
+    expect(selectedTarget('fox')).toBe('x-target');
+  });
+
+  it('ignores shared focus group paths that resolve to an empty actor value', () => {
+    const tag: EnemyTagDefinition = {
+      id: 'test:missing-focus-group',
+      category: 'behavior',
+      name: 'Missing focus group',
+      description: 'A reusable group path is absent from the actor.',
+      origin: 'test',
+      activationConditions: [],
+      eventsObserved: ['targeting.check'],
+      modifiers: [
+        {
+          id: 'missing-focus-group',
+          event: 'targeting.check',
+          conditions: [],
+          interactionId: 'test:missing-focus-group',
+          potency: 1,
+          priority: 1,
+          effect: {
+            type: 'targeting_modifier',
+            value: {
+              shareTargetFocus: {
+                allyGroupPath: 'feralAnimalGroup',
+                range: 1,
+                leader: 'highest_level',
+              },
+            },
+          },
+        },
+      ],
+      interactions: [{ id: 'test:missing-focus-group', counterplay: 'Set a group value.' }],
+      requirements: [],
+      properties: [],
+    };
+    const attack: CombatAction = { ...strike, id: 'test:missing-focus-group-attack' };
+    const result = advanceCombat(
+      createCombatState(
+        'missing-focus-group',
+        [
+          actor('a-no-group', 'party', {
+            tags: [tag.id],
+            actions: [attack],
+            actionPriority: [attack.id],
+          }),
+          actor('x-target', 'enemy', { actions: [] }),
+          actor('y-target', 'enemy', { actions: [] }),
+        ],
+        914,
+        {},
+        [tag],
+      ),
+      0,
+    );
+
+    expect(result.log.find(({ actorId }) => actorId === 'a-no-group')?.targetId).toBe('x-target');
   });
 
   it.each([

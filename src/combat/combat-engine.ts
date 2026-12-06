@@ -247,6 +247,7 @@ function statusModifiedValue(
     channel?: CombatDamage['channel'];
     opponent?: CombatActor;
     excludeStatusId?: string;
+    actionProperties?: string[];
   } = {},
 ): number {
   return actor.effects.reduce((value, effect) => {
@@ -254,10 +255,24 @@ function statusModifiedValue(
     let next = value;
     for (const modifier of effect.mechanics?.modifiers ?? []) {
       if (modifier.target !== target) continue;
-      if (target === 'attribute' && modifier.attribute !== context.attribute) continue;
+      const modifierAttribute = modifier.attributePath
+        ? pathValue(actor, modifier.attributePath)
+        : modifier.attribute;
+      if (target === 'attribute' && modifierAttribute !== context.attribute) continue;
       if (modifier.channel && modifier.channel !== context.channel) continue;
       if (modifier.onlyAgainstSource && context.opponent?.id !== effect.sourceActorId) continue;
-      const delta = modifier.valuePerPotency * statusModifierUnits(effect, modifier);
+      if (
+        modifier.requiredActionProperties?.some(
+          (property) => !context.actionProperties?.includes(property),
+        )
+      ) {
+        continue;
+      }
+      const valuePerPotency = modifier.valuePerPotencyPath
+        ? pathValue(actor, modifier.valuePerPotencyPath)
+        : modifier.valuePerPotency;
+      if (typeof valuePerPotency !== 'number' || !Number.isFinite(valuePerPotency)) continue;
+      const delta = valuePerPotency * statusModifierUnits(effect, modifier);
       next = modifier.mode === 'add' ? next + delta : next * (1 + delta);
     }
     return next;
@@ -938,6 +953,11 @@ export function comparePolicyCondition(
 }
 
 function actorView(actor: CombatActor, actors: CombatActor[]): Record<string, unknown> {
+  const aliveCompanions = actors.filter(
+    (candidate) =>
+      candidate.side === actor.side && candidate.state === 'alive' && candidate.id !== actor.id,
+  );
+  const intimateCompanionIds = new Set(actor.feralIntimateCompanionIds ?? []);
   return {
     ...actor,
     statusPotencies: Object.fromEntries(
@@ -964,6 +984,10 @@ function actorView(actor: CombatActor, actors: CombatActor[]): Record<string, un
     ),
     aliveAllies: actors.filter(
       (candidate) => candidate.side === actor.side && candidate.state === 'alive',
+    ).length,
+    aliveCompanions: aliveCompanions.length,
+    aliveNonIntimateCompanions: aliveCompanions.filter(
+      (candidate) => !intimateCompanionIds.has(candidate.id),
     ).length,
     summonCount: actors.filter(
       (candidate) => candidate.summonedBy === actor.id && candidate.state === 'alive',
@@ -1115,19 +1139,33 @@ function getSharedTargetFocusId(
     return undefined;
   const configuration = (
     focusRule.value as {
-      shareTargetFocus?: { allyTag?: unknown; range?: unknown; leader?: unknown };
+      shareTargetFocus?: {
+        allyTag?: unknown;
+        allyGroupPath?: unknown;
+        range?: unknown;
+        leader?: unknown;
+      };
     }
   ).shareTargetFocus;
   if (
     !configuration ||
-    typeof configuration.allyTag !== 'string' ||
     typeof configuration.range !== 'number' ||
-    configuration.leader !== 'highest_level'
+    configuration.leader !== 'highest_level' ||
+    (typeof configuration.allyTag !== 'string' && typeof configuration.allyGroupPath !== 'string')
   ) {
     return undefined;
   }
   const shareRange = configuration.range;
-  const sharedAllyTag = configuration.allyTag;
+  const sharedAllyTag =
+    typeof configuration.allyTag === 'string' ? configuration.allyTag : undefined;
+  const sharedGroupPath =
+    typeof configuration.allyGroupPath === 'string' ? configuration.allyGroupPath : undefined;
+  const sharedGroup = sharedGroupPath
+    ? pathValue(actorView(actor, actors), sharedGroupPath)
+    : undefined;
+  if (sharedGroupPath && (typeof sharedGroup !== 'string' || sharedGroup.length === 0)) {
+    return undefined;
+  }
   const leader = actors
     .filter((candidate) => {
       const distance =
@@ -1137,7 +1175,10 @@ function getSharedTargetFocusId(
         candidate.id !== actor.id &&
         candidate.side === actor.side &&
         candidate.state === 'alive' &&
-        candidate.tags.includes(sharedAllyTag) &&
+        (sharedAllyTag !== undefined
+          ? candidate.tags.includes(sharedAllyTag)
+          : sharedGroupPath !== undefined &&
+            pathValue(actorView(candidate, actors), sharedGroupPath) === sharedGroup) &&
         distance <= shareRange
       );
     })
@@ -2436,6 +2477,7 @@ function applyDamage(
   modified = statusModifiedValue(attacker, 'outgoing_damage', modified, {
     channel: damage.channel,
     opponent: defender,
+    actionProperties: damage.properties,
   });
   if (modified !== beforeStatusOutgoing) {
     modifierLogs.push({
@@ -4297,10 +4339,10 @@ function runActionUsedReactions(
   action: CombatAction,
 ): { applied: string[]; rules: TagEffect[] } {
   const context = {
-    actor,
-    source: actor,
-    attacker: actor,
-    target,
+    actor: actorView(actor, state.actors),
+    source: actorView(actor, state.actors),
+    attacker: actorView(actor, state.actors),
+    target: actorView(target, state.actors),
     defender: actorView(target, state.actors),
     action,
     environment: state.environment,

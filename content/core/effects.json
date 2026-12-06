@@ -1394,6 +1394,40 @@
     "adaptationNotes": "A mecânica executável vive em payload.mechanics e é processada pelo motor universal durante o combate automático e as sessões offline."
   },
   {
+    "id": "race:feral-animal-side-surge",
+    "kind": "effect",
+    "name": "Impulso do Lado Animal",
+    "description": "Dobra o atributo corporal e o dano do ataque natural configurados pelo Feral enquanto o Impulso Selvagem está ativo.",
+    "payload": {
+      "system": "status-effect",
+      "family": "buff",
+      "canonicalRule": "O Impulso Selvagem dobra os benefícios configurados do Lado Animal.",
+      "engineSupport": "implemented: actor-path attribute modifiers and action-property gated damage modifiers",
+      "source": "Notion: Eternity Realms — Sistemas originais do RP, Ferais (2026-11-08)",
+      "adaptationNotes": "O status dura enquanto a aplicação de Impulso Selvagem permanecer ativa. Um modificador universal lê o atributo e o valor corporal configurados no ator; outro dobra apenas ataques com a propriedade animal-side.",
+      "mechanics": {
+        "durationUnit": "turns",
+        "operations": [],
+        "modifiers": [
+          {
+            "target": "attribute",
+            "attributePath": "feralBodyAttribute",
+            "mode": "add",
+            "valuePerPotencyPath": "feralBodyBonus"
+          },
+          {
+            "target": "outgoing_damage",
+            "mode": "multiply",
+            "valuePerPotency": 1,
+            "requiredActionProperties": ["animal-side"]
+          }
+        ]
+      }
+    },
+    "source": "Notion: Eternity Realms — Sistemas originais do RP, Ferais (2026-11-08)",
+    "adaptationNotes": "O efeito é aplicado por uma ação racial automática e usa o sistema universal de modificadores de status."
+  },
+  {
     "id": "core:defense-increase",
     "kind": "effect",
     "name": "Aumento de Defesa",
