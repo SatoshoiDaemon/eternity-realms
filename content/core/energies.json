@@ -2668,7 +2668,8 @@
         "combatTags": [
           "base:invisible",
           "energy:unaffiliated-invisible",
-          "energy:unaffiliated-chosen-by-death"
+          "energy:unaffiliated-chosen-by-death",
+          "energy:unaffiliated-premonition"
         ],
         "regionAccessBypassTags": ["mystical-barrier"],
         "canon": "RP values; physical body reduces direct Mana/Aura effects by 80%.",

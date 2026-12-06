@@ -3113,5 +3113,67 @@
     ],
     "requirements": [],
     "properties": ["unaffiliated", "environment-resistance", "celestial-restriction"]
+  },
+  {
+    "id": "energy:unaffiliated-premonition",
+    "category": "affinity",
+    "name": "Premonição Instintiva — Restrição Celestial",
+    "description": "O instinto percebe um ataque surpresa e evita o primeiro impacto de cada combate.",
+    "origin": "energy:unaffiliated",
+    "activationConditions": ["celestial-restriction is active"],
+    "eventsObserved": ["combat.start", "attack.hit"],
+    "modifiers": [
+      {
+        "id": "celestial-premonition-ready",
+        "event": "combat.start",
+        "conditions": [],
+        "interactionId": "energy:celestial-premonition-charge",
+        "potency": 1,
+        "priority": 100,
+        "effect": {
+          "type": "on_combat_start_effect",
+          "value": {
+            "target": "self",
+            "status": {
+              "id": "energy:unaffiliated-premonition",
+              "category": "buff",
+              "potency": 1,
+              "counter": 99
+            }
+          }
+        }
+      },
+      {
+        "id": "celestial-premonition-evade-surprise",
+        "event": "attack.hit",
+        "conditions": [
+          { "path": "attack.properties", "op": "includes", "value": "surprise" },
+          { "path": "attack.properties", "op": "not_includes", "value": "inevitable" }
+        ],
+        "interactionId": "energy:celestial-premonition-reaction",
+        "potency": 1,
+        "priority": 100,
+        "effect": {
+          "type": "forced_evasion",
+          "value": {
+            "statusId": "energy:unaffiliated-premonition",
+            "potencyCost": 1,
+            "message": "Prenúncio Celestial identifica a emboscada e evita o ataque surpresa."
+          }
+        }
+      }
+    ],
+    "interactions": [
+      {
+        "id": "energy:celestial-premonition-charge",
+        "counterplay": "O prenúncio é preparado no início de cada combate e dura até ser consumido ou o combate terminar."
+      },
+      {
+        "id": "energy:celestial-premonition-reaction",
+        "counterplay": "Consome uma carga para evitar um ataque marcado como surpresa; ataques inevitáveis não podem ser evitados por este traço."
+      }
+    ],
+    "requirements": [],
+    "properties": ["unaffiliated", "premonition", "celestial-restriction"]
   }
 ]

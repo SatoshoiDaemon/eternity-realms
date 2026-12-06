@@ -1112,6 +1112,9 @@ describe('Eternity Realms navigation and play flow', () => {
     expect(screen.getByRole('status')).toHaveTextContent('travessia de barreiras mágicas');
     expect(screen.getByRole('status')).toHaveTextContent('metade dos requisitos numéricos');
     expect(screen.getByRole('status')).toHaveTextContent('Escolhidos pela Morte');
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Prenúncio Celestial (evita um ataque surpresa por combate)',
+    );
     expect(screen.queryByRole('button', { name: 'Despertar Restrição Celestial' })).toBeNull();
 
     cleanup();

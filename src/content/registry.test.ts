@@ -25,6 +25,30 @@ describe('declarative content registry', () => {
     expect(incomplete.combatTags).not.toContain('energy:unaffiliated-chosen-by-death');
   });
 
+  it('connects Celestial Premonition to the official quarry stalker ambush', () => {
+    const content = loadOfficialContent();
+    const energy = content.energies.get('energy:unaffiliated')!;
+    const celestial = energy.progression.find(({ stage }) => stage === 'celestial-restriction')!;
+    const incomplete = energy.progression.find(({ stage }) => stage === 'incomplete')!;
+    const stalker = content.enemies.get('core:quarry-stalker')!;
+    const premonition = content.effects.get('energy:unaffiliated-premonition')!;
+
+    expect(celestial.combatTags).toContain('energy:unaffiliated-premonition');
+    expect(incomplete.combatTags).not.toContain('energy:unaffiliated-premonition');
+    expect(stalker.actions[0]).toMatchObject({
+      id: 'core:stalker-pounce',
+      kind: 'area',
+      properties: ['surprise'],
+      damage: { properties: expect.arrayContaining(['surprise']) },
+    });
+    expect(premonition.payload).toMatchObject({
+      system: 'status-effect',
+      family: 'special',
+      canonicalRule: expect.stringContaining('premonição instintiva'),
+      mechanics: { durationUnit: 'turns', actionRules: { keepUntilConsumed: true } },
+    });
+  });
+
   it('validates finite temporal and spatial multipliers for mod expeditions', () => {
     const record = {
       id: 'mod:distorted-field',

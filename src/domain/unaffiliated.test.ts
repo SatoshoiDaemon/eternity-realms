@@ -66,6 +66,7 @@ describe('Sem Afinidade progression effects', () => {
         'base:invisible',
         'energy:unaffiliated-invisible',
         'energy:unaffiliated-chosen-by-death',
+        'energy:unaffiliated-premonition',
       ],
       regionAccessBypassTags: ['mystical-barrier'],
       canAbsorbVitality: true,

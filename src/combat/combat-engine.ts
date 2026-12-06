@@ -4133,7 +4133,9 @@ function resolveDamageAction(
       resourceChanges,
       effectsApplied: [...environmentalTags, ...reactiveEvasion.applied],
       killed: false,
-      message: `${target.name} se torna uma ilusão e evita ${action.name}.`,
+      message: reactiveEvasion.message
+        ? `${target.name}: ${reactiveEvasion.message}`
+        : `${target.name} evita ${action.name} por uma reação defensiva.`,
     };
   }
   const forcedCriticalRules = reactiveEvasion.rules.filter(
@@ -4212,7 +4214,7 @@ function reactToIncomingHit(
   attacker: CombatActor,
   defender: CombatActor,
   action: DamagingCombatAction,
-): { evaded: boolean; applied: string[]; rules: TagEffect[] } {
+): { evaded: boolean; applied: string[]; rules: TagEffect[]; message?: string } {
   const rules = onlyAvailableTagEffects(
     defender,
     evaluateTagEffects(
@@ -4233,7 +4235,7 @@ function reactToIncomingHit(
     if (rule.type !== 'forced_evasion' || typeof rule.value !== 'object' || rule.value === null) {
       continue;
     }
-    const value = rule.value as { statusId: string; potencyCost: number };
+    const value = rule.value as { statusId: string; potencyCost: number; message?: string };
     const status = defender.effects.find((effect) => effect.id === value.statusId);
     const potency = status?.potency === undefined || status.potency === 0 ? 1 : status.potency;
     if (!status || potency < value.potencyCost) continue;
@@ -4246,8 +4248,9 @@ function reactToIncomingHit(
     }
     return {
       evaded: true,
-      applied: [`charge-consumed:${value.statusId}`, 'illusion:attack-evaded'],
+      applied: [`charge-consumed:${value.statusId}`, `forced-evasion:${rule.interactionId}`],
       rules: [rule],
+      ...(value.message ? { message: value.message } : {}),
     };
   }
   return { evaded: false, applied: [], rules };

@@ -1,6 +1,6 @@
 {
   "version": "0.1.0",
-  "date": "2026-12-05",
+  "date": "2026-12-06",
   "changes": {
     "added": [
       "Combate simulado, bestiário, forja e editor universal de nós.",
@@ -79,7 +79,9 @@
       "A Aptidão Intuitiva de Sem Afinidade reduz pela metade os requisitos numéricos de skills e técnicas em atividades, forja, compras, ações de combate e técnicas energéticas; Prodígio acumula multiplicativamente.",
       "Checkpoint Aptidão Intuitiva: 1.089 testes em 62 arquivos; cobertura V8 100% — statements 6.631/6.631, branches 7.057/7.057, functions 1.569/1.569 e lines 6.003/6.003 (66 arquivos cobertos e três vazios ignorados). Typecheck, ESLint, Prettier, validação de conteúdo/changelog, build web, APK debug Gradle 8.14.3 e lintDebug passaram. APK local de 15.258.999 bytes, SHA-256 1fb5077667424ada21ebecf3d0eedbc5dec271b1ead89c8944d3fdfd3c5052c6.",
       "Escolhidos pela Morte neutraliza os modificadores de tempo de Caelum, gravidade, espaço ou domínios na Restrição Celestial. Os campos de combate aceitam multiplicadores configuráveis para mods; demais efeitos continuam ativos.",
-      "Checkpoint Escolhidos pela Morte: 1.096 testes em 62 arquivos; cobertura V8 100% — statements 6.661/6.661, branches 7.103/7.103, functions 1.576/1.576 e lines 6.031/6.031 (66 arquivos cobertos e três vazios ignorados). Typecheck, ESLint, Prettier, validação de conteúdo/changelog, build web, APK debug Gradle 8.14.3 e lintDebug passaram. APK local de 15.258.999 bytes, SHA-256 f5249830df3f0b54b1bfab1e2523eab7e16b524036dc73f145e4aa526a65877a."
+      "Checkpoint Escolhidos pela Morte: 1.096 testes em 62 arquivos; cobertura V8 100% — statements 6.661/6.661, branches 7.103/7.103, functions 1.576/1.576 e lines 6.031/6.031 (66 arquivos cobertos e três vazios ignorados). Typecheck, ESLint, Prettier, validação de conteúdo/changelog, build web, APK debug Gradle 8.14.3 e lintDebug passaram. APK local de 15.258.999 bytes, SHA-256 f5249830df3f0b54b1bfab1e2523eab7e16b524036dc73f145e4aa526a65877a.",
+      "Prenúncio Celestial da Restrição Celestial executa uma evasão reativa contra o primeiro ataque não inevitável marcado como surpresa em cada combate; o Salto de emboscada do Rastreador da Pedreira aciona o traço.",
+      "Checkpoint Prenúncio Celestial: 1.105 testes em 62 arquivos; cobertura V8 100% — statements 6.661/6.661, branches 7.107/7.107, functions 1.576/1.576 e lines 6.031/6.031 (66 arquivos cobertos e três vazios ignorados). Typecheck, ESLint, Prettier, validação de conteúdo/changelog, build web, APK debug Gradle 8.14.3 e lintDebug passaram. APK local de 15.258.999 bytes, SHA-256 75cd82452813e7db6475ad17812ffb12f6fa88e2acfa56b495e6ea48ff06799a."
     ],
     "improved": [
       "Interface adaptada para telas Android e áreas seguras do sistema.",

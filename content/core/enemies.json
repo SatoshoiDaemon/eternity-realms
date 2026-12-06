@@ -29,15 +29,16 @@
       {
         "id": "core:stalker-pounce",
         "name": "Salto de emboscada",
-        "kind": "attack",
+        "kind": "area",
         "target": "enemy",
         "intervalMs": 700,
         "accuracy": 0.82,
+        "properties": ["surprise"],
         "damage": {
           "amount": 14,
           "channel": "physical",
           "subtype": "piercing",
-          "properties": ["leaping"],
+          "properties": ["leaping", "surprise"],
           "origin": {
             "kind": "ability",
             "id": "core:stalker-pounce"

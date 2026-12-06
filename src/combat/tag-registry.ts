@@ -378,6 +378,7 @@ const tagEffectSchema = z
           .object({
             statusId: z.string().trim().min(1),
             potencyCost: z.number().int().positive().safe(),
+            message: z.string().trim().min(1).optional(),
           })
           .safeParse(effect.value).success
       )

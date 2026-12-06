@@ -7298,7 +7298,9 @@ describe('deterministic event combat', () => {
     };
 
     expect(run('incomplete').map(({ id }) => id)).toEqual(statusIds);
-    expect(run('celestial-restriction')).toEqual([]);
+    expect(run('celestial-restriction').map(({ id }) => id)).toEqual([
+      'energy:unaffiliated-premonition',
+    ]);
   });
 
   it('stacks a persistent Elven loss penalty against profane sources up to its configured cap', () => {
@@ -13663,5 +13665,143 @@ describe('Nephalem Oni-potency in automatic combat', () => {
         .find(({ id }) => id === 'player:persistent-nephalem')!
         .effects.some(({ id }) => id === 'race:nephalem-conviction'),
     ).toBe(false);
+  });
+
+  it('uses the Celestial premonition to evade one official surprise attack per combat', () => {
+    const content = loadOfficialContent();
+    const stalkerDefinition = content.enemies.get('core:quarry-stalker')!;
+    const pounce = stalkerDefinition.actions[0]!;
+    expect(pounce.properties).toContain('surprise');
+
+    const celestial = actor('a-celestial', 'party', {
+      tags: ['energy:unaffiliated-premonition'],
+      actions: [],
+      actionPriority: [],
+      hp: { current: 500, maximum: 500 },
+    });
+    const stalker = actor('z-stalker', 'enemy', {
+      tags: [...stalkerDefinition.tags],
+      actions: [{ ...pounce, accuracy: 1 }],
+      actionPriority: [pounce.id],
+      attributes: { ...actor('stalker-stats', 'enemy').attributes, speed: 20 },
+    });
+    const statusRegistry = [...content.effects.values()] as unknown as CombatStatusDefinition[];
+    const initial = createCombatState(
+      'celestial-premonition',
+      [celestial, stalker],
+      401,
+      {},
+      [...content.enemyTags.values()],
+      statusRegistry,
+    );
+
+    expect(
+      initial.actors
+        .find(({ id }) => id === celestial.id)
+        ?.effects.some(({ id }) => id === 'energy:unaffiliated-premonition'),
+    ).toBe(true);
+
+    const firstAttack = advanceCombat(initial, 0);
+    expect(firstAttack.log.find(({ actionId }) => actionId === pounce.id)).toMatchObject({
+      evaded: true,
+      damageFinal: 0,
+      effectsApplied: expect.arrayContaining([
+        'charge-consumed:energy:unaffiliated-premonition',
+        'forced-evasion:energy:celestial-premonition-reaction',
+      ]),
+    });
+    expect(
+      firstAttack.actors
+        .find(({ id }) => id === celestial.id)
+        ?.effects.some(({ id }) => id === 'energy:unaffiliated-premonition'),
+    ).toBe(false);
+
+    const secondAttack = advanceCombat(firstAttack, 700);
+    const pounceAttacks = secondAttack.log.filter(({ actionId }) => actionId === pounce.id);
+    expect(pounceAttacks.at(-1)).toMatchObject({
+      evaded: false,
+      damageFinal: expect.any(Number),
+    });
+    expect(pounceAttacks.at(-1)?.timeMs).toBeGreaterThan(0);
+    expect(pounceAttacks[0]?.message).toContain('Prenúncio Celestial');
+    expect(pounceAttacks[0]?.message).not.toContain('se torna uma ilusão');
+  });
+
+  it.each([
+    { properties: [], label: 'ordinary attacks' },
+    { properties: ['surprise', 'inevitable'], label: 'inevitable attacks' },
+  ])('keeps premonition charges for $label', ({ properties }) => {
+    const content = loadOfficialContent();
+    const pounce: CombatAction = {
+      id: `test:${properties.join('-') || 'ordinary'}-attack`,
+      name: 'Test attack',
+      kind: 'attack',
+      target: 'enemy',
+      intervalMs: 1_000,
+      accuracy: 1,
+      properties,
+      damage: {
+        amount: 10,
+        channel: 'physical',
+        properties,
+        origin: { kind: 'ability', id: 'test:attack' },
+      },
+    };
+    const celestial = actor('a-celestial', 'party', {
+      tags: ['energy:unaffiliated-premonition'],
+      actions: [],
+      actionPriority: [],
+    });
+    const attacker = actor('z-attacker', 'enemy', {
+      actions: [pounce],
+      actionPriority: [pounce.id],
+    });
+    const statusRegistry = [...content.effects.values()] as unknown as CombatStatusDefinition[];
+    const result = advanceCombat(
+      createCombatState(
+        `premonition-${properties.join('-') || 'ordinary'}`,
+        [celestial, attacker],
+        402,
+        {},
+        [...content.enemyTags.values()],
+        statusRegistry,
+      ),
+      0,
+    );
+
+    expect(result.log.find(({ actionId }) => actionId === pounce.id)?.evaded).toBe(false);
+    expect(
+      result.actors
+        .find(({ id }) => id === celestial.id)
+        ?.effects.some(({ id }) => id === 'energy:unaffiliated-premonition'),
+    ).toBe(true);
+  });
+
+  it('keeps the Celestial premonition ready in long combats until its surprise reaction is used', () => {
+    const content = loadOfficialContent();
+    const celestial = actor('a-celestial', 'party', {
+      tags: ['energy:unaffiliated-premonition'],
+      actions: [],
+      actionPriority: [],
+    });
+    const opponent = actor('z-opponent', 'enemy', { actions: [], actionPriority: [] });
+    const statusRegistry = [...content.effects.values()] as unknown as CombatStatusDefinition[];
+    const result = advanceCombat(
+      createCombatState(
+        'long-celestial-premonition',
+        [celestial, opponent],
+        404,
+        {},
+        [...content.enemyTags.values()],
+        statusRegistry,
+      ),
+      100_000,
+    );
+
+    expect(
+      result.actors
+        .find(({ id }) => id === celestial.id)
+        ?.effects.find(({ id }) => id === 'energy:unaffiliated-premonition'),
+    ).toMatchObject({ counter: 99, persistent: false, expiresAt: undefined });
   });
 });

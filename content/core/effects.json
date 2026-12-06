@@ -2339,5 +2339,24 @@
       "source": "Adaptação de combate idle para Notion: Eternity Realms — Sistemas originais do RP.",
       "adaptationNotes": "A convicção é ganha ao vencer combates; cada stack aumenta em uma unidade a distância de atração e a Potência dos controles de área da Oni-potência. Sem limite configurado."
     }
+  },
+  {
+    "id": "energy:unaffiliated-premonition",
+    "kind": "effect",
+    "name": "Prenúncio Celestial",
+    "description": "A Restrição Celestial concede uma evasão contra um ataque surpresa em cada combate.",
+    "payload": {
+      "system": "status-effect",
+      "family": "special",
+      "canonicalRule": "Restrição Celestial: premonição instintiva contra ataques surpresa.",
+      "engineSupport": "one combat-start charge consumed by the universal forced-evasion reaction",
+      "source": "Notion: Eternity Realms — Sistemas originais do RP, Energias e Sem Afinidade (2026-11-08).",
+      "adaptationNotes": "A ficha não quantifica a frequência nem declara desvio garantido. A adaptação concede uma reação de evasão por combate; ataques marcados como inevitáveis ignoram o prenúncio.",
+      "mechanics": {
+        "durationUnit": "turns",
+        "operations": [],
+        "actionRules": { "keepUntilConsumed": true }
+      }
+    }
   }
 ]

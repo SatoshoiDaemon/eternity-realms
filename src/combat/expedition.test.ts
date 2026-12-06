@@ -11,7 +11,7 @@ import {
 import { createCombatState } from './combat-engine';
 import { createCharacterCombatActor } from './player-actor';
 import { loadTagRegistry } from './tag-registry';
-import type { CombatActor, CombatAction } from './types';
+import type { CombatActor, CombatAction, CombatStatusDefinition } from './types';
 import type { LootTable } from './loot';
 
 const strike: CombatAction = {
@@ -85,6 +85,72 @@ const lootTables: LootTable[] = [
 const officialContent = loadOfficialContent();
 
 describe('expedition combat integration', () => {
+  it('runs Celestial Premonition against an official ambush in an expedition', () => {
+    const stalkerDefinition = officialContent.enemies.get('core:quarry-stalker')!;
+    const stalker = {
+      ...stalkerDefinition,
+      actions: stalkerDefinition.actions.map((action) => ({ ...action, accuracy: 1 })),
+    };
+    const character = {
+      ...createCharacter({
+        id: 'celestial-expedition',
+        name: 'Celestial',
+        raceId: 'human',
+        classId: 'wanderer',
+      }),
+      energy: {
+        affinity: 'unaffiliated' as const,
+        unaffiliatedStage: 'celestial-restriction' as const,
+        reserves: {},
+      },
+    };
+    const celestial = createCharacterCombatActor(
+      character,
+      officialContent.items,
+      { accuracy: 1, intervalMs: 1_000 },
+      [],
+      officialContent.races.get('human'),
+      officialContent.systems,
+      [...officialContent.energies.values()],
+    );
+    const celestialWithStrike = {
+      ...celestial,
+      id: 'z-celestial',
+      actions: [strike],
+      actionPriority: [strike.id],
+    };
+    const result = simulateExpedition({
+      sessionId: 'celestial-official-ambush',
+      player: celestialWithStrike,
+      expedition: {
+        id: 'test:stalker-ambush',
+        activityKind: 'quest',
+        spawnIntervalMs: 60_000,
+        deathRewardRetention: 1,
+        environment: {},
+        encounters: [{ id: 'stalker', enemyId: stalker.id, weight: 1 }],
+      },
+      enemies: [stalker],
+      lootTables: [...officialContent.lootTables.values()],
+      durationMs: 1_000,
+      seed: 403,
+      tagRegistry: [...officialContent.enemyTags.values()],
+      statusRegistry: [...officialContent.effects.values()] as unknown as CombatStatusDefinition[],
+    });
+    const combat = result.combats[0]!;
+    const ambush = combat.log.find(({ actionId }) => actionId === 'core:stalker-pounce');
+
+    expect(result.combats).toHaveLength(1);
+    expect(ambush).toMatchObject({
+      evaded: true,
+      damageFinal: 0,
+      effectsApplied: expect.arrayContaining([
+        'charge-consumed:energy:unaffiliated-premonition',
+        'forced-evasion:energy:celestial-premonition-reaction',
+      ]),
+    });
+  });
+
   it('retains Elven loss penalties across death and removes only defeated source contributions', () => {
     const elfRace = officialContent.races.get('elf')!;
     const elf = createCharacterCombatActor(

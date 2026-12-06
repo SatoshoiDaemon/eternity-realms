@@ -44,7 +44,11 @@ function matchingContext(conditions: TagCondition[]): Record<string, unknown> {
       condition.op === 'not_includes_any' ||
       condition.op === 'not_includes_id'
     ) {
-      setPath(context, condition.path, []);
+      const existing = condition.path.split('.').reduce<unknown>((value, part) => {
+        if (typeof value !== 'object' || value === null) return undefined;
+        return (value as Record<string, unknown>)[part];
+      }, context);
+      if (!Array.isArray(existing)) setPath(context, condition.path, []);
     } else if (condition.op === 'truthy') {
       setPath(context, condition.path, true);
     } else if (condition.op === 'gt' && typeof condition.value === 'number') {
@@ -70,11 +74,52 @@ function matchingContext(conditions: TagCondition[]): Record<string, unknown> {
 const registry = loadTagRegistry(BASE_ENEMY_TAGS);
 
 describe('data driven enemy tags', () => {
-  it('loads the complete namespaced 62 tag core registry including declarative markers', () => {
-    expect(registry).toHaveLength(62);
+  it('loads the complete namespaced 63 tag core registry including declarative markers', () => {
+    expect(registry).toHaveLength(63);
     expect(registry.every((tag) => tag.id.includes(':'))).toBe(true);
     expect(registry.find(({ id }) => id === 'base:malignant')?.modifiers).toEqual([]);
-    expect(new Set(registry.map((tag) => tag.id)).size).toBe(62);
+    expect(new Set(registry.map((tag) => tag.id)).size).toBe(63);
+  });
+
+  it('registers Celestial Premonition as a consumable reaction to surprise attacks', () => {
+    const tagId = 'energy:unaffiliated-premonition';
+    const combatStart = evaluateTagEffects([tagId], 'combat.start', { actor: {} }, registry);
+    const surpriseAttack = evaluateTagEffects(
+      [tagId],
+      'attack.hit',
+      { attack: { properties: ['surprise'] } },
+      registry,
+    );
+    const ordinaryAttack = evaluateTagEffects(
+      [tagId],
+      'attack.hit',
+      { attack: { properties: ['ordinary'] } },
+      registry,
+    );
+    const inevitableAttack = evaluateTagEffects(
+      [tagId],
+      'attack.hit',
+      { attack: { properties: ['surprise', 'inevitable'] } },
+      registry,
+    );
+
+    expect(combatStart[0]).toMatchObject({
+      type: 'on_combat_start_effect',
+      value: {
+        target: 'self',
+        status: { id: 'energy:unaffiliated-premonition', potency: 1, counter: 99 },
+      },
+    });
+    expect(surpriseAttack[0]).toMatchObject({
+      type: 'forced_evasion',
+      value: {
+        statusId: 'energy:unaffiliated-premonition',
+        potencyCost: 1,
+        message: expect.stringContaining('Prenúncio Celestial'),
+      },
+    });
+    expect(ordinaryAttack).toEqual([]);
+    expect(inevitableAttack).toEqual([]);
   });
 
   it('registers Chosen by Death as a conditional time and movement field immunity', () => {
@@ -1096,6 +1141,7 @@ describe('data driven enemy tags', () => {
       { statusId: '', potencyCost: 8 },
       { statusId: 'core:charge', potencyCost: 0 },
       { statusId: 'core:charge', potencyCost: 1.5 },
+      { statusId: 'core:charge', potencyCost: 1, message: '  ' },
     ]) {
       expect(() => loadTagRegistry([tagWithForcedEvasion(invalidValue)])).toThrow(
         'Invalid enemy tag rule',
