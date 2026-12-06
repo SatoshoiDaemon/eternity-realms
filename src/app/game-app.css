@@ -1237,6 +1237,77 @@ summary {
   font-size: clamp(1.7rem, 7vw, 2.6rem);
 }
 
+.race-picker {
+  display: grid;
+  width: 100%;
+  gap: 0.7rem;
+  margin-block: 0.75rem;
+}
+
+.race-picker .section-heading {
+  margin: 0;
+}
+
+.race-picker .section-heading h2,
+.selected-race-summary h3 {
+  margin: 0;
+}
+
+.race-choice-grid {
+  display: grid;
+  width: 100%;
+  max-height: 18rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  gap: 0.5rem;
+  overflow: auto;
+  padding: 0.15rem;
+}
+
+.race-choice-button {
+  display: grid;
+  min-width: 0;
+  min-height: 4.5rem;
+  align-content: start;
+  gap: 0.3rem;
+  padding: 0.65rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.75rem;
+  color: var(--color-text);
+  background: var(--color-surface-raised);
+  text-align: left;
+}
+
+.race-choice-button[aria-pressed='true'] {
+  border-color: var(--color-accent);
+  background: color-mix(in srgb, var(--color-accent) 18%, var(--color-surface-raised));
+  box-shadow: 0 0 0 1px var(--color-accent);
+}
+
+.race-choice-button span {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--color-muted);
+  font-size: 0.78rem;
+  line-height: 1.35;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.selected-race-summary {
+  display: grid;
+  gap: 0.4rem;
+  padding: 0.8rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.8rem;
+  background: color-mix(in srgb, var(--color-surface-raised) 72%, transparent);
+}
+
+.selected-race-summary p {
+  margin: 0;
+  color: var(--color-muted);
+  line-height: 1.45;
+}
+
 .home-grid,
 .character-detail-grid,
 .skill-grid {

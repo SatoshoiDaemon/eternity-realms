@@ -14,7 +14,11 @@ import {
   installImplant,
   removeBrokenImplant,
 } from '../domain/implants';
-import { createCharacter, createInitialGameState } from '../domain/model';
+import {
+  createCharacter,
+  createInitialGameState,
+  getStarterContentIdentity,
+} from '../domain/model';
 import { isEnergyResourceAvailable } from '../domain/energy-rules';
 import {
   getCharacterTraversalCapabilities,
@@ -387,6 +391,7 @@ export function GameApp({
   );
   const [state, setState] = useState<GameState | null>(null);
   const [name, setName] = useState('');
+  const [selectedRaceId, setSelectedRaceId] = useState('');
   const [activityId, setActivityId] = useState('');
   const [durationMinutes, setDurationMinutes] = useState('30');
   const [durationDrafts, setDurationDrafts] = useState<Record<string, string>>({});
@@ -423,6 +428,10 @@ export function GameApp({
   const previousMissionState = useRef<GameState | null>(null);
   const lastNotificationSync = useRef<string | null>(null);
   const activeContent = suppliedContent ?? content;
+  const selectableRaces = [...activeContent.races.values()].sort((left, right) =>
+    left.name.localeCompare(right.name, 'pt-BR'),
+  );
+  const selectedRace = activeContent.races.get(selectedRaceId) ?? selectableRaces[0];
 
   const persistProfileState = useCallback(
     (next: GameState) => {
@@ -814,15 +823,15 @@ export function GameApp({
     try {
       await transact((current) => {
         const base = current ?? createInitialGameState();
-        const race = activeContent.races.values().next().value;
-        const characterClass = activeContent.classes.values().next().value;
-        if (!race || !characterClass)
-          throw new Error('Nenhuma raça ou classe inicial foi carregada.');
+        const { raceId, classId } = getStarterContentIdentity(
+          selectedRace,
+          activeContent.classes.values().next().value,
+        );
         const character = createCharacter({
           id: makeId(),
           name: characterName.trim() || 'Aventureiro',
-          raceId: race.id,
-          classId: characterClass.id,
+          raceId,
+          classId,
         });
         const next: GameState = { ...createInitialGameState(), revision: base.revision, character };
         return next;
@@ -1356,6 +1365,52 @@ export function GameApp({
           <p className="eyebrow">{t('activity.vibe')}</p>
           <h1 id="home-heading">{t('app.create.heading')}</h1>
           <p>{t('app.create.description')}</p>
+          <section className="race-picker" aria-labelledby="race-picker-heading">
+            <div className="section-heading">
+              <div>
+                <p className="eyebrow">{t('character.race')}</p>
+                <h2 id="race-picker-heading">{t('app.create.race.heading')}</h2>
+              </div>
+              <span className="level-badge">{selectableRaces.length}</span>
+            </div>
+            {selectableRaces.length ? (
+              <>
+                <div
+                  className="race-choice-grid"
+                  role="group"
+                  aria-label={t('app.create.race.group')}
+                >
+                  {selectableRaces.map((race) => (
+                    <button
+                      key={race.id}
+                      aria-label={`${t('app.create.race.select')} ${race.name}`}
+                      aria-pressed={selectedRace?.id === race.id}
+                      className="race-choice-button"
+                      onClick={() => setSelectedRaceId(race.id)}
+                      type="button"
+                    >
+                      <strong>{race.name}</strong>
+                      <span>{race.advantages?.[0] ?? race.description}</span>
+                    </button>
+                  ))}
+                </div>
+                {selectedRace && (
+                  <div className="selected-race-summary" aria-live="polite">
+                    <h3>{selectedRace.name}</h3>
+                    <p>{selectedRace.description}</p>
+                    {selectedRace.disadvantages?.[0] && (
+                      <p>
+                        <strong>{t('app.create.race.disadvantage')}</strong>{' '}
+                        {selectedRace.disadvantages[0]}
+                      </p>
+                    )}
+                  </div>
+                )}
+              </>
+            ) : (
+              <p className="empty-state">{t('app.create.race.empty')}</p>
+            )}
+          </section>
           <label htmlFor="character-name">{t('app.create.name')}</label>
           <input
             id="character-name"
@@ -1368,6 +1423,7 @@ export function GameApp({
           <button
             className="primary-button"
             onClick={() => void createCharacterAction()}
+            disabled={!selectedRace || activeContent.classes.size === 0}
             type="button"
           >
             {t('app.create.submit')}

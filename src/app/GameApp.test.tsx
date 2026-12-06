@@ -210,6 +210,56 @@ afterEach(() => {
 });
 
 describe('Eternity Realms navigation and play flow', () => {
+  it('makes every loaded race selectable and creates the chosen race', async () => {
+    const content = loadOfficialContent();
+    const modRace = {
+      ...content.races.get('human')!,
+      id: 'mod:starborn',
+      name: 'Asteriano',
+      description: 'Uma raça adicionada por mod.',
+    };
+    content.races.set(modRace.id, modRace);
+    const { repository } = await mountApp({ content });
+    const raceChoices = await screen.findByRole('group', { name: 'Raças disponíveis' });
+
+    expect(within(raceChoices).getAllByRole('button')).toHaveLength(30);
+    fireEvent.click(
+      within(raceChoices).getByRole('button', { name: 'Selecionar raça: Asteriano' }),
+    );
+    expect(screen.getByRole('heading', { name: 'Asteriano' })).toBeInTheDocument();
+    const dwarfChoice = within(raceChoices).getByRole('button', {
+      name: 'Selecionar raça: Anão',
+    });
+    fireEvent.click(dwarfChoice);
+    expect(dwarfChoice).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('heading', { name: 'Anão' })).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText('Nome do personagem'), {
+      target: { value: 'Ferro' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Criar personagem' }));
+    await screen.findByRole('heading', { name: 'Ferro' });
+
+    expect(repository.state?.character).toMatchObject({ name: 'Ferro', raceId: 'dwarf' });
+  });
+
+  it('does not allow character creation when the active content has no race', async () => {
+    const content = loadOfficialContent();
+    content.races.clear();
+    await mountApp({ content });
+
+    expect(screen.getByText('Nenhuma raça está disponível neste conteúdo.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Criar personagem' })).toBeDisabled();
+  });
+
+  it('does not allow character creation when the active content has no class', async () => {
+    const content = loadOfficialContent();
+    content.classes.clear();
+    await mountApp({ content });
+
+    expect(screen.getByRole('button', { name: 'Criar personagem' })).toBeDisabled();
+  });
+
   it('shows absorbed Chi among recent activity events', async () => {
     const state = gameWithCharacter();
     state.events.push(
@@ -2661,10 +2711,10 @@ describe('Eternity Realms navigation and play flow', () => {
         clock={() => 1}
       />,
     );
-    fireEvent.click(await screen.findByRole('button', { name: 'Criar personagem' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Nenhuma raça ou classe inicial foi carregada.',
-    );
+    expect(
+      await screen.findByText('Nenhuma raça está disponível neste conteúdo.'),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Criar personagem' })).toBeDisabled();
   });
 
   it('logs Error objects from profile persistence failures when verbose logs are enabled', async () => {

@@ -9,6 +9,17 @@ export interface CreateCharacterInput {
   extensions?: Record<string, unknown>;
 }
 
+export function getStarterContentIdentity(
+  race: { id: string } | undefined,
+  characterClass: { id: string } | undefined,
+): { raceId: string; classId: string } {
+  if (!race || !characterClass) {
+    throw new Error('Nenhuma raça ou classe inicial foi carregada.');
+  }
+
+  return { raceId: race.id, classId: characterClass.id };
+}
+
 function requireIdentity(value: string, field: string): string {
   const normalized = value.trim();
   if (!normalized) {
