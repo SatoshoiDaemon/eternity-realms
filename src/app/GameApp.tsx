@@ -2527,6 +2527,7 @@ export function GameApp({
                           <li key={action.id}>
                             <div>
                               <strong>{action.name}:</strong>{' '}
+                              {action.description ? `${action.description} ` : ''}
                               {statusRequirement
                                 ? `exige ${requirementAmount} ${requirementResource}; `
                                 : ''}

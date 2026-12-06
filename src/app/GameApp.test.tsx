@@ -464,6 +464,10 @@ describe('Eternity Realms navigation and play flow', () => {
     const { repository } = await mountApp({ state, content: loadOfficialContent() });
     tab('Personagem');
 
+    expect(screen.getByRole('list', { name: 'Prioridade das técnicas raciais' })).toHaveTextContent(
+      'Megadorza: Erguer Muralha',
+    );
+    expect(screen.getByText(/Molda Terra ou estruturas rígidas/)).toBeInTheDocument();
     const heightInput = screen.getByLabelText('Altura do Gigante em metros');
     expect(heightInput).toHaveValue(5);
     fireEvent.change(heightInput, { target: { value: '8' } });

@@ -10890,6 +10890,69 @@ describe('deterministic event combat', () => {
     ]);
   });
 
+  it('uses Megadorza to raise an Earth wall for a wounded ally and reduce incoming damage', () => {
+    const content = loadOfficialContent();
+    const race = content.races.get('giant')!;
+    const wall = race.combatActions?.find(({ id }) => id === 'race:giant-megadorza-wall');
+    expect(wall).toBeDefined();
+    const preparedGiant = createCharacterCombatActor(
+      createCharacter({
+        id: 'giant-megadorza',
+        name: 'Jotun',
+        raceId: 'giant',
+        classId: 'wanderer',
+      }),
+      content.items,
+      { accuracy: 1, intervalMs: 1_000 },
+      [],
+      race,
+    );
+    expect(preparedGiant.actions).toContainEqual(expect.objectContaining({ id: wall!.id }));
+    const giant = {
+      ...preparedGiant,
+      id: 'a-giant',
+      hp: { current: 100, maximum: 100 },
+      actions: [wall!],
+      actionPriority: [wall!.id],
+    };
+    const woundedAlly = actor('b-wounded-ally', 'party', {
+      hp: { current: 50, maximum: 100 },
+      actions: [],
+    });
+    const enemyAttack: CombatAction = {
+      ...strike,
+      id: 'test:attack-the-wounded',
+      kind: 'area',
+      damage: { ...strike.damage!, amount: 100 },
+    };
+    const enemy = actor('z-enemy', 'enemy', {
+      actions: [enemyAttack],
+      actionPriority: [enemyAttack.id],
+      nextEventAt: 1_000,
+    });
+    const result = advanceCombat(
+      createCombatState(
+        'giant-megadorza-wall',
+        [giant, woundedAlly, enemy],
+        91,
+        {},
+        [...content.enemyTags.values()],
+        [...content.effects.values()] as unknown as CombatStatusDefinition[],
+      ),
+      1_000,
+    );
+
+    expect(result.actors.find(({ id }) => id === woundedAlly.id)?.effects).toContainEqual(
+      expect.objectContaining({ id: 'core:protection', potency: 5 }),
+    );
+    expect(
+      result.log.find(
+        ({ actorId, targetId, actionId }) =>
+          actorId === enemy.id && targetId === woundedAlly.id && actionId === enemyAttack.id,
+      )?.damageFinal,
+    ).toBe(50);
+  });
+
   it('applies a character regeneration implant on turns and respects recorded suppression', () => {
     const regenerator = actor('a-regenerator', 'party', {
       hp: { current: 20, maximum: 100 },

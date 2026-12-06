@@ -302,6 +302,8 @@ export interface CombatAction {
   /** Optional racial or system power group that can be suppressed as one capability. */
   powerId?: string;
   name: string;
+  /** Player-facing explanation of an automatic/content-defined action. */
+  description?: string;
   origin?: CombatOrigin;
   kind: CombatActionKind;
   target: 'enemy' | 'ally' | 'self' | 'lowest_enemy_hp' | 'lowest_ally_hp';

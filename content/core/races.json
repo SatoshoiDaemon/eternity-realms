@@ -3795,13 +3795,13 @@
       "Alvo Óbvio atrai ataques."
     ],
     "source": "Notion: Eternity Realms — Sistemas originais do RP (2026-11-08; atualização de Kitsune/2026-11-08)",
-    "adaptationNotes": "A ficha e o combate representam Jotun Body com altura configurável desde 5m, sem limite máximo: Aumento de Ataque recebe +1 Potência por metro adicional e Proteção recebe +1 por dois metros adicionais, arredondando apenas etapas incompletas para baixo. Saves sem altura usam 5m. Ataques de Terra, inclusive combinações, causam dano multiplicado por 1,5 como valor inicial ajustável para a efetividade canônica sem percentual. A altura e os benefícios calculados aparecem na ficha; efeitos entram no ator por configuração racial reutilizável. Outras regras canônicas marcadas como incompletas seguem pendentes.",
+    "adaptationNotes": "A ficha e o combate representam Jotun Body com altura configurável desde 5m, sem limite máximo: Aumento de Ataque recebe +1 Potência por metro adicional e Proteção recebe +1 por dois metros adicionais, arredondando apenas etapas incompletas para baixo. Saves sem altura usam 5m. Ataques de Terra, inclusive combinações, causam dano multiplicado por 1,5 como valor inicial ajustável para a efetividade canônica sem percentual. Megadorza automatiza a manipulação de estruturas ao erguer Proteção 5/3 no aliado vivo mais ferido quando seu HP fica em até 75% e ele ainda não possui Proteção; valores, limiar e cadência são configuráveis porque a ficha não quantifica a defesa criada. A altura e os benefícios calculados aparecem na ficha; efeitos entram no ator por configuração racial reutilizável. Outras regras canônicas marcadas como incompletas seguem pendentes.",
     "combatTags": ["base:colossal", "base:elemental"],
     "combatTag": {
       "id": "race:giant-heavy-body",
       "category": "behavior",
       "name": "Corpo Pesado",
-      "description": "Gigantes não recebem Pressa e seus ataques de Terra são efetivos, conforme as características raciais documentadas.",
+      "description": "Gigantes não recebem Pressa, seus ataques de Terra são efetivos e Megadorza permite moldar Terra ou estruturas rígidas para proteger aliados.",
       "origin": "Notion: Sistemas originais do RP — Gigantes, Corpo Pesado (2026-11-08)",
       "activationConditions": [
         "efeito de status recebido",
@@ -4010,6 +4010,38 @@
       "requirements": [],
       "properties": ["racial", "status-immunity"]
     },
+    "combatActions": [
+      {
+        "id": "race:giant-megadorza-wall",
+        "name": "Megadorza: Erguer Muralha",
+        "description": "Molda Terra ou estruturas rígidas para erguer proteção sobre o aliado vivo com menos HP quando ele está com até 75% de HP e ainda não tem Proteção; aplica Proteção 5/3, reduzindo em 50% o dano recebido por três turnos.",
+        "origin": { "kind": "race", "id": "giant" },
+        "kind": "support",
+        "target": "lowest_ally_hp",
+        "intervalMs": 1000,
+        "accuracy": 1,
+        "properties": ["racial", "earth-shaping", "structure-manipulation"],
+        "requirements": [
+          { "path": "target.hpRatio", "operator": "lte", "value": 0.75 },
+          {
+            "path": "target.effects",
+            "operator": "not_includes_id",
+            "value": "core:protection"
+          }
+        ],
+        "effects": [{ "id": "core:protection", "category": "buff", "potency": 5, "counter": 3 }]
+      }
+    ],
+    "combatPolicy": {
+      "id": "race:giant-megadorza-priority",
+      "rules": [
+        {
+          "actionId": "race:giant-megadorza-wall",
+          "priority": 90,
+          "conditions": [{ "path": "target.hpRatio", "operator": "lte", "value": 0.75 }]
+        }
+      ]
+    },
     "racialMechanics": {
       "features": [
         {
@@ -4025,7 +4057,7 @@
         {
           "id": "advantage-3",
           "name": "Vantagem",
-          "description": "Ataques de Terra são efetivos (dano ×1,5 como adaptação inicial); a manipulação de estruturas rígidas por Megadorza segue pendente."
+          "description": "Megadorza molda Terra e estruturas rígidas para erguer automaticamente uma Muralha de Terra que protege aliados feridos; ataques de Terra são efetivos (dano ×1,5 como adaptação inicial)."
         },
         {
           "id": "advantage-4",

@@ -1069,7 +1069,7 @@ A ficha racial permite salvar altura desde o mínimo canônico de 5 m e não def
 | Obtenível   | Selecionar Gigante e configurar altura no painel racial                                                                 |
 | Testado     | Alturas 5 m/8 m alteram dano e status; ficha salva 8 m; save export/import preserva valor e legado mantém padrão de 5 m |
 
-A manipulação de estruturas rígidas por Megadorza ainda está incompleta; Gigante e Fase 4.1 permanecem parciais.
+Megadorza agora ergue uma Muralha de Terra automática para aliados feridos; o Gigante e a Fase 4.1 permanecem parciais.
 
 #### Validação técnica — altura do Jotun Body
 
@@ -1088,7 +1088,7 @@ Megadorza torna ataques de Terra efetivos. A ficha não define um percentual; a 
 | Obtenível   | Todos os Gigantes usam a regra racial automaticamente em combate                                            |
 | Testado     | Comparações integradas de dano verificam Fogo, Terra e combinação Fogo/Terra                                |
 
-O valor 1,5 é configurável em `content/core/races.json`; a manipulação rápida de Terra e de estruturas rígidas e as demais características listadas acima seguem pendentes.
+O valor 1,5 é configurável em `content/core/races.json`. A Muralha de Terra de Megadorza está implementada na seção seguinte; outras características do Gigante ainda seguem pendentes.
 
 #### Validação técnica — Megadorza do Gigante
 
@@ -1126,4 +1126,21 @@ Corpo Pesado concede cinco pontos de Lentidão Virtual permanentes por metro de 
 
 #### Validação técnica — Lentidão Virtual
 
-1.274 testes em 67 arquivos; cobertura V8 100% — statements 7.401/7.401, branches 8.043/8.043, functions 1.737/1.737 e lines 6.701/6.701 (71 arquivos cobertos e três vazios ignorados). Typecheck, ESLint, Prettier, validação de conteúdo/changelog, build web, `assembleDebug` e `lintDebug` com Gradle 8.14.3 passaram. APK local de 15.677.612 bytes; SHA-256 `1effd25285480733099926ba2ea0046e3338058f8d5d65df949ced7c56677ee7`.
+1.274 testes em 67 arquivos; cobertura V8 100% — statements 7.401/7.401, branches 8.043/8.043, functions 1.737/1.737 e lines 6.701/6.701 (71 arquivos cobertos e três vazios ignorados). Typecheck, ESLint, Prettier, validação de conteúdo/changelog, build web, `assembleDebug` e `lintDebug` com Gradle 8.14.3 passaram. APK local de 15.677.612 bytes; SHA-256 `1effd25285480733099926ba2ea0046e3338058f8d5d65df949ced7c56677ee7`. CI passou (https://github.com/SatoshoiDaemon/eternity-realms/actions/runs/47686681367); Android passou (https://github.com/SatoshoiDaemon/eternity-realms/actions/runs/47686651207) e publicou o [APK debug](https://github.com/SatoshoiDaemon/eternity-realms/actions/runs/47686651207/artifacts/16002722923), disponível até 20/12/2026.
+
+### Fase 4.1 — Megadorza: Muralha de Terra do Gigante (06/12/2026)
+
+A manipulação rápida de Terra e estruturas rígidas cria uma defesa automática reutilizando a ação universal de suporte e o status Proteção. Uma vez por intervalo de ação de 1 segundo, o Gigante seleciona o aliado vivo com menor HP quando está com até 75% de HP e não possui Proteção; ergue a muralha e aplica Proteção 5/3, reduzindo o dano recebido em 50% por três turnos. A ficha não especifica custo, limiar ou potência defensiva; os valores iniciais são configuráveis na ação racial declarativa.
+
+| Estado      | Situação                                                                                                    |
+| ----------- | ----------------------------------------------------------------------------------------------------------- |
+| Documentado | Megadorza manipula Terra e estruturas rígidas rapidamente; a ficha não quantifica o efeito de defesa criado |
+| Registrado  | Ação automática `race:giant-megadorza-wall`, condições de HP/status e prioridade no registry racial         |
+| Mecânica    | Status universal `core:protection` 5/3 reduz dano; a seleção favorece o aliado vivo mais ferido elegível    |
+| Interface   | Ficha apresenta nome, explicação mecânica e prioridade editável da técnica racial                           |
+| Obtenível   | Criar Gigante registra a técnica automaticamente no combate                                                 |
+| Testado     | Combate de área atinge o aliado protegido; dano físico 100 passa a 50                                       |
+
+#### Validação técnica — Muralha de Terra
+
+1.275 testes em 67 arquivos; cobertura V8 100% — statements 7.401/7.401, branches 8.045/8.045, functions 1.737/1.737 e lines 6.701/6.701 (71 arquivos cobertos e três vazios ignorados). Typecheck, ESLint, Prettier, validação de conteúdo/changelog, build web, `assembleDebug` e `lintDebug` com Gradle 8.14.3 passaram. APK local de 15.678.176 bytes; SHA-256 `5fdabb3b1f3f685a169e40510c6665e0f428b55a5fdf0b9911fc70c1b9ebbea5`. CI e workflow Android serão vinculados após a publicação deste checkpoint.

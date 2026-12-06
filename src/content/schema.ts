@@ -100,6 +100,7 @@ const combatActionSchema = z.object({
   id,
   powerId: id.optional(),
   name: z.string().trim().min(1),
+  description: z.string().trim().min(1).optional(),
   origin: originSchema.optional(),
   kind: z.enum([
     'attack',
