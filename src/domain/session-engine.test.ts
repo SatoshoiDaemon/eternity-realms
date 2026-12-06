@@ -237,6 +237,94 @@ describe('universal timed session engine', () => {
     );
   });
 
+  it('absorbs 20 percent of a defeated Aura user’s Chi through offline combat and save state', () => {
+    const content = loadOfficialContent();
+    const activityId = 'expedition:apexia:quest:1';
+    const activity = content.activities.get(activityId)!;
+    const sourceExpedition = content.expeditions.get(activity.expeditionId!)!;
+    const sourceEnemy = content.enemies.values().next().value!;
+    const enemy = {
+      ...sourceEnemy,
+      id: 'test:aura-chi-absorption-enemy',
+      name: 'Cultivador de Aura',
+      tags: [],
+      energyPath: 'aura',
+      energyPower: 1_000,
+      attributes: { ...sourceEnemy.attributes, speed: 1 },
+      hp: { current: 1, maximum: 1 },
+      tenacity: { current: 0, maximum: 0 },
+      actions: [],
+      actionPriority: [],
+      lootTableId: undefined,
+    };
+    const expedition = {
+      ...sourceExpedition,
+      id: 'test:aura-chi-absorption-expedition',
+      spawnIntervalMs: 60_000,
+      encounters: [{ id: 'aura-user', enemyId: enemy.id, weight: 1 }],
+    };
+    const sessionContent = {
+      ...content,
+      activities: new Map(content.activities).set(activityId, {
+        ...activity,
+        expeditionId: expedition.id,
+      }),
+      expeditions: new Map(content.expeditions).set(expedition.id, expedition),
+      enemies: new Map(content.enemies).set(enemy.id, enemy),
+    };
+    const initial = createTestState();
+    initial.character!.energy = { affinity: 'aura', reserves: { aura: 0 } };
+    initial.character!.attributes.energetic = { chi: 14_900 };
+    initial.character!.attributes.physical = {
+      vigor: 100,
+      resistance: 10,
+      speed: 100,
+      dexterity: 100,
+      precision: 100,
+      strength: 100,
+    };
+    const started = enqueueSession(
+      initial,
+      { id: 'aura-chi-absorption-offline', activityId, durationMs: 1 },
+      sessionContent,
+      0,
+    );
+    const completed = reconcileSessions(started, 1, sessionContent);
+    const reopened = reconcileSessions(completed, 86_401_000, sessionContent);
+
+    expect(completed.sessions[0]?.status).toBe('completed');
+    expect(completed.character?.attributes.energetic.chi).toBe(15_100);
+    expect(completed.character?.energy.reserves.aura).toBe(200);
+    expect(completed.events).toContainEqual(
+      expect.objectContaining({
+        id: 'aura-chi-absorption-offline:energy-combat-reward:0:attribute:energy:chi',
+        type: 'attribute.increased',
+        attributeId: 'energy:chi',
+        amount: 200,
+        total: 15_100,
+      }),
+    );
+    expect(reopened.character).toEqual(completed.character);
+    expect(reopened.events).toEqual(completed.events);
+  });
+
+  it('reconciles a legacy character with no energy path without granting energy combat rewards', () => {
+    const content = loadOfficialContent();
+    const initial = createTestState();
+    initial.character!.energy = { reserves: {} } as unknown as Character['energy'];
+    const started = enqueueSession(
+      initial,
+      { id: 'legacy-energy-path', activityId: 'mining', durationMs: 1 },
+      content,
+      0,
+    );
+    const completed = reconcileSessions(started, 1, content);
+
+    expect(completed.sessions[0]?.status).toBe('completed');
+    expect(completed.character?.energy.affinity).toBeUndefined();
+    expect(completed.character?.attributes.energetic.chi).toBeUndefined();
+  });
+
   it('persists Oni devouring rewards and resets its need during an offline expedition', () => {
     const content = loadOfficialContent();
     const activityId = 'expedition:apexia:quest:1';

@@ -10,7 +10,12 @@ import type { ContentCatalog } from '../content/registry';
 import type { Character, DomainEvent, ExpeditionCombatRecord, GameState, Session } from './types';
 import { createCharacterCombatActor } from '../combat/player-actor';
 import { simulateExpedition } from '../combat/expedition';
-import { accrueAuraExternalStorage, getAuraBenefits, recordAuraCombat } from './energy-progression';
+import {
+  accrueAuraExternalStorage,
+  getAuraBenefits,
+  getEnergyCombatRewards,
+  recordAuraCombat,
+} from './energy-progression';
 import { getProdigyBenefits } from './prodigies';
 import { getRacialTalentBonuses } from './racial-talents';
 import { reconcileRacialNeeds, satisfyRacialNeed } from './racial-needs';
@@ -543,7 +548,23 @@ export function reconcileSessions(
           },
         }
       : withLoot.character;
-    let afterDevouring = withCombatVitals;
+    const combatEnergyRewards = getEnergyCombatRewards(
+      withCombatVitals,
+      simulation?.combats ?? [],
+      content.energies.get(`energy:${withCombatVitals.energy.affinity ?? ''}`),
+    );
+    let afterCombatEnergyRewards = withCombatVitals;
+    const combatEnergyRewardEvents: DomainEvent[] = [];
+    for (const [index, reward] of combatEnergyRewards.entries()) {
+      const update = applyTrainingEffect(
+        afterCombatEnergyRewards,
+        reward,
+        `${session.id}:energy-combat-reward:${index}`,
+      );
+      afterCombatEnergyRewards = update.character;
+      combatEnergyRewardEvents.push(...update.events);
+    }
+    let afterDevouring = afterCombatEnergyRewards;
     const devouringEvents: DomainEvent[] = [];
     for (const [index, harvest] of (simulation?.harvestedAttributes ?? []).entries()) {
       const update = applyTrainingEffect(
@@ -699,6 +720,7 @@ export function reconcileSessions(
       },
       ...eventTime(withItems.events, completedAt),
       ...eventTime(withLoot.events, completedAt),
+      ...eventTime(combatEnergyRewardEvents, completedAt),
       ...eventTime(devouringEvents, completedAt),
       ...devouringNeedsEvents,
       ...eventTime(skillUpdate.events, completedAt),

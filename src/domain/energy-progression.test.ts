@@ -6,6 +6,7 @@ import { selectManaAffinities } from './mana-affinities';
 import { claimProdigy } from './prodigies';
 import {
   getAuraBenefits,
+  getEnergyCombatRewards,
   getAuraRealm,
   accrueAuraExternalStorage,
   getAvailableEnergyTechniques,
@@ -111,6 +112,112 @@ describe('playable energy progression', () => {
         malformedAura,
       ).physicalMultiplier,
     ).toBe(1.01);
+  });
+
+  it('calculates canonical Aura absorption for victories, eliminations, and surviving banished Aura users', () => {
+    const battle = (
+      winner: string,
+      enemies: Array<Record<string, unknown>>,
+      includePlayer = true,
+    ) =>
+      ({
+        winner,
+        actors: [
+          ...(includePlayer ? [{ id: 'player:energy-hero', side: 'party' }] : []),
+          ...enemies.map((enemy) => ({ id: 'enemy', side: 'enemy', ...enemy })),
+        ],
+      }) as unknown as CombatState;
+    const won = battle('party', [
+      { energyPath: 'mana', state: 'dead' },
+      { energyPath: 'aura', energyPower: 1_000, state: 'dead' },
+      { energyPath: 'aura', energyPower: 3_000, state: 'banished' },
+      { energyPath: 'aura', energyPower: 50_000, state: 'alive' },
+      { energyPath: 'mana', state: 'banished' },
+      { energyPath: 'aura', state: 'dead' },
+    ]);
+    const wonWithDefeatedAlly = {
+      ...won,
+      actors: [
+        ...won.actors,
+        { id: 'controlled:ally', side: 'party', energyPath: 'aura', energyPower: 100_000 },
+      ],
+    } as unknown as CombatState;
+    const lost = battle('enemy', [{ energyPath: 'aura', energyPower: 100_000, state: 'dead' }]);
+    const missingPlayer = battle(
+      'party',
+      [{ energyPath: 'aura', energyPower: 1_000, state: 'dead' }],
+      false,
+    );
+    const excessive = battle(
+      'party',
+      Array.from({ length: 6 }, () => ({
+        energyPath: 'aura',
+        energyPower: Number.MAX_SAFE_INTEGER,
+        state: 'dead',
+      })),
+    );
+
+    expect(getEnergyCombatRewards(character('aura'), [won, lost, missingPlayer], aura)).toEqual([
+      { attributeId: 'energy:chi', amount: 600 },
+    ]);
+    expect(getEnergyCombatRewards(character('aura'), [wonWithDefeatedAlly], aura)).toEqual([
+      { attributeId: 'energy:chi', amount: 600 },
+    ]);
+    expect(getEnergyCombatRewards(character('mana'), [won], aura)).toEqual([]);
+    expect(
+      getEnergyCombatRewards(character('aura'), [won], { ...aura, combatRewards: [] }),
+    ).toEqual([]);
+    const legacyCharacter = {
+      ...character('aura'),
+      energy: { reserves: {} },
+    } as unknown as ReturnType<typeof createCharacter>;
+    expect(getEnergyCombatRewards(legacyCharacter, [won], aura)).toEqual([]);
+    const pathConditionRewards = {
+      ...aura,
+      combatRewards: [
+        {
+          formula: 'fixed' as const,
+          outcome: 'dead' as const,
+          opponentEnergyPath: { comparison: 'exists' as const },
+          attributeId: 'energy:chi',
+          amount: 3,
+        },
+        {
+          formula: 'fixed' as const,
+          outcome: 'dead' as const,
+          opponentEnergyPath: { comparison: 'not_exists' as const },
+          attributeId: 'energy:mana',
+          amount: 4,
+        },
+        {
+          formula: 'fixed' as const,
+          outcome: 'dead' as const,
+          opponentEnergyPath: { comparison: 'not_equals' as const, value: 'aura' },
+          attributeId: 'energy:spirit',
+          amount: 5,
+        },
+        {
+          formula: 'fixed' as const,
+          outcome: 'dead' as const,
+          attributeId: 'energy:chi',
+          amount: 2,
+        },
+      ],
+    };
+    expect(
+      getEnergyCombatRewards(
+        character('aura'),
+        [won, battle('party', [{ state: 'dead' }])],
+        pathConditionRewards,
+      ),
+    ).toEqual([
+      { attributeId: 'energy:chi', amount: 17 },
+      { attributeId: 'energy:mana', amount: 4 },
+      { attributeId: 'energy:spirit', amount: 10 },
+    ]);
+    expect(() => getEnergyCombatRewards(character('aura'), [excessive], aura)).toThrow(
+      'Energy combat reward exceeds the safe integer range.',
+    );
   });
 
   it('unlocks basic, combined, and awakened Mana techniques from practiced affinity mastery', () => {

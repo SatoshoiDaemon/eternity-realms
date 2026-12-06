@@ -506,6 +506,40 @@ export const EnergySchema = z
         }),
       )
       .optional(),
+    combatRewards: z
+      .array(
+        z.discriminatedUnion('formula', [
+          z.object({
+            formula: z.literal('fixed'),
+            outcome: z.enum(['dead', 'banished']),
+            opponentEnergyPath: z
+              .discriminatedUnion('comparison', [
+                z.object({ comparison: z.literal('equals'), value: z.string().trim().min(1) }),
+                z.object({ comparison: z.literal('not_equals'), value: z.string().trim().min(1) }),
+                z.object({ comparison: z.literal('exists') }),
+                z.object({ comparison: z.literal('not_exists') }),
+              ])
+              .optional(),
+            attributeId: id,
+            amount: z.number().int().nonnegative().safe(),
+          }),
+          z.object({
+            formula: z.literal('opponent_energy_power_fraction'),
+            outcome: z.enum(['dead', 'banished']),
+            opponentEnergyPath: z
+              .discriminatedUnion('comparison', [
+                z.object({ comparison: z.literal('equals'), value: z.string().trim().min(1) }),
+                z.object({ comparison: z.literal('not_equals'), value: z.string().trim().min(1) }),
+                z.object({ comparison: z.literal('exists') }),
+                z.object({ comparison: z.literal('not_exists') }),
+              ])
+              .optional(),
+            attributeId: id,
+            fraction: z.number().finite().nonnegative(),
+          }),
+        ]),
+      )
+      .optional(),
   })
   .passthrough();
 

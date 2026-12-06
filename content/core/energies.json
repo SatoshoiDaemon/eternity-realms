@@ -2161,6 +2161,29 @@
     "description": "Energia do Eu, originada em Kho; cultivo interno que fortalece sobretudo resistência, força e velocidade.",
     "origin": "Kho",
     "resources": ["aura", "chi", "ego", "superego"],
+    "combatRewards": [
+      {
+        "formula": "fixed",
+        "outcome": "dead",
+        "opponentEnergyPath": { "comparison": "not_equals", "value": "aura" },
+        "attributeId": "energy:chi",
+        "amount": 100
+      },
+      {
+        "formula": "opponent_energy_power_fraction",
+        "outcome": "dead",
+        "opponentEnergyPath": { "comparison": "equals", "value": "aura" },
+        "attributeId": "energy:chi",
+        "fraction": 0.2
+      },
+      {
+        "formula": "opponent_energy_power_fraction",
+        "outcome": "banished",
+        "opponentEnergyPath": { "comparison": "equals", "value": "aura" },
+        "attributeId": "energy:chi",
+        "fraction": 0.1
+      }
+    ],
     "progression": [
       {
         "stage": "cultivo de chi",

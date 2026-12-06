@@ -356,6 +356,62 @@ export function recordAuraCombat(character: Character, combat: CombatState): Cha
   return { ...character, energy: { ...character.energy, auraFeats: feats } };
 }
 
+/** Applies energy-declared combat rewards to opponents defeated in victorious combats. */
+export function getEnergyCombatRewards(
+  character: Character,
+  combats: CombatState[],
+  definition: EnergyDefinition | undefined,
+): Array<{ attributeId: string; amount: number }> {
+  if (
+    !definition?.combatRewards?.length ||
+    definition.id !== `energy:${character.energy.affinity ?? ''}`
+  ) {
+    return [];
+  }
+  const playerId = `player:${character.id}`;
+  const rewards = new Map<string, number>();
+  for (const combat of combats) {
+    const player = combat.actors.find((actor) => actor.id === playerId);
+    if (!player || combat.winner !== player.side) continue;
+    for (const opponent of combat.actors) {
+      if (opponent.side === player.side) continue;
+      for (const rule of definition.combatRewards) {
+        if (opponent.state !== rule.outcome) continue;
+        const pathCondition = rule.opponentEnergyPath;
+        const path = opponent.energyPath?.trim();
+        const hasPath = Boolean(path);
+        if (
+          pathCondition &&
+          ((pathCondition.comparison === 'equals' && path !== pathCondition.value) ||
+            (pathCondition.comparison === 'not_equals' && path === pathCondition.value) ||
+            (pathCondition.comparison === 'exists' && !hasPath) ||
+            (pathCondition.comparison === 'not_exists' && hasPath))
+        ) {
+          continue;
+        }
+        const amount =
+          rule.formula === 'fixed'
+            ? rule.amount
+            : Math.floor(
+                Math.max(
+                  0,
+                  Number.isFinite(opponent.energyPower) ? (opponent.energyPower as number) : 0,
+                ) * rule.fraction,
+              );
+        if (amount === 0) continue;
+        const total = (rewards.get(rule.attributeId) ?? 0) + amount;
+        if (!Number.isSafeInteger(total)) {
+          throw new Error('Energy combat reward exceeds the safe integer range.');
+        }
+        rewards.set(rule.attributeId, total);
+      }
+    }
+  }
+  return [...rewards]
+    .sort(([left], [right]) => left.localeCompare(right))
+    .map(([attributeId, amount]) => ({ attributeId, amount }));
+}
+
 export function unlockAuraSuperego(character: Character): Character {
   if (character.energy.affinity !== 'aura') {
     throw new Error('Superego can only be awakened by an Aura user.');

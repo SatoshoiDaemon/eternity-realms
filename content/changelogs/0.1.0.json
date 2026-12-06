@@ -100,7 +100,9 @@
       "Densidade de Aura agora multiplica o dano de todas as ações declaradas com propriedade `aura`: ×10 no reino Sábio e ×100 em Igual aos Céus; conteúdo oficial e de mods usa o mesmo motor.",
       "Checkpoint Densidade de Aura: 1.164 testes em 65 arquivos; cobertura V8 100% — statements 6.925/6.925, branches 7.449/7.449, functions 1.654/1.654 e lines 6.272/6.272 (69 arquivos cobertos e três vazios ignorados). Typecheck, ESLint, Prettier, conteúdo/changelog, build web, APK debug e lintDebug passaram com Gradle 8.14.3. APK local de 15.649.777 bytes, SHA-256 eea07cea974556a29c1ca05f83eccb81cd1d4a0943edce5e1f8c9c692284fb63. A Fase 4.1 continua em andamento.",
       "O Sentido de Aura do Devoto detecta caminhos energéticos ativos ou reservas positivas exceto Nulo, permite selecionar alvos ocultos sem revelá-los e registra uma estimativa de força nos logs de combate.",
-      "Igual aos Céus concede Sexto Sentido de Aura, que evita ataques não inevitáveis marcados como provenientes de pontos cegos; o Rastreador da Pedreira usa essa propriedade no Salto de emboscada."
+      "Igual aos Céus concede Sexto Sentido de Aura, que evita ataques não inevitáveis marcados como provenientes de pontos cegos; o Rastreador da Pedreira usa essa propriedade no Salto de emboscada.",
+      "As recompensas de combate são declaradas por caminho energético: Aura absorve +100 Chi por inimigo não-Aura eliminado, 20% do Chi de usuário Aura morto ou 10% se ele for banido ainda vivo; sessões offline salvam Chi e reserva Aura sem duplicação.",
+      "Checkpoint Absorção de Chi: 1.175 testes em 65 arquivos; cobertura V8 100% — statements 7.013/7.013, branches 7.575/7.575, functions 1.671/1.671 e lines 6.348/6.348. Typecheck, ESLint, Prettier, registry/changelog, build web, APK debug Gradle 8.14.3 e lintDebug passaram. APK local de 15.652.798 bytes, SHA-256 5c20b7a407e6b3c334ab8f35e1f6cc143fa971183b34e868baaf99317508e9a7. A Fase 4.1 segue em andamento."
     ],
     "improved": [
       "Interface adaptada para telas Android e áreas seguras do sistema.",
