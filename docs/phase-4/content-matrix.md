@@ -1069,7 +1069,7 @@ A ficha racial permite salvar altura desde o mínimo canônico de 5 m e não def
 | Obtenível   | Selecionar Gigante e configurar altura no painel racial                                                                 |
 | Testado     | Alturas 5 m/8 m alteram dano e status; ficha salva 8 m; save export/import preserva valor e legado mantém padrão de 5 m |
 
-As etapas de Lentidão virtual por metro e a manipulação de estruturas por Megadorza ainda estão incompletas; Gigante e Fase 4.1 permanecem parciais.
+A manipulação de estruturas rígidas por Megadorza ainda está incompleta; Gigante e Fase 4.1 permanecem parciais.
 
 #### Validação técnica — altura do Jotun Body
 
@@ -1109,4 +1109,21 @@ Ações raciais de movimento do Gigante acionam o Passo Terremoto. A cada cinco 
 
 #### Validação técnica — Passo Terremoto
 
-1.273 testes em 67 arquivos; cobertura V8 100% — statements 7.400/7.400, branches 8.043/8.043, functions 1.737/1.737 e lines 6.700/6.700 (71 arquivos cobertos e três vazios ignorados). Typecheck, ESLint, Prettier, validação de conteúdo/changelog, build web, `assembleDebug` e `lintDebug` com Gradle 8.14.3 passaram. APK local de 15.676.903 bytes; SHA-256 `7a07a715c3d2cab2ca8b47126612fc63e330e90708098aca17985ee3ecd06ec8`.
+1.273 testes em 67 arquivos; cobertura V8 100% — statements 7.400/7.400, branches 8.043/8.043, functions 1.737/1.737 e lines 6.700/6.700 (71 arquivos cobertos e três vazios ignorados). Typecheck, ESLint, Prettier, validação de conteúdo/changelog, build web, `assembleDebug` e `lintDebug` com Gradle 8.14.3 passaram. APK local de 15.676.903 bytes; SHA-256 `7a07a715c3d2cab2ca8b47126612fc63e330e90708098aca17985ee3ecd06ec8`. O CI passou (https://github.com/SatoshoiDaemon/eternity-realms/actions/runs/47684690101); o Android passou (https://github.com/SatoshoiDaemon/eternity-realms/actions/runs/47684604482) e publicou o [APK debug](https://github.com/SatoshoiDaemon/eternity-realms/actions/runs/47684604482/artifacts/16002746310), disponível até 20/12/2026.
+
+### Fase 4.1 — Lentidão Virtual por altura do Gigante (06/12/2026)
+
+Corpo Pesado concede cinco pontos de Lentidão Virtual permanentes por metro de altura. Cada ponto aumenta em 1% o intervalo das ações e reduz a chance de acerto em um ponto percentual. A adaptação não altera atributo de Velocidade nem o dano bruto. O status racial é escalado a partir de 25 pontos na altura mínima de 5 m, cresce cinco pontos por metro completo e aparece no painel de altura. O runtime usa os alvos universais `action_interval` e `accuracy` do motor de status.
+
+| Estado      | Situação                                                                                                                            |
+| ----------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| Documentado | Corpo Pesado acumula 5 Lentidões Virtuais permanentes por metro e afeta aceleração/precisão, sem reduzir Velocidade ou ataque bruto |
+| Registrado  | `race:giant-virtual-slowness` e escalonamento declarativo no perfil `racialMechanics.heightScaling`                                 |
+| Mecânica    | Por ponto, +1% no intervalo de ações e −1 ponto percentual de precisão; sem modificador de Velocidade ou dano bruto                 |
+| Interface   | Painel mostra Potência atual e explica os efeitos em cadência e acerto; não há limite de altura                                     |
+| Obtenível   | Todo Gigante recebe o status permanente ao criar o ator de combate, conforme altura salva/default                                   |
+| Testado     | Alturas 5 m/8 m alteram acerto e cadência; atributos base e dano fixo não são reduzidos                                             |
+
+#### Validação técnica — Lentidão Virtual
+
+1.274 testes em 67 arquivos; cobertura V8 100% — statements 7.401/7.401, branches 8.043/8.043, functions 1.737/1.737 e lines 6.701/6.701 (71 arquivos cobertos e três vazios ignorados). Typecheck, ESLint, Prettier, validação de conteúdo/changelog, build web, `assembleDebug` e `lintDebug` com Gradle 8.14.3 passaram. APK local de 15.677.612 bytes; SHA-256 `1effd25285480733099926ba2ea0046e3338058f8d5d65df949ced7c56677ee7`.

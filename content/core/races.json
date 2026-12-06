@@ -4035,7 +4035,7 @@
         {
           "id": "disadvantage-1",
           "name": "Desvantagem",
-          "description": "Corpo Pesado impede Pressa e reduz aceleração/precisão"
+          "description": "Corpo Pesado impede Pressa. A cada metro de altura, concede 5 Lentidões Virtuais permanentes; cada ponto aumenta em 1% o intervalo das ações e reduz a chance de acerto em um ponto percentual, sem alterar Velocidade base ou dano bruto."
         },
         {
           "id": "disadvantage-2",
@@ -4085,6 +4085,16 @@
             "basePotency": 1,
             "potencyPerStep": 1,
             "metersPerStep": 2,
+            "counter": 0,
+            "persistent": true
+          },
+          {
+            "statusId": "race:giant-virtual-slowness",
+            "name": "Lentidão Virtual",
+            "category": "debuff",
+            "basePotency": 25,
+            "potencyPerStep": 5,
+            "metersPerStep": 1,
             "counter": 0,
             "persistent": true
           }

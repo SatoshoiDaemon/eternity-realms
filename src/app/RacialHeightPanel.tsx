@@ -42,8 +42,10 @@ export function RacialHeightPanel({ character, race, onSave }: RacialHeightPanel
     <section className="racial-trait-group feral-profile-panel">
       <h3>Altura e corpo Jotun</h3>
       <p className="muted">
-        Gigantes têm pelo menos {minimumMeters}m; o crescimento melhora os benefícios naturais. Não
-        há limite máximo configurado.
+        Gigantes têm pelo menos {minimumMeters}m e não há limite máximo configurado. O Corpo Pesado
+        concede 5 pontos de Lentidão Virtual por metro: cada ponto aumenta em 1% o intervalo das
+        ações e reduz a chance de acerto em 1 ponto percentual, sem alterar Velocidade base ou dano
+        bruto.
       </p>
       <form className="racial-talent-editor" onSubmit={submit}>
         <label>
@@ -57,7 +59,7 @@ export function RacialHeightPanel({ character, race, onSave }: RacialHeightPanel
             onChange={(event) => setHeight(event.currentTarget.value)}
           />
         </label>
-        <ul aria-label="Benefícios naturais atuais">
+        <ul aria-label="Efeitos raciais atuais">
           {scaling.effects.map((effect, index) => (
             <li key={effect.statusId}>
               <strong>{effect.name}:</strong> Potência {previewEffects[index]!.potency}

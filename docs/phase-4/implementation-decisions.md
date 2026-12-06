@@ -458,4 +458,14 @@ O efeito usa `action.used` com ações que declaram `movement`, e a regra de Ato
 
 ### Validação deste checkpoint (06/12/2026)
 
-1.273 testes em 67 arquivos; cobertura V8 100% — statements 7.400/7.400, branches 8.043/8.043, functions 1.737/1.737 e lines 6.700/6.700 (71 arquivos cobertos e três vazios ignorados). Typecheck, ESLint, Prettier, validação de conteúdo/changelog, build web, `assembleDebug` e `lintDebug` com Gradle 8.14.3 passaram. APK local de 15.676.903 bytes; SHA-256 `7a07a715c3d2cab2ca8b47126612fc63e330e90708098aca17985ee3ecd06ec8`.
+1.273 testes em 67 arquivos; cobertura V8 100% — statements 7.400/7.400, branches 8.043/8.043, functions 1.737/1.737 e lines 6.700/6.700 (71 arquivos cobertos e três vazios ignorados). Typecheck, ESLint, Prettier, validação de conteúdo/changelog, build web, `assembleDebug` e `lintDebug` com Gradle 8.14.3 passaram. APK local de 15.676.903 bytes; SHA-256 `7a07a715c3d2cab2ca8b47126612fc63e330e90708098aca17985ee3ecd06ec8`. O CI passou (https://github.com/SatoshoiDaemon/eternity-realms/actions/runs/47684690101); o Android passou (https://github.com/SatoshoiDaemon/eternity-realms/actions/runs/47684604482) e publicou o [APK debug](https://github.com/SatoshoiDaemon/eternity-realms/actions/runs/47684604482/artifacts/16002746310), disponível até 20/12/2026.
+
+## Lentidão Virtual do Gigante por altura (06/12/2026)
+
+A ficha dá cinco pontos permanentes de Lentidão Virtual por metro e diz que a penalidade afeta aceleração/precisão, sem reduzir Velocidade ou ataque bruto, mas não fornece a conversão de cada ponto. A adaptação inicial configurável converte cada ponto em +1% no intervalo de ações e −1 ponto percentual na chance de acerto. O perfil `racialMechanics.heightScaling` declara 25 pontos na altura mínima de 5 m e acrescenta cinco pontos por metro completo, sem altura máxima artificial. O status racial persistente usa os alvos universais `action_interval` e `accuracy`; `accuracy` modifica a chance do ataque sem alterar o atributo de Precisão ou os modificadores de dano.
+
+O painel do Gigante mostra a Potência de Lentidão Virtual e explica a conversão. Testes integrados comparam as alturas de 5 m e 8 m: a maior altura reduz o acerto e estende a cadência, preservando os atributos base e o dano fixo do ataque. A escolha de 1% por ponto é uma adaptação inicial, registrada porque o texto não define a conversão mecânica dos pontos virtuais.
+
+### Validação deste checkpoint (06/12/2026)
+
+1.274 testes em 67 arquivos; cobertura V8 100% — statements 7.401/7.401, branches 8.043/8.043, functions 1.737/1.737 e lines 6.701/6.701 (71 arquivos cobertos e três vazios ignorados). Typecheck, ESLint, Prettier, validação de conteúdo/changelog, build web, `assembleDebug` e `lintDebug` com Gradle 8.14.3 passaram. APK local de 15.677.612 bytes; SHA-256 `1effd25285480733099926ba2ea0046e3338058f8d5d65df949ced7c56677ee7`.

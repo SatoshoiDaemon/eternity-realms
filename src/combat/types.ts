@@ -139,6 +139,7 @@ export interface CombatStatusModifier {
   target:
     | 'attribute'
     | 'evasion'
+    | 'accuracy'
     | 'outgoing_damage'
     | 'incoming_damage'
     | 'healing_done'

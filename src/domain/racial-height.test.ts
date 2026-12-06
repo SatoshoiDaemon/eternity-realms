@@ -42,18 +42,21 @@ describe('racial height profile', () => {
     expect(atMinimum).toEqual([
       expect.objectContaining({ id: 'core:attack-increase', potency: 1, persistent: true }),
       expect.objectContaining({ id: 'core:protection', potency: 1, persistent: true }),
+      expect.objectContaining({ id: 'race:giant-virtual-slowness', potency: 25, persistent: true }),
     ]);
 
     const taller = setRacialHeight(character(), giant, 8);
     expect(getHeightScaledEffects(taller, giant)).toEqual([
       expect.objectContaining({ id: 'core:attack-increase', potency: 4, persistent: true }),
       expect.objectContaining({ id: 'core:protection', potency: 2, persistent: true }),
+      expect.objectContaining({ id: 'race:giant-virtual-slowness', potency: 40, persistent: true }),
     ]);
 
     const fractionalStep = getHeightScaledEffects(setRacialHeight(character(), giant, 6.9), giant);
     expect(fractionalStep).toEqual([
       expect.objectContaining({ id: 'core:attack-increase', potency: 2 }),
       expect.objectContaining({ id: 'core:protection', potency: 1 }),
+      expect.objectContaining({ id: 'race:giant-virtual-slowness', potency: 30 }),
     ]);
   });
 

@@ -1803,6 +1803,64 @@ describe('shared character combat contract', () => {
     expect(damageAtHeight(8)).toBeGreaterThan(damageAtHeight(5));
   });
 
+  it('makes Giant virtual slowness affect accuracy and cadence without changing speed or raw damage', () => {
+    const giantRace = content.races.get('giant')!;
+    const attack: CombatAction = {
+      id: 'test:giant-heavy-strike',
+      name: 'Heavy strike',
+      kind: 'attack',
+      target: 'enemy',
+      intervalMs: 1_000,
+      accuracy: 1,
+      damage: {
+        amount: 100,
+        channel: 'physical',
+        subtype: 'crushing',
+        properties: [],
+        origin: { kind: 'ability', id: 'test:giant-heavy-strike' },
+      },
+    };
+    const resolve = (heightMeters: number, seed: number) => {
+      const combatant = createCharacterCombatActor(
+        {
+          ...character(),
+          raceId: 'giant',
+          extensions: { ...character().extensions, giantHeightMeters: heightMeters },
+        },
+        content.items,
+        { accuracy: 1, intervalMs: 1_000 },
+        [attack],
+        giantRace,
+      );
+      combatant.actionPriority = [attack.id];
+      const result = advanceCombat(
+        createCombatState(
+          `giant-virtual-slowness:${heightMeters}:${seed}`,
+          [combatant, targetDummy(`giant-slow-target:${heightMeters}:${seed}`)],
+          seed,
+          {},
+          [...content.enemyTags.values()],
+          [...content.effects.values()] as unknown as CombatStatusDefinition[],
+        ),
+        0,
+      );
+      return {
+        actor: result.actors.find(({ id }) => id === combatant.id)!,
+        attackLog: result.log.find(
+          ({ actorId, actionId }) => actorId === combatant.id && actionId === attack.id,
+        )!,
+      };
+    };
+
+    const minimumHeight = resolve(5, 9_728);
+    const taller = resolve(8, 9_728);
+    expect(minimumHeight.attackLog.hit).toBe(true);
+    expect(taller.attackLog.hit).toBe(false);
+    expect(taller.actor.attributes).toMatchObject({ speed: 12, precision: 4 });
+    expect(taller.actor.nextEventAt).toBeGreaterThan(minimumHeight.actor.nextEventAt!);
+    expect(resolve(8, 319).attackLog.damageFinal).toBe(resolve(5, 319).attackLog.damageFinal);
+  });
+
   it('makes Giant ground steps stun smaller grounded enemies every fifth action and weaken them between', () => {
     const giantRace = content.races.get('giant')!;
     const step: CombatAction = {
@@ -1855,7 +1913,9 @@ describe('shared character combat contract', () => {
       ).toEqual([]);
     }
 
-    const otherSteps = advanceCombat(firstStep, 4_000);
+    const movementIntervalMs =
+      firstStep.actors.find(({ id }) => id === giant.id)!.nextEventAt! - firstStep.nowMs;
+    const otherSteps = advanceCombat(firstStep, movementIntervalMs * 4 + 1);
     expect(otherSteps.actors.find(({ id }) => id === giant.id)?.actionsTaken).toBe(5);
     expect(
       otherSteps.log.some(({ effectsApplied }) =>
@@ -1863,7 +1923,7 @@ describe('shared character combat contract', () => {
       ),
     ).toBe(true);
 
-    const sixthStep = advanceCombat(otherSteps, 5_000);
+    const sixthStep = advanceCombat(otherSteps, otherSteps.nowMs + movementIntervalMs + 1);
     expect(
       sixthStep.actors.find(({ id }) => id === giant.id)?.tagUseCounts?.['giant-earthquake-stun'],
     ).toBe(2);

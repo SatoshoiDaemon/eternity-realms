@@ -20,14 +20,18 @@ describe('RacialHeightPanel', () => {
     render(<RacialHeightPanel character={character} race={giant} onSave={onSave} />);
 
     const heightInput = screen.getByLabelText('Altura do Gigante em metros');
+    expect(screen.getByRole('list', { name: 'Efeitos raciais atuais' })).toBeInTheDocument();
     expect(heightInput).toHaveAttribute('min', '5');
     expect(heightInput).not.toHaveAttribute('max');
     expect(screen.getByText(/Aumento de Ataque:/).closest('li')).toHaveTextContent('Potência 1');
     expect(screen.getByText(/Proteção:/).closest('li')).toHaveTextContent('Potência 1');
+    expect(screen.getByText(/Lentidão Virtual:/).closest('li')).toHaveTextContent('Potência 25');
+    expect(screen.getByText(/5 pontos de Lentidão Virtual por metro/)).toBeInTheDocument();
 
     fireEvent.change(heightInput, { target: { value: '8' } });
     expect(screen.getByText(/Aumento de Ataque:/).closest('li')).toHaveTextContent('Potência 4');
     expect(screen.getByText(/Proteção:/).closest('li')).toHaveTextContent('Potência 2');
+    expect(screen.getByText(/Lentidão Virtual:/).closest('li')).toHaveTextContent('Potência 40');
     fireEvent.click(screen.getByRole('button', { name: 'Salvar altura' }));
     expect(onSave).toHaveBeenCalledWith(8);
   });

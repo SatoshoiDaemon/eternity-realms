@@ -1689,9 +1689,17 @@ function rollAttack(
   }
   const precision = effectiveAttribute(attacker, 'precision');
   const basePrecision = attacker.attributes.precision;
+  const precisionAdjustedAccuracy =
+    action.accuracy * (basePrecision > 0 ? precision / basePrecision : 1);
   const accuracy = Math.min(
     1,
-    Math.max(0, action.accuracy * (basePrecision > 0 ? precision / basePrecision : 1)),
+    Math.max(
+      0,
+      statusModifiedValue(attacker, 'accuracy', precisionAdjustedAccuracy, {
+        opponent: defender,
+        actionProperties: properties,
+      }),
+    ),
   );
   if (nextRandom(state) >= accuracy) {
     return { hit: false, evaded: false, perceived };

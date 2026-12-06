@@ -1063,6 +1063,7 @@ export const statusMechanicsSchema = z
             target: z.enum([
               'attribute',
               'evasion',
+              'accuracy',
               'outgoing_damage',
               'incoming_damage',
               'healing_done',

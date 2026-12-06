@@ -2601,5 +2601,29 @@
     },
     "source": "Notion: Eternity Realms — Sistemas originais do RP, Anões, Corpo Lento (2026-11-08).",
     "adaptationNotes": "A mecânica está ligada à ação racial automática e ao agendamento de movimento fino no combate offline."
+  },
+  {
+    "id": "race:giant-virtual-slowness",
+    "kind": "effect",
+    "name": "Lentidão Virtual",
+    "description": "Cada Potência aumenta em 1% o intervalo das ações e reduz a chance de acerto em 1 ponto percentual, sem alterar Velocidade base ou dano bruto.",
+    "payload": {
+      "system": "status-effect",
+      "family": "racial",
+      "canonicalRule": "Corpo Pesado: por metro de altura, 5 Lentidões virtuais permanentes afetam aceleração e precisão, mas não velocidade nem ataque bruto.",
+      "engineSupport": "permanent virtual slowness modifies action intervals and attack accuracy without modifying speed or damage",
+      "source": "Notion: Eternity Realms — Sistemas originais do RP, Gigantes, Corpo Pesado (2026-11-08).",
+      "adaptationNotes": "Cada ponto aumenta o intervalo de ação em 1% e reduz a precisão em um ponto percentual. A potência cresce em cinco por metro completo de altura, começando com 25 na altura mínima canônica de 5 m. A regra não altera o atributo Velocidade nem o modificador de dano bruto.",
+      "mechanics": {
+        "durationUnit": "turns",
+        "operations": [],
+        "modifiers": [
+          { "target": "action_interval", "mode": "multiply", "valuePerPotency": 0.01 },
+          { "target": "accuracy", "mode": "add", "valuePerPotency": -0.01 }
+        ]
+      }
+    },
+    "source": "Notion: Eternity Realms — Sistemas originais do RP, Gigantes, Corpo Pesado (2026-11-08).",
+    "adaptationNotes": "Regra permanente escalada pelo perfil declarativo de altura racial e executada pelo motor universal de status durante combate automático e reconciliação offline."
   }
 ]
