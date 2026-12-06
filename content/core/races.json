@@ -651,22 +651,30 @@
       "pode devorar ataques energéticos mais fracos."
     ],
     "disadvantages": [
-      "Herdeiros de um Trono: não fazem votos divinos ou profanos nem recebem benefícios diretos, mas podem cooperar indiretamente",
+      "Herdeiros de um Trono: não fazem votos divinos ou profanos nem recebem buffs diretos de fontes divinas/profanas, mas podem receber cooperação indireta de aliados",
       "Tiara Dracônica equipada bloqueia formas que gastam Fúria e sela o status ao fim de cada turno próprio",
       "sem Fúria nem 4 Cargas por três turnos, acumula Frágil até consumir 1 Fúria ou 4 Cargas para limpar debuffs."
     ],
     "source": "Notion: Eternity Realms — Sistemas originais do RP (2026-11-08; atualização de Kitsune/2026-11-08)",
-    "adaptationNotes": "Fúria Escaldante cresce com acertos; a ficha permite selecionar Escamas, Forma Alada ou Forma Híbrida. A ação automática escolhida consome 2, 4 ou 6 Fúria; a Forma Híbrida também consome 2 Fúria a cada turno próprio e termina com os benefícios vinculados quando não puder pagar. A Fúria continua decaindo normalmente ao fim do turno. Proteção natural 1/1 é aplicada no início do combate. A Tiara Dracônica é um equipamento de cabeça comprável por 80 Fragmentos, preço inicial configurável por a fonte não definir disponibilidade ou custo; equipada, bloqueia as formas que exigem Fúria e remove o status de Fúria no fim de cada turno próprio. Herdeiros de um Trono não recebem benefícios diretos de divindades; cooperação indireta não tem outro sistema de bênçãos divinas para afetar. A dependência energética conta turnos próprios consecutivos sem Fúria ou ao menos 4 Cargas; após três, reaplica Frágil acumulando Potência. Ao recuperar um dos limiares enquanto Frágil estiver ativo, consome uma unidade de Fúria primeiro, ou 4 Cargas se Fúria faltar, e remove debuffs. A ficha não define se a limpeza abrange todos os debuffs; a adaptação remove efeitos de categoria debuff do próprio Dragonborn. Aumentar Cura usa Benção, cujo modificador universal amplia cura recebida e escudos. A Garra Elemental acompanha o elemento escolhido e consome 10 Cargas. Devora uma vez a cada três ações do Dragonborn um ataque mágico marcado como energia cujo dano seja menor que seu Poder Energético, anulando o dano, restaurando o mesmo valor no caminho energético atual e aplicando Benção 7/1. O comparador numérico entre campos, remoção/consumo de status, dependências e absorção são operações universais disponíveis a conteúdo e mods.",
+    "adaptationNotes": "Fúria Escaldante cresce com acertos; a ficha permite selecionar Escamas, Forma Alada ou Forma Híbrida. A ação automática escolhida consome 2, 4 ou 6 Fúria; a Forma Híbrida também consome 2 Fúria a cada turno próprio e termina com os benefícios vinculados quando não puder pagar. A Fúria continua decaindo normalmente ao fim do turno. Proteção natural 1/1 é aplicada no início do combate. A Tiara Dracônica é um equipamento de cabeça comprável por 80 Fragmentos, preço inicial configurável por a fonte não definir disponibilidade ou custo; equipada, bloqueia as formas que exigem Fúria e remove o status de Fúria no fim de cada turno próprio. Herdeiros de um Trono não fazem votos divinos/profanos e recusam buffs diretos de fontes marcadas base:divine ou base:profane; aliados sem essas tags ainda podem cooperar. As tags de fonte e as propriedades divine-vow/profane-vow oferecem um contrato reutilizável a conteúdo oficial e mods. A dependência energética conta turnos próprios consecutivos sem Fúria ou ao menos 4 Cargas; após três, reaplica Frágil acumulando Potência. Ao recuperar um dos limiares enquanto Frágil estiver ativo, consome uma unidade de Fúria primeiro, ou 4 Cargas se Fúria faltar, e remove debuffs. A ficha não define se a limpeza abrange todos os debuffs; a adaptação remove efeitos de categoria debuff do próprio Dragonborn. Aumentar Cura usa Benção, cujo modificador universal amplia cura recebida e escudos. A Garra Elemental acompanha o elemento escolhido e consome 10 Cargas. Devora uma vez a cada três ações do Dragonborn um ataque mágico marcado como energia cujo dano seja menor que seu Poder Energético, anulando o dano, restaurando o mesmo valor no caminho energético atual e aplicando Benção 7/1. O comparador numérico entre campos, remoção/consumo de status, dependências e absorção são operações universais disponíveis a conteúdo e mods.",
     "combatTags": ["base:draconic"],
     "combatStartEffects": [
-      { "id": "core:protection", "category": "buff", "potency": 1, "counter": 1 },
+      {
+        "id": "core:protection",
+        "category": "buff",
+        "potency": 1,
+        "counter": 1
+      },
       {
         "id": "race:dragonborn-energy-dependency",
         "category": "buff",
         "counter": 1,
         "persistent": true,
         "combatOnly": true,
-        "source": { "kind": "race", "id": "race:dragonborn-energy-dependency" }
+        "source": {
+          "kind": "race",
+          "id": "race:dragonborn-energy-dependency"
+        }
       }
     ],
     "racialMechanics": {
@@ -694,7 +702,7 @@
         {
           "id": "disadvantage-1",
           "name": "Desvantagem",
-          "description": "Herdeiros de um Trono: não fazem votos divinos ou profanos nem recebem benefícios diretos, mas podem cooperar indiretamente"
+          "description": "Herdeiros de um Trono: não fazem votos divinos ou profanos nem recebem buffs diretos de fontes divinas/profanas, mas podem receber cooperação indireta de aliados; fontes diretas usam base:divine/base:profane e ações usam as propriedades divine-vow/profane-vow."
         },
         {
           "id": "disadvantage-2",
@@ -910,7 +918,10 @@
       {
         "id": "race:dragonborn-scales-form",
         "name": "Escamas Reforçadas",
-        "origin": { "kind": "race", "id": "race:dragonborn-scales-form" },
+        "origin": {
+          "kind": "race",
+          "id": "race:dragonborn-scales-form"
+        },
         "kind": "guard",
         "target": "self",
         "intervalMs": 1000,
@@ -918,15 +929,33 @@
         "maxUsesPerCombat": 1,
         "properties": ["racial", "requires-fury-2"],
         "requirements": [
-          { "path": "actor.racialForm", "operator": "eq", "value": "scales" },
-          { "path": "actor.statusPotencies.race:dragonborn-fury", "operator": "gte", "value": 2 }
+          {
+            "path": "actor.racialForm",
+            "operator": "eq",
+            "value": "scales"
+          },
+          {
+            "path": "actor.statusPotencies.race:dragonborn-fury",
+            "operator": "gte",
+            "value": 2
+          }
         ],
-        "effects": [{ "id": "core:protection", "category": "buff", "potency": 3, "counter": 3 }]
+        "effects": [
+          {
+            "id": "core:protection",
+            "category": "buff",
+            "potency": 3,
+            "counter": 3
+          }
+        ]
       },
       {
         "id": "race:dragonborn-winged-form",
         "name": "Forma Alada",
-        "origin": { "kind": "race", "id": "race:dragonborn-winged-form" },
+        "origin": {
+          "kind": "race",
+          "id": "race:dragonborn-winged-form"
+        },
         "kind": "guard",
         "target": "self",
         "intervalMs": 1000,
@@ -934,19 +963,45 @@
         "maxUsesPerCombat": 1,
         "properties": ["racial", "requires-fury-4"],
         "requirements": [
-          { "path": "actor.racialForm", "operator": "eq", "value": "winged" },
-          { "path": "actor.statusPotencies.race:dragonborn-fury", "operator": "gte", "value": 4 }
+          {
+            "path": "actor.racialForm",
+            "operator": "eq",
+            "value": "winged"
+          },
+          {
+            "path": "actor.statusPotencies.race:dragonborn-fury",
+            "operator": "gte",
+            "value": 4
+          }
         ],
         "effects": [
-          { "id": "core:protection", "category": "buff", "potency": 4, "counter": 4 },
-          { "id": "core:haste", "category": "buff", "potency": 4, "counter": 4 },
-          { "id": "race:dragonborn-winged-form", "category": "buff", "potency": 1, "counter": 4 }
+          {
+            "id": "core:protection",
+            "category": "buff",
+            "potency": 4,
+            "counter": 4
+          },
+          {
+            "id": "core:haste",
+            "category": "buff",
+            "potency": 4,
+            "counter": 4
+          },
+          {
+            "id": "race:dragonborn-winged-form",
+            "category": "buff",
+            "potency": 1,
+            "counter": 4
+          }
         ]
       },
       {
         "id": "race:dragonborn-hybrid-form",
         "name": "Forma Híbrida",
-        "origin": { "kind": "race", "id": "race:dragonborn-hybrid-form" },
+        "origin": {
+          "kind": "race",
+          "id": "race:dragonborn-hybrid-form"
+        },
         "kind": "guard",
         "target": "self",
         "intervalMs": 1000,
@@ -954,14 +1009,42 @@
         "maxUsesPerCombat": 1,
         "properties": ["racial", "requires-fury-6"],
         "requirements": [
-          { "path": "actor.racialForm", "operator": "eq", "value": "hybrid" },
-          { "path": "actor.statusPotencies.race:dragonborn-fury", "operator": "gte", "value": 6 }
+          {
+            "path": "actor.racialForm",
+            "operator": "eq",
+            "value": "hybrid"
+          },
+          {
+            "path": "actor.statusPotencies.race:dragonborn-fury",
+            "operator": "gte",
+            "value": 6
+          }
         ],
         "effects": [
-          { "id": "core:protection", "category": "buff", "potency": 6, "counter": 6 },
-          { "id": "core:haste", "category": "buff", "potency": 6, "counter": 6 },
-          { "id": "core:blessing", "category": "buff", "potency": 6, "counter": 6 },
-          { "id": "race:dragonborn-hybrid-form", "category": "buff", "potency": 1, "counter": 6 }
+          {
+            "id": "core:protection",
+            "category": "buff",
+            "potency": 6,
+            "counter": 6
+          },
+          {
+            "id": "core:haste",
+            "category": "buff",
+            "potency": 6,
+            "counter": 6
+          },
+          {
+            "id": "core:blessing",
+            "category": "buff",
+            "potency": 6,
+            "counter": 6
+          },
+          {
+            "id": "race:dragonborn-hybrid-form",
+            "category": "buff",
+            "potency": 1,
+            "counter": 6
+          }
         ]
       },
       {
@@ -1005,9 +1088,18 @@
     "combatPolicy": {
       "id": "race:dragonborn-automatic-priorities",
       "rules": [
-        { "actionId": "race:dragonborn-scales-form", "priority": 300 },
-        { "actionId": "race:dragonborn-winged-form", "priority": 300 },
-        { "actionId": "race:dragonborn-hybrid-form", "priority": 300 },
+        {
+          "actionId": "race:dragonborn-scales-form",
+          "priority": 300
+        },
+        {
+          "actionId": "race:dragonborn-winged-form",
+          "priority": 300
+        },
+        {
+          "actionId": "race:dragonborn-hybrid-form",
+          "priority": 300
+        },
         {
           "actionId": "race:dragonborn-elemental-claw",
           "priority": 100,

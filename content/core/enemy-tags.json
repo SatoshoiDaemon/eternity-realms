@@ -411,13 +411,39 @@
     "properties": ["celestial"]
   },
   {
+    "id": "base:profane",
+    "category": "nature",
+    "name": "Fonte profana",
+    "description": "Identifica uma entidade que concede benefícios profanos diretos.",
+    "origin": "base",
+    "activationConditions": ["entity is explicitly identified as a direct profane source"],
+    "eventsObserved": [],
+    "modifiers": [],
+    "interactions": [],
+    "requirements": [],
+    "properties": ["profane-source"]
+  },
+  {
+    "id": "base:divine",
+    "category": "nature",
+    "name": "Fonte divina",
+    "description": "Identifica uma entidade que concede benefícios divinos diretos.",
+    "origin": "base",
+    "activationConditions": ["entity is explicitly identified as a direct divine source"],
+    "eventsObserved": [],
+    "modifiers": [],
+    "interactions": [],
+    "requirements": [],
+    "properties": ["divine-source"]
+  },
+  {
     "id": "base:draconic",
     "category": "nature",
     "name": "Dracônico",
     "description": "Anatomia dracônica exposta a técnicas antidracônicas.",
     "origin": "base",
     "activationConditions": ["attack has antidraconic property"],
-    "eventsObserved": ["damage.incoming", "combat.start", "action.select"],
+    "eventsObserved": ["damage.incoming", "combat.start", "action.select", "status.incoming"],
     "modifiers": [
       {
         "id": "antidraconic",
@@ -441,7 +467,11 @@
         "id": "dragonborn-tiara-seals-fury",
         "event": "combat.start",
         "conditions": [
-          { "path": "actor.speciesId", "op": "eq", "value": "dragonborn" },
+          {
+            "path": "actor.speciesId",
+            "op": "eq",
+            "value": "dragonborn"
+          },
           {
             "path": "actor.equipment",
             "op": "includes_id",
@@ -462,7 +492,10 @@
               "counter": 1,
               "persistent": true,
               "combatOnly": true,
-              "source": { "kind": "item", "id": "gear:dragonborn-tiara" },
+              "source": {
+                "kind": "item",
+                "id": "gear:dragonborn-tiara"
+              },
               "mechanics": {
                 "operations": [
                   {
@@ -480,7 +513,11 @@
         "id": "dragonborn-tiara-forbids-fury-forms",
         "event": "action.select",
         "conditions": [
-          { "path": "actor.speciesId", "op": "eq", "value": "dragonborn" },
+          {
+            "path": "actor.speciesId",
+            "op": "eq",
+            "value": "dragonborn"
+          },
           {
             "path": "actor.equipment",
             "op": "includes_id",
@@ -495,7 +532,61 @@
         "interactionId": "race:dragonborn:tiara-forbids-fury-forms",
         "potency": 1,
         "priority": 100,
-        "effect": { "type": "action_forbidden", "value": "guard" }
+        "effect": {
+          "type": "action_forbidden",
+          "value": "guard"
+        }
+      },
+      {
+        "id": "dragonborn-rejects-direct-deity-buffs",
+        "event": "status.incoming",
+        "conditions": [
+          {
+            "path": "target.speciesId",
+            "op": "eq",
+            "value": "dragonborn"
+          },
+          {
+            "path": "status.category",
+            "op": "eq",
+            "value": "buff"
+          },
+          {
+            "path": "source.tags",
+            "op": "includes_any",
+            "value": ["base:divine", "base:profane"]
+          }
+        ],
+        "interactionId": "race:dragonborn:no-direct-deity-benefits",
+        "potency": 1,
+        "priority": 100,
+        "effect": {
+          "type": "status_immunity",
+          "value": "buff"
+        }
+      },
+      {
+        "id": "dragonborn-rejects-divine-profane-vows",
+        "event": "action.select",
+        "conditions": [
+          {
+            "path": "actor.speciesId",
+            "op": "eq",
+            "value": "dragonborn"
+          },
+          {
+            "path": "action.properties",
+            "op": "includes_any",
+            "value": ["divine-vow", "profane-vow"]
+          }
+        ],
+        "interactionId": "race:dragonborn:forbidden-vows",
+        "potency": 1,
+        "priority": 100,
+        "effect": {
+          "type": "action_property_forbidden",
+          "value": ["divine-vow", "profane-vow"]
+        }
       }
     ],
     "interactions": [
@@ -3095,7 +3186,9 @@
         "priority": 100,
         "effect": {
           "type": "targeting_modifier",
-          "value": { "estimateCombatStrength": true }
+          "value": {
+            "estimateCombatStrength": true
+          }
         }
       }
     ],
@@ -3129,8 +3222,16 @@
         "id": "aura-sixth-sense-blind-spot-evasion",
         "event": "attack.hit",
         "conditions": [
-          { "path": "attack.properties", "op": "includes", "value": "blind_spot" },
-          { "path": "attack.properties", "op": "not_includes", "value": "inevitable" }
+          {
+            "path": "attack.properties",
+            "op": "includes",
+            "value": "blind_spot"
+          },
+          {
+            "path": "attack.properties",
+            "op": "not_includes",
+            "value": "inevitable"
+          }
         ],
         "interactionId": "energy:aura-sixth-sense-reaction",
         "potency": 1,
@@ -3321,8 +3422,16 @@
         "id": "celestial-premonition-evade-surprise",
         "event": "attack.hit",
         "conditions": [
-          { "path": "attack.properties", "op": "includes", "value": "surprise" },
-          { "path": "attack.properties", "op": "not_includes", "value": "inevitable" }
+          {
+            "path": "attack.properties",
+            "op": "includes",
+            "value": "surprise"
+          },
+          {
+            "path": "attack.properties",
+            "op": "not_includes",
+            "value": "inevitable"
+          }
         ],
         "interactionId": "energy:celestial-premonition-reaction",
         "potency": 1,

@@ -326,3 +326,11 @@ Se Frágil estiver ativo quando o Dragonborn recuperar um limiar, a operação c
 - **Operação universal:** `status_remove` recebe o ID do efeito a remover e um gatilho permitido (`turn_end` ou `action_start`); preserva demais efeitos e pode ser reutilizada por conteúdo JSON/mods. A regra de equipamento e a seleção de formas ficam declaradas na tag racial, sem identificação específica no runtime.
 - **Justificativa:** a remoção contínua representa o “zera” dentro de um combate idle automático e impede o personagem de acumular Fúria para usar as formas; o slot de cabeça torna a contrapartida explícita e substituível.
 - **Valores configuráveis:** preço 80 e venda 40 Fragmentos são valores iniciais para tornar a Tiara obtível pela economia existente. A fonte não os prescreve.
+
+## Herdeiros de um Trono do Dragonborn (06/12/2026)
+
+- **Fonte canônica:** Dragonborn não fazem votos divinos/profanos nem recebem benefícios diretos, mas podem cooperar indiretamente.
+- **Adaptação implementada:** ações com `divine-vow` ou `profane-vow` são bloqueadas pela regra racial declarativa. Buffs recebidos diretamente de ator marcado `base:divine` ou `base:profane` são recusados; status negativos ainda podem atingir o Dragonborn e suporte de aliados sem essas tags permanece válido.
+- **Operação universal:** `action_property_forbidden` bloqueia ações por propriedade sem impedir outras ações do mesmo tipo. As tags de fonte e a regra de imunidade a buffs são contratos declarativos para raças e mods.
+- **Justificativa:** propriedades explícitas diferenciam votos de outras ações de suporte, preservando a cooperação indireta descrita pela ficha. O combate ainda não modela uma fonte de bênção divina como sistema próprio, então os marcadores permitem que conteúdo futuro seja exercitado pelo mesmo contrato sem condicional por raça no runtime.
+- **Escopo da imunidade:** benefícios de combate atualmente são representados por status de categoria `buff`; a regra bloqueia essa categoria de fontes diretas identificadas, sem inventar proteção contra efeitos negativos.

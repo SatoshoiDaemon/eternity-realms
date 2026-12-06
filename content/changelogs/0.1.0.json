@@ -110,7 +110,8 @@
       "O Dragonborn acumula Frágil após três turnos próprios sem Fúria nem 4 Cargas; recuperar um limiar consome o recurso e remove debuffs quando a penalidade está ativa.",
       "A operação universal status_dependency conta ausência consecutiva de status por chave, aplica penalidade cumulativa configurada e consome um limiar de recuperação para limpar categorias de status declaradas.",
       "Checkpoint Dependência de Energia Dragonborn: 1.184 testes em 65 arquivos; cobertura V8 100% — statements 7.093/7.093, branches 7.667/7.667, functions 1.685/1.685 e lines 6.419/6.419. Typecheck, ESLint, Prettier, validação de conteúdo/changelog, build web, APK debug Gradle 8.14.3 e lintDebug passaram. APK local de 15.656.760 bytes, SHA-256 3f5023a93d756e8dc0eba898829e06be424709c26e020580462f0fa93d0c8539. A Fase 4.1 segue em andamento.",
-      "A Tiara Dracônica pode ser comprada e equipada por Dragonborn; sela Fúria, bloqueia as formas que a consomem e demonstra a operação universal status_remove."
+      "A Tiara Dracônica pode ser comprada e equipada por Dragonborn; sela Fúria, bloqueia as formas que a consomem e demonstra a operação universal status_remove.",
+      "Herdeiros de um Trono do Dragonborn rejeita buffs diretos de fontes divinas/profanas, impede votos marcados e mantém a cooperação indireta de aliados; tags base e action_property_forbidden são contratos reutilizáveis."
     ],
     "improved": [
       "Interface adaptada para telas Android e áreas seguras do sistema.",

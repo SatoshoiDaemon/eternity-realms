@@ -78,11 +78,15 @@ function matchingContext(conditions: TagCondition[]): Record<string, unknown> {
 const registry = loadTagRegistry(BASE_ENEMY_TAGS);
 
 describe('data driven enemy tags', () => {
-  it('loads the complete namespaced 65 tag core registry including declarative markers', () => {
-    expect(registry).toHaveLength(65);
+  it('loads the complete namespaced 67 tag core registry including declarative markers', () => {
+    expect(registry).toHaveLength(67);
     expect(registry.every((tag) => tag.id.includes(':'))).toBe(true);
     expect(registry.find(({ id }) => id === 'base:malignant')?.modifiers).toEqual([]);
-    expect(new Set(registry.map((tag) => tag.id)).size).toBe(65);
+    expect(new Set(registry.map((tag) => tag.id)).size).toBe(67);
+    expect(registry.find(({ id }) => id === 'base:divine')?.properties).toContain('divine-source');
+    expect(registry.find(({ id }) => id === 'base:profane')?.properties).toContain(
+      'profane-source',
+    );
     expect(registry.find(({ id }) => id === 'energy:aura-sixth-sense')?.name).toBe(
       'Sexto Sentido — Igual aos Céus',
     );
@@ -1470,6 +1474,31 @@ describe('data driven enemy tags', () => {
       { resistancePenetration: Number.POSITIVE_INFINITY },
     ]) {
       expect(() => loadTagRegistry([tagWithModifier(invalidValue)])).toThrow(
+        'Invalid enemy tag rule',
+      );
+    }
+  });
+
+  it('validates declarative action property restrictions', () => {
+    const template = registry[0]!;
+    const tagWithRestriction = (value: unknown) => ({
+      ...template,
+      id: 'race:test-action-property-restriction',
+      modifiers: [
+        {
+          ...template.modifiers[0]!,
+          id: 'race:test-action-property-restriction:rule',
+          event: 'action.select',
+          interactionId: 'race:test-action-property-restriction',
+          conditions: [],
+          effect: { type: 'action_property_forbidden', value },
+        },
+      ],
+    });
+
+    expect(loadTagRegistry([tagWithRestriction(['divine-vow'])])).toHaveLength(1);
+    for (const invalidValue of [undefined, 'divine-vow', [], ['']]) {
+      expect(() => loadTagRegistry([tagWithRestriction(invalidValue)])).toThrow(
         'Invalid enemy tag rule',
       );
     }

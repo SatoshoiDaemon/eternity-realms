@@ -70,6 +70,7 @@ const effectType = z.enum([
   'on_target_effect',
   'corrode_armor',
   'action_forbidden',
+  'action_property_forbidden',
   'intercept_ally',
   'preferred_range',
   'counterattack',
@@ -340,6 +341,15 @@ const tagEffectSchema = z
       )
     ) {
       context.addIssue({ code: 'custom', message: 'Forbidden actions must name action kinds' });
+    }
+    if (
+      effect.type === 'action_property_forbidden' &&
+      !z.array(z.string().trim().min(1)).min(1).safeParse(effect.value).success
+    ) {
+      context.addIssue({
+        code: 'custom',
+        message: 'Forbidden action properties must name at least one property.',
+      });
     }
     if (
       effect.type === 'on_support_effect' &&

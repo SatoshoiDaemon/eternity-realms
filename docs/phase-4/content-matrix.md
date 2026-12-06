@@ -780,7 +780,7 @@ A home renderiza ganhos de `attribute.increased`, incluindo Chi, atributos físi
 | Obtenível   | As formas estão disponíveis desde o nível inicial; acertos geram Fúria e ativam automaticamente a forma selecionada quando o custo está disponível. As formas aladas também liberam travessia por voo em atividades compatíveis.                                                                            |
 | Testado     | Testes verificam seleção persistida, ação automática, custos e estados, manutenção/limpeza de origem, voo em atividade e validação da nova operação universal.                                                                                                                                              |
 
-O Dragonborn permanece parcial: formas, vulnerabilidade por privação energética e Tiara Dracônica agora executam; Herdeiros de um Trono não produz efeitos diretos porque o jogo não implementa votos ou bênçãos divinas, e outros traços da ficha seguem em auditoria. O CSV rastreável contém 954 registros nesta atualização: item, efeito de selamento e operação universal `status_remove` foram acrescentados.
+O Dragonborn permanece parcial: formas, vulnerabilidade por privação energética, Tiara Dracônica e Herdeiros de um Trono agora executam; os demais traços da ficha seguem em auditoria. O CSV rastreável contém 957 registros nesta atualização, incluindo os marcadores de fontes divina/profana e a restrição universal de propriedades de ações.
 
 ### Validação técnica das formas do Dragonborn (06/12/2026)
 
@@ -819,3 +819,20 @@ A adaptação interpreta “zera Fúria” como remoção do status no encerrame
 ### Validação técnica da Tiara Dracônica e `status_remove` (06/12/2026)
 
 1.190 testes em 65 arquivos passaram. Cobertura V8: statements 7.101/7.101, branches 7.671/7.671, functions 1.687/1.687 e lines 6.427/6.427 (100%; 69 arquivos instrumentados e três vazios ignorados). Typecheck, ESLint, Prettier, validação de conteúdo/changelog e build web passaram; `assembleDebug` e `lintDebug` passaram com Gradle 8.14.3. APK debug local de 15.658.230 bytes, SHA-256 `b4a4f5247844324b4c42c2a2aaa2b5b07fd66e47819eaaa66eadf473387c7180`. A Fase 4.1 segue em andamento.
+
+## Fase 4.1 — Herdeiros de um Trono (06/12/2026)
+
+| Estado      | Situação                                                                                                                                                                                                                                                                        |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Documentado | Dragonborn não fazem votos divinos/profanos nem recebem benefícios diretos, mas podem cooperar indiretamente.                                                                                                                                                                   |
+| Registrado  | `base:divine` e `base:profane` marcam fontes diretas; `base:draconic` observa ações e status recebidos e declara a restrição de votos e benefícios diretos.                                                                                                                     |
+| Mecânica    | Status de categoria `buff` vindos de fontes com essas tags são imunes; ações com propriedades `divine-vow` ou `profane-vow` não são selecionáveis. Buffs de aliados sem as tags continuam válidos. `action_property_forbidden` é reutilizável por qualquer raça, status ou mod. |
+| Interface   | A ficha racial explica a proibição de votos, a recusa de buffs diretos e a possibilidade de cooperação indireta.                                                                                                                                                                |
+| Obtenível   | O traço está ativo em todo combate Dragonborn; fontes divinas/profanas e ações de voto de conteúdo oficial ou de mods ativam as regras ao declarar as tags/propriedades correspondentes.                                                                                        |
+| Testado     | Testes de integração bloqueiam buffs diretos de ambas as fontes, preservam buff indireto de aliado e impedem votos divinos/profanos; a suíte de tags verifica os contratos declarativos.                                                                                        |
+
+A adaptação limita o bloqueio de benefício direto a status positivos de categoria `buff`, que é a representação atual de benefícios recebidos no combate. Tags `base:divine`/`base:profane` e propriedades de voto são extensões explícitas para que conteúdo futuro e mods usem a mesma regra; nenhuma condição impede suporte de aliados não marcados.
+
+### Validação técnica de Herdeiros de um Trono e restrição por propriedade (06/12/2026)
+
+1.199 testes em 65 arquivos passaram. Cobertura V8: statements 7.105/7.105, branches 7.680/7.680, functions 1.689/1.689 e lines 6.431/6.431 (100%; 69 arquivos instrumentados e três vazios ignorados). Typecheck, ESLint, Prettier, validação de conteúdo/changelog e build web passaram; `assembleDebug` e `lintDebug` passaram com Gradle 8.14.3. APK debug local de 15.658.778 bytes, SHA-256 `ed227c80838498e9450402c47d32ed318bc6c11751a5b115b3a64157a1fbe13d`. A Fase 4.1 segue em andamento.

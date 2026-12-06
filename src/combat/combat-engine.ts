@@ -1449,6 +1449,12 @@ function chooseAction(
           (Array.isArray(effect.value)
             ? effect.value.includes(action.kind)
             : effect.value === action.kind),
+      ) ||
+      effects.some(
+        (effect) =>
+          effect.type === 'action_property_forbidden' &&
+          Array.isArray(effect.value) &&
+          effect.value.some((property) => action.properties?.includes(String(property))),
       )
     ) {
       return [];

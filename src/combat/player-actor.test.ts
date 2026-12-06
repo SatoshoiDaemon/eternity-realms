@@ -1943,6 +1943,92 @@ describe('shared character combat contract', () => {
     );
   });
 
+  it.each(['base:divine', 'base:profane'])(
+    'rejects direct buffs from %s sources while allowing indirect ally cooperation',
+    (sourceTag) => {
+      const race = content.races.get('dragonborn')!;
+      const blessing: CombatAction = {
+        id: 'test:direct-divine-blessing',
+        name: 'Direct blessing',
+        kind: 'support',
+        target: 'ally',
+        intervalMs: 1_000,
+        accuracy: 1,
+        effects: [{ id: 'core:blessing', category: 'buff', potency: 2, counter: 3 }],
+      };
+      const run = (tags: string[]) => {
+        const dragonborn = createCharacterCombatActor(
+          { ...character(), raceId: 'dragonborn' },
+          content.items,
+          defaults,
+          [],
+          race,
+        );
+        dragonborn.nextEventAt = 1_000;
+        const provider = {
+          ...targetDummy(`a-provider-${tags[0] ?? 'ally'}`),
+          side: 'party' as const,
+          tags,
+          actions: [blessing],
+          actionPriority: [blessing.id],
+        };
+        const result = advanceCombat(
+          createCombatState(
+            `dragonborn-blessing-${tags[0] ?? 'indirect'}`,
+            [provider, dragonborn, targetDummy('z-opponent')],
+            401,
+            {},
+            [...content.enemyTags.values()],
+          ),
+          0,
+        );
+        return result.actors.find(({ id }) => id === dragonborn.id)!;
+      };
+
+      expect(run([sourceTag]).effects).not.toContainEqual(
+        expect.objectContaining({ id: 'core:blessing' }),
+      );
+      expect(run([]).effects).toContainEqual(expect.objectContaining({ id: 'core:blessing' }));
+    },
+  );
+
+  it.each(['divine-vow', 'profane-vow'])(
+    'forbids Dragonborn actions tagged %s without blocking ordinary cooperation',
+    (vowProperty) => {
+      const race = content.races.get('dragonborn')!;
+      const dragonborn = createCharacterCombatActor(
+        { ...character(), raceId: 'dragonborn' },
+        content.items,
+        defaults,
+        [],
+        race,
+      );
+      const vow: CombatAction = {
+        id: `test:${vowProperty}`,
+        name: vowProperty,
+        kind: 'support',
+        target: 'self',
+        intervalMs: 1_000,
+        accuracy: 1,
+        properties: [vowProperty],
+        effects: [{ id: 'test:vow-benefit', category: 'buff', potency: 1, counter: 3 }],
+      };
+      dragonborn.actions = [vow];
+      dragonborn.actionPriority = [vow.id];
+      const result = advanceCombat(
+        createCombatState('dragonborn-vow-restriction', [dragonborn, targetDummy()], 402, {}, [
+          ...content.enemyTags.values(),
+        ]),
+        0,
+      );
+
+      expect(result.log.some(({ actionId }) => actionId === vow.id)).toBe(false);
+      expect(result.actors.find(({ id }) => id === dragonborn.id)?.effects).not.toContainEqual(
+        expect.objectContaining({ id: 'test:vow-benefit' }),
+      );
+    },
+  );
+
   it('stacks Doll puppet strings and applies Fragility after a heavy hit', () => {
     const doll = createCharacterCombatActor(
       { ...character(), raceId: 'doll' },
