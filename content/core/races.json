@@ -3795,7 +3795,7 @@
       "Alvo Óbvio atrai ataques."
     ],
     "source": "Notion: Eternity Realms — Sistemas originais do RP (2026-11-08; atualização de Kitsune/2026-11-08)",
-    "adaptationNotes": "Texto canônico resumido; os efeitos marcados como incompletos ou ambíguos permanecem sem valores inventados. A adaptação mecânica aparece em combatTags e activityBonuses. Ficha da raça exposta no perfil e mecânicas quantitativas implementadas em racialMechanics, combatTag e efeitos universais.",
+    "adaptationNotes": "A ficha e o combate representam Jotun Body com altura configurável desde 5m, sem limite máximo: Aumento de Ataque recebe +1 Potência por metro adicional e Proteção recebe +1 por dois metros adicionais, arredondando apenas etapas incompletas para baixo. Saves sem altura usam 5m. A altura e os benefícios calculados aparecem na ficha; efeitos entram no ator por configuração racial reutilizável. Outras regras canônicas marcadas como incompletas seguem pendentes.",
     "combatTags": ["base:colossal", "base:elemental"],
     "combatTag": {
       "id": "race:giant-heavy-body",
@@ -3896,7 +3896,7 @@
         {
           "id": "advantage-1",
           "name": "Vantagem",
-          "description": "Jotun Body concede Ataque e Proteção naturais, crescimento aumenta poder"
+          "description": "Jotun Body concede Aumento de Ataque 1/1 e Proteção 1/1 a partir de 5m; cada metro adicional aumenta Ataque em 1 Potência e cada 2m adicionais aumentam Proteção em 1 Potência."
         },
         {
           "id": "advantage-2",
@@ -3944,28 +3944,39 @@
       "repeatStatusCategories": [],
       "forbiddenEquipmentProperties": [],
       "weaponProperties": ["heavy"],
+      "heightScaling": {
+        "extensionKey": "giantHeightMeters",
+        "minimumMeters": 5,
+        "defaultMeters": 5,
+        "effects": [
+          {
+            "statusId": "core:attack-increase",
+            "name": "Aumento de Ataque",
+            "category": "buff",
+            "basePotency": 1,
+            "potencyPerStep": 1,
+            "metersPerStep": 1,
+            "counter": 0,
+            "persistent": true
+          },
+          {
+            "statusId": "core:protection",
+            "name": "Proteção",
+            "category": "buff",
+            "basePotency": 1,
+            "potencyPerStep": 1,
+            "metersPerStep": 2,
+            "counter": 0,
+            "persistent": true
+          }
+        ]
+      },
       "elementalCostMultipliers": {
         "*": 2,
         "earth": 1
       },
       "forms": []
-    },
-    "combatStartEffects": [
-      {
-        "id": "core:attack-increase",
-        "category": "buff",
-        "potency": 1,
-        "counter": 0,
-        "persistent": true
-      },
-      {
-        "id": "core:protection",
-        "category": "buff",
-        "potency": 1,
-        "counter": 0,
-        "persistent": true
-      }
-    ]
+    }
   },
   {
     "id": "triton",

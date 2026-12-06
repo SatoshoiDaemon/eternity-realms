@@ -57,6 +57,7 @@ import { getPersistentCombatEffects } from '../domain/persistent-combat-effects'
 import { grantSacrificialWish, isCharacterProgressionLocked } from '../domain/sacrificial-wishes';
 import { createRacialTalent } from '../domain/racial-talents';
 import { createFeralProfile } from '../domain/feral-profile';
+import { setRacialHeight } from '../domain/racial-height';
 import { awardExperience, grantItems, spendAttributePoint } from '../domain/progression';
 import {
   selectEnergyPath,
@@ -91,6 +92,7 @@ import {
 import { createLocalBackup, listLocalBackups, restoreLocalBackup } from './local-backups';
 import { RacialTalentPanel } from './RacialTalentPanel';
 import { FeralProfilePanel } from './FeralProfilePanel';
+import { RacialHeightPanel } from './RacialHeightPanel';
 import {
   assertModDependenciesAvailable,
   importContentMod,
@@ -2373,6 +2375,20 @@ export function GameApp({
                     Equipamentos incompatíveis:{' '}
                     {activeRace.racialMechanics.forbiddenEquipmentProperties.join(', ')}.
                   </p>
+                )}
+                {activeRace?.racialMechanics?.heightScaling && activeRace && (
+                  <RacialHeightPanel
+                    key={`${activeRace.id}:${String(character.extensions[activeRace.racialMechanics.heightScaling.extensionKey] ?? activeRace.racialMechanics.heightScaling.defaultMeters)}`}
+                    character={character}
+                    race={activeRace}
+                    onSave={(heightMeters) =>
+                      void runSafely(() =>
+                        updateCharacterAction((current) =>
+                          setRacialHeight(current, activeRace, heightMeters),
+                        ),
+                      )
+                    }
+                  />
                 )}
                 {!!activeRace?.racialMechanics?.features.length && (
                   <div className="racial-trait-group">

@@ -203,6 +203,7 @@ function fileWithText(text: string, name: string) {
 }
 
 afterEach(() => {
+  vi.useRealTimers();
   nativeMocks.native = false;
   vi.clearAllMocks();
   vi.unstubAllGlobals();
@@ -455,6 +456,24 @@ describe('Eternity Realms navigation and play flow', () => {
     expect(
       screen.getByText(/Ferais de mesmo animal coordenam seu foco sem copiar habilidades/),
     ).toBeInTheDocument();
+  });
+
+  it('saves Giant height from the racial sheet and previews the scaled combat benefits', async () => {
+    const state = gameWithCharacter('Jotun');
+    state.character!.raceId = 'giant';
+    const { repository } = await mountApp({ state, content: loadOfficialContent() });
+    tab('Personagem');
+
+    const heightInput = screen.getByLabelText('Altura do Gigante em metros');
+    expect(heightInput).toHaveValue(5);
+    fireEvent.change(heightInput, { target: { value: '8' } });
+    expect(screen.getByText(/Aumento de Ataque:/).closest('li')).toHaveTextContent('Potência 4');
+    expect(screen.getByText(/Proteção:/).closest('li')).toHaveTextContent('Potência 2');
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar altura' }));
+
+    await waitFor(() => {
+      expect(repository.state?.character?.extensions.giantHeightMeters).toBe(8);
+    });
   });
 
   it('shows the Human work bonus for each configured profession on the racial sheet', async () => {

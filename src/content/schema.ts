@@ -602,6 +602,34 @@ const racialTalentSlotSchema = z.object({
   id,
   requiredLevel: z.number().int().positive().safe(),
 });
+const racialHeightScalingSchema = z
+  .object({
+    extensionKey: id,
+    minimumMeters: z.number().finite().positive(),
+    defaultMeters: z.number().finite().positive(),
+    effects: z
+      .array(
+        z.object({
+          statusId: id,
+          name: z.string().trim().min(1),
+          category: z.string().trim().min(1),
+          basePotency: z.number().finite().nonnegative(),
+          potencyPerStep: z.number().finite().positive(),
+          metersPerStep: z.number().finite().positive(),
+          counter: z.number().finite().nonnegative(),
+          persistent: z.boolean().optional(),
+        }),
+      )
+      .min(1),
+  })
+  .superRefine((scaling, context) => {
+    if (scaling.defaultMeters < scaling.minimumMeters) {
+      context.addIssue({
+        code: 'custom',
+        message: 'Default racial height cannot be below its minimum.',
+      });
+    }
+  });
 const racialMechanicsSchema = z.object({
   organicDigestion: z
     .object({
@@ -641,6 +669,7 @@ const racialMechanicsSchema = z.object({
   forbiddenTrainingAttributes: z.array(id).default([]),
   forbiddenEquipmentProperties: z.array(z.string().trim().min(1)).default([]),
   weaponProperties: z.array(z.string().trim().min(1)).default([]),
+  heightScaling: racialHeightScalingSchema.optional(),
   needs: z
     .array(
       z.object({

@@ -9,6 +9,7 @@ import type { Character } from '../domain/types';
 import { getFeralProfile, normalizeFeralAnimalGroup } from '../domain/feral-profile';
 import { isEquipmentCompatibleWithRace } from '../content/equipment';
 import { getInstalledImplantStatModifiers } from '../domain/implants';
+import { getHeightScaledEffects } from '../domain/racial-height';
 import { selectedCombatAffinities } from '../domain/mana-affinities';
 import { getManaSpiritDamageBonus } from '../domain/mana-progression';
 import { getCombatSkillAction } from '../domain/combat-skill-effects';
@@ -582,6 +583,7 @@ export function createCharacterCombatActor(
       ...getPersistentCombatEffects(character),
       ...[
         ...(race?.combatStartEffects ?? []),
+        ...(race ? getHeightScaledEffects(character, race) : []),
         ...(race ? getRacialNeedStatusEffects(character, race) : []),
         ...(race
           ? getRacialPermanentEffects(character, race).filter(

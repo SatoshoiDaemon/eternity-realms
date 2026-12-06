@@ -133,6 +133,19 @@ describe('versioned save files', () => {
     expect(migrated.gameState.character?.feralProfile).toBeUndefined();
   });
 
+  it('preserves Giant height and keeps the canonical default for saves without it', () => {
+    const state = createTestState();
+    state.character!.raceId = 'giant';
+    state.character!.extensions.giantHeightMeters = 8.5;
+    const parsed = parseSaveFile(createSaveFile(state, metadata));
+    const legacy = createTestState() as unknown as Record<string, unknown>;
+    (legacy.character as Record<string, unknown>).raceId = 'giant';
+    const migrated = parseSaveFile(JSON.stringify(legacy));
+
+    expect(parsed.gameState.character?.extensions.giantHeightMeters).toBe(8.5);
+    expect(migrated.gameState.character?.extensions.giantHeightMeters).toBeUndefined();
+  });
+
   it('preserves selected racial attribute milestones through save export and import', () => {
     const state = createTestState();
     state.character!.raceId = 'warforged';

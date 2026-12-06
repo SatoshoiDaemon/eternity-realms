@@ -1723,6 +1723,58 @@ describe('shared character combat contract', () => {
     ).toContain('z-dummy:core:fragmentation');
   });
 
+  it('scales Jotun Body attack and protection from the character’s saved height', () => {
+    const giantRace = content.races.get('giant')!;
+    const makeGiant = (heightMeters?: number) =>
+      createCharacterCombatActor(
+        {
+          ...character(),
+          raceId: 'giant',
+          extensions:
+            heightMeters === undefined
+              ? character().extensions
+              : { ...character().extensions, giantHeightMeters: heightMeters },
+        },
+        content.items,
+        defaults,
+        [],
+        giantRace,
+      );
+
+    expect(makeGiant().effects).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: 'core:attack-increase', potency: 1, persistent: true }),
+        expect.objectContaining({ id: 'core:protection', potency: 1, persistent: true }),
+      ]),
+    );
+    expect(makeGiant(8).effects).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: 'core:attack-increase', potency: 4, persistent: true }),
+        expect.objectContaining({ id: 'core:protection', potency: 2, persistent: true }),
+      ]),
+    );
+
+    const damageAtHeight = (heightMeters: number) => {
+      const actor = makeGiant(heightMeters);
+      const result = advanceCombat(
+        createCombatState(
+          `giant-height-damage:${heightMeters}`,
+          [actor, targetDummy(`giant-height-target:${heightMeters}`)],
+          319,
+          {},
+          [...content.enemyTags.values()],
+          [...content.effects.values()] as unknown as CombatStatusDefinition[],
+        ),
+        0,
+      );
+      return (
+        result.log.find(({ actorId, kind }) => actorId === actor.id && kind === 'attack')
+          ?.damageFinal ?? 0
+      );
+    };
+    expect(damageAtHeight(8)).toBeGreaterThan(damageAtHeight(5));
+  });
+
   it('applies Dwarf Mótsognir fragmentation after the first heavy-weapon strike', () => {
     const dwarf = createCharacterCombatActor(
       {

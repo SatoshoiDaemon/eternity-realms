@@ -1055,3 +1055,22 @@ A Besta ainda não implementa Maldade Encarnada, efeitos sociais/ambientais da A
 #### Validação técnica — golpe de quatro Cargas
 
 1.259 testes em 65 arquivos; cobertura V8 100% — statements 7.334/7.334, branches 7.974/7.974, functions 1.724/1.724 e lines 6.643/6.643 (69 arquivos instrumentados e três vazios ignorados). Typecheck, ESLint, Prettier, validação de conteúdo/changelog, build web, APK Android com Gradle 8.14.3 e `lintDebug` passaram. APK local de 15.673.919 bytes, SHA-256 `0f18da7d336c6b1870329532669ef00c9c7edaf4f0e5fd1b9eca804c3a49525e`. A Fase 4.1 continua em andamento.
+
+### Fase 4.1 — altura do Jotun Body do Gigante (06/12/2026)
+
+A ficha racial permite salvar altura desde o mínimo canônico de 5 m e não define altura máxima. No padrão de 5 m, Jotun Body concede Aumento de Ataque 1/1 e Proteção 1/1; a cada metro adicional completo ganha +1 Potência de Aumento de Ataque, e a cada dois metros completos ganha +1 Potência de Proteção. Os benefícios são status reais inseridos no ator de combate, portanto a altura aumenta dano ofensivo e mitigação. Saves sem a configuração usam 5 m. A interface exibe altura e potências atuais; o schema declarativo `racialMechanics.heightScaling` não depende do ID da raça no motor.
+
+| Estado      | Situação                                                                                                                |
+| ----------- | ----------------------------------------------------------------------------------------------------------------------- |
+| Documentado | Gigante mede ao menos 5 m; Ataque/Proteção aumentam com altura; não há teto descrito                                    |
+| Registrado  | `racialMechanics.heightScaling` declara mínimo/default, chave persistente e efeitos por etapa                           |
+| Mecânica    | A cada metro adicional, +1 Potência de Ataque; a cada 2 m, +1 Potência de Proteção; status alteram combate real         |
+| Interface   | Ficha permite editar a altura e mostra as potências resultantes; campo não tem máximo configurado                       |
+| Obtenível   | Selecionar Gigante e configurar altura no painel racial                                                                 |
+| Testado     | Alturas 5 m/8 m alteram dano e status; ficha salva 8 m; save export/import preserva valor e legado mantém padrão de 5 m |
+
+Passo Terremoto, as etapas de Lentidão virtual por metro e a efetividade de Terra de Megadorza ainda estão incompletos; Gigante e Fase 4.1 permanecem parciais.
+
+#### Validação técnica — altura do Jotun Body
+
+1.271 testes em 67 arquivos; cobertura V8 100% — statements 7.383/7.383, branches 8.015/8.015, functions 1.736/1.736 e lines 6.686/6.686 (71 arquivos cobertos e três vazios ignorados). Typecheck, ESLint, Prettier, validação de conteúdo/changelog, build web, APK Android com Gradle 8.14.3 e `lintDebug` passaram. APK local de 15.675.542 bytes; SHA-256 `05b417eaaa6783a1eae5d9f498d838ee20cc86827fb65bf91ec8187137f21c7a`. A Fase 4.1 continua em andamento.

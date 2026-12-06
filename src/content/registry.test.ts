@@ -65,6 +65,21 @@ describe('declarative content registry', () => {
     ).toThrow('references missing node "mod:missing-node"');
   });
 
+  it('rejects racial height defaults below the configured species minimum', () => {
+    const giant = loadOfficialContent().races.get('giant')!;
+    const scaling = giant.racialMechanics!.heightScaling!;
+
+    expect(() =>
+      RaceSchema.parse({
+        ...giant,
+        racialMechanics: {
+          ...giant.racialMechanics,
+          heightScaling: { ...scaling, defaultMeters: scaling.minimumMeters - 1 },
+        },
+      }),
+    ).toThrow('Default racial height cannot be below its minimum.');
+  });
+
   it('configures Slime organic digestion through reusable race and item properties', () => {
     const content = loadOfficialContent();
     const slime = content.races.get('slime')!;
