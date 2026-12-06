@@ -28,10 +28,10 @@ import {
   getAuraBenefits,
   getAuraRealm,
   getAvailableEnergyTechniques,
-  selectAuraEgoStyle,
+  saveAuraEgoManifestation,
   unlockAuraSuperego,
   unlockCelestialRestriction,
-  type AuraEgoStyle,
+  type AuraEgoManifestationInput,
 } from '../domain/energy-progression';
 import { claimProdigy, getProdigyBenefits, type ProdigyArchetype } from '../domain/prodigies';
 import { describeNextAuraRealmBenefits } from './aura-progress';
@@ -94,6 +94,7 @@ import { createLocalBackup, listLocalBackups, restoreLocalBackup } from './local
 import { RacialTalentPanel } from './RacialTalentPanel';
 import { FeralProfilePanel } from './FeralProfilePanel';
 import { RacialHeightPanel } from './RacialHeightPanel';
+import { AuraEgoComposer } from './AuraEgoComposer';
 import {
   assertModDependenciesAvailable,
   importContentMod,
@@ -2073,14 +2074,6 @@ export function GameApp({
       ? Math.max(0, auraNextRealm.minimumChi - (character.attributes.energetic.chi ?? 0))
       : 0;
     const auraNextRealmBenefits = describeNextAuraRealmBenefits(auraNextRealm, auraRealm);
-    const auraEgoStyles: Array<{ id: AuraEgoStyle; name: string }> = [
-      { id: 'emitter', name: 'Emissor' },
-      { id: 'defensive', name: 'Defensivo' },
-      { id: 'offensive', name: 'Ofensivo' },
-      { id: 'controller', name: 'Controlador' },
-      { id: 'utility', name: 'Utilitário' },
-      { id: 'pacifist', name: 'Pacifista' },
-    ];
     const auraFeats = character.energy.auraFeats ?? {};
     const canUnlockSuperego =
       (character.attributes.energetic.chi ?? 0) >= 50_000 &&
@@ -3049,26 +3042,18 @@ export function GameApp({
                     ) : (
                       <p className="muted">Todos os reinos de Aura alcançados.</p>
                     )}
-                    <p>Estilo de Ego</p>
-                    <div className="category-rail">
-                      {auraEgoStyles.map((style) => (
-                        <button
-                          className="category-chip"
-                          type="button"
-                          key={style.id}
-                          aria-pressed={character.energy.auraEgoStyle === style.id}
-                          onClick={() =>
-                            void runSafely(() =>
-                              updateCharacterAction((current) =>
-                                selectAuraEgoStyle(current, style.id),
-                              ),
-                            )
-                          }
-                        >
-                          {style.name}
-                        </button>
-                      ))}
-                    </div>
+                    <AuraEgoComposer
+                      key={character.id}
+                      character={character}
+                      statusDefinitions={[...activeContent.effects.values()]}
+                      onSave={(input: AuraEgoManifestationInput) =>
+                        void runSafely(() =>
+                          updateCharacterAction((current) =>
+                            saveAuraEgoManifestation(current, input),
+                          ),
+                        )
+                      }
+                    />
                     <p className="muted">
                       Feitos para Superego: Iluminado vencido{' '}
                       {auraFeats.illuminatedVictory ? '✓' : '—'} · duelos de Ego{' '}

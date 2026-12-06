@@ -5,6 +5,14 @@ import { getSkillAndTechniqueRequirementMultiplier } from './character-requireme
 
 export type AuraEgoStyle = NonNullable<Character['energy']['auraEgoStyle']>;
 export type EnergyTechnique = NonNullable<EnergyDefinition['techniques']>[number];
+export type AuraEgoEffect = NonNullable<Character['energy']['auraEgo']>['effects'][number];
+
+export interface AuraEgoManifestationInput {
+  name: string;
+  description: string;
+  style?: AuraEgoStyle;
+  effects: AuraEgoEffect[];
+}
 
 export interface AuraBenefits {
   realmId?: string;
@@ -268,6 +276,23 @@ export function getAvailableEnergyTechniques(
   return available
     .map((technique) => {
       const action = structuredClone(technique.action);
+      if ((action.properties ?? []).includes('aura-ego') && character.energy.auraEgo) {
+        const ego = character.energy.auraEgo;
+        const authoredEffectIds = new Set(ego.effects.map(({ id }) => id));
+        action.name = technique.requiresSuperego ? `Superego: ${ego.name}` : ego.name;
+        action.description = technique.requiresSuperego
+          ? `${ego.description ? `${ego.description} ` : ''}Manifestação ampliada pelo Superego.`
+          : ego.description || undefined;
+        action.effects = [
+          ...(action.effects ?? []).filter((effect) => !authoredEffectIds.has(effect.id)),
+          ...ego.effects.map(({ id, category, potency, counter }) => ({
+            id,
+            category,
+            potency,
+            counter,
+          })),
+        ];
+      }
       if ((action.properties ?? []).includes('aura-controlled-strengthening')) {
         const storedAura = finiteInteger(
           character.energy.reserves.aura,
@@ -296,6 +321,48 @@ export function selectAuraEgoStyle(character: Character, style: AuraEgoStyle): C
   return {
     ...character,
     energy: { ...character.energy, auraEgoStyle: style },
+  };
+}
+
+/** Saves a character-authored Ego identity and its declarative status effects. */
+export function saveAuraEgoManifestation(
+  character: Character,
+  input: AuraEgoManifestationInput,
+): Character {
+  if (character.energy.affinity !== 'aura') {
+    throw new Error('Aura Ego can only be created by an Aura user.');
+  }
+  const name = input.name.trim();
+  const description = input.description.trim();
+  if (!name) throw new Error('Aura Ego needs a name.');
+  if (input.style !== undefined && !EGO_STYLES.includes(input.style)) {
+    throw new Error(`Unknown Aura Ego style: ${input.style}.`);
+  }
+  for (const effect of input.effects) {
+    if (!/^[a-zA-Z0-9][a-zA-Z0-9._:/-]*$/.test(effect.id)) {
+      throw new Error('Aura Ego status ids must be valid content ids.');
+    }
+    if (!effect.category.trim()) throw new Error('Aura Ego status category cannot be empty.');
+    if (
+      !Number.isSafeInteger(effect.potency) ||
+      effect.potency < 0 ||
+      !Number.isSafeInteger(effect.counter) ||
+      effect.counter < 0
+    ) {
+      throw new Error('Aura Ego status potency and duration must be non-negative safe integers.');
+    }
+  }
+  return {
+    ...character,
+    energy: {
+      ...character.energy,
+      auraEgoStyle: input.style ?? character.energy.auraEgoStyle ?? 'emitter',
+      auraEgo: {
+        name,
+        description,
+        effects: input.effects.map((effect) => ({ ...effect })),
+      },
+    },
   };
 }
 

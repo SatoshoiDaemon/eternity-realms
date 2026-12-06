@@ -3,6 +3,7 @@ import { createCharacter } from '../domain/model';
 import { createFeralProfile } from '../domain/feral-profile';
 import { selectRacialAttribute } from '../domain/racial-progression';
 import { createRacialTalent } from '../domain/racial-talents';
+import { saveAuraEgoManifestation } from '../domain/energy-progression';
 import { loadOfficialContent } from '../content/registry';
 import type {
   EnergyDefinition,
@@ -3692,6 +3693,54 @@ describe('shared character combat contract', () => {
     expect(concealedEqualToHeavensActor.energyPower).toBe(100_000);
     expect(concealedEqualToHeavensActor.perceivedEnergyPower).toBe(1_000);
     expect(concealedBeforeEqualToHeavensActor.perceivedEnergyPower).toBeUndefined();
+  });
+
+  it('executes player-authored Aura Ego status effects in simulated combat', () => {
+    const authored = saveAuraEgoManifestation(
+      {
+        ...character(),
+        attributes: { ...character().attributes, energetic: { chi: 1_000 } },
+        energy: { affinity: 'aura', reserves: { aura: 1_000 } },
+      },
+      {
+        style: 'controller',
+        name: 'Laço da Aurora',
+        description: 'Fios prendem a intenção hostil.',
+        effects: [{ id: 'core:poison', category: 'dot', potency: 4, counter: 6 }],
+      },
+    );
+    const player = createCharacterCombatActor(
+      authored,
+      content.items,
+      defaults,
+      [],
+      undefined,
+      undefined,
+      [...content.energies.values()],
+    );
+    const combat = createCombatState(
+      'aura-ego-authored-effect',
+      [player, targetDummy()],
+      41,
+      {},
+      undefined,
+      [...content.effects.values()] as unknown as CombatStatusDefinition[],
+    );
+
+    const result = advanceCombat(combat, 1_500);
+    const target = result.actors.find(({ id }) => id === 'z-dummy');
+    expect(player.actions.find(({ id }) => id === 'aura:ego-controller')).toMatchObject({
+      name: 'Laço da Aurora',
+      effects: expect.arrayContaining([
+        { id: 'core:poison', category: 'dot', potency: 4, counter: 6 },
+      ]),
+    });
+    expect(target?.effects).toEqual(
+      expect.arrayContaining([expect.objectContaining({ id: 'core:poison', potency: 4 })]),
+    );
+    expect(result.log.some(({ effectsApplied }) => effectsApplied.includes('core:poison'))).toBe(
+      true,
+    );
   });
 
   it('keeps the perceived Aura value finite for modded realms and legacy characters without Chi', () => {

@@ -58,6 +58,23 @@ describe('versioned save files', () => {
     expect(parsed.gameState.character?.energy.auraDensityConcealed).toBe(true);
   });
 
+  it('round-trips a player-authored Aura Ego and its configured status effects', () => {
+    const state = createTestState();
+    state.character!.energy = {
+      affinity: 'aura',
+      auraEgoStyle: 'controller',
+      auraEgo: {
+        name: 'Laço da Aurora',
+        description: 'Fios prendem a intenção hostil.',
+        effects: [{ id: 'core:poison', category: 'dot', potency: 4, counter: 6 }],
+      },
+      reserves: { aura: 1_000 },
+    };
+
+    const parsed = parseSaveFile(createSaveFile(state, metadata));
+    expect(parsed.gameState.character?.energy).toEqual(state.character!.energy);
+  });
+
   it('persists a Prodigy training session duration adjustment without changing its requested time', () => {
     const state = createTestState();
     state.character!.prodigy = { archetype: 'physical', unlockedAtLevel: 20 };

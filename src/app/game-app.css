@@ -1512,6 +1512,126 @@ summary {
   opacity: 0.45;
 }
 
+.aura-ego-composer {
+  display: grid;
+  gap: 0.65rem;
+  margin: 0.8rem 0;
+  padding: 0.75rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.8rem;
+  background: color-mix(in srgb, var(--color-surface) 82%, var(--color-accent) 18%);
+}
+
+.aura-ego-composer > p,
+.aura-ego-effects > p {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 0.82rem;
+}
+
+.aura-ego-composer > label,
+.aura-ego-effect > label {
+  display: grid;
+  gap: 0.3rem;
+  color: var(--color-muted);
+  font-size: 0.78rem;
+}
+
+.aura-ego-composer input,
+.aura-ego-composer textarea {
+  width: 100%;
+  min-height: 2.5rem;
+  padding: 0.55rem 0.65rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.6rem;
+  color: var(--color-text);
+  background: var(--color-surface);
+  font: inherit;
+}
+
+.aura-ego-composer textarea {
+  resize: vertical;
+}
+
+.aura-ego-effects {
+  display: grid;
+  gap: 0.6rem;
+  padding-top: 0.65rem;
+  border-top: 1px solid var(--color-border);
+}
+
+.aura-ego-effect {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(9rem, 2fr) repeat(2, minmax(5rem, 0.8fr)) auto;
+  gap: 0.5rem;
+  align-items: end;
+}
+
+.aura-ego-status-picker {
+  width: 100%;
+  text-align: left;
+}
+
+.aura-ego-status-menu {
+  z-index: 2;
+  grid-column: 1 / -1;
+  display: grid;
+  gap: 0.45rem;
+  padding: 0.6rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.65rem;
+  background: var(--color-surface);
+  box-shadow: 0 0.5rem 1.4rem color-mix(in srgb, var(--color-text) 22%, transparent);
+}
+
+.aura-ego-status-menu > label {
+  display: grid;
+  gap: 0.3rem;
+  color: var(--color-muted);
+  font-size: 0.78rem;
+}
+
+.aura-ego-status-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr));
+  gap: 0.35rem;
+  max-height: 13rem;
+  overflow: auto;
+}
+
+.aura-ego-status-options button {
+  min-height: 2.35rem;
+  padding: 0.4rem 0.55rem;
+  border-color: var(--color-border);
+  color: var(--color-text);
+  background: var(--color-surface);
+  font-size: 0.78rem;
+}
+
+.aura-ego-status-options button[aria-selected='true'] {
+  border-color: var(--color-accent);
+  color: var(--color-accent-contrast);
+  background: var(--color-accent);
+}
+
+.aura-ego-status-options p {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 0.78rem;
+}
+
+@media (max-width: 560px) {
+  .aura-ego-effect {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .aura-ego-effect > label:first-child {
+    grid-column: 1 / -1;
+  }
+}
+
 .racial-trait-group {
   margin-top: 0.85rem;
   padding-top: 0.7rem;

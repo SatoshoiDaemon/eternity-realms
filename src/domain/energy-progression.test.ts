@@ -12,6 +12,7 @@ import {
   getAvailableEnergyTechniques,
   getManaMasteryStage,
   recordAuraCombat,
+  saveAuraEgoManifestation,
   selectAuraEgoStyle,
   unlockAuraSuperego,
   unlockCelestialRestriction,
@@ -575,6 +576,154 @@ describe('playable energy progression', () => {
         (entry) => entry.id === 'aura:controlled-strengthening',
       )?.action.effects?.[0]?.potency,
     ).toBe(100);
+  });
+
+  it('returns no available techniques for an energy definition without a technique registry', () => {
+    expect(
+      getAvailableEnergyTechniques(character('aura'), { ...aura, techniques: undefined }),
+    ).toEqual([]);
+  });
+
+  it('saves a player-authored Ego and compiles its chosen status effects into Ego and Superego', () => {
+    const player = saveAuraEgoManifestation(character('aura'), {
+      style: 'controller',
+      name: 'Laço da Aurora',
+      description: 'Prende a intenção hostil em fios luminosos.',
+      effects: [{ id: 'core:poison', category: 'dot', potency: 4, counter: 6 }],
+    });
+
+    expect(player.energy.auraEgo).toEqual({
+      name: 'Laço da Aurora',
+      description: 'Prende a intenção hostil em fios luminosos.',
+      effects: [{ id: 'core:poison', category: 'dot', potency: 4, counter: 6 }],
+    });
+    expect(player.energy.auraEgoStyle).toBe('controller');
+    expect(
+      getAvailableEnergyTechniques(player, aura).find(({ id }) => id === 'aura:ego-controller')
+        ?.action,
+    ).toMatchObject({
+      name: 'Laço da Aurora',
+      description: 'Prende a intenção hostil em fios luminosos.',
+      effects: expect.arrayContaining([
+        { id: 'core:poison', category: 'dot', potency: 4, counter: 6 },
+      ]),
+    });
+
+    const superego = {
+      ...player,
+      energy: { ...player.energy, auraSuperego: true },
+    };
+    expect(
+      getAvailableEnergyTechniques(superego, aura).find(
+        ({ id }) => id === 'aura:superego-controller',
+      )?.action,
+    ).toMatchObject({
+      name: 'Superego: Laço da Aurora',
+      description:
+        'Prende a intenção hostil em fios luminosos. Manifestação ampliada pelo Superego.',
+      effects: expect.arrayContaining([
+        { id: 'core:poison', category: 'dot', potency: 4, counter: 6 },
+      ]),
+    });
+  });
+
+  it('validates authored Aura Ego identity and effect values', () => {
+    expect(() =>
+      saveAuraEgoManifestation(character('mana'), {
+        name: 'Vontade',
+        description: '',
+        effects: [],
+      }),
+    ).toThrow('Aura user');
+    expect(() =>
+      saveAuraEgoManifestation(character('aura'), {
+        name: '  ',
+        description: '',
+        effects: [],
+      }),
+    ).toThrow('name');
+    expect(() =>
+      saveAuraEgoManifestation(character('aura'), {
+        style: 'unknown' as never,
+        name: 'Vontade',
+        description: '',
+        effects: [],
+      }),
+    ).toThrow('Unknown Aura Ego style');
+    expect(() =>
+      saveAuraEgoManifestation(character('aura'), {
+        name: 'Vontade',
+        description: '',
+        effects: [{ id: 'invalid status id', category: 'dot', potency: 1, counter: 1 }],
+      }),
+    ).toThrow('valid content ids');
+    expect(() =>
+      saveAuraEgoManifestation(character('aura'), {
+        name: 'Vontade',
+        description: '',
+        effects: [{ id: 'core:poison', category: '  ', potency: 1, counter: 1 }],
+      }),
+    ).toThrow('category cannot be empty');
+    expect(() =>
+      saveAuraEgoManifestation(character('aura'), {
+        name: 'Vontade',
+        description: '',
+        effects: [{ id: 'core:poison', category: 'dot', potency: -1, counter: 1 }],
+      }),
+    ).toThrow('non-negative safe integers');
+    expect(() =>
+      saveAuraEgoManifestation(character('aura'), {
+        name: 'Vontade',
+        description: '',
+        effects: [
+          { id: 'core:poison', category: 'dot', potency: 1, counter: Number.MAX_SAFE_INTEGER + 1 },
+        ],
+      }),
+    ).toThrow('non-negative safe integers');
+    expect(
+      saveAuraEgoManifestation(character('aura'), {
+        name: 'Vontade',
+        description: '',
+        effects: [
+          { id: 'core:poison', category: 'dot', potency: 1, counter: 1 },
+          { id: 'core:poison', category: 'dot', potency: 2, counter: 2 },
+        ],
+      }).energy.auraEgo?.effects,
+    ).toHaveLength(2);
+  });
+
+  it('uses the default Ego style and keeps empty descriptions out of base and Superego actions', () => {
+    const player = saveAuraEgoManifestation(character('aura'), {
+      name: 'Vontade Silenciosa',
+      description: '  ',
+      effects: [{ id: 'core:rooted', category: 'control', potency: 0, counter: 0 }],
+    });
+    expect(player.energy.auraEgoStyle).toBe('emitter');
+    expect(player.energy.auraEgo?.description).toBe('');
+    const ego = {
+      ...player,
+      energy: { ...player.energy, auraEgoStyle: 'controller' as const },
+    };
+    const baseAction = getAvailableEnergyTechniques(ego, aura).find(
+      ({ id }) => id === 'aura:ego-controller',
+    )?.action;
+    expect(baseAction?.description).toBeUndefined();
+    expect(baseAction?.effects?.filter(({ id }) => id === 'core:rooted')).toEqual([
+      { id: 'core:rooted', category: 'control', potency: 0, counter: 0 },
+    ]);
+    const superego = {
+      ...ego,
+      energy: { ...ego.energy, auraEgoStyle: 'offensive' as const, auraSuperego: true },
+    };
+    expect(
+      getAvailableEnergyTechniques(superego, aura).find(
+        ({ id }) => id === 'aura:superego-offensive',
+      )?.action,
+    ).toMatchObject({
+      name: 'Superego: Vontade Silenciosa',
+      description: 'Manifestação ampliada pelo Superego.',
+      effects: [{ id: 'core:rooted', category: 'control', potency: 0, counter: 0 }],
+    });
   });
 
   it('unlocks Celestial Restriction through a reachable level requirement', () => {

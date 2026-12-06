@@ -1412,6 +1412,43 @@ describe('Eternity Realms navigation and play flow', () => {
     expect(screen.getByText(/Técnicas automáticas:/)).toBeInTheDocument();
   });
 
+  it('lets the player compose and persist a personal Aura Ego with a live status effect', async () => {
+    const state = gameWithCharacter('Ari');
+    state.character!.energy.affinity = 'aura';
+    const { repository } = await mountApp({ state, content: loadOfficialContent() });
+    tab('Personagem');
+
+    fireEvent.change(screen.getByLabelText('Nome do Ego'), {
+      target: { value: 'Laço da Aurora' },
+    });
+    fireEvent.change(screen.getByLabelText('Manifestação do Ego'), {
+      target: { value: 'Prende a intenção hostil em fios luminosos.' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Controlador' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Adicionar efeito' }));
+    fireEvent.click(screen.getByLabelText('Status do Ego 1'));
+    fireEvent.change(screen.getByLabelText('Buscar status do Ego 1'), {
+      target: { value: 'Veneno' },
+    });
+    fireEvent.click(screen.getByRole('option', { name: 'Veneno' }));
+    fireEvent.change(screen.getByLabelText('Potência do status 1'), {
+      target: { value: '4' },
+    });
+    fireEvent.change(screen.getByLabelText('Duração do status 1'), {
+      target: { value: '6' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar Ego' }));
+
+    await waitFor(() =>
+      expect(repository.state?.character?.energy.auraEgo).toEqual({
+        name: 'Laço da Aurora',
+        description: 'Prende a intenção hostil em fios luminosos.',
+        effects: [{ id: 'core:poison', category: 'dot', potency: 4, counter: 6 }],
+      }),
+    );
+    expect(repository.state?.character?.energy.auraEgoStyle).toBe('controller');
+  });
+
   it('shows the next Aura realm threshold and its newly earned benefits', async () => {
     const state = gameWithCharacter('Praticante');
     state.character!.energy.affinity = 'aura';

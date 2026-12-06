@@ -56,6 +56,12 @@ export interface Character {
     mastery?: Record<string, number>;
     /** The Aura manifestation is unique to the character, but uses one of six source styles. */
     auraEgoStyle?: 'emitter' | 'defensive' | 'offensive' | 'controller' | 'utility' | 'pacifist';
+    /** Player-authored identity and status composition for the character's unique Ego. */
+    auraEgo?: {
+      name: string;
+      description: string;
+      effects: Array<{ id: string; category: string; potency: number; counter: number }>;
+    };
     /** Equal to Heavens concealment changes only how Aura density is perceived. */
     auraDensityConcealed?: boolean;
     auraSuperego?: boolean;
