@@ -10,6 +10,61 @@ import { loadContentPacks, loadOfficialContent } from './registry';
 import { testPack } from '../test/fixtures';
 
 describe('declarative content registry', () => {
+  it('validates source actions and node IDs declared for derived techniques', () => {
+    const content = loadOfficialContent();
+    const dragonborn = content.races.get('dragonborn')!;
+    const derivative = dragonborn.racialMechanics!.derivedTechniques[0]!;
+    const nodeIds = new Set(content.nodes.map(({ id }) => id));
+    expect(dragonborn.combatActions?.some(({ id }) => id === derivative.sourceActionId)).toBe(true);
+    expect(
+      Object.values(derivative.nodeUnlocksByElement)
+        .flat()
+        .every((id) => nodeIds.has(id)),
+    ).toBe(true);
+
+    const raceWithTechnique = (sourceActionId: string, nodeId: string) => ({
+      id: 'mod:derived-race',
+      kind: 'race',
+      name: 'Derived Race',
+      description: 'A race that derives techniques.',
+      combatActions: [
+        {
+          id: 'mod:claw',
+          name: 'Claw',
+          kind: 'attack',
+          target: 'enemy',
+          intervalMs: 1_000,
+          accuracy: 1,
+        },
+      ],
+      racialMechanics: {
+        derivedTechniques: [
+          {
+            id: 'mod:derived-claw',
+            name: 'Derived Claw',
+            sourceActionId,
+            sourceActionName: 'Claw',
+            description: 'Build from the source action.',
+            nodeUnlocksByElement: { fire: [nodeId] },
+          },
+        ],
+      },
+    });
+    const packWithRace = (race: object) => ({
+      manifest: { id: 'test.derived', name: 'Derived Test', version: '1.0.0' },
+      records: [race],
+    });
+
+    expect(() =>
+      loadOfficialContent([
+        packWithRace(raceWithTechnique('mod:missing-action', 'core:source-caster')),
+      ]),
+    ).toThrow('references missing source action "mod:missing-action"');
+    expect(() =>
+      loadOfficialContent([packWithRace(raceWithTechnique('mod:claw', 'mod:missing-node'))]),
+    ).toThrow('references missing node "mod:missing-node"');
+  });
+
   it('configures Slime organic digestion through reusable race and item properties', () => {
     const content = loadOfficialContent();
     const slime = content.races.get('slime')!;

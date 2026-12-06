@@ -1279,7 +1279,7 @@ describe('official status mechanics in combat', () => {
   });
 
   it('tracks declarative resource dependency and consumes recovery energy to cleanse debuffs', () => {
-    const dependency = (id: string): AppliedCombatEffect =>
+    const dependency = (id: string, recoveryExcludedStatusIds?: string[]): AppliedCombatEffect =>
       ({
         id,
         category: 'buff',
@@ -1305,24 +1305,36 @@ describe('official status mechanics in combat', () => {
                 counter: 1,
               },
               recoveryCategories: ['debuff'],
+              ...(recoveryExcludedStatusIds ? { recoveryExcludedStatusIds } : {}),
             },
           ] as unknown as CombatStatusMechanics['operations'],
         },
       }) as AppliedCombatEffect;
-    const createDependencyState = (id: string) =>
+    const createDependencyState = (id: string, preserveBacklash = false) =>
       createCombatState(
         id,
         [
           actor('a-carrier', 'party', {
             actions: [],
             effects: [
-              dependency('race:dragonborn-dependency'),
+              dependency(
+                'race:dragonborn-dependency',
+                preserveBacklash ? ['race:dragonborn-backlash'] : undefined,
+              ),
               {
                 id: 'test:unrelated-debuff',
                 category: 'debuff',
                 potency: 2,
                 counter: 20,
                 persistent: true,
+              },
+              {
+                id: 'race:dragonborn-backlash',
+                category: 'debuff',
+                potency: 1,
+                counter: 0,
+                persistent: true,
+                combatOnly: true,
               },
               {
                 id: 'test:unrelated-buff',
@@ -1355,6 +1367,32 @@ describe('official status mechanics in combat', () => {
       carrier(state).effects.push({ id, category: 'buff', potency, counter: 20, persistent: true });
       return state;
     };
+
+    const protectedBacklash = createDependencyState('dependency-backlash-protection', true);
+    const backlashAfterPenalty = advanceCombat(
+      advanceCombat(advanceCombat(protectedBacklash, 1_000), 2_000),
+      3_000,
+    );
+    expect(carrier(backlashAfterPenalty).effects).toContainEqual(
+      expect.objectContaining({ id: 'core:fragile', category: 'debuff' }),
+    );
+    const backlashAfterRecovery = advanceCombat(
+      addStatus(backlashAfterPenalty, 'core:charge', 4),
+      4_000,
+    );
+    expect(carrier(backlashAfterRecovery).effects).toContainEqual(
+      expect.objectContaining({
+        id: 'race:dragonborn-backlash',
+        persistent: true,
+        combatOnly: true,
+      }),
+    );
+    expect(carrier(backlashAfterRecovery).effects).not.toContainEqual(
+      expect.objectContaining({ id: 'test:unrelated-debuff' }),
+    );
+    expect(carrier(backlashAfterRecovery).effects).not.toContainEqual(
+      expect.objectContaining({ id: 'core:fragile' }),
+    );
 
     const twoEmptyTurns = advanceCombat(
       createDependencyState('dependency-before-threshold'),

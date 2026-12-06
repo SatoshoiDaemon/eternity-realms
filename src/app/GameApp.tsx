@@ -1986,6 +1986,7 @@ export function GameApp({
       : [];
     const selectedRacialForm = racialForms.find((form) => form.id === character.racialForm);
     const racialElementChoices = activeRace?.racialMechanics?.elementChoices ?? [];
+    const racialDerivedTechniques = activeRace?.racialMechanics?.derivedTechniques ?? [];
     const racialTagDetails = (activeRace?.combatTags ?? [])
       .map((tagId) => activeContent.enemyTags.get(tagId))
       .filter((tag): tag is NonNullable<typeof tag> => Boolean(tag));
@@ -2660,6 +2661,38 @@ export function GameApp({
                     )}
                   </fieldset>
                 )}
+                {racialDerivedTechniques.map((technique) => {
+                  const nodes =
+                    (character.racialElement
+                      ? technique.nodeUnlocksByElement[character.racialElement]
+                      : undefined) ?? [];
+                  const selectedElement = racialElementChoices.find(
+                    ({ id }) => id === character.racialElement,
+                  );
+                  return (
+                    <div className="racial-trait-group" key={technique.id}>
+                      <h3>{technique.name}</h3>
+                      <p>{technique.description}</p>
+                      <p className="muted">
+                        Origem: {technique.sourceActionName}.
+                        {selectedElement ? ` Elemento ativo: ${selectedElement.name}.` : ''}
+                      </p>
+                      <button
+                        className="primary-button"
+                        type="button"
+                        disabled={nodes.length === 0}
+                        onClick={() =>
+                          void runSafely(async () => {
+                            await updateCharacterAction((current) => unlockNodes(current, nodes));
+                            setCharacterView('nodes');
+                          })
+                        }
+                      >
+                        Criar técnica derivada
+                      </button>
+                    </div>
+                  );
+                })}
               </section>
               <section className="panel">
                 <p className="eyebrow">{t('character.class')}</p>

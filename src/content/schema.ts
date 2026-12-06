@@ -670,6 +670,18 @@ const racialMechanicsSchema = z.object({
   elementChoices: z
     .array(z.object({ id, name: z.string().trim().min(1), description: z.string() }))
     .default([]),
+  derivedTechniques: z
+    .array(
+      z.object({
+        id,
+        name: z.string().trim().min(1),
+        sourceActionId: id,
+        sourceActionName: z.string().trim().min(1),
+        description: z.string(),
+        nodeUnlocksByElement: z.record(id, z.array(id).min(1)),
+      }),
+    )
+    .default([]),
   elementChoiceRequiredLevel: z.number().int().positive().safe().optional(),
   sacrificialWishes: z
     .object({
@@ -942,6 +954,7 @@ const statusDependencyOperationSchema = z
       })
       .passthrough(),
     recoveryCategories: z.array(z.string().trim().min(1)).min(1),
+    recoveryExcludedStatusIds: z.array(id).optional(),
   })
   .passthrough();
 const statusRemoveOperationSchema = z

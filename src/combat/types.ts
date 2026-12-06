@@ -86,6 +86,7 @@ export type StatusMechanicOperation =
       missingTurnsBeforePenalty: number;
       penaltyStatus: AppliedCombatEffect;
       recoveryCategories: string[];
+      recoveryExcludedStatusIds?: string[];
     }
   | {
       trigger: StatusMechanicTrigger;

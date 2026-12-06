@@ -2469,7 +2469,7 @@
       "system": "status-effect",
       "family": "racial",
       "canonicalRule": "Sem Fúria ou Carga por mais de dois turnos acumula Frágil 1/1 até recuperar; ao obter 1 Fúria ou 4 Carga, consome automaticamente para limpar debuffs.",
-      "engineSupport": "implemented: generic status_dependency tracks consecutive deprivation turns, stacks the configured penalty and spends a recovery threshold to cleanse configured categories",
+      "engineSupport": "implemented: generic status_dependency tracks deprivation, stacks penalties and cleans configured categories with declarative status exclusions",
       "source": "Notion: Eternity Realms — Sistemas originais do RP, ficha de Dragonborn (2026-11-08).",
       "mechanics": {
         "operations": [
@@ -2496,7 +2496,8 @@
               "potency": 1,
               "counter": 1
             },
-            "recoveryCategories": ["debuff"]
+            "recoveryCategories": ["debuff"],
+            "recoveryExcludedStatusIds": ["race:dragonborn-backlash"]
           }
         ]
       }

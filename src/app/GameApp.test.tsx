@@ -547,6 +547,35 @@ describe('Eternity Realms navigation and play flow', () => {
     await waitFor(() => expect(dragonbornRepository.state?.character?.racialForm).toBe('hybrid'));
   });
 
+  it('opens the Dragonborn derived-technique builder with nodes for the selected element', async () => {
+    const state = gameWithCharacter('Saphira');
+    state.character!.raceId = 'dragonborn';
+    const { repository } = await mountApp({ state, content: loadOfficialContent() });
+    tab('Personagem');
+
+    const createTechnique = screen.getByRole('button', { name: 'Criar técnica derivada' });
+    expect(createTechnique).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Fogo' }));
+    await waitFor(() => expect(createTechnique).toBeEnabled());
+    fireEvent.click(createTechnique);
+
+    await waitFor(() => {
+      expect(repository.state?.character?.nodeLibrary?.unlockedNodeIds).toEqual(
+        expect.arrayContaining([
+          'core:source-caster',
+          'core:type-fire',
+          'core:form-weapon-strike',
+          'core:effect-damage',
+        ]),
+      );
+      expect(screen.getByRole('tab', { name: 'Construções' })).toHaveAttribute(
+        'aria-selected',
+        'true',
+      );
+    });
+    expect(screen.getByText('Editor universal de nós')).toBeInTheDocument();
+  });
+
   it('explains the Nephalem tragedy spread on the character sheet', async () => {
     const state = gameWithCharacter('Aster');
     state.character!.raceId = 'nephalem';

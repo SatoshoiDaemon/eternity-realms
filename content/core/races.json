@@ -656,7 +656,7 @@
       "sem Fúria nem 4 Cargas por três turnos, acumula Frágil até consumir 1 Fúria ou 4 Cargas para limpar debuffs."
     ],
     "source": "Notion: Eternity Realms — Sistemas originais do RP (2026-11-08; atualização de Kitsune/2026-11-08)",
-    "adaptationNotes": "Fúria Escaldante cresce com acertos; a ficha permite selecionar Escamas, Forma Alada ou Forma Híbrida. A ação automática escolhida consome 2, 4 ou 6 Fúria; a Forma Híbrida também consome 2 Fúria a cada turno próprio e termina com os benefícios vinculados quando não puder pagar. A Fúria continua decaindo normalmente ao fim do turno. Proteção natural 1/1 é aplicada no início do combate. A Tiara Dracônica é um equipamento de cabeça comprável por 80 Fragmentos, preço inicial configurável por a fonte não definir disponibilidade ou custo; equipada, bloqueia as formas que exigem Fúria e remove o status de Fúria no fim de cada turno próprio. Herdeiros de um Trono não fazem votos divinos/profanos e recusam buffs diretos de fontes marcadas base:divine ou base:profane; aliados sem essas tags ainda podem cooperar. As tags de fonte e as propriedades divine-vow/profane-vow oferecem um contrato reutilizável a conteúdo oficial e mods. A dependência energética conta turnos próprios consecutivos sem Fúria ou ao menos 4 Cargas; após três, reaplica Frágil acumulando Potência. Ao recuperar um dos limiares enquanto Frágil estiver ativo, consome uma unidade de Fúria primeiro, ou 4 Cargas se Fúria faltar, e remove debuffs. A ficha não define se a limpeza abrange todos os debuffs; a adaptação remove efeitos de categoria debuff do próprio Dragonborn. Aumentar Cura usa Benção, cujo modificador universal amplia cura recebida e escudos. A Garra Elemental acompanha o elemento escolhido e consome 10 Cargas. Devora ataques mágicos energéticos mais fracos que seu Poder Energético, anulando o dano, restaurando o mesmo valor no caminho energético atual e aplicando Benção 7/1; o intervalo de três ações próprias vale para ataques de outros elementos, enquanto ataques do elemento racial escolhido são absorvidos sem intervalo. O comparador numérico entre campos, remoção/consumo de status, dependências e absorção são operações universais disponíveis a conteúdo e mods.",
+    "adaptationNotes": "Fúria Escaldante cresce com acertos; a ficha permite selecionar Escamas, Forma Alada ou Forma Híbrida. A ação automática escolhida consome 2, 4 ou 6 Fúria; a Forma Híbrida também consome 2 Fúria a cada turno próprio e termina com os benefícios vinculados quando não puder pagar. A Fúria continua decaindo normalmente ao fim do turno. Proteção natural 1/1 é aplicada no início do combate. A Tiara Dracônica é um equipamento de cabeça comprável por 80 Fragmentos, preço inicial configurável por a fonte não definir disponibilidade ou custo; equipada, bloqueia as formas que exigem Fúria e remove o status de Fúria no fim de cada turno próprio. Herdeiros de um Trono não fazem votos divinos/profanos e recusam buffs diretos de fontes marcadas base:divine ou base:profane; aliados sem essas tags ainda podem cooperar. As tags de fonte e as propriedades divine-vow/profane-vow oferecem um contrato reutilizável a conteúdo oficial e mods. A dependência energética conta turnos próprios consecutivos sem Fúria ou ao menos 4 Cargas; após três, reaplica Frágil acumulando Potência. Ao recuperar um dos limiares enquanto Frágil estiver ativo, consome uma unidade de Fúria primeiro, ou 4 Cargas se Fúria faltar, e remove debuffs. A limpeza remove efeitos da categoria debuff, exceto race:dragonborn-backlash, que mantém Confusão até o fim do combate. O acesso a técnicas derivadas libera os nós-base para o elemento escolhido no editor universal de Construções; ações construídas e equipadas entram no combate automático. Aumentar Cura usa Benção, cujo modificador universal amplia cura recebida e escudos. A Garra Elemental acompanha o elemento escolhido e consome 10 Cargas. Devora ataques mágicos energéticos mais fracos que seu Poder Energético, anulando o dano, restaurando o mesmo valor no caminho energético atual e aplicando Benção 7/1; o intervalo de três ações próprias vale para ataques de outros elementos, enquanto ataques do elemento racial escolhido são absorvidos sem intervalo. O comparador numérico entre campos, remoção/consumo de status, dependências e absorção são operações universais disponíveis a conteúdo e mods.",
     "combatTags": ["base:draconic"],
     "combatStartEffects": [
       {
@@ -698,6 +698,11 @@
           "id": "advantage-4",
           "name": "Vantagem",
           "description": "Pode devorar ataques energéticos mágicos mais fracos que seu Poder Energético, restaurar energia igual ao dano e receber Benção 7/1; ataques do elemento escolhido ignoram o intervalo de três ações."
+        },
+        {
+          "id": "advantage-5",
+          "name": "Vantagem",
+          "description": "Pode criar técnicas derivadas da Garra Elemental no editor universal de Construções; ações salvas e equipadas são usadas pelo combate automático."
         },
         {
           "id": "disadvantage-1",
@@ -768,6 +773,41 @@
           "id": "air",
           "name": "Ar",
           "description": "Elemento primordial de sopro e garras."
+        }
+      ],
+      "derivedTechniques": [
+        {
+          "id": "dragonborn-elemental-claw-derivatives",
+          "name": "Técnicas derivadas da Garra Elemental",
+          "sourceActionId": "race:dragonborn-elemental-claw",
+          "sourceActionName": "Garra Elemental",
+          "description": "Escolha o mesmo elemento da Garra Elemental. A ficha libera os nós-base de origem, tipo elemental, golpe e dano; construa uma técnica no editor universal, valide, salve e equipe para usá-la no combate automático.",
+          "nodeUnlocksByElement": {
+            "fire": [
+              "core:source-caster",
+              "core:type-fire",
+              "core:form-weapon-strike",
+              "core:effect-damage"
+            ],
+            "water": [
+              "core:source-caster",
+              "core:type-water",
+              "core:form-weapon-strike",
+              "core:effect-damage"
+            ],
+            "earth": [
+              "core:source-caster",
+              "core:type-earth",
+              "core:form-weapon-strike",
+              "core:effect-damage"
+            ],
+            "air": [
+              "core:source-caster",
+              "core:type-air",
+              "core:form-weapon-strike",
+              "core:effect-damage"
+            ]
+          }
         }
       ]
     },

@@ -3930,8 +3930,11 @@ function processStatusMechanics(
           } else {
             availableStatus.status!.potency = remaining;
           }
-          const removedDebuffs = removeActorEffects(target, (candidate) =>
-            operation.recoveryCategories.includes(candidate.category),
+          const removedDebuffs = removeActorEffects(
+            target,
+            (candidate) =>
+              operation.recoveryCategories.includes(candidate.category) &&
+              !operation.recoveryExcludedStatusIds?.includes(candidate.id),
           );
           createLog(state, {
             timeMs: state.nowMs,
@@ -3951,7 +3954,7 @@ function processStatusMechanics(
               ...removedDebuffs.map(({ id }) => `status-removed:${id}`),
             ],
             killed: false,
-            message: `${target.name} consome ${availableStatus.requirement.statusId} e remove efeitos de ${operation.recoveryCategories.join(', ')}.`,
+            message: `${target.name} consome ${availableStatus.requirement.statusId} e remove os efeitos elegíveis de ${operation.recoveryCategories.join(', ')}.`,
           });
           continue;
         }

@@ -188,6 +188,25 @@ export function loadContentPacks(inputs: unknown[]): ContentCatalog {
       packs.flatMap((pack) => pack.sigils ?? []),
     ),
   );
+  const nodeIds = new Set(nodes.map(({ id }) => id));
+
+  for (const race of races.values()) {
+    const sourceActionIds = new Set((race.combatActions ?? []).map(({ id }) => id));
+    for (const technique of race.racialMechanics?.derivedTechniques ?? []) {
+      if (!sourceActionIds.has(technique.sourceActionId)) {
+        throw new Error(
+          `Race "${race.id}" derived technique "${technique.id}" references missing source action "${technique.sourceActionId}".`,
+        );
+      }
+      for (const nodeId of Object.values(technique.nodeUnlocksByElement).flat()) {
+        if (!nodeIds.has(nodeId)) {
+          throw new Error(
+            `Race "${race.id}" derived technique "${technique.id}" references missing node "${nodeId}".`,
+          );
+        }
+      }
+    }
+  }
 
   for (const activity of activityRecords.values()) {
     if (!rewardRecords.has(activity.rewardId)) {
