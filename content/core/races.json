@@ -8343,13 +8343,14 @@
       "presença causa temor."
     ],
     "source": "Notion: Eternity Realms — Sistemas originais do RP (2026-11-08; atualização de Kitsune/2026-11-08)",
-    "adaptationNotes": "As regras canônicas são executadas por tags e status universais. Ao receber dano, a Besta acumula Proteção por fonte, até 10 Potências; ataques físicos corporais/naturais aplicam Sangramento 12/1. Casca Vazia reduz pela metade a duração de buffs buff/energy-buff recebidos ou concedidos a outras entidades e dobra Potência/Duração dos oito status marcados mental-negative. O conjunto inicial mental-negative alinha-se aos oito status que a tag reutilizável da Fada já reconhece. Luz Morrendo marca automaticamente uma única Presa por combate (Potência 1, Duração 99); crescimento da Potência, recompensa ao atacar e rastreamento/transporte continuam pendentes. Maldade Encarnada, restrição de mortes e temor permanecem parciais.",
+    "adaptationNotes": "As regras canônicas são executadas por tags e status universais. Ao receber dano, a Besta acumula Proteção por fonte, até 10 Potências; ataques físicos corporais/naturais aplicam Sangramento 12/1. Casca Vazia reduz pela metade a duração de buffs buff/energy-buff recebidos ou concedidos a outras entidades e dobra Potência/Duração dos oito status marcados mental-negative. O conjunto inicial mental-negative alinha-se aos oito status que a tag reutilizável da Fada já reconhece. Luz Morrendo marca uma Presa por combate, aumenta sua Potência em 1 ao fim de cada turno da presa se a Besta não atacou desde o turno anterior, prioriza esse alvo e, ao acertá-lo, consome a marca para conceder Aumento de Ataque proporcional e 1 Carga. A duração da marca é 99 turnos; rastreamento/transporte ainda pendem. Maldade Encarnada, restrição de mortes e temor permanecem parciais.",
     "combatTags": [
       "base:beast",
       "base:adaptive",
       "race:beast-body-bleeding",
       "race:beast-confrontation",
-      "race:beast-empty-shell"
+      "race:beast-empty-shell",
+      "race:beast-luz-morrendo"
     ],
     "combatActions": [
       {
@@ -8394,7 +8395,7 @@
         {
           "id": "advantage-2",
           "name": "Luz Morrendo",
-          "description": "Marca automaticamente uma única Presa no início do combate (Potência 1, Duração 99); crescimento, recompensa por ataque e rastreamento ainda estão em implementação."
+          "description": "Marca automaticamente uma Presa (Potência 1, Duração 99); a cada turno da presa sem ataques da Besta, a Potência aumenta em 1. A Besta prioriza esse alvo; ao acertá-lo, consome a marca, recebe Aumento de Ataque proporcional e 1 Carga. Rastreamento/transporte ainda pendem."
         },
         {
           "id": "advantage-3",

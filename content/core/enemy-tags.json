@@ -3724,5 +3724,93 @@
     ],
     "requirements": [],
     "properties": ["status-interaction", "racial", "mental-vulnerability"]
+  },
+  {
+    "id": "race:beast-luz-morrendo",
+    "category": "behavior",
+    "name": "Luz Morrendo",
+    "description": "A Besta persegue sua Presa marcada; ao atingi-la, converte o acúmulo em Aumento de Ataque e Carga.",
+    "origin": "race:beast",
+    "activationConditions": [
+      "a Besta has a marked enemy",
+      "the Beast successfully hits its marked prey"
+    ],
+    "eventsObserved": ["targeting.check", "damage.dealt"],
+    "modifiers": [
+      {
+        "id": "beast-luz-morrendo-prey-priority",
+        "event": "targeting.check",
+        "conditions": [
+          {
+            "path": "target.statusPotencies.race:beast-prey-mark",
+            "op": "truthy"
+          }
+        ],
+        "interactionId": "race:beast:luz-morrendo-prey-priority",
+        "potency": 1,
+        "priority": 100,
+        "effect": {
+          "type": "targeting_modifier",
+          "value": {
+            "targetStatusPriority": {
+              "statusId": "race:beast-prey-mark",
+              "source": "attacker"
+            }
+          }
+        }
+      },
+      {
+        "id": "beast-luz-morrendo-prey-reward",
+        "event": "damage.dealt",
+        "conditions": [
+          {
+            "path": "defender.statusPotencies.race:beast-prey-mark",
+            "op": "truthy"
+          }
+        ],
+        "interactionId": "race:beast:luz-morrendo-prey-reward",
+        "potency": 1,
+        "priority": 100,
+        "effect": {
+          "type": "status_exchange",
+          "value": {
+            "consumeStatusId": "race:beast-prey-mark",
+            "consumeSource": "attacker",
+            "rewards": [
+              {
+                "status": {
+                  "id": "core:attack-increase",
+                  "category": "buff",
+                  "potency": 0,
+                  "counter": 1
+                },
+                "potencyPerConsumed": 1
+              },
+              {
+                "status": {
+                  "id": "core:charge",
+                  "category": "buff",
+                  "potency": 1,
+                  "counter": 1
+                },
+                "stack": true
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "interactions": [
+      {
+        "id": "race:beast:luz-morrendo-prey-priority",
+        "counterplay": "A Besta prioriza a Presa que ela própria marcou; encerrar a marca remove essa prioridade."
+      },
+      {
+        "id": "race:beast:luz-morrendo-prey-reward",
+        "counterplay": "Evitar o acerto impede a conversão da Potência da Presa em ataque e Carga."
+      }
+    ],
+    "requirements": [],
+    "properties": ["racial", "prey-mark", "automatic-targeting", "status-exchange"]
   }
 ]

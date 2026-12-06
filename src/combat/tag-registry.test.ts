@@ -81,11 +81,11 @@ function matchingContext(conditions: TagCondition[]): Record<string, unknown> {
 const registry = loadTagRegistry(BASE_ENEMY_TAGS);
 
 describe('data driven enemy tags', () => {
-  it('loads the complete namespaced 71 tag core registry including declarative markers', () => {
-    expect(registry).toHaveLength(71);
+  it('loads the complete namespaced 72 tag core registry including declarative markers', () => {
+    expect(registry).toHaveLength(72);
     expect(registry.every((tag) => tag.id.includes(':'))).toBe(true);
     expect(registry.find(({ id }) => id === 'base:malignant')?.modifiers).toEqual([]);
-    expect(new Set(registry.map((tag) => tag.id)).size).toBe(71);
+    expect(new Set(registry.map((tag) => tag.id)).size).toBe(72);
     expect(registry.find(({ id }) => id === 'base:divine')?.properties).toContain('divine-source');
     expect(registry.find(({ id }) => id === 'base:profane')?.properties).toContain(
       'profane-source',
@@ -93,6 +93,95 @@ describe('data driven enemy tags', () => {
     expect(registry.find(({ id }) => id === 'energy:aura-sixth-sense')?.name).toBe(
       'Sexto Sentido — Igual aos Céus',
     );
+  });
+
+  it('validates declarative target status priorities and status exchanges', () => {
+    const template = registry[0]!;
+    const priorityTag: EnemyTagDefinition = {
+      ...template,
+      id: 'mod:target-status-priority',
+      modifiers: [
+        {
+          ...template.modifiers[0]!,
+          id: 'prefer-prey-mark',
+          event: 'targeting.check',
+          interactionId: 'mod:prefer-prey-mark',
+          effect: {
+            type: 'targeting_modifier',
+            value: {
+              targetStatusPriority: { statusId: 'race:beast-prey-mark', source: 'attacker' },
+            },
+          },
+        },
+      ],
+    };
+    expect(loadTagRegistry([priorityTag])).toHaveLength(1);
+    expect(() =>
+      loadTagRegistry([
+        {
+          ...priorityTag,
+          modifiers: [
+            {
+              ...priorityTag.modifiers[0]!,
+              effect: {
+                type: 'targeting_modifier',
+                value: { targetStatusPriority: { source: 'unknown' } },
+              },
+            },
+          ],
+        },
+      ]),
+    ).toThrow('Invalid enemy tag rule');
+
+    const exchangeTag: EnemyTagDefinition = {
+      ...template,
+      id: 'mod:status-exchange',
+      modifiers: [
+        {
+          ...template.modifiers[0]!,
+          id: 'consume-prey-mark',
+          event: 'damage.dealt',
+          interactionId: 'mod:consume-prey-mark',
+          effect: {
+            type: 'status_exchange',
+            value: {
+              consumeStatusId: 'race:beast-prey-mark',
+              rewards: [
+                {
+                  status: { id: 'core:charge', category: 'buff', potency: 1, counter: 1 },
+                  stack: true,
+                },
+              ],
+            },
+          },
+        },
+      ],
+    };
+    expect(loadTagRegistry([exchangeTag])).toHaveLength(1);
+    expect(() =>
+      loadTagRegistry([
+        {
+          ...exchangeTag,
+          modifiers: [
+            {
+              ...exchangeTag.modifiers[0]!,
+              effect: {
+                type: 'status_exchange',
+                value: { consumeStatusId: 'race:beast-prey-mark', rewards: [] },
+              },
+            },
+          ],
+        },
+      ]),
+    ).toThrow('Invalid enemy tag rule');
+    expect(() =>
+      loadTagRegistry([
+        {
+          ...exchangeTag,
+          modifiers: [{ ...exchangeTag.modifiers[0]!, event: 'combat.start' }],
+        },
+      ]),
+    ).toThrow('Invalid enemy tag rule');
   });
 
   it('matches reusable equipment properties on any equipped item', () => {

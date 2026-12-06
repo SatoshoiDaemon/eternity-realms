@@ -2553,18 +2553,25 @@
       "system": "status-effect",
       "family": "racial",
       "canonicalRule": "Luz Morrendo marca uma Presa com Potência 1/99; cada turno ou hora sem ataque da Besta aumenta a Potência, e atacar a Presa consome o acúmulo.",
-      "engineSupport": "initial single-target prey mark is applied by the Beast's automatic racial action",
+      "engineSupport": "automatic single-target mark, source idle growth, target priority, and on-hit potency-to-buff/resource exchange",
       "source": "Notion: Eternity Realms — Sistemas originais do RP, Besta — Luz Morrendo (2026-11-08).",
-      "adaptationNotes": "O combate idle escolhe automaticamente um único inimigo ao iniciar a sequência de ações raciais da Besta. A marca começa em Potência 1 e Duração 99 turnos. Acúmulo temporal, consumo ao atacar, Aumento de Ataque, Carga e rastreamento/transporte serão conectados ao motor universal antes de classificar Luz Morrendo como completa.",
+      "adaptationNotes": "O combate idle marca automaticamente um único inimigo por combate, com Potência 1 e Duração 99 turnos. Ao final de cada turno da presa, se o contador de ataques da fonte não avançou desde o turno anterior, a Potência sobe em 1. A seleção prefere a marca da própria Besta. Um acerto remove a Presa e concede Aumento de Ataque com Potência igual à marca consumida, mais 1 Carga; essa Carga tem Duração 1 turno e se acumula pela regra stackable declarada. O crescimento usa turnos de combate como relógio offline determinístico. Rastreamento/transporte ainda não está conectado.",
       "mechanics": {
         "durationUnit": "turns",
         "maxDuration": 99,
-        "operations": [],
+        "operations": [
+          {
+            "trigger": "turn_end",
+            "operation": "source_idle_stack",
+            "stateKey": "source-attacks",
+            "amountPerTrigger": 1
+          }
+        ],
         "tags": ["prey-mark"]
       }
     },
     "source": "Notion: Eternity Realms — Sistemas originais do RP, Besta — Luz Morrendo (2026-11-08).",
-    "adaptationNotes": "A marca é aplicada uma vez por combate por uma ação racial automática e usa o status universal com expiração por turno."
+    "adaptationNotes": "A marca é aplicada uma vez por combate por uma ação racial automática; expira pela duração universal de turnos, cresce quando a fonte fica sem atacar e é consumida ao acertar seu alvo para converter Potência em Aumento de Ataque e Carga."
   },
   {
     "id": "race:dwarf-fine-movement",

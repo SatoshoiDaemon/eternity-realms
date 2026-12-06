@@ -89,6 +89,12 @@ export type StatusMechanicOperation =
       recoveryExcludedStatusIds?: string[];
     }
   | {
+      trigger: 'turn_end';
+      operation: 'source_idle_stack';
+      stateKey: string;
+      amountPerTrigger: number;
+    }
+  | {
       trigger: StatusMechanicTrigger;
       operation: 'status_remove';
       statusId: string;
@@ -437,6 +443,8 @@ export interface CombatActor {
   /** Most recent selected target, used by declarative ally-focus coordination. */
   lastTargetId?: string;
   actionsTaken?: number;
+  /** Number of damaging action attempts made, including misses and blocked attacks. */
+  attacksTaken?: number;
   revealed?: boolean;
   summonCount?: number;
   summonedBy?: string;

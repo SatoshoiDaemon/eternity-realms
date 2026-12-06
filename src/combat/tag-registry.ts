@@ -121,6 +121,7 @@ const effectType = z.enum([
   'status_modify',
   'status_remove',
   'status_stack',
+  'status_exchange',
   'attack_stat_modifier',
   'execute_target',
   'copy_status',
@@ -164,6 +165,23 @@ const statusStackValueSchema = z.object({
   maximumPotency: z.number().finite().positive().optional(),
   maximumPotencyPerSource: z.number().finite().positive().optional(),
   sourcePath: z.string().trim().min(1),
+});
+const statusExchangeValueSchema = z.object({
+  consumeStatusId: z.string().trim().min(1),
+  consumeSource: z.enum(['attacker', 'any']).default('attacker'),
+  rewards: z
+    .array(
+      z.object({
+        status: supportStatusSchema,
+        potencyPerConsumed: z.number().finite().nonnegative().optional(),
+        stack: z.boolean().default(false),
+      }),
+    )
+    .min(1),
+});
+const targetStatusPrioritySchema = z.object({
+  statusId: z.string().trim().min(1),
+  source: z.enum(['attacker', 'any']).default('any'),
 });
 const copyStatusOptionsSchema = z.object({
   range: z.number().int().nonnegative().safe().optional(),
@@ -290,6 +308,21 @@ const tagEffectSchema = z
         code: 'custom',
         message:
           'Shared target focus needs an ally tag or group path, a non-negative range, and a leader rule.',
+      });
+    }
+    if (
+      effect.type === 'targeting_modifier' &&
+      typeof effect.value === 'object' &&
+      effect.value !== null &&
+      !Array.isArray(effect.value) &&
+      'targetStatusPriority' in effect.value &&
+      !targetStatusPrioritySchema.safeParse(
+        (effect.value as { targetStatusPriority?: unknown }).targetStatusPriority,
+      ).success
+    ) {
+      context.addIssue({
+        code: 'custom',
+        message: 'Target status priorities must name a status and valid source policy.',
       });
     }
     if (
@@ -539,6 +572,15 @@ const tagEffectSchema = z
         message: 'Status stacking must define a status, positive increment/cap, and source path.',
       });
     }
+    if (
+      effect.type === 'status_exchange' &&
+      !statusExchangeValueSchema.safeParse(effect.value).success
+    ) {
+      context.addIssue({
+        code: 'custom',
+        message: 'Status exchanges must consume a status and define at least one reward.',
+      });
+    }
     if (effect.type === 'execute_target' && effect.value !== true) {
       context.addIssue({
         code: 'custom',
@@ -637,6 +679,12 @@ const tagRuleSchema = z
       context.addIssue({
         code: 'custom',
         message: 'Area effects must run on the environment.tick event.',
+      });
+    }
+    if (rule.effect.type === 'status_exchange' && rule.event !== 'damage.dealt') {
+      context.addIssue({
+        code: 'custom',
+        message: 'Status exchanges must run after a successful damage.dealt event.',
       });
     }
   });

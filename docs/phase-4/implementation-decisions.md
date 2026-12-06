@@ -379,3 +379,15 @@ O registro canônico define o efeito, sem enumerar quais status são mentais. A 
 ## Luz Morrendo da Besta — marca inicial de Presa (06/12/2026)
 
 Como a ficha define uma Presa singular, Luz Morrendo é uma ação de suporte racial automática com seleção normal de inimigo, prioridade configurável pela política racial e limite de um uso por combate. Aplica `race:beast-prey-mark` com Potência 1 e Duração 99 turnos; o status usa a expiração comum e fica identificado por uma tag reutilizável. A adaptação de relógio ocioso usa turnos de combate para permitir resolução em sessões offline. Este checkpoint implementa somente a marca inicial. O aumento de Potência enquanto a Besta não ataca, o consumo ao atingir a Presa, o Aumento de Ataque, a Carga e o rastreamento/transporte ainda não estão concluídos e não são considerados parte funcional desta entrega.
+
+## Luz Morrendo da Besta — crescimento, foco e conversão (06/12/2026)
+
+A marca da Besta usa as operações e gatilhos universais. `source_idle_stack` registra o contador de ataques da fonte e acrescenta Potência no turno da Presa se ele não mudou; ataques contam mesmo quando erram ou são bloqueados, pois a condição canônica é a Besta não atacar. A seleção automática prefere somente uma marca cuja `sourceActorId` corresponde à Besta que está agindo.
+
+Ao acertar a própria Presa, `status_exchange` remove a marca independentemente de o atacante aceitar ou não as recompensas. A Potência removida vira a mesma Potência de Aumento de Ataque e concede uma Carga stackable. Como a ficha não informa a quantidade de Carga nem a duração do bônus convertido, a adaptação inicial concede 1 Carga e usa Duração 1 para Carga e Aumento de Ataque, valores configuráveis no JSON e coerentes com os formatos `1/1` do catálogo. Potências permanecem sem teto adicional; o status Presa declara Duração máxima 99.
+
+O relógio ocioso foi mapeado para o fim de cada turno da entidade marcada. Isso produz passos determinísticos em combate e continuação offline e interrompe o crescimento quando o contador de ataques avança. A busca por localização exata e o transporte até o alvo ainda não têm um contrato canônico no modelo de navegação; permanecem pendentes em vez de serem convertidos em alcance/teleporte de combate presumido.
+
+### Validação deste checkpoint (06/12/2026)
+
+1.250 testes em 65 arquivos; cobertura V8 100% — statements 7.291/7.291, branches 7.918/7.918, functions 1.721/1.721 e lines 6.602/6.602. Typecheck, ESLint, Prettier, validação do conteúdo/changelog, build web/Capacitor, `assembleDebug` e `lintDebug` passaram. APK local de 15.671.028 bytes, SHA-256 `cf13545e079f2e71b90384cf3fe0ba679d57c59223da63aab2be86596cf755e5`.

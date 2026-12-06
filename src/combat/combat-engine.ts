@@ -1071,23 +1071,37 @@ function targetFor(
   }
   const prioritizedTargets = new Set(
     eligible
-      .filter(
-        (candidate) =>
-          !allies &&
-          evaluateTagEffects(
-            candidate.tags,
-            'targeting.check',
-            {
-              actor: actorView(actor, actors),
-              attacker: actorView(actor, actors),
-              target: actorView(candidate, actors),
-              action,
-            },
-            tagRegistry,
-          ).some(
-            (effect) => effect.type === 'targeting_modifier' && effect.value === 'forced_target',
-          ),
-      )
+      .filter((candidate) => {
+        if (allies) return false;
+        const context = {
+          actor: actorView(actor, actors),
+          attacker: actorView(actor, actors),
+          target: actorView(candidate, actors),
+          action,
+        };
+        const effects = [
+          ...evaluateTagEffects(candidate.tags, 'targeting.check', context, tagRegistry),
+          ...evaluateTagEffects(actor.tags, 'targeting.check', context, tagRegistry),
+        ];
+        return effects.some((effect) => {
+          if (effect.type !== 'targeting_modifier') return false;
+          if (effect.value === 'forced_target') return true;
+          if (typeof effect.value !== 'object' || effect.value === null) return false;
+          const priority = (
+            effect.value as {
+              targetStatusPriority?: { statusId?: string; source?: string };
+            }
+          ).targetStatusPriority;
+          return Boolean(
+            priority?.statusId &&
+            candidate.effects.some(
+              (status) =>
+                status.id === priority.statusId &&
+                (priority.source !== 'attacker' || status.sourceActorId === actor.id),
+            ),
+          );
+        });
+      })
       .map((candidate) => candidate.id),
   );
   const sharedFocusTargetId = !allies
@@ -1794,6 +1808,15 @@ function applyStatus(
     maxDuration,
     Math.max(1, Math.floor(adjustedDurationMs / 1_000)),
   );
+  const mechanicCounters = { ...(effect.mechanicCounters ?? {}) };
+  for (const operation of mechanics?.operations ?? []) {
+    if (
+      operation.operation === 'source_idle_stack' &&
+      mechanicCounters[operation.stateKey] === undefined
+    ) {
+      mechanicCounters[operation.stateKey] = sourceActor.attacksTaken ?? 0;
+    }
+  }
   const incoming = {
     ...effect,
     potency: Math.min(
@@ -1817,6 +1840,7 @@ function applyStatus(
         : effect.shieldRemaining,
     persistent,
     elapsedTurns: effect.elapsedTurns ?? 0,
+    mechanicCounters,
     skipTurnAtActionCount:
       resolvingActorId === target.id
         ? (target.actionsTaken ?? 0) + 1
@@ -3331,6 +3355,79 @@ function processDamageReactions(
     if (!recordTagHit(attacker, effect)) continue;
     if (hasTagUsageConstraint(effect)) recordTagEffectUse(attacker, effect);
     if (
+      effect.type === 'status_exchange' &&
+      typeof effect.value === 'object' &&
+      effect.value !== null
+    ) {
+      const exchange = effect.value as {
+        consumeStatusId: string;
+        consumeSource?: 'attacker' | 'any';
+        rewards: Array<{
+          status: AppliedCombatEffect & { potency: number };
+          potencyPerConsumed?: number;
+          stack?: boolean;
+        }>;
+      };
+      const consumed = defender.effects.find(({ id }) => id === exchange.consumeStatusId);
+      if (
+        !consumed ||
+        (exchange.consumeSource !== 'any' && consumed.sourceActorId !== attacker.id)
+      ) {
+        continue;
+      }
+      const consumedPotency = Math.max(1, Math.floor(consumed.potency ?? 1));
+      removeActorEffects(defender, (candidate) => candidate === consumed);
+      entry.effectsApplied.push(`status-consumed:${consumed.id}`);
+      for (const reward of exchange.rewards) {
+        const rewardPotency =
+          reward.potencyPerConsumed === undefined
+            ? reward.status.potency
+            : Math.max(
+                1,
+                Math.floor(reward.status.potency + consumedPotency * reward.potencyPerConsumed),
+              );
+        const status = sourcedStatus(
+          { ...reward.status, potency: rewardPotency },
+          { kind: 'race', id: effect.tagId },
+        );
+        if (reward.stack) {
+          const stackEffect: TagEffect = {
+            ...effect,
+            value: {
+              status,
+              potencyPerTrigger: rewardPotency,
+              sourcePath: 'attacker.id',
+            },
+          };
+          if (
+            applyStatusStackReaction(state, attacker, attacker, stackEffect, {
+              attacker: { id: attacker.id },
+            })
+          ) {
+            entry.effectsApplied.push(`${attacker.id}:${status.id}`);
+          }
+          continue;
+        }
+        if (statusIsImmune(attacker, status, state.tagRegistry, attacker, state.statusRegistry))
+          continue;
+        if (
+          applyStatus(
+            attacker,
+            status,
+            state.nowMs,
+            attacker,
+            state.tagRegistry,
+            state.statusRegistry ?? CORE_STATUS_REGISTRY,
+            state.resolvingActorId,
+            1,
+            state,
+          )
+        ) {
+          entry.effectsApplied.push(`${attacker.id}:${status.id}`);
+        }
+      }
+      entry.tagInteractions.push(...interactionLogs([effect]));
+    } else if (
       (effect.type === 'vampirism' || effect.type === 'flat_vampirism') &&
       typeof effect.value === 'number' &&
       effect.value > 0 &&
@@ -3918,6 +4015,30 @@ function processStatusMechanics(
     );
     for (const operation of operations) {
       if (target.state !== 'alive') break;
+      if (operation.operation === 'source_idle_stack') {
+        const source = state.actors.find((candidate) => candidate.id === effect.sourceActorId);
+        if (!source) continue;
+        effect.mechanicCounters ??= {};
+        const previousAttacks =
+          effect.mechanicCounters[operation.stateKey] ?? source.attacksTaken ?? 0;
+        const currentAttacks = source.attacksTaken ?? 0;
+        if (currentAttacks === previousAttacks) {
+          const mechanics = resolveStatusMechanics(
+            effect,
+            state.statusRegistry ?? CORE_STATUS_REGISTRY,
+          );
+          const maximum = Math.min(
+            mechanics?.maxPotency ?? MAX_STATUS_VALUE,
+            target.statusPotencyCaps?.[effect.id] ?? MAX_STATUS_VALUE,
+          );
+          effect.potency = Math.min(
+            maximum,
+            Math.max(1, Math.floor((effect.potency ?? 1) + operation.amountPerTrigger)),
+          );
+        }
+        effect.mechanicCounters[operation.stateKey] = currentAttacks;
+        continue;
+      }
       if (operation.operation === 'status_consume') {
         const costStatus = target.effects.find((candidate) => candidate.id === operation.statusId);
         const availableCost = costStatus ? Math.max(1, costStatus.potency ?? 1) : 0;
@@ -4900,6 +5021,7 @@ function processAction(state: CombatState, actor: CombatActor): void {
   const actionUsed = runActionUsedReactions(state, actor, target, action);
   environmentalTags.push(...actionUsed.applied);
   if (action.damage) {
+    actor.attacksTaken = (actor.attacksTaken ?? 0) + 1;
     const damagingAction: DamagingCombatAction = { ...action, damage: action.damage };
     const targets = isAreaAction(action)
       ? areaTargets(action, actor, state.actors, state.tagRegistry)
@@ -5119,7 +5241,7 @@ function applyStatusStackReaction(
       ...configuration.status,
       potency: currentPotency + increment,
       counter: configuration.status.counter ?? 0,
-      persistent: configuration.status.persistent ?? true,
+      persistent: configuration.status.persistent ?? (configuration.status.counter ?? 0) === 0,
       sourceActorId: sourceId,
       sourcePotencies: {
         ...sourcePotencies,

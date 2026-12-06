@@ -957,6 +957,14 @@ const statusDependencyOperationSchema = z
     recoveryExcludedStatusIds: z.array(id).optional(),
   })
   .passthrough();
+const statusIdleStackOperationSchema = z
+  .object({
+    trigger: z.literal('turn_end'),
+    operation: z.literal('source_idle_stack'),
+    stateKey: id,
+    amountPerTrigger: z.number().finite().positive(),
+  })
+  .passthrough();
 const statusRemoveOperationSchema = z
   .object({
     trigger: z.enum(['turn_end', 'action_start']),
@@ -1094,6 +1102,7 @@ export const statusMechanicsSchema = z
         statusResourceTransferOperationSchema,
         statusConsumeOperationSchema,
         statusDependencyOperationSchema,
+        statusIdleStackOperationSchema,
         statusRemoveOperationSchema,
         statusApplyOperationSchema,
         statusDecayOperationSchema,

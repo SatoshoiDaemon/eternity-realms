@@ -9484,6 +9484,387 @@ describe('deterministic event combat', () => {
     expect(result.log.find(({ actorId }) => actorId === beast.id)?.actionId).toBe(markAction?.id);
   });
 
+  it('adds one potency to Beast prey only when the Beast has not attacked since the prior turn', () => {
+    const content = loadOfficialContent();
+    const race = content.races.get('beast')!;
+    const wait: CombatAction = {
+      id: 'test:wait-without-attacking',
+      name: 'Wait',
+      kind: 'guard',
+      target: 'self',
+      intervalMs: 5_000,
+      accuracy: 1,
+    };
+    const beast = actor('a-idle-beast', 'party', {
+      speciesId: race.id,
+      actions: [wait],
+      actionPriority: [wait.id],
+      nextEventAt: 0,
+      attacksTaken: 0,
+    });
+    const mark = content.effects.get('race:beast-prey-mark')!;
+    const prey = actor('z-idle-prey', 'enemy', {
+      actions: [wait],
+      actionPriority: [wait.id],
+      nextEventAt: 1_000,
+      effects: [
+        {
+          id: mark.id,
+          category: 'racial',
+          potency: 1,
+          counter: 99,
+          source: { kind: 'race', id: race.id },
+          sourceActorId: beast.id,
+          mechanics: mark.payload.mechanics as AppliedCombatEffect['mechanics'],
+          mechanicCounters: { 'source-attacks': 0 },
+        },
+      ],
+    });
+    const result = advanceCombat(
+      createCombatState(
+        'beast-prey-grows-while-idle',
+        [beast, prey],
+        713,
+        {},
+        [...content.enemyTags.values()],
+        [...content.effects.values()] as unknown as CombatStatusDefinition[],
+      ),
+      1_000,
+    );
+
+    expect(result.actors.find(({ id }) => id === prey.id)?.effects).toContainEqual(
+      expect.objectContaining({ id: mark.id, potency: 2 }),
+    );
+
+    const attackedBeast = actor('a-active-beast', 'party', {
+      actions: [strike],
+      actionPriority: [strike.id],
+      nextEventAt: 0,
+      attacksTaken: 0,
+    });
+    const decoy = actor('m-decoy', 'enemy', { nextEventAt: 10_000 });
+    const markedPrey = actor('z-marked-prey', 'enemy', {
+      actions: [wait],
+      actionPriority: [wait.id],
+      nextEventAt: 1_000,
+      effects: [
+        {
+          id: mark.id,
+          category: 'racial',
+          potency: 1,
+          counter: 99,
+          source: { kind: 'race', id: race.id },
+          sourceActorId: attackedBeast.id,
+          mechanics: mark.payload.mechanics as AppliedCombatEffect['mechanics'],
+          mechanicCounters: { 'source-attacks': 0 },
+        },
+      ],
+    });
+    const afterAttack = advanceCombat(
+      createCombatState(
+        'beast-prey-pauses-after-an-attack',
+        [attackedBeast, decoy, markedPrey],
+        714,
+        {},
+        [...content.enemyTags.values()],
+        [...content.effects.values()] as unknown as CombatStatusDefinition[],
+      ),
+      1_000,
+    );
+
+    expect(
+      afterAttack.actors.find(({ id }) => id === attackedBeast.id)?.attacksTaken,
+    ).toBeGreaterThan(0);
+    expect(afterAttack.actors.find(({ id }) => id === markedPrey.id)?.effects).toContainEqual(
+      expect.objectContaining({ id: mark.id, potency: 1 }),
+    );
+  });
+
+  it('prioritizes and consumes Beast prey on a hit, converting its potency to attack and charge', () => {
+    const content = loadOfficialContent();
+    const race = content.races.get('beast')!;
+    const markedPrey = actor('z-marked-prey', 'enemy', {
+      hp: { current: 500, maximum: 500 },
+      effects: [
+        {
+          id: 'race:beast-prey-mark',
+          category: 'racial',
+          potency: 3,
+          counter: 99,
+          source: { kind: 'race', id: race.id },
+          sourceActorId: 'm-beast',
+        },
+      ],
+    });
+    const unmarkedEnemy = actor('a-unmarked-enemy', 'enemy', {
+      hp: { current: 500, maximum: 500 },
+    });
+    const beast = actor('m-beast', 'party', {
+      speciesId: race.id,
+      tags: race.combatTags!,
+      effects: [
+        {
+          id: 'core:charge',
+          category: 'buff',
+          potency: 2,
+          counter: 1,
+          sourceActorId: 'm-beast',
+        },
+      ],
+      actions: [{ ...strike, id: 'test:beast-attack', damage: { ...strike.damage!, amount: 1 } }],
+      actionPriority: ['test:beast-attack'],
+    });
+    markedPrey.effects[0]!.sourceActorId = beast.id;
+    const result = advanceCombat(
+      createCombatState(
+        'beast-attacks-its-marked-prey',
+        [beast, unmarkedEnemy, markedPrey],
+        715,
+        {},
+        [...content.enemyTags.values()],
+        [...content.effects.values()] as unknown as CombatStatusDefinition[],
+      ),
+      0,
+    );
+    const resolvedBeast = result.actors.find(({ id }) => id === beast.id)!;
+
+    expect(result.log.find(({ actorId }) => actorId === beast.id)?.targetId).toBe(markedPrey.id);
+    expect(result.actors.find(({ id }) => id === markedPrey.id)?.effects).not.toContainEqual(
+      expect.objectContaining({ id: 'race:beast-prey-mark' }),
+    );
+    expect(resolvedBeast.effects).toContainEqual(
+      expect.objectContaining({ id: 'core:attack-increase', potency: 3, counter: 1 }),
+    );
+    expect(resolvedBeast.effects).toContainEqual(
+      expect.objectContaining({ id: 'core:charge', potency: 3, persistent: false }),
+    );
+    expect(resolvedBeast.attacksTaken).toBe(1);
+  });
+
+  it('ignores non-priority targeting modifier values declared by other content', () => {
+    const content = loadOfficialContent();
+    const template = content.enemyTags.get('base:beast')!;
+    const customTag = {
+      ...template,
+      id: 'mod:non-priority-targeting-value',
+      modifiers: [
+        {
+          ...template.modifiers[0]!,
+          id: 'non-priority-target-value',
+          event: 'targeting.check',
+          conditions: [],
+          interactionId: 'mod:non-priority-target-value',
+          effect: { type: 'targeting_modifier' as const, value: 'ordinary' },
+        },
+      ],
+    };
+    const beast = actor('m-mod-targeting', 'party', {
+      tags: [customTag.id],
+      actions: [strike],
+      actionPriority: [strike.id],
+    });
+    const firstTarget = actor('a-target', 'enemy');
+    const secondTarget = actor('z-target', 'enemy');
+    const result = advanceCombat(
+      createCombatState(
+        'non-priority-targeting-value',
+        [beast, firstTarget, secondTarget],
+        718,
+        {},
+        [...content.enemyTags.values(), customTag],
+        [...content.effects.values()] as unknown as CombatStatusDefinition[],
+      ),
+      0,
+    );
+
+    expect(result.log.find(({ actorId }) => actorId === beast.id)?.targetId).toBe(firstTarget.id);
+  });
+
+  it('only consumes prey owned by the attacker and respects immunity to converted rewards', () => {
+    const content = loadOfficialContent();
+    const race = content.races.get('beast')!;
+    const mark = content.effects.get('race:beast-prey-mark')!;
+    const play = (
+      beastId: string,
+      sourceActorId: string,
+      statusImmunities: string[] = [],
+      options: {
+        omitPotency?: boolean;
+        omitStatusRegistry?: boolean;
+        existingAttackPotency?: number;
+      } = {},
+    ) => {
+      const prey = actor(`z-prey-${beastId}`, 'enemy', {
+        effects: [
+          {
+            id: mark.id,
+            category: 'racial',
+            ...(options.omitPotency ? {} : { potency: 3 }),
+            counter: 99,
+            source: { kind: 'race', id: race.id },
+            sourceActorId,
+          },
+        ],
+      });
+      const beast = actor(beastId, 'party', {
+        speciesId: race.id,
+        tags: race.combatTags!,
+        statusImmunities,
+        effects:
+          options.existingAttackPotency === undefined
+            ? []
+            : [
+                {
+                  id: 'core:attack-increase',
+                  category: 'buff',
+                  potency: options.existingAttackPotency,
+                  counter: 99,
+                  sourceActorId: beastId,
+                },
+              ],
+        actions: [
+          { ...strike, id: `test:${beastId}-attack`, damage: { ...strike.damage!, amount: 1 } },
+        ],
+        actionPriority: [`test:${beastId}-attack`],
+      });
+      prey.effects[0]!.sourceActorId = sourceActorId;
+      const state = createCombatState(
+        `beast-prey-reward-${beastId}`,
+        [beast, prey],
+        716,
+        {},
+        [...content.enemyTags.values()],
+        [...content.effects.values()] as unknown as CombatStatusDefinition[],
+      );
+      if (options.omitPotency) {
+        const activeMark = state.actors
+          .find(({ id }) => id === prey.id)
+          ?.effects.find(({ id }) => id === mark.id);
+        if (activeMark) delete activeMark.potency;
+      }
+      if (options.omitStatusRegistry) delete state.statusRegistry;
+      const result = advanceCombat(state, 0);
+      return { beast: result.actors.find(({ id }) => id === beastId)!, prey: result.actors[1]! };
+    };
+
+    const foreignMark = play('m-foreign-mark', 'another-beast');
+    expect(foreignMark.prey.effects).toContainEqual(
+      expect.objectContaining({ id: mark.id, sourceActorId: 'another-beast' }),
+    );
+    expect(foreignMark.beast.effects).not.toContainEqual(
+      expect.objectContaining({ id: 'core:attack-increase' }),
+    );
+    expect(foreignMark.beast.effects).not.toContainEqual(
+      expect.objectContaining({ id: 'core:charge' }),
+    );
+
+    const immuneReward = play('m-immune-reward', 'm-immune-reward', ['core:attack-increase']);
+    expect(immuneReward.prey.effects).not.toContainEqual(expect.objectContaining({ id: mark.id }));
+    expect(immuneReward.beast.effects).not.toContainEqual(
+      expect.objectContaining({ id: 'core:attack-increase' }),
+    );
+    expect(immuneReward.beast.effects).toContainEqual(
+      expect.objectContaining({ id: 'core:charge', potency: 1 }),
+    );
+
+    const immuneCharge = play('m-immune-charge', 'm-immune-charge', ['core:charge']);
+    expect(immuneCharge.prey.effects).not.toContainEqual(expect.objectContaining({ id: mark.id }));
+    expect(immuneCharge.beast.effects).toContainEqual(
+      expect.objectContaining({ id: 'core:attack-increase', potency: 3 }),
+    );
+    expect(immuneCharge.beast.effects).not.toContainEqual(
+      expect.objectContaining({ id: 'core:charge', potency: 3 }),
+    );
+
+    const strongerExisting = play('m-stronger-attack', 'm-stronger-attack', [], {
+      existingAttackPotency: 5,
+    });
+    expect(strongerExisting.prey.effects).not.toContainEqual(
+      expect.objectContaining({ id: mark.id }),
+    );
+    expect(strongerExisting.beast.effects).toContainEqual(
+      expect.objectContaining({ id: 'core:attack-increase', potency: 5 }),
+    );
+
+    const defaults = play('m-default-reward', 'm-default-reward', [], {
+      omitPotency: true,
+      omitStatusRegistry: true,
+    });
+    expect(defaults.prey.effects).not.toContainEqual(expect.objectContaining({ id: mark.id }));
+    expect(defaults.beast.effects).toContainEqual(
+      expect.objectContaining({ id: 'core:attack-increase', potency: 1 }),
+    );
+  });
+
+  it('does not grow orphaned prey marks and obeys the target potency cap', () => {
+    const content = loadOfficialContent();
+    const mark = content.effects.get('race:beast-prey-mark')!;
+    const wait: CombatAction = {
+      id: 'test:wait-for-prey-growth',
+      name: 'Wait',
+      kind: 'guard',
+      target: 'self',
+      intervalMs: 5_000,
+      accuracy: 1,
+    };
+    const source = actor('a-idle-source', 'party', {
+      actions: [wait],
+      actionPriority: [wait.id],
+      nextEventAt: 5_000,
+    });
+    const orphaned = actor('m-orphaned-prey', 'enemy', {
+      actions: [wait],
+      actionPriority: [wait.id],
+      nextEventAt: 1_000,
+      effects: [
+        {
+          id: mark.id,
+          category: 'racial',
+          potency: 1,
+          counter: 99,
+          sourceActorId: 'missing-source',
+          mechanics: mark.payload.mechanics as AppliedCombatEffect['mechanics'],
+          mechanicCounters: {},
+        },
+      ],
+    });
+    const capped = actor('z-capped-prey', 'enemy', {
+      actions: [wait],
+      actionPriority: [wait.id],
+      nextEventAt: 1_000,
+      statusPotencyCaps: { [mark.id]: 1 },
+      effects: [
+        {
+          id: mark.id,
+          category: 'racial',
+          counter: 99,
+          sourceActorId: source.id,
+          mechanics: mark.payload.mechanics as AppliedCombatEffect['mechanics'],
+        },
+      ],
+    });
+    const state = createCombatState(
+      'orphaned-and-capped-prey',
+      [source, orphaned, capped],
+      717,
+      {},
+      [...content.enemyTags.values()],
+      [...content.effects.values()] as unknown as CombatStatusDefinition[],
+    );
+    const cappedMark = state.actors
+      .find(({ id }) => id === capped.id)
+      ?.effects.find(({ id }) => id === mark.id);
+    if (cappedMark) delete cappedMark.potency;
+    delete state.statusRegistry;
+    const result = advanceCombat(state, 1_000);
+
+    for (const prey of [orphaned, capped]) {
+      expect(result.actors.find(({ id }) => id === prey.id)?.effects).toContainEqual(
+        expect.objectContaining({ id: mark.id, potency: 1 }),
+      );
+    }
+  });
+
   it('uses legacy sourceActorId for source-bound modifiers without a potency map', () => {
     const sourceBoundModifier: AppliedCombatEffect = {
       id: 'test:source-bound-attack-reduction',

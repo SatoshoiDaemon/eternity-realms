@@ -118,4 +118,40 @@ describe('canonical status effect catalogue', () => {
       ],
     });
   });
+
+  it('validates source-idle potency growth with a declared counter and positive amount', () => {
+    expect(
+      statusMechanicsSchema.parse({
+        operations: [
+          {
+            trigger: 'turn_end',
+            operation: 'source_idle_stack',
+            stateKey: 'source-attacks',
+            amountPerTrigger: 1,
+          },
+        ],
+      }).operations,
+    ).toEqual([
+      {
+        trigger: 'turn_end',
+        operation: 'source_idle_stack',
+        stateKey: 'source-attacks',
+        amountPerTrigger: 1,
+      },
+    ]);
+    for (const amountPerTrigger of [0, -1]) {
+      expect(
+        statusMechanicsSchema.safeParse({
+          operations: [
+            {
+              trigger: 'turn_end',
+              operation: 'source_idle_stack',
+              stateKey: 'source-attacks',
+              amountPerTrigger,
+            },
+          ],
+        }).success,
+      ).toBe(false);
+    }
+  });
 });
