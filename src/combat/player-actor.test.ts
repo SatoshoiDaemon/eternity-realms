@@ -616,7 +616,18 @@ describe('shared character combat contract', () => {
       }),
     );
     expect(
-      result.log.filter(({ effectsApplied }) => effectsApplied.includes('core:confusion')).length,
+      result.log.some(({ effectsApplied }) =>
+        effectsApplied.includes(`${dragonborn.id}:core:stun`),
+      ),
+    ).toBe(true);
+    expect(result.log.some(({ effectsApplied }) => effectsApplied.includes('core:silence'))).toBe(
+      true,
+    );
+    expect(
+      result.log.filter(
+        ({ actorId, timeMs, effectsApplied }) =>
+          actorId === dragonborn.id && timeMs > 0 && effectsApplied.includes('core:confusion'),
+      ).length,
     ).toBeGreaterThanOrEqual(4);
   });
 
