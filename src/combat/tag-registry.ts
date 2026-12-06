@@ -155,12 +155,14 @@ const supportStatusSchema = z
     category: z.string().trim().min(1),
     potency: z.number().finite().nonnegative().default(1),
     counter: z.number().finite().nonnegative().default(1),
+    mechanics: statusMechanicsSchema.optional(),
   })
   .passthrough();
 const statusStackValueSchema = z.object({
   status: supportStatusSchema,
   potencyPerTrigger: z.number().finite().positive(),
   maximumPotency: z.number().finite().positive().optional(),
+  maximumPotencyPerSource: z.number().finite().positive().optional(),
   sourcePath: z.string().trim().min(1),
 });
 const copyStatusOptionsSchema = z.object({

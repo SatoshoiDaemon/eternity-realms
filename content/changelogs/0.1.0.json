@@ -126,7 +126,9 @@
       "A operação universal `status_remove` reage a eventos declarativos e remove um status do dono ou do counterpart; Yordles recebem o dobro de Potência em debuffs/controle e perdem Carga ao serem capturados.",
       "Checkpoint Magia de Captura Yordle: 1.228 testes passaram com 100% de cobertura em statements, branches, functions e lines; APK Android e lintDebug passaram.",
       "Bestas aplicam Sangramento 12/1 ao acertar com o corpo ou uma arma natural; a tag universal exige dano físico e não ativa em armas comuns ou ataques mágicos.",
-      "Checkpoint de Besta: 1.230 testes passaram com 100% de cobertura em statements, branches, functions e lines; build web, APK Android e lintDebug passaram."
+      "Checkpoint Sangramento corporal da Besta: 1.230 testes passaram com 100% de cobertura em statements, branches, functions e lines; build web, APK Android e lintDebug passaram.",
+      "Evolução por Confronto aplica Proteção 1/1 contra cada atacante que causa dano à Besta; o motor universal rastreia e limita a 10 Potências por fonte, sem transferir a mitigação entre atacantes.",
+      "Checkpoint Evolução por Confronto da Besta: 1.234 testes passaram com 100% de cobertura (statements 7.228/7.228, branches 7.834/7.834, functions 1.717/1.717, lines 6.547/6.547); typecheck, lint, formato, registry, build web, APK debug e lintDebug Android passaram. APK local: 15.667.134 bytes, SHA-256 7da50a2f302295f4b9bfc1b9ba98cbfa8e5db9240af959433a473fae8f9d6af1. Luz Morrendo e os outros traços da Besta continuam pendentes."
     ],
     "improved": [
       "Interface adaptada para telas Android e áreas seguras do sistema.",

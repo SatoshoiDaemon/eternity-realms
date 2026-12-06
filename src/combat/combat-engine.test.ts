@@ -9259,6 +9259,202 @@ describe('deterministic event combat', () => {
     expect(magicalHit.effects).not.toContainEqual(expect.objectContaining({ id: 'core:bleeding' }));
   });
 
+  it('stacks received-damage Protection by source through universal status reactions', () => {
+    const content = loadOfficialContent();
+    const race = content.races.get('beast')!;
+    const protectionTag = content.enemyTags.get('race:beast-confrontation')!;
+    expect(race.combatTags).toContain(protectionTag.id);
+    const beast = actor('a-beast', 'party', {
+      speciesId: race.id,
+      tags: race.combatTags!,
+      hp: { current: 1_000, maximum: 1_000 },
+      actions: [],
+    });
+    const firstSource = actor('m-source-a', 'enemy', {
+      actions: [{ ...strike, intervalMs: 2_000 }],
+      actionPriority: [strike.id],
+    });
+    const secondSourceAction: CombatAction = {
+      ...strike,
+      id: 'test:confrontation-magic-source',
+      kind: 'magic',
+      damage: { ...strike.damage!, channel: 'magical' },
+    };
+    const secondSource = actor('z-source-b', 'enemy', {
+      actions: [{ ...secondSourceAction, maxUsesPerCombat: 1 }],
+      actionPriority: [secondSourceAction.id],
+      nextEventAt: 1_000,
+    });
+    const initial = createCombatState(
+      'source-specific-confrontation',
+      [beast, firstSource, secondSource],
+      611,
+      {},
+      [...content.enemyTags.values()],
+      [...content.effects.values()] as unknown as CombatStatusDefinition[],
+    );
+
+    const secondSourceHit = advanceCombat(initial, 1_000);
+    expect(
+      secondSourceHit.log.find(({ actorId }) => actorId === secondSource.id)?.damageFinal,
+    ).toBe(40);
+
+    const adapted = advanceCombat(secondSourceHit, 2_000);
+    expect(
+      adapted.log.filter(({ actorId }) => actorId === firstSource.id).at(-1)?.damageFinal,
+    ).toBe(36);
+    expect(adapted.actors.find(({ id }) => id === beast.id)?.effects).toContainEqual(
+      expect.objectContaining({
+        id: 'core:protection',
+        potency: 3,
+        sourcePotencies: { [firstSource.id]: 2, [secondSource.id]: 1 },
+        combatOnly: true,
+      }),
+    );
+
+    const heavyStrike: CombatAction = {
+      ...strike,
+      id: 'test:repeated-confrontation-strike',
+      intervalMs: 1_000,
+      damage: { ...strike.damage!, amount: 100 },
+    };
+    const capped = advanceCombat(
+      createCombatState(
+        'confrontation-protection-cap',
+        [
+          actor('a-adaptive-beast', 'party', {
+            tags: [protectionTag.id],
+            hp: { current: 100_000, maximum: 100_000 },
+            actions: [],
+          }),
+          ...['m-repeated-source-a', 'z-repeated-source-b'].map((id) =>
+            actor(id, 'enemy', {
+              actions: [heavyStrike],
+              actionPriority: [heavyStrike.id],
+            }),
+          ),
+        ],
+        612,
+        {},
+        [...content.enemyTags.values()],
+        [...content.effects.values()] as unknown as CombatStatusDefinition[],
+      ),
+      10_000,
+    );
+    expect(capped.actors.find(({ id }) => id === 'a-adaptive-beast')?.effects).toContainEqual(
+      expect.objectContaining({
+        id: 'core:protection',
+        potency: 20,
+        sourcePotencies: { 'm-repeated-source-a': 10, 'z-repeated-source-b': 10 },
+      }),
+    );
+  });
+
+  it('uses legacy sourceActorId for source-bound modifiers without a potency map', () => {
+    const sourceBoundModifier: AppliedCombatEffect = {
+      id: 'test:source-bound-attack-reduction',
+      category: 'buff',
+      potency: 2,
+      counter: 0,
+      persistent: true,
+      sourceActorId: 'z-defender',
+      mechanics: {
+        operations: [],
+        modifiers: [
+          {
+            target: 'outgoing_damage',
+            mode: 'multiply',
+            valuePerPotency: -0.25,
+            onlyAgainstSource: true,
+          },
+        ],
+      },
+    };
+    const result = advanceCombat(
+      createCombatState(
+        'legacy-source-bound-modifier',
+        [
+          actor('a-attacker', 'party', { effects: [sourceBoundModifier] }),
+          actor('z-defender', 'enemy', { actions: [] }),
+        ],
+        613,
+      ),
+      0,
+    );
+
+    expect(result.log.find(({ actorId }) => actorId === 'a-attacker')?.damageFinal).toBe(20);
+  });
+
+  it('counts limited damage-received status stacks through the universal reaction path', () => {
+    const content = loadOfficialContent();
+    const protectionTag = content.enemyTags.get('race:beast-confrontation')!;
+    const limitedTag = loadTagRegistry([
+      {
+        ...protectionTag,
+        id: 'race:test-limited-confrontation',
+        modifiers: [
+          {
+            ...protectionTag.modifiers[0]!,
+            id: 'limited-confrontation-stack',
+            maxUsesPerCombat: 2,
+            effect: {
+              type: 'status_stack',
+              value: {
+                status: {
+                  id: 'core:protection',
+                  category: 'buff',
+                  potency: 1,
+                  counter: 0,
+                  persistent: true,
+                  combatOnly: true,
+                  mechanics: {
+                    operations: [],
+                    modifiers: [
+                      {
+                        target: 'incoming_damage',
+                        mode: 'multiply',
+                        valuePerPotency: -0.01,
+                        onlyAgainstSource: true,
+                      },
+                    ],
+                  },
+                },
+                potencyPerTrigger: 1,
+                maximumPotencyPerSource: 1,
+                sourcePath: 'attacker.id',
+              },
+            },
+          },
+        ],
+      },
+    ])[0]!;
+    const state = createCombatState(
+      'limited-damage-received-stack',
+      [
+        actor('a-beast', 'party', {
+          tags: [limitedTag.id],
+          hp: { current: 1_000, maximum: 1_000 },
+          actions: [],
+        }),
+        actor('z-source', 'enemy'),
+      ],
+      614,
+      {},
+      [limitedTag],
+    );
+    const result = advanceCombat(state, 1_000);
+    const beast = result.actors.find(({ id }) => id === 'a-beast')!;
+
+    expect(beast.tagUseCounts?.['limited-confrontation-stack']).toBe(1);
+    expect(beast.effects).toContainEqual(
+      expect.objectContaining({
+        id: 'core:protection',
+        potency: 1,
+        sourcePotencies: { 'z-source': 1 },
+      }),
+    );
+  });
+
   it('runs target status reactions, stacks their payloads, and ignores malformed optional payloads', () => {
     const reactionTag = {
       id: 'mod:target-status-reactions',

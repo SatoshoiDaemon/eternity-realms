@@ -81,11 +81,11 @@ function matchingContext(conditions: TagCondition[]): Record<string, unknown> {
 const registry = loadTagRegistry(BASE_ENEMY_TAGS);
 
 describe('data driven enemy tags', () => {
-  it('loads the complete namespaced 69 tag core registry including declarative markers', () => {
-    expect(registry).toHaveLength(69);
+  it('loads the complete namespaced 70 tag core registry including declarative markers', () => {
+    expect(registry).toHaveLength(70);
     expect(registry.every((tag) => tag.id.includes(':'))).toBe(true);
     expect(registry.find(({ id }) => id === 'base:malignant')?.modifiers).toEqual([]);
-    expect(new Set(registry.map((tag) => tag.id)).size).toBe(69);
+    expect(new Set(registry.map((tag) => tag.id)).size).toBe(70);
     expect(registry.find(({ id }) => id === 'base:divine')?.properties).toContain('divine-source');
     expect(registry.find(({ id }) => id === 'base:profane')?.properties).toContain(
       'profane-source',
@@ -1056,14 +1056,14 @@ describe('data driven enemy tags', () => {
   });
 
   it('validates source-tracked status stacking values', () => {
-    const statusStack = (value: unknown) => ({
+    const statusStack = (value: unknown, event = 'combat.loss') => ({
       ...registry[0]!,
       id: 'test:status-stack',
       modifiers: [
         {
           ...registry[0]!.modifiers[0]!,
           id: 'test:status-stack:rule',
-          event: 'combat.loss',
+          event,
           interactionId: 'test:status-stack',
           effect: { type: 'status_stack', value },
         },
@@ -1079,14 +1079,27 @@ describe('data driven enemy tags', () => {
       },
       potencyPerTrigger: 2,
       maximumPotency: 8,
+      maximumPotencyPerSource: 4,
       sourcePath: 'opponent.speciesId',
     };
 
     expect(loadTagRegistry([statusStack(valid)])).toHaveLength(1);
+    expect(
+      loadTagRegistry([statusStack({ ...valid, maximumPotency: undefined }, 'damage.received')]),
+    ).toHaveLength(1);
     for (const invalid of [
       undefined,
       { ...valid, potencyPerTrigger: 0 },
       { ...valid, maximumPotency: Number.POSITIVE_INFINITY },
+      { ...valid, maximumPotencyPerSource: 0 },
+      { ...valid, maximumPotencyPerSource: Number.POSITIVE_INFINITY },
+      {
+        ...valid,
+        status: {
+          ...valid.status,
+          mechanics: { operations: [{ trigger: 'damage.received', operation: 'invalid' }] },
+        },
+      },
       { ...valid, sourcePath: ' ' },
       { ...valid, status: undefined },
     ]) {

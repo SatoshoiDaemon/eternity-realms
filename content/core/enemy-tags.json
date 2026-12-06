@@ -3547,5 +3547,65 @@
     ],
     "requirements": [],
     "properties": ["natural-weapon", "bleeding"]
+  },
+  {
+    "id": "race:beast-confrontation",
+    "category": "anatomy",
+    "name": "Evolução por Confronto",
+    "description": "Cada fonte que causa dano ao corpo da Besta concede Proteção 1/1 contra aquela fonte, até 10 Potências durante o combate.",
+    "origin": "race:beast",
+    "activationConditions": ["a Besta recebe dano de uma fonte"],
+    "eventsObserved": ["damage.received"],
+    "modifiers": [
+      {
+        "id": "beast-confrontation-protection",
+        "event": "damage.received",
+        "conditions": [
+          {
+            "path": "damageRatio",
+            "op": "gt",
+            "value": 0
+          }
+        ],
+        "interactionId": "race:beast:confrontation",
+        "potency": 1,
+        "priority": 50,
+        "effect": {
+          "type": "status_stack",
+          "value": {
+            "status": {
+              "id": "core:protection",
+              "category": "buff",
+              "potency": 1,
+              "counter": 0,
+              "persistent": true,
+              "combatOnly": true,
+              "mechanics": {
+                "operations": [],
+                "modifiers": [
+                  {
+                    "target": "incoming_damage",
+                    "mode": "multiply",
+                    "valuePerPotency": -0.1,
+                    "onlyAgainstSource": true
+                  }
+                ]
+              }
+            },
+            "potencyPerTrigger": 1,
+            "maximumPotencyPerSource": 10,
+            "sourcePath": "attacker.id"
+          }
+        }
+      }
+    ],
+    "interactions": [
+      {
+        "id": "race:beast:confrontation",
+        "counterplay": "Variar as fontes de dano evita que a Besta acumule Proteção contra um único atacante."
+      }
+    ],
+    "requirements": [],
+    "properties": ["adaptive", "source-tracked-protection"]
   }
 ]

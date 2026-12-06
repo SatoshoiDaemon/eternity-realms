@@ -8352,8 +8352,13 @@
       "presença causa temor."
     ],
     "source": "Notion: Eternity Realms — Sistemas originais do RP (2026-11-08; atualização de Kitsune/2026-11-08)",
-    "adaptationNotes": "Texto canônico resumido; os efeitos marcados como incompletos ou ambíguos permanecem sem valores inventados. A adaptação mecânica aparece em combatTags e activityBonuses. Ficha da raça exposta no perfil e mecânicas quantitativas implementadas em racialMechanics, combatTag e efeitos universais. Acertos físicos corporais, sem arma equipada ou com ataque natural declarado, causam Sangramento 12/1 por regra de tag compartilhada.",
-    "combatTags": ["base:beast", "base:adaptive", "race:beast-body-bleeding"],
+    "adaptationNotes": "Texto canônico resumido; os efeitos marcados como incompletos ou ambíguos permanecem sem valores inventados. A adaptação mecânica aparece em combatTags e activityBonuses. Ficha da raça exposta no perfil e mecânicas quantitativas implementadas em racialMechanics, combatTag e efeitos universais. Ao receber dano, a Besta acumula Proteção 1/1 contra a fonte que causou o dano, até 10 Potências por fonte durante o combate; ataques físicos corporais, sem arma equipada ou com arma natural, causam Sangramento 12/1. Luz Morrendo, Presa, Maldade Encarnada e os demais traços permanecem parciais.",
+    "combatTags": [
+      "base:beast",
+      "base:adaptive",
+      "race:beast-body-bleeding",
+      "race:beast-confrontation"
+    ],
     "racialMechanics": {
       "features": [
         {

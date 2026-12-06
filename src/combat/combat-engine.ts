@@ -235,8 +235,18 @@ function normalizeInitialStatusEffects(
   return [...normalized.values()];
 }
 
-function statusModifierUnits(effect: AppliedCombatEffect, modifier: CombatStatusModifier): number {
-  const potency = effect.potency === undefined || effect.potency === 0 ? 1 : effect.potency;
+function statusModifierUnits(
+  effect: AppliedCombatEffect,
+  modifier: CombatStatusModifier,
+  sourceId?: string,
+): number {
+  const sourcePotency = modifier.onlyAgainstSource
+    ? effect.sourcePotencies === undefined
+      ? effect.potency!
+      : effect.sourcePotencies[sourceId!]!
+    : undefined;
+  const potency =
+    sourcePotency ?? (effect.potency === undefined || effect.potency === 0 ? 1 : effect.potency);
   return modifier.everyPotency ? Math.floor(potency / modifier.everyPotency) : potency;
 }
 
@@ -262,7 +272,15 @@ function statusModifiedValue(
         : modifier.attribute;
       if (target === 'attribute' && modifierAttribute !== context.attribute) continue;
       if (modifier.channel && modifier.channel !== context.channel) continue;
-      if (modifier.onlyAgainstSource && context.opponent?.id !== effect.sourceActorId) continue;
+      if (
+        modifier.onlyAgainstSource &&
+        (context.opponent?.id === undefined ||
+          (effect.sourcePotencies !== undefined
+            ? effect.sourcePotencies[context.opponent.id] === undefined
+            : context.opponent.id !== effect.sourceActorId))
+      ) {
+        continue;
+      }
       if (
         modifier.requiredActionProperties?.some(
           (property) => !context.actionProperties?.includes(property),
@@ -283,7 +301,7 @@ function statusModifiedValue(
         continue;
       }
       if (typeof valuePerPotency !== 'number' || !Number.isFinite(valuePerPotency)) continue;
-      const delta = valuePerPotency * statusModifierUnits(effect, modifier);
+      const delta = valuePerPotency * statusModifierUnits(effect, modifier, context.opponent?.id);
       next = modifier.mode === 'add' ? next + delta : next * (1 + delta);
     }
     return next;
@@ -2894,26 +2912,34 @@ function runEffects(
       entry.tagInteractions.push(...interactionLogs(triggered.rules));
     }
   }
+  const reactiveContext = {
+    damage: action.damage,
+    damageRatio: entry.damageFinal / Math.max(1, defender.hp.maximum),
+    effectiveDamage: entry.effectiveDamage === true,
+    attacker,
+    defender,
+    action,
+  };
   const reactiveEffects =
     action.damage && entry.hit && !entry.evaded && !entry.blocked
       ? onlyAvailableTagEffects(
           defender,
-          evaluateTagEffects(
-            defender.tags,
-            'damage.received',
-            {
-              damage: action.damage,
-              damageRatio: entry.damageFinal / Math.max(1, defender.hp.maximum),
-              effectiveDamage: entry.effectiveDamage === true,
-              attacker,
-              defender,
-              action,
-            },
-            state.tagRegistry,
-          ),
+          evaluateTagEffects(defender.tags, 'damage.received', reactiveContext, state.tagRegistry),
         )
       : [];
   for (const effect of reactiveEffects) {
+    if (effect.type === 'status_stack') {
+      const configuration = effect.value as StatusStackConfiguration;
+      if (applyStatusStackReaction(state, defender, defender, effect, reactiveContext)) {
+        if (hasTagUsageConstraint(effect)) recordTagEffectUse(defender, effect);
+        applied.push(`${defender.id}:${configuration.status.id}`);
+        const status = defender.effects.find(({ id }) => id === configuration.status.id)!;
+        const reactions = runStatusAppliedReactions(state, defender, defender, action, status);
+        applied.push(...reactions.applied);
+        entry.tagInteractions.push(...interactionLogs(reactions.rules));
+      }
+      continue;
+    }
     if (hasTagUsageConstraint(effect)) recordTagEffectUse(defender, effect);
     if (
       effect.type === 'on_self_effect' &&
@@ -5060,6 +5086,7 @@ interface StatusStackConfiguration {
   status: AppliedCombatEffect;
   potencyPerTrigger: number;
   maximumPotency?: number;
+  maximumPotencyPerSource?: number;
   sourcePath: string;
 }
 
@@ -5080,9 +5107,11 @@ function applyStatusStackReaction(
     (active && active.sourcePotencies === undefined ? (active.potency ?? 1) : 0);
   const trackedPotency = Object.values(sourcePotencies).reduce((total, value) => total + value, 0);
   const currentPotency = untrackedPotency + trackedPotency;
+  const sourcePotency = sourcePotencies[sourceId] ?? 0;
   const increment = Math.min(
     configuration.potencyPerTrigger,
     (configuration.maximumPotency ?? Number.POSITIVE_INFINITY) - currentPotency,
+    (configuration.maximumPotencyPerSource ?? Number.POSITIVE_INFINITY) - sourcePotency,
   );
   if (increment <= 0) return false;
   const status = sourcedStatus(
