@@ -496,4 +496,10 @@ A ficha canônica impede Vampiros de entrar em residências sem convite, mas a a
 
 A expedição declara `residentialAccess`: ID estável da residência, tags de raça que exigem convite e ID do item de entrada. O acesso universal compara essas tags com a raça e exige que o item configurado permaneça no inventário. A carta não é consumida, pois representa autorização continuada; custa inicialmente 50 Fragmentos na loja permanente, valor configurável por oferta. Só entidades com as tags declaradas precisam dela, então outras raças mantêm acesso normal. O mesmo contrato funciona com novas raças e expedições de mods sem adicionar uma condição por espécie ao domínio.
 
-O Solar e seu preço são adaptações de jogo porque a fonte não nomeia residências nem define forma de convite. A afinidade elemental Sangue exclusiva do Vampiro e a ausência de reflexos/fotografias permanecem lacunas próprias; este checkpoint não conclui a raça.
+O Solar e seu preço são adaptações de jogo porque a fonte não nomeia residências nem define forma de convite. A ausência de reflexos/fotografias permanece uma lacuna própria; este checkpoint não conclui a raça.
+
+## Afinidade inata de Sangue do Vampiro (06/12/2026)
+
+A ficha canônica dá ao Vampiro o elemento extra Sangue, sem definir alcance, forma de ataque, dano ou custo para a magia elemental. Para que a afinidade produza consequências no RPG idle, `racialMechanics.innateCombatAffinities` declara Sangue como afinidade adicional do ator. O campo é genérico para conteúdo oficial e mods, sem uma ramificação específica por raça no núcleo, e a afinidade participa de condições e interações de combate junto das afinidades energéticas.
+
+A ação automática Chicote de Sangue usa dano mágico elemental de Sangue equivalente a 1% do HP máximo do alvo e aplica Sangramento 1/2 somente quando o alvo ainda não sangra. O Sangramento permite ativar as regras raciais já existentes de conversão por Carga e regeneração próxima. Domínio mental e Hipnose mantêm prioridade maior que o ataque, preservando as respostas de controle da ficha antes do dano. A ação não consome Mana: é parte da capacidade racial e também fica sob a supressão de poderes causada por fome. O dano e o status são valores iniciais configuráveis porque a ficha não os quantifica para o combate idle.

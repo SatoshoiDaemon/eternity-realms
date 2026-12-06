@@ -356,6 +356,26 @@ describe('shared character combat contract', () => {
     expect(vampire.actionPriority).toContain('race:vampire-mental-domination');
   });
 
+  it('exposes the Vampire blood affinity and its automatic Blood Lash', () => {
+    const vampireDefinition = content.races.get('vampire')!;
+    const vampire = createCharacterCombatActor(
+      { ...character(), id: 'vampire-blood-mage', raceId: 'vampire' },
+      content.items,
+      defaults,
+      [],
+      vampireDefinition,
+    );
+    const bloodLash = vampire.actions.find(({ id }) => id === 'race:vampire-blood-lash');
+
+    expect(vampire.affinityElements).toEqual(['blood']);
+    expect(bloodLash).toMatchObject({
+      kind: 'magic',
+      properties: expect.arrayContaining(['racial', 'blood-magic']),
+      damage: { element: 'blood', elements: ['blood'], targetMaxHpFraction: 0.01 },
+      effects: [expect.objectContaining({ id: 'core:bleeding', potency: 1, counter: 2 })],
+    });
+  });
+
   it('attributes source-less racial start effects to their race', () => {
     const race = {
       ...content.races.get('human')!,

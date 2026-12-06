@@ -721,6 +721,7 @@ const racialMechanicsSchema = z.object({
   statusCapMilestones: z.array(racialStatusCapMilestoneSchema).default([]),
   combatTagMilestones: z.array(racialCombatTagMilestoneSchema).default([]),
   forms: z.array(racialFormSchema).default([]),
+  innateCombatAffinities: z.array(id).default([]),
   elementChoices: z
     .array(z.object({ id, name: z.string().trim().min(1), description: z.string() }))
     .default([]),

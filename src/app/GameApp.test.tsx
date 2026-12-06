@@ -589,6 +589,8 @@ describe('Eternity Realms navigation and play flow', () => {
 
     expect(screen.getByRole('heading', { name: 'Vampiro' })).toBeInTheDocument();
     expect(screen.getByText(/entrada em residências sem convite/)).toBeInTheDocument();
+    expect(screen.getByText(/Sangue é uma afinidade elemental extra inata/)).toBeInTheDocument();
+    expect(screen.getByText(/Chicote de Sangue atinge inimigos/)).toBeInTheDocument();
     expect(screen.getByRole('group', { name: 'Transformações raciais' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Demoníaca · nível 100/ })).toBeDisabled();
     fireEvent.click(screen.getByRole('button', { name: 'Lobo gigante' }));

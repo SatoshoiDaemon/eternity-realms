@@ -5899,6 +5899,45 @@ describe('deterministic event combat', () => {
     }
   });
 
+  it('uses the Vampire blood affinity to deal Blood damage and inflict Bleeding in combat', () => {
+    const content = loadOfficialContent();
+    const race = content.races.get('vampire')!;
+    const vampire = createCharacterCombatActor(
+      createCharacter({
+        id: 'blood-vampire',
+        name: 'Vampiro',
+        raceId: 'vampire',
+        classId: 'wanderer',
+      }),
+      content.items,
+      { accuracy: 1, intervalMs: 1_000 },
+      [],
+      race,
+    );
+    const target = actor('z-blood-target', 'enemy', {
+      hp: { current: 1_000, maximum: 1_000 },
+      actions: [],
+      effects: [
+        { id: 'core:mental-control', category: 'control', potency: 1, counter: 2 },
+        { id: 'core:charm', category: 'control', potency: 1, counter: 1 },
+        { id: 'core:illusion-cc', category: 'control', potency: 1, counter: 1 },
+      ],
+    });
+    const result = advanceCombat(
+      createCombatState('vampire-blood-affinity', [vampire, target], 138, { timeOfDay: 'night' }, [
+        ...content.enemyTags.values(),
+      ]),
+      0,
+    );
+    const wounded = result.actors.find((entry) => entry.id === target.id)!;
+
+    expect(wounded.hp.current).toBe(990);
+    expect(wounded.effects).toContainEqual(
+      expect.objectContaining({ id: 'core:bleeding', potency: 1, counter: 2 }),
+    );
+    expect(result.log.some((entry) => entry.actionId === 'race:vampire-blood-lash')).toBe(true);
+  });
+
   it.each([
     { property: 'soul-bound', actionOccurs: false },
     { property: 'ordinary', actionOccurs: true },

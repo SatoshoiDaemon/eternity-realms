@@ -271,7 +271,10 @@
       "Explosão Elemental do Elemental aplica efeitos do elemento de origem em acertos e ao receber dano pesado/HP baixo; condições AND/OR, efeitos de área e consumo de Carga usam o motor universal. Mix Elemental, forma verdadeira, voo, necessidades biológicas e custos ambientais permanecem parciais.",
       "Checkpoint Explosão Elemental: sete variantes, origem elemental sem Mana, custo de oito Cargas, limiares de dano/HP, estados próprios e cooldown de quatro ações passam por testes integrados; o Elemental e a Fase 4.1 seguem parciais.",
       "Checkpoint Explosão Elemental validado localmente: 1.304 testes em 67 arquivos; cobertura V8 100% — statements 7.461/7.461, branches 8.136/8.136, functions 1.742/1.742 e lines 6.755/6.755. Typecheck, ESLint, Prettier, 29 validações de conteúdo, changelog, build web, APK debug Gradle 8.14.3 e lintDebug passaram. APK de 15.680.796 bytes, SHA-256 28bd7783ca83d9ddaecc7d2d5f3a9dbc574d0e32e2bc1c6cff3339470a376ace.",
-      "A atividade residencial do Solar do Clã Ferros aplica a regra canônica de convite a Vampiros; o convite fica disponível na Loja de Fragmentos e o acesso por tags é reutilizável por conteúdo de mods. Afinidade Sangue e outras lacunas raciais permanecem pendentes."
+      "A atividade residencial do Solar do Clã Ferros aplica a regra canônica de convite a Vampiros; o convite fica disponível na Loja de Fragmentos e o acesso por tags é reutilizável por conteúdo de mods.",
+      "A afinidade elemental inata Sangue agora aparece nos atores Vampiros e é usada pelo Chicote de Sangue automático, que causa dano elemental e aplica Sangramento a inimigos não feridos.",
+      "O dano de 1% do HP máximo e Sangramento 1/2 são valores iniciais configuráveis para o Chicote, pois a ficha não quantifica essa técnica no combate idle. A ausência de reflexos/fotografias e outras lacunas raciais permanecem.",
+      "Checkpoint Afinidade de Sangue validado localmente: 1.324 testes em 67 arquivos; cobertura V8 100% — statements 7.513/7.513, branches 8.207/8.207, functions 1.753/1.753 e lines 6.808/6.808. Typecheck, ESLint, Prettier, validação de registries/changelog, build web, APK debug Gradle 8.14.3 e lintDebug passaram. APK local de 15.684.545 bytes, SHA-256 484355313ef4e99ca137e998e97d661bd22fdc481ff013be6dd73d713d8439be."
     ]
   },
   "fixed": [

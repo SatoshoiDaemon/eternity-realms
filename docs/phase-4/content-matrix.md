@@ -94,7 +94,7 @@ O Slime rejeita Veneno e Sangramento; Queimadura recebida tem Potência dobrada 
 
 O Fantasma combina as tags Etéreo, Voador, Invisível e Fantasma: ataques físicos comuns são bloqueados como alvo, e ações físicas sem propriedade espiritual/telecinética são impedidas na seleção. Poltergeist arremessa automaticamente alvos de até 1 kg por ponto de Poder Energético, causa dano físico igual a esse poder e os desloca; sem massa declarada, entidades usam 70 kg configuráveis. Exposição ao hazard sacred-symbol representa contato visual e aplica Atordoamento 1/2. Possessão controla automaticamente inimigos com até 10% do HP por cinco turnos próprios e restaura facção, espécie e tags ao remover o status. Rancor geográfico e restrição de equipamento são executáveis; travessia física por sólidos permanece pendente por falta de geometria de colisão.
 
-O Vampiro conserva as tags de noturno, amaldiçoado e vampírico, executa +2 HP por turno e recupera mais 1% do HP máximo quando um oponente vivo com Sangramento está adjacente. Também recebe Queimadura 99/99 sob luz solar, aplicada como status com 99 ticks de dano; o tick coincidente com a expiração é resolvido antes da remoção. Para a simulação, período diurno representa exposição solar e “próximo” é distância Manhattan até 1; ambas são adaptações explícitas. A transformação por mordida em combate e a fome offline já têm integrações; convite residencial e os demais traços ainda pendentes não fazem a raça estar completa.
+O Vampiro conserva as tags de noturno, amaldiçoado e vampírico, executa +2 HP por turno e recupera mais 1% do HP máximo quando um oponente vivo com Sangramento está adjacente. Também recebe Queimadura 99/99 sob luz solar, aplicada como status com 99 ticks de dano; o tick coincidente com a expiração é resolvido antes da remoção. Para a simulação, período diurno representa exposição solar e “próximo” é distância Manhattan até 1; ambas são adaptações explícitas. A transformação por mordida, a fome offline e o convite residencial já têm integrações; a afinidade de Sangue também entra no combate como elemento inato e Chicote de Sangue automático. Ausência de reflexos/fotografias e os demais traços pendentes ainda não fazem a raça estar completa.
 
 Essas nove fichas seguem parciais: as outras vantagens, desvantagens e progressões raciais ainda exigem implementação específica. O catálogo de 29 raças continua sendo o escopo integral, sem mudança de contagem ou declaração de conclusão.
 
@@ -1215,8 +1215,27 @@ O sistema não modelava residências. A adaptação cria a expedição noturna S
 | Obtenível   | Comprar Convite ao Solar por 50 Fragmentos; expedição do Solar pode ser iniciada normalmente                                   |
 | Testado     | Referências de item/tag no registry; bloqueio/entrada de Vampiro via enqueue; Humano entra sem convite; compra real do item    |
 
-O Solar e o preço são adaptações configuráveis. A afinidade elemental Sangue e a representação de ausência de reflexo/fotografia continuam pendentes; o Vampiro e a Fase 4.1 permanecem parciais.
+O Solar e o preço são adaptações configuráveis. A afinidade elemental Sangue e a técnica automática foram implementadas em checkpoint posterior; a representação de ausência de reflexo/fotografia continua pendente. O Vampiro e a Fase 4.1 permanecem parciais.
 
 #### Validação técnica — convite residencial
 
 1.322 testes em 67 arquivos; cobertura V8 100% — statements 7.512/7.512, branches 8.204/8.204, functions 1.753/1.753 e lines 6.807/6.807 (71 arquivos cobertos e três vazios ignorados). Typecheck, ESLint, Prettier, validação de conteúdo/changelog, build web, `assembleDebug` e `lintDebug` com Gradle 8.14.3 passaram. APK local de 15.684.057 bytes; SHA-256 `2f7691769e4d15015da02fe80cf517ba014c95b23de4aa1d4960bb2c845f917b`. As execuções de CI e Android deste commit serão registradas após o push.
+
+### Fase 4.1 — afinidade de Sangue do Vampiro (06/12/2026)
+
+Sangue passa a ser uma afinidade de combate inata adicional do Vampiro, declarada em `racialMechanics.innateCombatAffinities` e incluída na mesma lista de afinidades usada por ataques, condições e conteúdo de mods. A ação automática Chicote de Sangue usa dano mágico elemental de Sangue equivalente a 1% do HP máximo do alvo e aplica Sangramento 1/2 quando o alvo ainda não sangra. Hipnose e Domínio mental mantêm prioridade maior; o Chicote fica disponível depois dessas respostas. Requisitos e ordem são declarados no JSON, e fome racial suprime a ação junto dos demais poderes.
+
+| Estado      | Situação                                                                                                                 |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------ |
+| Documentado | Magia de Sangue inclui o elemento único Sangue extra                                                                     |
+| Registrado  | `innateCombatAffinities: ["blood"]` e ação `race:vampire-blood-lash`                                                     |
+| Mecânica    | Afinidade participa do combate; Chicote causa dano mágico de Sangue e aplica Sangramento para alimentar as interações    |
+| Interface   | Ficha descreve Sangue como afinidade inata; técnica e prioridade são expostas pela lista racial                          |
+| Obtenível   | Inato ao selecionar Vampiro; Chicote habilitado automaticamente enquanto seus poderes não estiverem suprimidos pela fome |
+| Testado     | Ator racial expõe afinidade/ação; combate reduz HP e aplica Sangramento com o ataque automático                          |
+
+O dano de 1% do HP máximo e Sangramento 1/2 são valores iniciais configuráveis, pois a ficha não fixa parâmetros para a magia de Sangue no combate idle. Ausência de reflexos/fotografias continua pendente; o Vampiro e a Fase 4.1 permanecem parciais.
+
+#### Validação técnica — afinidade de Sangue
+
+1.324 testes em 67 arquivos; cobertura V8 100% — statements 7.513/7.513, branches 8.207/8.207, functions 1.753/1.753 e lines 6.808/6.808 (71 arquivos cobertos e três vazios ignorados). Typecheck, ESLint, Prettier, validação de conteúdo/changelog, build web, APK debug Gradle 8.14.3 e `lintDebug` passaram. APK local de 15.684.545 bytes; SHA-256 `484355313ef4e99ca137e998e97d661bd22fdc481ff013be6dd73d713d8439be`. CI e Android Actions serão registrados após enviar o checkpoint.

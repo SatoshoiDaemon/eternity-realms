@@ -279,9 +279,12 @@ export function createCharacterCombatActor(
     character,
     energyDefinitions.flatMap((definition) => definition.affinities ?? []),
   );
-  const primaryAffinityElement = manaAffinityElements[0] ?? character.racialElement;
+  const innateCombatAffinities = racialMechanics?.innateCombatAffinities ?? [];
+  const primaryAffinityElement =
+    manaAffinityElements[0] ?? character.racialElement ?? innateCombatAffinities[0];
   const affinityElements = [
     ...(character.racialElement ? [character.racialElement] : []),
+    ...innateCombatAffinities,
     ...manaAffinityElements,
   ].filter((element, index, elements) => elements.indexOf(element) === index);
   const energyActions = energyDefinitions.flatMap((definition) =>
