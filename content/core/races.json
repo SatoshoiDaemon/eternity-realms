@@ -8343,7 +8343,7 @@
       "presença causa temor."
     ],
     "source": "Notion: Eternity Realms — Sistemas originais do RP (2026-11-08; atualização de Kitsune/2026-11-08)",
-    "adaptationNotes": "As regras canônicas são executadas por tags e status universais. Ao receber dano, a Besta acumula Proteção por fonte, até 10 Potências; ataques físicos corporais/naturais aplicam Sangramento 12/1. Casca Vazia reduz pela metade a duração de buffs buff/energy-buff recebidos ou concedidos a outras entidades e dobra Potência/Duração dos oito status marcados mental-negative. O conjunto inicial mental-negative alinha-se aos oito status que a tag reutilizável da Fada já reconhece. Luz Morrendo, Presa, Maldade Encarnada, restrição de mortes e temor permanecem parciais.",
+    "adaptationNotes": "As regras canônicas são executadas por tags e status universais. Ao receber dano, a Besta acumula Proteção por fonte, até 10 Potências; ataques físicos corporais/naturais aplicam Sangramento 12/1. Casca Vazia reduz pela metade a duração de buffs buff/energy-buff recebidos ou concedidos a outras entidades e dobra Potência/Duração dos oito status marcados mental-negative. O conjunto inicial mental-negative alinha-se aos oito status que a tag reutilizável da Fada já reconhece. Luz Morrendo marca automaticamente uma única Presa por combate (Potência 1, Duração 99); crescimento da Potência, recompensa ao atacar e rastreamento/transporte continuam pendentes. Maldade Encarnada, restrição de mortes e temor permanecem parciais.",
     "combatTags": [
       "base:beast",
       "base:adaptive",
@@ -8351,6 +8351,39 @@
       "race:beast-confrontation",
       "race:beast-empty-shell"
     ],
+    "combatActions": [
+      {
+        "id": "race:beast-mark-prey",
+        "name": "Luz Morrendo: marcar Presa",
+        "origin": {
+          "kind": "race",
+          "id": "beast"
+        },
+        "kind": "support",
+        "target": "enemy",
+        "intervalMs": 1000,
+        "accuracy": 1,
+        "maxUsesPerCombat": 1,
+        "properties": ["racial", "mark-prey"],
+        "effects": [
+          {
+            "id": "race:beast-prey-mark",
+            "category": "racial",
+            "potency": 1,
+            "counter": 99
+          }
+        ]
+      }
+    ],
+    "combatPolicy": {
+      "id": "race:beast-automatic-priorities",
+      "rules": [
+        {
+          "actionId": "race:beast-mark-prey",
+          "priority": 100
+        }
+      ]
+    },
     "racialMechanics": {
       "features": [
         {
@@ -8360,8 +8393,8 @@
         },
         {
           "id": "advantage-2",
-          "name": "Vantagem",
-          "description": "Luz Morrendo marca uma presa e favorece perseguição"
+          "name": "Luz Morrendo",
+          "description": "Marca automaticamente uma única Presa no início do combate (Potência 1, Duração 99); crescimento, recompensa por ataque e rastreamento ainda estão em implementação."
         },
         {
           "id": "advantage-3",

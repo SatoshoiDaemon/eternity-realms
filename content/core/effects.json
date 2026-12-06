@@ -2545,6 +2545,28 @@
     }
   },
   {
+    "id": "race:beast-prey-mark",
+    "kind": "effect",
+    "name": "Presa",
+    "description": "Marca uma entidade como a Presa seguida pela Besta durante o combate.",
+    "payload": {
+      "system": "status-effect",
+      "family": "racial",
+      "canonicalRule": "Luz Morrendo marca uma Presa com Potência 1/99; cada turno ou hora sem ataque da Besta aumenta a Potência, e atacar a Presa consome o acúmulo.",
+      "engineSupport": "initial single-target prey mark is applied by the Beast's automatic racial action",
+      "source": "Notion: Eternity Realms — Sistemas originais do RP, Besta — Luz Morrendo (2026-11-08).",
+      "adaptationNotes": "O combate idle escolhe automaticamente um único inimigo ao iniciar a sequência de ações raciais da Besta. A marca começa em Potência 1 e Duração 99 turnos. Acúmulo temporal, consumo ao atacar, Aumento de Ataque, Carga e rastreamento/transporte serão conectados ao motor universal antes de classificar Luz Morrendo como completa.",
+      "mechanics": {
+        "durationUnit": "turns",
+        "maxDuration": 99,
+        "operations": [],
+        "tags": ["prey-mark"]
+      }
+    },
+    "source": "Notion: Eternity Realms — Sistemas originais do RP, Besta — Luz Morrendo (2026-11-08).",
+    "adaptationNotes": "A marca é aplicada uma vez por combate por uma ação racial automática e usa o status universal com expiração por turno."
+  },
+  {
     "id": "race:dwarf-fine-movement",
     "kind": "effect",
     "name": "Passo Preciso",

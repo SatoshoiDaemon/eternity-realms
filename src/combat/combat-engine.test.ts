@@ -9450,6 +9450,40 @@ describe('deterministic event combat', () => {
     ).toMatchObject({ potency: 3, counter: 4 });
   });
 
+  it('marks one automatically selected Beast prey through its first racial action', () => {
+    const content = loadOfficialContent();
+    const race = content.races.get('beast')!;
+    const markAction = race.combatActions?.find(({ id }) => id === 'race:beast-mark-prey');
+    expect(markAction).toBeDefined();
+    const beast = actor('a-marking-beast', 'party', {
+      speciesId: race.id,
+      tags: race.combatTags!,
+      actions: race.combatActions!,
+      actionPriority: race.combatActions!.map(({ id }) => id),
+      policy: race.combatPolicy!,
+    });
+    const firstPrey = actor('m-first-prey', 'enemy', { actions: [], nextEventAt: 10_000 });
+    const secondPrey = actor('z-second-prey', 'enemy', { actions: [], nextEventAt: 10_000 });
+    const result = advanceCombat(
+      createCombatState(
+        'beast-marks-a-single-prey',
+        [beast, firstPrey, secondPrey],
+        712,
+        {},
+        [...content.enemyTags.values()],
+        [...content.effects.values()] as unknown as CombatStatusDefinition[],
+      ),
+      0,
+    );
+    const preyMarks = result.actors.flatMap((combatant) =>
+      combatant.effects.filter(({ id }) => id === 'race:beast-prey-mark'),
+    );
+
+    expect(preyMarks).toHaveLength(1);
+    expect(preyMarks[0]).toMatchObject({ potency: 1, counter: 99, sourceActorId: beast.id });
+    expect(result.log.find(({ actorId }) => actorId === beast.id)?.actionId).toBe(markAction?.id);
+  });
+
   it('uses legacy sourceActorId for source-bound modifiers without a potency map', () => {
     const sourceBoundModifier: AppliedCombatEffect = {
       id: 'test:source-bound-attack-reduction',

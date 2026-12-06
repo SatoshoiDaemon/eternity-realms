@@ -955,7 +955,26 @@ Casca Vazia agora usa uma tag racial universal: buffs `buff`/`energy-buff` receb
 | Obtenível   | Besta selecionável na criação; o efeito é automático em combate e sessões offline                                                    |
 | Testado     | Integração cobre buffs concedidos/recebidos, categoria de energia, self-buff, os oito status mentais e status de controle não mental |
 
-Casca Vazia, Evolução por Confronto e Sangramento corporal estão implementados. Luz Morrendo, Presa, Maldade Encarnada, restrição de mortes e temor seguem pendentes; a Fase 4.1 continua em andamento.
+Casca Vazia, Evolução por Confronto e Sangramento corporal estão implementados. Luz Morrendo agora marca automaticamente uma única Presa por combate; aumento temporal da Potência, recompensa ao atacar, Carga e rastreamento/transporte seguem pendentes, assim como Maldade Encarnada, restrição de mortes e temor. A Fase 4.1 continua em andamento.
+
+### Fase 4.1 — Luz Morrendo: marca inicial de Presa da Besta (06/12/2026)
+
+A ação racial automática Luz Morrendo escolhe um inimigo segundo a política de combate e aplica o status declarativo Presa com Potência 1 e Duração 99 turnos. A ação tem limite de um uso por combate. Este checkpoint concretiza a marca visível no estado do alvo; ainda não implementa o crescimento temporal, os efeitos ao atacar, a Carga ou o rastreamento/transporte descritos na ficha.
+
+| Estado      | Situação                                                                                                                          |
+| ----------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| Documentado | Luz Morrendo marca uma Presa; a Potência aumenta enquanto a Besta não ataca e a marca serve para perseguição                      |
+| Registrado  | `race:beast-mark-prey`, a ação racial de prioridade automática, e `race:beast-prey-mark`, status com duração máxima 99            |
+| Mecânica    | Uma ação por combate marca um inimigo automático com Potência 1/Duração 99; incremento, consumo, Aumento de Ataque e Carga pendem |
+| Interface   | A ficha racial nomeia e descreve Luz Morrendo; a interface ainda não mostra os status temporários dos alvos durante o combate     |
+| Obtenível   | Selecionar Besta ativa a ação racial em combate automático; o status expira pela regra comum de turnos                            |
+| Testado     | Teste comportamental valida seleção automática determinística, aplicação a um único alvo, origem e Potência/Duração iniciais      |
+
+A Fase 4.1 segue em andamento; a marca inicial de Presa está implementada, enquanto a mecânica completa de Luz Morrendo continua parcial.
+
+#### Validação do checkpoint Luz Morrendo — marca inicial
+
+Passaram 1.241 testes em 65 arquivos. Cobertura V8: statements 7.228/7.228, branches 7.834/7.834, functions 1.717/1.717 e lines 6.547/6.547 (100%; 69 arquivos instrumentados e três vazios ignorados). Typecheck, ESLint, Prettier, validação de conteúdo/changelog, build web, `assembleDebug` e `lintDebug` passaram. APK local: `android/app/build/outputs/apk/debug/app-debug.apk` (15.669.112 bytes; SHA-256 `d1b6e501f7cc946f9a438b5f5b558462768efd6c0d29dda83fb9c06551a7feee`). A Fase 4.1 segue em andamento; status temporários de alvos ainda não são exibidos na UI.
 
 #### Validação do checkpoint Casca Vazia
 
