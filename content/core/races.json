@@ -8343,7 +8343,7 @@
       "presença causa temor."
     ],
     "source": "Notion: Eternity Realms — Sistemas originais do RP (2026-11-08; atualização de Kitsune/2026-11-08)",
-    "adaptationNotes": "As regras canônicas são executadas por tags e status universais. Ao receber dano, a Besta acumula Proteção por fonte, até 10 Potências; com 8 Cargas, aplica Temor 20/1 em um inimigo e consome as Cargas automaticamente. Ataques físicos corporais/naturais aplicam Sangramento 12/1. Casca Vazia reduz pela metade a duração de buffs buff/energy-buff recebidos ou concedidos a outras entidades e dobra Potência/Duração dos oito status marcados mental-negative. O conjunto inicial mental-negative alinha-se aos oito status que a tag reutilizável da Fada já reconhece. Luz Morrendo marca uma Presa por combate, aumenta sua Potência em 1 ao fim de cada turno da presa se a Besta não atacou desde o turno anterior, prioriza esse alvo e, ao acertá-lo, consome a marca para conceder Aumento de Ataque proporcional e 1 Carga. A duração da marca é 99 turnos; rastreamento/transporte ainda pendem. Deixar Melhor para Final impede a Besta de matar a Presa que ela mesma marcou durante suas quatro primeiras ações, incluindo execução direta; a contagem de ações representa turnos individuais no combate idle. Maldade Encarnada e os efeitos sociais/ambientais da Assombração permanecem parciais.",
+    "adaptationNotes": "As regras canônicas são executadas por tags e status universais. Ao receber dano, a Besta acumula Proteção por fonte, até 10 Potências; com 8 Cargas, aplica Temor 20/1 em um inimigo e consome as Cargas automaticamente. Ataques físicos corporais/naturais aplicam Sangramento 12/1. Casca Vazia reduz pela metade a duração de buffs buff/energy-buff recebidos ou concedidos a outras entidades e dobra Potência/Duração dos oito status marcados mental-negative. O conjunto inicial mental-negative alinha-se aos oito status que a tag reutilizável da Fada já reconhece. Luz Morrendo marca uma Presa por combate, aumenta sua Potência em 1 ao fim de cada turno da presa se a Besta não atacou desde o turno anterior, prioriza esse alvo e, ao acertá-lo, consome a marca para conceder Aumento de Ataque proporcional e 1 Carga com duração inicial configurável de 99 turnos, para que a energia permaneça disponível durante a preparação e possa alimentar Evolução por Confronto. A duração da marca é 99 turnos; rastreamento/transporte ainda pendem. Deixar Melhor para Final impede matar a Presa que a Besta marcou durante suas quatro primeiras ações, incluindo execução direta, e adia habilidades de combate marcadas como combat-skill até a Besta completar quatro ações de presença; a ação de preparar a marca não conta como habilidade ofensiva. A contagem representa turnos individuais no combate idle. Maldade Encarnada e os efeitos sociais/ambientais da Assombração permanecem parciais.",
     "combatTags": [
       "base:beast",
       "base:adaptive",
@@ -8386,7 +8386,7 @@
         "target": "enemy",
         "intervalMs": 1000,
         "accuracy": 1,
-        "properties": ["racial", "magic", "energy", "requires-charge-8"],
+        "properties": ["racial", "magic", "energy", "combat-skill", "requires-charge-8"],
         "requirements": [
           {
             "path": "actor.effects.core:charge.potency",
@@ -8432,7 +8432,7 @@
         {
           "id": "advantage-2",
           "name": "Luz Morrendo",
-          "description": "Marca automaticamente uma Presa (Potência 1, Duração 99); a cada turno da presa sem ataques da Besta, a Potência aumenta em 1. A Besta prioriza esse alvo; ao acertá-lo, consome a marca, recebe Aumento de Ataque proporcional e 1 Carga. Rastreamento/transporte ainda pendem."
+          "description": "Marca automaticamente uma Presa (Potência 1, Duração 99); a cada turno da presa sem ataques da Besta, a Potência aumenta em 1. A Besta prioriza esse alvo; ao acertá-lo, consome a marca, recebe Aumento de Ataque proporcional e 1 Carga (Duração 99). Rastreamento/transporte ainda pendem."
         },
         {
           "id": "advantage-3",
@@ -8447,7 +8447,7 @@
         {
           "id": "disadvantage-2",
           "name": "Deixar Melhor para Final",
-          "description": "A Besta não pode matar a Presa que ela mesma marcou durante suas quatro primeiras ações; isso também bloqueia execuções diretas."
+          "description": "A Besta não pode matar sua Presa nas quatro primeiras ações e só usa habilidades de combate depois desse período; execuções diretas também respeitam o limite."
         },
         {
           "id": "disadvantage-3",

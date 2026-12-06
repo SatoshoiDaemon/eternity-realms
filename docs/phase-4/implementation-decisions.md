@@ -413,3 +413,15 @@ Essa habilidade não substitui a desvantagem Assombração da ficha: animais fug
 ### Validação deste checkpoint (06/12/2026)
 
 1.255 testes em 65 arquivos; cobertura V8 100% — statements 7.329/7.329, branches 7.959/7.959, functions 1.723/1.723 e lines 6.638/6.638. Typecheck, ESLint, Prettier, validação de conteúdo/changelog, build web, auditorias npm geral e de produção, `assembleDebug` e `lintDebug` passaram. APK local de 15.672.445 bytes, SHA-256 `5b842df35247c03348db15991c21a284be1ac2397051f258c06a9fca7c51955f`.
+
+## Janela de presença e Carga de Luz Morrendo da Besta (06/12/2026)
+
+A ficha pede que a Besta só use habilidades após permanecer algum tempo na caçada, sem fixar uma unidade numérica. O combate idle representa essa presença com as quatro primeiras ações próprias agendadas; ações básicas continuam liberadas, a ação de marcar Presa é preparação e habilidades raciais de combate declaram `combat-skill`. O gatilho universal `action.select` bloqueia essa propriedade até `actor.actionsTaken` alcançar quatro. A regra não lista IDs de habilidades e pode ser reutilizada por outras raças e mods.
+
+A integração revelou que a recompensa de Luz Morrendo aplicava 1 Carga com Duração 1. A atualização de um status stackable preservava a Potência maior, mas a nova aplicação substituía sua Duração pela menor, fazendo a Carga expirar antes do fim da janela e tornando Temor 20/1 inacessível no ciclo racial normal. A recompensa agora configura Duração 99 para `core:charge`; sua operação universal ainda reduz a Duração em 1 por turno, e o recurso permanece utilizável durante a preparação. O valor é inicial e ajustável no conteúdo. A Potência, o custo de oito e a duração de Temor permanecem os definidos no registro de conteúdo.
+
+Teste comportamental cobre ausência de Temor nas quatro ações iniciais, uso após a janela, aplicação do estado e consumo das oito unidades sem perder Carga excedente. A escolha de janela quatro e Duração 99 é adaptação configurável para a experiência idle, não uma medida numérica afirmada pela ficha do RP. Rastreamento/transporte, Maldade Encarnada e os efeitos sociais/ambientais da Assombração seguem pendentes.
+
+### Validação deste checkpoint (06/12/2026)
+
+1.256 testes em 65 arquivos; cobertura V8 100% — statements 7.329/7.329, branches 7.959/7.959, functions 1.723/1.723 e lines 6.638/6.638. Typecheck, ESLint, Prettier, validação de registry/changelog, auditorias npm geral e de produção, build web, `assembleDebug` e `lintDebug` passaram com Gradle 8.14.3. APK local de 15.673.010 bytes, SHA-256 `9458ba14e57fbb3b43412c8033b1e57dedf36e6cf73cce2a5814f9d96414e822`. A Fase 4.1 continua em andamento.

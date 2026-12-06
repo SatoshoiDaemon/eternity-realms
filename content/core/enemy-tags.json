@@ -3734,10 +3734,34 @@
     "activationConditions": [
       "a Besta has a marked enemy",
       "the Beast successfully hits its marked prey",
-      "the marked prey is within the first four actions of its hunt"
+      "the marked prey is within the first four actions of its hunt",
+      "the Besta has not completed four presence actions before using a combat skill"
     ],
-    "eventsObserved": ["targeting.check", "attack.outgoing", "damage.dealt"],
+    "eventsObserved": ["targeting.check", "action.select", "attack.outgoing", "damage.dealt"],
     "modifiers": [
+      {
+        "id": "beast-luz-morrendo-delays-first-skill",
+        "event": "action.select",
+        "conditions": [
+          {
+            "path": "actor.actionsTaken",
+            "op": "lt",
+            "value": 4
+          },
+          {
+            "path": "action.properties",
+            "op": "includes",
+            "value": "combat-skill"
+          }
+        ],
+        "interactionId": "race:beast:luz-morrendo-presence-delay",
+        "potency": 1,
+        "priority": 110,
+        "effect": {
+          "type": "action_property_forbidden",
+          "value": ["combat-skill"]
+        }
+      },
       {
         "id": "beast-luz-morrendo-protects-marked-prey",
         "event": "attack.outgoing",
@@ -3808,7 +3832,7 @@
                   "id": "core:charge",
                   "category": "buff",
                   "potency": 1,
-                  "counter": 1
+                  "counter": 99
                 },
                 "stack": true
               }
@@ -3818,6 +3842,10 @@
       }
     ],
     "interactions": [
+      {
+        "id": "race:beast:luz-morrendo-presence-delay",
+        "counterplay": "A Besta prepara a caçada durante quatro ações próprias antes de usar habilidades de combate; ações básicas continuam disponíveis."
+      },
       {
         "id": "race:beast:luz-morrendo-final-course",
         "counterplay": "A Besta não pode matar a Presa que ela própria marcou durante seus quatro primeiros turnos; depois disso a proteção termina."

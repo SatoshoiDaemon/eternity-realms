@@ -1379,7 +1379,11 @@ describe('shared character combat contract', () => {
       [...content.effects.values()] as unknown as CombatStatusDefinition[],
     );
 
-    const result = advanceCombat(state, 1_000);
+    const opening = advanceCombat(state, 3_000);
+    expect(opening.log.some((entry) => entry.actionId === 'race:beast-confrontation-terror')).toBe(
+      false,
+    );
+    const result = advanceCombat(opening, 4_000);
     const beastAction = result.log.find(
       (entry) => entry.actionId === 'race:beast-confrontation-terror',
     );
@@ -1394,8 +1398,8 @@ describe('shared character combat contract', () => {
     expect(resolvedTarget.effects).toContainEqual(
       expect.objectContaining({ id: 'core:terror', potency: 20, counter: 1 }),
     );
-    expect(resolvedBeast.effects).not.toContainEqual(
-      expect.objectContaining({ id: 'core:charge' }),
+    expect(resolvedBeast.effects).toContainEqual(
+      expect.objectContaining({ id: 'core:charge', potency: 1, counter: 96 }),
     );
   });
 
