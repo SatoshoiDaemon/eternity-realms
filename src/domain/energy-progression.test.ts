@@ -267,6 +267,7 @@ describe('playable energy progression', () => {
       physicalMultiplier: 1.15,
       physicalDamageReduction: 0,
       auraCollectionMultiplier: 2,
+      auraSense: true,
       externalChiStoragePerMinute: 0,
     });
     expect(
@@ -281,6 +282,23 @@ describe('playable energy progression', () => {
       realmId: 'aura:sage',
       physicalDamageReduction: 0.2,
       auraDensityMultiplier: 10,
+      auraCollectionMultiplier: 2,
+      auraSense: true,
+      materialization: true,
+    });
+    expect(
+      getAuraBenefits(
+        {
+          ...atDevoto,
+          attributes: { ...atDevoto.attributes, energetic: { chi: 50_000 } },
+        },
+        aura,
+      ),
+    ).toMatchObject({
+      auraCollectionMultiplier: 2,
+      auraSense: true,
+      controlledStrengtheningMultiplier: 2,
+      superegoEligible: true,
     });
     expect(
       getAuraBenefits(
@@ -289,8 +307,13 @@ describe('playable energy progression', () => {
           attributes: { ...atDevoto.attributes, energetic: { chi: 100_000 } },
         },
         aura,
-      ).externalChiStoragePerMinute,
-    ).toBe(10);
+      ),
+    ).toMatchObject({
+      auraCollectionMultiplier: 2,
+      auraSense: true,
+      sixthSense: true,
+      externalChiStoragePerMinute: 10,
+    });
   });
 
   it('accrues persistent external Aura storage by elapsed time without replaying gains', () => {

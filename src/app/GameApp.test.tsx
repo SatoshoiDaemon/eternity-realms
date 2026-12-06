@@ -1138,6 +1138,10 @@ describe('Eternity Realms navigation and play flow', () => {
     await mountApp({ state: blocked, content: auraContent });
     tab('Personagem');
     expect(screen.getByText(/Reino:/)).toHaveTextContent('Sábio');
+    expect(screen.getByText(/Coleta de Aura ×2/)).toBeInTheDocument();
+    expect(screen.getByText(/Sentido de Aura ativo/)).toBeInTheDocument();
+    expect(screen.getByText(/Próximo reino: Iluminado/)).toHaveTextContent('Falta 1 Chi');
+    expect(screen.getByText(/Fortalecimento controlado ×2/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Despertar Superego/ })).toBeDisabled();
     fireEvent.click(screen.getByRole('button', { name: 'Defensivo' }));
 
@@ -1151,6 +1155,8 @@ describe('Eternity Realms navigation and play flow', () => {
     missingDuelCount.character!.attributes.energetic.chi = 50_000;
     await mountApp({ state: missingDuelCount, content: auraContent });
     tab('Personagem');
+    expect(screen.getByText(/Fortalecimento controlado ×2 ativo/)).toBeInTheDocument();
+    expect(screen.getByText(/Superego habilitado após três feitos/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Despertar Superego/ })).toBeDisabled();
 
     cleanup();
@@ -1173,7 +1179,22 @@ describe('Eternity Realms navigation and play flow', () => {
     expect(screen.getByText('Igual aos Céus')).toBeInTheDocument();
     expect(screen.getByText(/Sexto sentido ativo/)).toBeInTheDocument();
     expect(screen.getByText(/Armazenamento externo: \+10 Aura\/min/)).toBeInTheDocument();
+    expect(screen.getByText(/Todos os reinos de Aura alcançados/)).toBeInTheDocument();
     expect(screen.getByText(/Técnicas automáticas:/)).toBeInTheDocument();
+  });
+
+  it('shows the next Aura realm threshold and its newly earned benefits', async () => {
+    const state = gameWithCharacter('Praticante');
+    state.character!.energy.affinity = 'aura';
+    state.character!.attributes.energetic.chi = 15_000;
+    await mountApp({ state, content: loadOfficialContent() });
+    tab('Personagem');
+
+    expect(screen.getByText(/Reino:/)).toHaveTextContent('Devoto');
+    expect(screen.getByText(/Próximo reino: Sábio/)).toHaveTextContent('Faltam 15.000 Chi');
+    expect(screen.getByText(/Redução de dano físico 20%/)).toBeInTheDocument();
+    expect(screen.getByText(/Densidade de Aura ×10/)).toBeInTheDocument();
+    expect(screen.getByText(/Materialização de Aura/)).toBeInTheDocument();
   });
 
   it('makes Celestial Restriction reachable and lets level twenty characters claim a Prodigy', async () => {

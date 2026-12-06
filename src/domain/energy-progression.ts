@@ -11,8 +11,11 @@ export interface AuraBenefits {
   physicalMultiplier: number;
   physicalDamageReduction: number;
   auraCollectionMultiplier: number;
+  auraSense: boolean;
   controlledStrengtheningMultiplier: number;
   auraDensityMultiplier: number;
+  materialization: boolean;
+  superegoEligible: boolean;
   sixthSense: boolean;
   externalChiStoragePerMinute: number;
 }
@@ -70,6 +73,18 @@ export function getAuraRealm(
     .at(-1);
 }
 
+function getCumulativeAuraBenefits(
+  character: Character,
+  definition: EnergyDefinition | undefined,
+): Record<string, unknown> {
+  if (character.energy.affinity !== 'aura' || !definition?.realms?.length) return {};
+  const chi = finiteInteger(character.attributes.energetic.chi);
+  return [...definition.realms]
+    .filter((realm) => realm.minimumChi <= chi)
+    .sort((left, right) => left.minimumChi - right.minimumChi)
+    .reduce<Record<string, unknown>>((benefits, realm) => ({ ...benefits, ...realm.benefits }), {});
+}
+
 export function getAuraBenefits(
   character: Character,
   definition: EnergyDefinition | undefined,
@@ -79,15 +94,18 @@ export function getAuraBenefits(
       physicalMultiplier: 1,
       physicalDamageReduction: 0,
       auraCollectionMultiplier: 1,
+      auraSense: false,
       controlledStrengtheningMultiplier: 1,
       auraDensityMultiplier: 1,
+      materialization: false,
+      superegoEligible: false,
       sixthSense: false,
       externalChiStoragePerMinute: 0,
     };
   }
   const chi = finiteInteger(character.attributes.energetic.chi);
   const realm = getAuraRealm(character, definition);
-  const benefits = realm?.benefits ?? {};
+  const benefits = getCumulativeAuraBenefits(character, definition);
   const physicalBonusPer1000 = Number(benefits.physicalBonusPer1000 ?? 1);
   const physicalMultiplier =
     1 +
@@ -102,8 +120,11 @@ export function getAuraBenefits(
     physicalMultiplier,
     physicalDamageReduction: numericBenefit('physicalDamageReduction', 0),
     auraCollectionMultiplier: numericBenefit('auraCollectionMultiplier', 1),
+    auraSense: benefits.auraSense === true,
     controlledStrengtheningMultiplier: numericBenefit('controlledStrengtheningMultiplier', 1),
     auraDensityMultiplier: numericBenefit('auraDensityMultiplier', 1),
+    materialization: benefits.materialization === true,
+    superegoEligible: benefits.superegoEligible === true,
     sixthSense: benefits.sixthSense === true,
     externalChiStoragePerMinute: finiteInteger(benefits.externalChiStoragePerMinute),
   };

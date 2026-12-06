@@ -30,6 +30,7 @@ import {
   type AuraEgoStyle,
 } from '../domain/energy-progression';
 import { claimProdigy, getProdigyBenefits, type ProdigyArchetype } from '../domain/prodigies';
+import { describeNextAuraRealmBenefits } from './aura-progress';
 import {
   getRacialAttributeChoices,
   getRacialPermanentEffectMilestones,
@@ -1995,6 +1996,13 @@ export function GameApp({
     const availableTechniqueIds = new Set(availableEnergyTechniques.map(({ id }) => id));
     const auraRealm = auraDefinition ? getAuraRealm(character, auraDefinition) : undefined;
     const auraBenefits = getAuraBenefits(character, auraDefinition);
+    const auraNextRealm = auraDefinition?.realms
+      ?.filter((realm) => realm.minimumChi > (character.attributes.energetic.chi ?? 0))
+      .sort((left, right) => left.minimumChi - right.minimumChi)[0];
+    const auraChiRemaining = auraNextRealm
+      ? Math.max(0, auraNextRealm.minimumChi - (character.attributes.energetic.chi ?? 0))
+      : 0;
+    const auraNextRealmBenefits = describeNextAuraRealmBenefits(auraNextRealm, auraRealm);
     const auraEgoStyles: Array<{ id: AuraEgoStyle; name: string }> = [
       { id: 'emitter', name: 'Emissor' },
       { id: 'defensive', name: 'Defensivo' },
@@ -2815,11 +2823,34 @@ export function GameApp({
                       {Math.round((auraBenefits.physicalMultiplier - 1) * 100)}%; dano físico
                       reduzido {Math.round(auraBenefits.physicalDamageReduction * 100)}%; densidade
                       de Aura ×{auraBenefits.auraDensityMultiplier}.
+                      {auraBenefits.auraCollectionMultiplier > 1
+                        ? ` Coleta de Aura ×${auraBenefits.auraCollectionMultiplier}.`
+                        : ''}
+                      {auraBenefits.auraSense ? ' Sentido de Aura ativo.' : ''}
+                      {auraBenefits.materialization ? ' Materialização de Aura ativa.' : ''}
+                      {auraBenefits.controlledStrengtheningMultiplier > 1
+                        ? ` Fortalecimento controlado ×${auraBenefits.controlledStrengtheningMultiplier} ativo.`
+                        : ''}
+                      {auraBenefits.superegoEligible
+                        ? ' Superego habilitado após três feitos.'
+                        : ''}
                       {auraBenefits.sixthSense ? ' Sexto sentido ativo.' : ''}
                       {auraBenefits.externalChiStoragePerMinute > 0
                         ? ` Armazenamento externo: +${auraBenefits.externalChiStoragePerMinute} Aura/min.`
                         : ''}
                     </p>
+                    {auraNextRealm ? (
+                      <p className="muted">
+                        Próximo reino: {auraNextRealm.name} —{' '}
+                        {auraNextRealm.minimumChi.toLocaleString('pt-BR')} Chi (
+                        {auraChiRemaining === 1 ? 'Falta' : 'Faltam'}{' '}
+                        {auraChiRemaining.toLocaleString('pt-BR')} Chi).
+                        {auraNextRealmBenefits.length > 0 &&
+                          ` Benefícios ao alcançar: ${auraNextRealmBenefits.join(' · ')}.`}
+                      </p>
+                    ) : (
+                      <p className="muted">Todos os reinos de Aura alcançados.</p>
+                    )}
                     <p>Estilo de Ego</p>
                     <div className="category-rail">
                       {auraEgoStyles.map((style) => (

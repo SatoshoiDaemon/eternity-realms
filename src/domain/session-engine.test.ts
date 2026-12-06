@@ -788,7 +788,7 @@ describe('universal timed session engine', () => {
     const content = loadOfficialContent();
     const initial = createTestState();
     initial.character!.energy = { affinity: 'aura', reserves: { aura: 0 } };
-    initial.character!.attributes.energetic = { chi: 99_995 };
+    initial.character!.attributes.energetic = { chi: 99_990 };
     const started = enqueueSession(
       initial,
       { id: 'aura-realm-milestone', activityId: 'meditate-aura', durationMs: 1_800_000 },
@@ -798,7 +798,7 @@ describe('universal timed session engine', () => {
 
     const completed = reconcileSessions(started, 2_401_000, content);
     expect(completed.character?.attributes.energetic.chi).toBe(100_000);
-    expect(completed.character?.energy.reserves.aura).toBe(105);
+    expect(completed.character?.energy.reserves.aura).toBe(110);
     expect(completed.character?.extensions).toMatchObject({
       auraExternalStorageLastObservedAt: 2_401_000,
       auraExternalStorageRemainder: 0,
@@ -814,10 +814,27 @@ describe('universal timed session engine', () => {
       [...content.energies.values()],
       [...content.skills.values()],
     );
-    expect(actor.energy.aura).toBe(105);
+    expect(actor.energy.aura).toBe(110);
 
     const repeated = reconcileSessions(completed, 2_401_000, content);
-    expect(repeated.character?.energy.reserves.aura).toBe(105);
+    expect(repeated.character?.energy.reserves.aura).toBe(110);
+  });
+
+  it('keeps Devoto Aura collection benefits after advancing into Sábio', () => {
+    const content = loadOfficialContent();
+    const initial = createTestState();
+    initial.character!.energy = { affinity: 'aura', reserves: { aura: 30_000 } };
+    initial.character!.attributes.energetic = { chi: 30_000 };
+    const started = enqueueSession(
+      initial,
+      { id: 'sage-aura-training', activityId: 'meditate-aura', durationMs: 1_800_000 },
+      content,
+      0,
+    );
+
+    const completed = reconcileSessions(started, 1_800_000, content);
+
+    expect(completed.character?.attributes.energetic.chi).toBe(30_010);
   });
 
   it('reconciles Equal to Heavens Aura storage while the character has no queued session', () => {

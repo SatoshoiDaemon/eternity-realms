@@ -2979,6 +2979,65 @@
     "properties": ["energy-sight", "unaffiliated"]
   },
   {
+    "id": "energy:aura-sense",
+    "category": "affinity",
+    "name": "Sentido de Aura — Devoto",
+    "description": "Sente usuários de Aura ocultos ou camuflados, sem revelar visualmente o alvo.",
+    "origin": "energy:aura",
+    "activationConditions": ["select a hidden target with an Aura reserve"],
+    "eventsObserved": ["targeting.check"],
+    "modifiers": [
+      {
+        "id": "sense-aura-invisibility",
+        "event": "targeting.check",
+        "conditions": [
+          {
+            "path": "defender.energy.aura",
+            "op": "gt",
+            "value": 0
+          }
+        ],
+        "interactionId": "targeting:invisibility",
+        "potency": 100,
+        "priority": 100,
+        "effect": {
+          "type": "target_gate_bypass",
+          "value": "targeting:invisibility"
+        }
+      },
+      {
+        "id": "sense-aura-camouflage",
+        "event": "targeting.check",
+        "conditions": [
+          {
+            "path": "defender.energy.aura",
+            "op": "gt",
+            "value": 0
+          }
+        ],
+        "interactionId": "targeting:camouflage",
+        "potency": 100,
+        "priority": 100,
+        "effect": {
+          "type": "target_gate_bypass",
+          "value": "targeting:camouflage"
+        }
+      }
+    ],
+    "interactions": [
+      {
+        "id": "targeting:invisibility",
+        "counterplay": "O Sentido de Aura localiza apenas alvos que mantenham uma reserva de Aura; não os revela visualmente."
+      },
+      {
+        "id": "targeting:camouflage",
+        "counterplay": "A camuflagem não oculta o fluxo de Aura, mas alvos sem Aura continuam ocultos."
+      }
+    ],
+    "requirements": [],
+    "properties": ["energy-sense", "aura"]
+  },
+  {
     "id": "energy:unaffiliated-vitality-drain",
     "category": "affinity",
     "name": "Sede Assassina — Restrição Celestial",

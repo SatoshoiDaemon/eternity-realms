@@ -484,6 +484,7 @@ export function createCharacterCombatActor(
         ...(race?.combatTag ? [race.combatTag.id] : []),
         ...milestoneCombatTags,
         ...unaffiliated.combatTags,
+        ...(auraBenefits.auraSense ? ['energy:aura-sense'] : []),
         ...(unaffiliated.canSenseEnergy || unaffiliated.canSenseSupernatural
           ? ['energy:unaffiliated-sixth-sense']
           : []),

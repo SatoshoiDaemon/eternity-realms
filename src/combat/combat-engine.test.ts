@@ -7885,12 +7885,17 @@ describe('deterministic event combat', () => {
     };
 
     const incomplete = run('energy:unaffiliated-sixth-sense', { mana: 100, aura: 0 });
+    const auraSense = run('energy:aura-sense', { mana: 0, aura: 100 });
+    const auraSenseWithoutAura = run('energy:aura-sense', { mana: 100, aura: 0 });
     const ordinary = run(undefined, { mana: 100, aura: 0 });
     const nonEnergetic = run('energy:unaffiliated-sixth-sense', { mana: 0, aura: 0 });
     const celestial = run('energy:unaffiliated-energy-sight', { mana: 100, aura: 0 });
 
     expect(incomplete.attack?.blocked).toBe(false);
     expect(incomplete.target).not.toHaveProperty('revealed');
+    expect(auraSense.attack?.blocked).toBe(false);
+    expect(auraSense.target).not.toHaveProperty('revealed');
+    expect(auraSenseWithoutAura.attack?.blocked).toBe(true);
     expect(ordinary.attack?.blocked).toBe(true);
     expect(nonEnergetic.attack?.blocked).toBe(true);
     expect(celestial.attack?.blocked).toBe(false);

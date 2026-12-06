@@ -2472,6 +2472,43 @@ describe('shared character combat contract', () => {
     expect(derivedMana.energy).toMatchObject({ mana: 0 });
   });
 
+  it('activates declarative Aura sensing after reaching the Devoto realm', () => {
+    const beforeDevoto = {
+      ...character(),
+      attributes: {
+        ...character().attributes,
+        energetic: { chi: 14_999 },
+      },
+      energy: { affinity: 'aura', reserves: {} },
+    };
+    const atDevoto = {
+      ...beforeDevoto,
+      attributes: { ...beforeDevoto.attributes, energetic: { chi: 15_000 } },
+    };
+    const definitions = [...content.energies.values()];
+    const beforeActor = createCharacterCombatActor(
+      beforeDevoto,
+      content.items,
+      defaults,
+      [],
+      undefined,
+      undefined,
+      definitions,
+    );
+    const devotoActor = createCharacterCombatActor(
+      atDevoto,
+      content.items,
+      defaults,
+      [],
+      undefined,
+      undefined,
+      definitions,
+    );
+
+    expect(beforeActor.tags).not.toContain('energy:aura-sense');
+    expect(devotoActor.tags).toContain('energy:aura-sense');
+  });
+
   it('uses secondary weapons, ranged precision, and unequipped items without combat profiles', () => {
     const secondaryItem = {
       ...content.items.get('gear:mithril-spear')!,
