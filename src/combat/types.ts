@@ -221,6 +221,8 @@ export interface AppliedCombatEffect {
   mechanics?: CombatStatusMechanics;
   elapsedTurns?: number;
   persistent?: boolean;
+  /** Removed automatically when the current combat resolves. */
+  combatOnly?: boolean;
   /** Per-opponent portions of an explicitly stackable status. */
   sourcePotencies?: Record<string, number>;
   /** Potency from applications that do not belong to a tracked opponent. */
@@ -421,6 +423,8 @@ export interface CombatLogEntry {
   evaded: boolean;
   /** The target recognized an attack within its configured perception speed multiplier. */
   perceived?: boolean;
+  /** True when attack properties or an active combat multiplier mark damage as effective. */
+  effectiveDamage?: boolean;
   blocked: boolean;
   damageInitial: number;
   damageFinal: number;

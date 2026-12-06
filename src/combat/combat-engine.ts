@@ -2539,6 +2539,12 @@ function applyDamage(
       continue;
     }
   }
+  const effectiveDamage =
+    actionProperties(action).some((property) =>
+      ['effective', 'super-effective'].includes(property),
+    ) ||
+    [...outgoing, ...tagMultipliers].some(({ multiplier }) => multiplier > 1) ||
+    [...matchingStateEffects.values()].some((effect) => effect.damageMultiplier! > 1);
   for (const effect of matchingStateEffects.values()) {
     modified *= effect.damageMultiplier!;
     modifierLogs.push({
@@ -2724,6 +2730,7 @@ function applyDamage(
     hit: true,
     evaded: false,
     blocked: false,
+    effectiveDamage,
     damageInitial: initial,
     damageFinal: final,
     modifiers: modifierLogs,
@@ -2816,6 +2823,7 @@ function runEffects(
             {
               damage: action.damage,
               damageRatio: entry.damageFinal / Math.max(1, defender.hp.maximum),
+              effectiveDamage: entry.effectiveDamage === true,
               attacker,
               defender,
               action,
@@ -2831,25 +2839,51 @@ function runEffects(
       typeof effect.value === 'object' &&
       effect.value !== null
     ) {
-      const payload = sourcedStatus(effect.value as AppliedCombatEffect, {
-        kind: 'race',
-        id: effect.tagId,
-      });
-      if (
-        !statusIsImmune(defender, payload, state.tagRegistry, attacker) &&
-        applyStatus(
-          defender,
-          payload,
-          state.nowMs,
-          attacker,
-          state.tagRegistry,
-          state.statusRegistry ?? CORE_STATUS_REGISTRY,
-          state.resolvingActorId,
-          1,
-          state,
-        )
-      ) {
-        applied.push(payload.id);
+      const statuses = [effect.value as AppliedCombatEffect];
+      for (const status of statuses) {
+        const payload = sourcedStatus(status, { kind: 'race', id: effect.tagId });
+        if (
+          typeof payload.id === 'string' &&
+          !statusIsImmune(defender, payload, state.tagRegistry, attacker) &&
+          applyStatus(
+            defender,
+            payload,
+            state.nowMs,
+            attacker,
+            state.tagRegistry,
+            state.statusRegistry ?? CORE_STATUS_REGISTRY,
+            state.resolvingActorId,
+            1,
+            state,
+          )
+        ) {
+          applied.push(payload.id);
+        }
+      }
+    } else if (effect.type === 'on_self_effects' && Array.isArray(effect.value)) {
+      for (const status of effect.value) {
+        if (typeof status !== 'object' || status === null || !('id' in status)) continue;
+        const payload = sourcedStatus(status as AppliedCombatEffect, {
+          kind: 'race',
+          id: effect.tagId,
+        });
+        if (
+          typeof payload.id === 'string' &&
+          !statusIsImmune(defender, payload, state.tagRegistry, attacker) &&
+          applyStatus(
+            defender,
+            payload,
+            state.nowMs,
+            attacker,
+            state.tagRegistry,
+            state.statusRegistry ?? CORE_STATUS_REGISTRY,
+            state.resolvingActorId,
+            1,
+            state,
+          )
+        ) {
+          applied.push(payload.id);
+        }
       }
     } else if (
       effect.type === 'on_hit_effect' &&
@@ -4292,7 +4326,7 @@ function runActionUsedReactions(
       continue;
     }
     let statusOwner: CombatActor;
-    let payload: AppliedCombatEffect;
+    let payloads: AppliedCombatEffect[];
     let cost: { statusId: string; amount: number } | undefined;
     if (
       effect.type === 'on_self_effect' &&
@@ -4300,10 +4334,29 @@ function runActionUsedReactions(
       effect.value !== null
     ) {
       statusOwner = actor;
-      payload = sourcedStatus(effect.value as AppliedCombatEffect, {
-        kind: 'race',
-        id: effect.tagId,
-      });
+      payloads = [
+        sourcedStatus(effect.value as AppliedCombatEffect, {
+          kind: 'race',
+          id: effect.tagId,
+        }),
+      ];
+    } else if (effect.type === 'on_self_effects' && Array.isArray(effect.value)) {
+      statusOwner = actor;
+      payloads = effect.value
+        .filter(
+          (status) =>
+            typeof status === 'object' &&
+            status !== null &&
+            'id' in status &&
+            typeof status.id === 'string',
+        )
+        .map((status) =>
+          sourcedStatus(status as AppliedCombatEffect, {
+            kind: 'race',
+            id: effect.tagId,
+          }),
+        );
+      if (payloads.length === 0) continue;
     } else if (
       effect.type === 'on_target_effect' &&
       typeof effect.value === 'object' &&
@@ -4324,35 +4377,47 @@ function runActionUsedReactions(
       if (cost && (!costStatus || availableCost < cost.amount)) continue;
       const applications =
         target.effects.find((status) => status.id === value.status.id)?.potency ?? 0;
-      payload = sourcedStatus(
-        {
-          ...value.status,
-          potency: (value.status.potency ?? 1) + applications * (value.potencyPerApplication ?? 0),
-        },
-        { kind: 'race', id: effect.tagId },
-      );
+      payloads = [
+        sourcedStatus(
+          {
+            ...value.status,
+            potency:
+              (value.status.potency ?? 1) + applications * (value.potencyPerApplication ?? 0),
+          },
+          { kind: 'race', id: effect.tagId },
+        ),
+      ];
     } else {
       continue;
     }
-    if (statusIsImmune(statusOwner, payload, state.tagRegistry, actor)) continue;
     const directEnergyEffect = actionProperties(action).some((property) =>
       ['energy', 'mana', 'aura'].includes(property),
     );
-    if (
-      !applyStatus(
-        statusOwner,
-        payload,
-        state.nowMs,
-        actor,
-        state.tagRegistry,
-        state.statusRegistry ?? CORE_STATUS_REGISTRY,
-        state.resolvingActorId,
-        directEnergyEffect ? (statusOwner.directEnergyEffectMultiplier ?? 1) : 1,
-        state,
-      )
-    ) {
-      continue;
+    let appliedAny = false;
+    for (const payload of payloads) {
+      if (statusIsImmune(statusOwner, payload, state.tagRegistry, actor)) continue;
+      if (
+        !applyStatus(
+          statusOwner,
+          payload,
+          state.nowMs,
+          actor,
+          state.tagRegistry,
+          state.statusRegistry ?? CORE_STATUS_REGISTRY,
+          state.resolvingActorId,
+          directEnergyEffect ? (statusOwner.directEnergyEffectMultiplier ?? 1) : 1,
+          state,
+        )
+      ) {
+        continue;
+      }
+      appliedAny = true;
+      applied.push(`${statusOwner.id}:${payload.id}`);
+      const reactions = runStatusAppliedReactions(state, actor, statusOwner, action, payload);
+      applied.push(...reactions.applied);
+      usedRules.push(...reactions.rules);
     }
+    if (!appliedAny) continue;
     if (hasTagUsageConstraint(effect)) recordTagEffectUse(actor, effect);
     if (cost) {
       // The preflight above proves the cost exists, and applying a status can only add or
@@ -4366,11 +4431,7 @@ function runActionUsedReactions(
       }
       if (cost.statusId === 'core:charge') applied.push('charge-consumed:core:charge');
     }
-    applied.push(`${statusOwner.id}:${payload.id}`);
     usedRules.push(effect);
-    const reactions = runStatusAppliedReactions(state, actor, statusOwner, action, payload);
-    applied.push(...reactions.applied);
-    usedRules.push(...reactions.rules);
   }
   return { applied, rules: usedRules };
 }
@@ -4781,6 +4842,18 @@ function triggerCombatVictoryReactions(state: CombatState & { winner: CombatSide
   }
 }
 
+function clearCombatOnlyEffects(state: CombatState): void {
+  const finalEntry = state.log.at(-1);
+  for (const actor of state.actors) {
+    const removed = removeActorEffects(actor, (effect) => effect.combatOnly === true);
+    if (removed.length === 0) continue;
+    reconcileStatusDerivedBars(actor);
+    finalEntry?.effectsApplied.push(
+      ...removed.map((effect) => `combat-end-removed:${actor.id}:${effect.id}`),
+    );
+  }
+}
+
 export function advanceCombat(state: CombatState, untilMs: number): CombatState {
   if (!Number.isSafeInteger(untilMs) || untilMs < state.nowMs) {
     throw new Error('Combat time cannot move backwards.');
@@ -4806,6 +4879,7 @@ export function advanceCombat(state: CombatState, untilMs: number): CombatState 
     },
   };
   if (next.winner) {
+    clearCombatOnlyEffects(next);
     return next;
   }
   while (activeSides(next).size > 1) {
@@ -4850,5 +4924,6 @@ export function advanceCombat(state: CombatState, untilMs: number): CombatState 
     triggerCombatLossReactions({ ...next, winner: next.winner });
     triggerCombatVictoryReactions({ ...next, winner: next.winner });
   }
+  if (next.winner) clearCombatOnlyEffects(next);
   return next;
 }

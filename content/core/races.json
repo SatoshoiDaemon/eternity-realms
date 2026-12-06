@@ -4752,7 +4752,7 @@
       "preservar a seleção da ficha, sem impor uma espécie padrão."
     ],
     "source": "Notion: Eternity Realms — Sistemas originais do RP (2026-11-08; atualização de Kitsune/2026-11-08)",
-    "adaptationNotes": "Acertos físicos geram uma Carga como fonte inicial configurável, pois a ficha não especifica como esse recurso é obtido. Com quatro Cargas, Impulso Selvagem é priorizado automaticamente e aplica Pressa 4/1 e Aumento de Ataque 4/1; acertos físicos renovam a duração desses dois status. A cada cinco acertos físicos, o motor reaplica Pressa 1/1 e concede Proteção 1/1 por uma regra universal de cadência de acertos. O Lado Animal autoral, a duplicação de seus benefícios, a configuração entre matilha e autonomia e outras desvantagens dependentes da espécie ainda precisam de escolhas persistentes do personagem.",
+    "adaptationNotes": "Acertos físicos geram uma Carga como fonte inicial configurável, pois a ficha não especifica como esse recurso é obtido. Com quatro Cargas, Impulso Selvagem é priorizado automaticamente e aplica Pressa 4/1 e Aumento de Ataque 4/1; acertos físicos renovam a duração desses dois status. A cada cinco acertos físicos, o motor reaplica Pressa 1/1 e concede Proteção 1/1 por uma regra universal de cadência de acertos. Presa Natural aplica Medo 15 e Fragilidade 7 até o fim do combate quando o Feral recebe um golpe de força massiva, um ataque efetivo, dano acima de 15% do HP máximo ou dano de um atacante ao menos 50 níveis superior. O Lado Animal autoral, a duplicação de seus benefícios, a configuração entre matilha e autonomia e outras desvantagens dependentes da espécie ainda precisam de escolhas persistentes do personagem.",
     "combatTags": ["base:beast", "base:pack_hunter"],
     "racialMechanics": {
       "features": [
@@ -4780,6 +4780,11 @@
           "id": "feral-five-hit-instinct",
           "name": "Instinto de Matilha",
           "description": "A cada cinco acertos físicos, recebe Pressa 1/1 e Proteção 1/1."
+        },
+        {
+          "id": "feral-natural-prey",
+          "name": "Presa Natural",
+          "description": "Golpes massivos, efetivos, que causem mais de 15% do HP máximo ou venham de atacantes 50 níveis superiores aplicam Medo 15 e Fragilidade 7 até o fim do combate."
         },
         {
           "id": "disadvantage-1",
@@ -4821,7 +4826,7 @@
       "category": "behavior",
       "origin": "Notion: Eternity Realms — Sistemas originais do RP, Ferais (2026-11-08)",
       "activationConditions": ["acerto físico", "status de Impulso Selvagem ativo"],
-      "eventsObserved": ["damage.dealt"],
+      "eventsObserved": ["damage.dealt", "damage.received"],
       "modifiers": [
         {
           "id": "feral-physical-charge",
@@ -4946,6 +4951,138 @@
               "counter": 1
             }
           }
+        },
+        {
+          "id": "feral-natural-prey-mass-strength",
+          "event": "damage.received",
+          "conditions": [
+            {
+              "path": "action.damage.properties",
+              "op": "includes",
+              "value": "mass-strength"
+            }
+          ],
+          "interactionId": "race:feral:natural-prey-mass-strength",
+          "potency": 1,
+          "priority": 30,
+          "effect": {
+            "type": "on_self_effects",
+            "value": [
+              {
+                "id": "core:terror",
+                "category": "control",
+                "potency": 15,
+                "counter": 1
+              },
+              {
+                "id": "core:fragile",
+                "category": "debuff",
+                "potency": 7,
+                "counter": 1,
+                "persistent": true,
+                "combatOnly": true
+              }
+            ]
+          }
+        },
+        {
+          "id": "feral-natural-prey-effective",
+          "event": "damage.received",
+          "conditions": [
+            {
+              "path": "effectiveDamage",
+              "op": "truthy"
+            }
+          ],
+          "interactionId": "race:feral:natural-prey-effective",
+          "potency": 1,
+          "priority": 30,
+          "effect": {
+            "type": "on_self_effects",
+            "value": [
+              {
+                "id": "core:terror",
+                "category": "control",
+                "potency": 15,
+                "counter": 1
+              },
+              {
+                "id": "core:fragile",
+                "category": "debuff",
+                "potency": 7,
+                "counter": 1,
+                "persistent": true,
+                "combatOnly": true
+              }
+            ]
+          }
+        },
+        {
+          "id": "feral-natural-prey-high-damage",
+          "event": "damage.received",
+          "conditions": [
+            {
+              "path": "damageRatio",
+              "op": "gt",
+              "value": 0.15
+            }
+          ],
+          "interactionId": "race:feral:natural-prey-high-damage",
+          "potency": 1,
+          "priority": 30,
+          "effect": {
+            "type": "on_self_effects",
+            "value": [
+              {
+                "id": "core:terror",
+                "category": "control",
+                "potency": 15,
+                "counter": 1
+              },
+              {
+                "id": "core:fragile",
+                "category": "debuff",
+                "potency": 7,
+                "counter": 1,
+                "persistent": true,
+                "combatOnly": true
+              }
+            ]
+          }
+        },
+        {
+          "id": "feral-natural-prey-level-gap",
+          "event": "damage.received",
+          "conditions": [
+            {
+              "path": "attacker.level",
+              "op": "gte_field",
+              "value": "defender.level",
+              "offset": 50
+            }
+          ],
+          "interactionId": "race:feral:natural-prey-level-gap",
+          "potency": 1,
+          "priority": 30,
+          "effect": {
+            "type": "on_self_effects",
+            "value": [
+              {
+                "id": "core:terror",
+                "category": "control",
+                "potency": 15,
+                "counter": 1
+              },
+              {
+                "id": "core:fragile",
+                "category": "debuff",
+                "potency": 7,
+                "counter": 1,
+                "persistent": true,
+                "combatOnly": true
+              }
+            ]
+          }
         }
       ],
       "interactions": [
@@ -4968,6 +5105,22 @@
         {
           "id": "race:feral:feral-five-hit-protection",
           "counterplay": "Evitar que o Feral complete cinco acertos físicos."
+        },
+        {
+          "id": "race:feral:natural-prey-mass-strength",
+          "counterplay": "Evitar golpes de força massiva."
+        },
+        {
+          "id": "race:feral:natural-prey-effective",
+          "counterplay": "Evitar ataques efetivos e super-efetivos."
+        },
+        {
+          "id": "race:feral:natural-prey-high-damage",
+          "counterplay": "Manter cada golpe recebido em até 15% do HP máximo."
+        },
+        {
+          "id": "race:feral:natural-prey-level-gap",
+          "counterplay": "Evitar confronto direto com atacantes 50 níveis superiores."
         }
       ],
       "requirements": [],

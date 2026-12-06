@@ -32,6 +32,7 @@ const conditionSchema = z
     path: z.string().trim().min(1),
     op: conditionOperator,
     value: z.unknown().optional(),
+    offset: z.number().finite().optional(),
   })
   .superRefine((condition, context) => {
     if (condition.op === 'not_includes_field' && typeof condition.value !== 'string') {
@@ -63,6 +64,7 @@ const effectType = z.enum([
   'chain_damage',
   'on_hit_effect',
   'on_self_effect',
+  'on_self_effects',
   'on_target_effect',
   'corrode_armor',
   'action_forbidden',
@@ -509,6 +511,7 @@ const tagRuleSchema = z
     if (
       rule.event === 'action.used' &&
       rule.effect.type !== 'on_self_effect' &&
+      rule.effect.type !== 'on_self_effects' &&
       rule.effect.type !== 'on_target_effect' &&
       rule.effect.type !== 'status_stack'
     ) {
@@ -714,19 +717,35 @@ function matchesCondition(condition: TagCondition, context: unknown): boolean {
       );
     case 'lte_field': {
       const expected = readPath(context, String(condition.value ?? ''));
-      return typeof actual === 'number' && typeof expected === 'number' && actual <= expected;
+      return (
+        typeof actual === 'number' &&
+        typeof expected === 'number' &&
+        actual <= expected + (condition.offset ?? 0)
+      );
     }
     case 'gte_field': {
       const expected = readPath(context, String(condition.value ?? ''));
-      return typeof actual === 'number' && typeof expected === 'number' && actual >= expected;
+      return (
+        typeof actual === 'number' &&
+        typeof expected === 'number' &&
+        actual >= expected + (condition.offset ?? 0)
+      );
     }
     case 'gt_field': {
       const expected = readPath(context, String(condition.value ?? ''));
-      return typeof actual === 'number' && typeof expected === 'number' && actual > expected;
+      return (
+        typeof actual === 'number' &&
+        typeof expected === 'number' &&
+        actual > expected + (condition.offset ?? 0)
+      );
     }
     case 'lt_field': {
       const expected = readPath(context, String(condition.value ?? ''));
-      return typeof actual === 'number' && typeof expected === 'number' && actual < expected;
+      return (
+        typeof actual === 'number' &&
+        typeof expected === 'number' &&
+        actual < expected + (condition.offset ?? 0)
+      );
     }
   }
 }

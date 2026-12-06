@@ -89,6 +89,7 @@ const appliedEffectSchema = z
     nextTickAt: z.number().finite().nonnegative().optional(),
     sourceActorId: id.optional(),
     persistent: z.boolean().optional(),
+    combatOnly: z.boolean().optional(),
     actorRestore: z
       .object({ side: z.string(), speciesId: z.string(), tags: z.array(z.string()) })
       .optional(),
@@ -148,6 +149,7 @@ const policySchema = z.object({
         .array(
           z.object({
             path: z.string(),
+            offset: z.number().finite().optional(),
             operator: z.enum([
               'eq',
               'neq',
@@ -190,7 +192,12 @@ export const EnemyTagRecordSchema = z
         id,
         event: z.string(),
         conditions: z.array(
-          z.object({ path: z.string(), op: z.string(), value: z.unknown().optional() }),
+          z.object({
+            path: z.string(),
+            op: z.string(),
+            value: z.unknown().optional(),
+            offset: z.number().finite().optional(),
+          }),
         ),
         interactionId: id,
         potency: z.number().finite().nonnegative(),

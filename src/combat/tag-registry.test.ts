@@ -1580,6 +1580,24 @@ describe('extensible tag condition and precedence contracts', () => {
     expect(matches({ path: 'n', op: 'gt_field', value: 'limit' }, { n: 2, limit: 2 })).toBe(false);
     expect(matches({ path: 'n', op: 'gte_field', value: 'limit' }, { n: 2, limit: 2 })).toBe(true);
     expect(matches({ path: 'n', op: 'gte_field', value: 'limit' }, { n: 1, limit: 2 })).toBe(false);
+    expect(
+      matches(
+        { path: 'attacker.level', op: 'gte_field', value: 'defender.level', offset: 50 },
+        { attacker: { level: 51 }, defender: { level: 1 } },
+      ),
+    ).toBe(true);
+    expect(
+      matches(
+        { path: 'attacker.level', op: 'gte_field', value: 'defender.level', offset: 50 },
+        { attacker: { level: 50 }, defender: { level: 1 } },
+      ),
+    ).toBe(false);
+    expect(
+      matches(
+        { path: 'attacker.level', op: 'gte_field', value: 'defender.level' },
+        { attacker: { level: 1 }, defender: { level: 1 } },
+      ),
+    ).toBe(true);
     expect(matches({ path: 'n', op: 'gte_field', value: 'limit' }, { n: 2, limit: '2' })).toBe(
       false,
     );

@@ -2181,6 +2181,390 @@ describe('deterministic event combat', () => {
   });
 
   it.each([
+    {
+      reason: 'mass-strength attack',
+      amount: 10,
+      properties: ['mass-strength'],
+      attackerLevel: 1,
+    },
+    {
+      reason: 'effective attack',
+      amount: 10,
+      properties: ['effective'],
+      attackerLevel: 1,
+    },
+    {
+      reason: 'damage above fifteen percent of maximum HP',
+      amount: 16,
+      properties: [],
+      attackerLevel: 1,
+    },
+    {
+      reason: 'attacker at least fifty levels higher',
+      amount: 10,
+      properties: [],
+      attackerLevel: 51,
+    },
+  ])(
+    'triggers Feral Natural Prey for a $reason',
+    ({ reason, amount, properties, attackerLevel }) => {
+      const content = loadOfficialContent();
+      const race = content.races.get('feral')!;
+      const feral = actor('a-feral', 'party', {
+        tags: [race.combatTag!.id, ...(race.combatTags ?? [])],
+        actions: [],
+        level: 1,
+        statusDurationMultipliers: race.racialMechanics!.statusDurationMultipliers,
+      });
+      const attack: CombatAction = {
+        ...strike,
+        id: `test:feral-natural-prey:${reason}`,
+        damage: { ...strike.damage!, amount, properties },
+      };
+      const attacker = actor('z-attacker', 'enemy', {
+        level: attackerLevel,
+        actions: [attack],
+        actionPriority: [attack.id],
+      });
+      const result = advanceCombat(
+        createCombatState(`feral-natural-prey:${reason}`, [feral, attacker], 60, {}, [
+          ...content.enemyTags.values(),
+        ]),
+        0,
+      );
+
+      expect(result.actors.find(({ id }) => id === 'a-feral')?.effects).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ id: 'core:terror', potency: 15, counter: 2 }),
+          expect.objectContaining({
+            id: 'core:fragile',
+            potency: 7,
+            persistent: true,
+            combatOnly: true,
+          }),
+        ]),
+      );
+    },
+  );
+
+  it('removes Feral Natural Prey combat-only Fragility when the battle ends', () => {
+    const content = loadOfficialContent();
+    const race = content.races.get('feral')!;
+    const feral = actor('a-feral', 'party', {
+      tags: [race.combatTag!.id, ...(race.combatTags ?? [])],
+      hp: { current: 100, maximum: 100 },
+      actions: [],
+      level: 1,
+    });
+    const lethalMassStrike: CombatAction = {
+      ...strike,
+      id: 'test:feral-natural-prey-lethal',
+      damage: { ...strike.damage!, amount: 100, properties: ['mass-strength'] },
+    };
+    const attacker = actor('z-attacker', 'enemy', {
+      actions: [lethalMassStrike],
+      actionPriority: [lethalMassStrike.id],
+    });
+    const result = advanceCombat(
+      createCombatState('feral-natural-prey-combat-end', [feral, attacker], 61, {}, [
+        ...content.enemyTags.values(),
+      ]),
+      0,
+    );
+
+    expect(result.winner).toBe('enemy');
+    const effectsApplied = result.log.flatMap(({ effectsApplied }) => effectsApplied);
+    expect(effectsApplied).toContain('core:fragile');
+    expect(effectsApplied).toContain('combat-end-removed:a-feral:core:fragile');
+    expect(result.actors.find(({ id }) => id === 'a-feral')?.effects).not.toContainEqual(
+      expect.objectContaining({ id: 'core:fragile' }),
+    );
+  });
+
+  it('recognizes an elemental weakness multiplier as effective damage for Natural Prey', () => {
+    const content = loadOfficialContent();
+    const race = content.races.get('feral')!;
+    const elementalTag = content.enemyTags.get('race:elemental-single-origin')!;
+    const feral = actor('a-feral', 'party', {
+      tags: [race.combatTag!.id, ...(race.combatTags ?? []), elementalTag.id],
+      affinityElement: 'water',
+      statusDurationMultipliers: race.racialMechanics!.statusDurationMultipliers,
+      actions: [],
+      level: 1,
+    });
+    const attack: CombatAction = {
+      ...strike,
+      id: 'test:feral-natural-prey-elemental',
+      damage: { ...strike.damage!, amount: 1, element: 'fire' },
+    };
+    const attacker = actor('z-attacker', 'enemy', {
+      actions: [attack],
+      actionPriority: [attack.id],
+      level: 1,
+    });
+    const result = advanceCombat(
+      createCombatState(
+        'feral-natural-prey-elemental',
+        [feral, attacker],
+        62,
+        { elementOpposites: { water: ['fire'] } },
+        [...content.enemyTags.values()],
+      ),
+      0,
+    );
+
+    expect(result.actors.find(({ id }) => id === 'a-feral')?.effects).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: 'core:terror', potency: 15 }),
+        expect.objectContaining({ id: 'core:fragile', potency: 7, combatOnly: true }),
+      ]),
+    );
+  });
+
+  it('recognizes a state damage multiplier as effective damage for Natural Prey', () => {
+    const content = loadOfficialContent();
+    const race = content.races.get('feral')!;
+    const feral = actor('a-feral', 'party', {
+      tags: [race.combatTag!.id, ...(race.combatTags ?? [])],
+      effects: [
+        {
+          id: 'test:exposed',
+          category: 'debuff',
+          potency: 1,
+          counter: 1,
+          damageMultiplier: 2,
+        },
+      ],
+      actions: [],
+      level: 1,
+    });
+    const attack: CombatAction = {
+      ...strike,
+      id: 'test:feral-natural-prey-state-multiplier',
+      damage: { ...strike.damage!, amount: 1 },
+    };
+    const attacker = actor('z-attacker', 'enemy', {
+      actions: [attack],
+      actionPriority: [attack.id],
+      level: 1,
+    });
+    const result = advanceCombat(
+      createCombatState('feral-natural-prey-state-multiplier', [feral, attacker], 68, {}, [
+        ...content.enemyTags.values(),
+      ]),
+      0,
+    );
+
+    expect(result.log.find(({ actionId }) => actionId === attack.id)).toMatchObject({
+      damageFinal: 2,
+    });
+    expect(result.actors.find(({ id }) => id === 'a-feral')?.effects).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: 'core:terror', potency: 15 }),
+        expect.objectContaining({ id: 'core:fragile', potency: 7, combatOnly: true }),
+      ]),
+    );
+  });
+
+  it('does not trigger Feral Natural Prey at exactly fifteen percent HP damage', () => {
+    const content = loadOfficialContent();
+    const race = content.races.get('feral')!;
+    const feral = actor('a-feral', 'party', {
+      tags: [race.combatTag!.id, ...(race.combatTags ?? [])],
+      actions: [],
+      level: 1,
+    });
+    const attack: CombatAction = {
+      ...strike,
+      id: 'test:feral-natural-prey-threshold',
+      damage: { ...strike.damage!, amount: 15 },
+    };
+    const attacker = actor('z-attacker', 'enemy', {
+      actions: [attack],
+      actionPriority: [attack.id],
+      level: 1,
+    });
+    const result = advanceCombat(
+      createCombatState('feral-natural-prey-threshold', [feral, attacker], 63, {}, [
+        ...content.enemyTags.values(),
+      ]),
+      0,
+    );
+    const effects = result.actors.find(({ id }) => id === 'a-feral')?.effects ?? [];
+    expect(effects).not.toContainEqual(expect.objectContaining({ id: 'core:terror' }));
+    expect(effects).not.toContainEqual(expect.objectContaining({ id: 'core:fragile' }));
+  });
+
+  it('respects individual status immunity when one reaction declares multiple effects', () => {
+    const content = loadOfficialContent();
+    const race = content.races.get('feral')!;
+    const feral = actor('a-feral', 'party', {
+      tags: [race.combatTag!.id, ...(race.combatTags ?? [])],
+      statusImmunities: ['core:terror'],
+      actions: [],
+      level: 1,
+    });
+    const attack: CombatAction = {
+      ...strike,
+      id: 'test:feral-natural-prey-immunity',
+      damage: { ...strike.damage!, amount: 1, properties: ['mass-strength'] },
+    };
+    const attacker = actor('z-attacker', 'enemy', {
+      actions: [attack],
+      actionPriority: [attack.id],
+      level: 1,
+    });
+    const result = advanceCombat(
+      createCombatState('feral-natural-prey-immunity', [feral, attacker], 65, {}, [
+        ...content.enemyTags.values(),
+      ]),
+      0,
+    );
+    const effects = result.actors.find(({ id }) => id === 'a-feral')?.effects ?? [];
+
+    expect(effects).not.toContainEqual(expect.objectContaining({ id: 'core:terror' }));
+    expect(effects).toContainEqual(expect.objectContaining({ id: 'core:fragile', potency: 7 }));
+  });
+
+  it('keeps Natural Prey Fragility active for the whole unfinished combat', () => {
+    const content = loadOfficialContent();
+    const race = content.races.get('feral')!;
+    const feral = actor('a-feral', 'party', {
+      tags: [race.combatTag!.id, ...(race.combatTags ?? [])],
+      actions: [],
+      level: 1,
+    });
+    const attack: CombatAction = {
+      ...strike,
+      id: 'test:feral-natural-prey-duration',
+      damage: { ...strike.damage!, amount: 1, properties: ['mass-strength'] },
+    };
+    const attacker = actor('z-attacker', 'enemy', {
+      actions: [attack],
+      actionPriority: [attack.id],
+      level: 1,
+    });
+    let result = advanceCombat(
+      createCombatState('feral-natural-prey-duration', [feral, attacker], 67, {}, [
+        ...content.enemyTags.values(),
+      ]),
+      0,
+    );
+    result.actors.find(({ id }) => id === 'z-attacker')!.actions = [];
+    result = advanceCombat(result, 1_000);
+
+    expect(result.winner).toBeUndefined();
+    expect(result.actors.find(({ id }) => id === 'a-feral')?.effects).toContainEqual(
+      expect.objectContaining({
+        id: 'core:fragile',
+        potency: 7,
+        persistent: true,
+        combatOnly: true,
+      }),
+    );
+  });
+
+  it('skips malformed entries in reusable multiple self-effect operations', () => {
+    const content = loadOfficialContent();
+    const race = content.races.get('feral')!;
+    const sourceTag = content.enemyTags.get(race.combatTag!.id)!;
+    const multipleStatusPayload = {
+      type: 'on_self_effects' as const,
+      value: [
+        null,
+        'ignored',
+        {},
+        { id: undefined },
+        { id: 'core:terror', category: 'control', potency: 1, counter: 1 },
+      ],
+    };
+    const malformedListTag: EnemyTagDefinition = {
+      ...sourceTag,
+      eventsObserved: ['damage.received', 'action.used'],
+      modifiers: (['damage.received', 'action.used'] as const).flatMap((event) =>
+        (event === 'action.used'
+          ? [[], multipleStatusPayload.value]
+          : [multipleStatusPayload.value]
+        ).map((statuses, index) => ({
+          ...sourceTag.modifiers[0]!,
+          id: `test:multiple-self-effects:${event}:${index}`,
+          event,
+          conditions: [],
+          interactionId: `test:multiple-self-effects:${event}:${index}`,
+          effect: { type: 'on_self_effects' as const, value: statuses },
+        })),
+      ),
+    };
+    const tagRegistry = loadTagRegistry([
+      ...[...content.enemyTags.values()].filter(({ id }) => id !== sourceTag.id),
+      malformedListTag,
+    ]);
+    const selfSupport: CombatAction = {
+      id: 'test:multiple-self-effects-action',
+      name: 'Self support',
+      kind: 'support',
+      target: 'self',
+      intervalMs: 1_000,
+      accuracy: 1,
+      effects: [],
+    };
+    const feral = actor('a-feral', 'party', {
+      tags: [malformedListTag.id],
+      actions: [selfSupport],
+      actionPriority: [selfSupport.id],
+      level: 1,
+    });
+    const attack: CombatAction = { ...strike, id: 'test:multiple-self-effects-hit' };
+    const attacker = actor('z-attacker', 'enemy', {
+      actions: [attack],
+      actionPriority: [attack.id],
+      level: 1,
+    });
+    const state = createCombatState(
+      'feral-malformed-self-effects',
+      [feral, attacker],
+      66,
+      {},
+      tagRegistry,
+    );
+    state.statusRegistry = undefined;
+    const result = advanceCombat(state, 0);
+
+    expect(result.log).toContainEqual(
+      expect.objectContaining({ actorId: 'a-feral', actionId: selfSupport.id }),
+    );
+    expect(result.actors.find(({ id }) => id === 'a-feral')?.effects).toContainEqual(
+      expect.objectContaining({ id: 'core:terror', potency: 1 }),
+    );
+  });
+
+  it('cleans combat-only effects from combat states that already have a winner', () => {
+    const finished = createCombatState(
+      'feral-natural-prey-pre-finished',
+      [
+        actor('a-feral', 'party', {
+          hp: { current: 0, maximum: 100 },
+          effects: [
+            {
+              id: 'core:fragile',
+              category: 'debuff',
+              potency: 7,
+              persistent: true,
+              combatOnly: true,
+            },
+          ],
+        }),
+        actor('z-attacker', 'enemy'),
+      ],
+      64,
+    );
+    const result = advanceCombat(finished, 0);
+
+    expect(result.winner).toBe('enemy');
+    expect(result.actors.find(({ id }) => id === 'a-feral')?.effects).toEqual([]);
+  });
+
+  it.each([
     ['eq true', 'eq', 'actor.id', 'hero', { actor: { id: 'hero' } }, true],
     ['eq false', 'eq', 'actor.id', 'enemy', { actor: { id: 'hero' } }, false],
     ['neq true', 'neq', 'actor.id', 'enemy', { actor: { id: 'hero' } }, true],
