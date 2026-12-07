@@ -52,6 +52,31 @@ const targetDummy = (id = 'z-dummy', damage?: CombatAction): CombatActor => ({
 });
 
 describe('shared character combat contract', () => {
+  it('projects a saved racial height profile into a combat actor', () => {
+    const dwarf = content.races.get('dwarf')!;
+    const defaultDwarf = createCharacterCombatActor(
+      { ...character(), raceId: 'dwarf' },
+      content.items,
+      defaults,
+      [],
+      dwarf,
+    );
+    const measuredDwarf = createCharacterCombatActor(
+      {
+        ...character(),
+        raceId: 'dwarf',
+        extensions: { ...character().extensions, dwarfHeightMeters: 1.4 },
+      },
+      content.items,
+      defaults,
+      [],
+      dwarf,
+    );
+
+    expect(defaultDwarf.heightMeters).toBe(1.3);
+    expect(measuredDwarf.heightMeters).toBe(1.4);
+  });
+
   it('applies declared default racial combat preferences unless the character chose another value', () => {
     const race = content.races.get('yordle')!;
     const defaultYordle = createCharacterCombatActor(

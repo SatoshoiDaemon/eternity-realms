@@ -11,16 +11,19 @@ interface RacialHeightPanelProps {
 
 export function RacialHeightPanel({ character, race, onSave }: RacialHeightPanelProps) {
   const scaling = race.racialMechanics?.heightScaling;
+  const profile = race.racialMechanics?.heightProfile;
   const currentHeight = getRacialHeight(character, race);
   const [height, setHeight] = useState(String(currentHeight ?? ''));
   const [error, setError] = useState('');
-  if (!scaling || currentHeight === undefined) return null;
-  const minimumMeters = scaling.minimumMeters;
+  if ((!scaling && !profile) || currentHeight === undefined) return null;
+  const minimumMeters = profile?.minimumMeters ?? scaling?.minimumMeters;
+  const maximumMeters = profile?.maximumMeters;
+  const extensionKey = profile?.extensionKey ?? scaling!.extensionKey;
 
   const enteredHeight = height.trim() === '' ? Number.NaN : Number(height);
   const previewCharacter = {
     ...character,
-    extensions: { ...character.extensions, [scaling.extensionKey]: enteredHeight },
+    extensions: { ...character.extensions, [extensionKey]: enteredHeight },
   };
   const previewEffects = getHeightScaledEffects(previewCharacter, race);
 
@@ -30,8 +33,16 @@ export function RacialHeightPanel({ character, race, onSave }: RacialHeightPanel
       setError('Informe uma altura válida.');
       return;
     }
-    if (enteredHeight < minimumMeters) {
+    if (enteredHeight <= 0) {
+      setError('A altura deve ser um número positivo.');
+      return;
+    }
+    if (minimumMeters !== undefined && enteredHeight < minimumMeters) {
       setError(`A altura mínima desta raça é ${minimumMeters}m.`);
+      return;
+    }
+    if (maximumMeters !== undefined && enteredHeight > maximumMeters) {
+      setError(`A altura máxima desta raça é ${maximumMeters}m.`);
       return;
     }
     setError('');
@@ -40,32 +51,33 @@ export function RacialHeightPanel({ character, race, onSave }: RacialHeightPanel
 
   return (
     <section className="racial-trait-group feral-profile-panel">
-      <h3>Altura e corpo Jotun</h3>
+      <h3>{profile ? 'Perfil de altura racial' : 'Altura e corpo Jotun'}</h3>
       <p className="muted">
-        Gigantes têm pelo menos {minimumMeters}m e não há limite máximo configurado. O Corpo Pesado
-        concede 5 pontos de Lentidão Virtual por metro: cada ponto aumenta em 1% o intervalo das
-        ações e reduz a chance de acerto em 1 ponto percentual, sem alterar Velocidade base ou dano
-        bruto.
+        {profile?.description ??
+          `Gigantes têm pelo menos ${minimumMeters}m e não há limite máximo configurado. O Corpo Pesado concede 5 pontos de Lentidão Virtual por metro: cada ponto aumenta em 1% o intervalo das ações e reduz a chance de acerto em 1 ponto percentual, sem alterar Velocidade base ou dano bruto.`}
       </p>
       <form className="racial-talent-editor" onSubmit={submit}>
         <label>
-          Altura do Gigante em metros
+          {profile?.label ?? 'Altura do Gigante em metros'}
           <input
             type="number"
-            min={minimumMeters}
-            step="0.1"
+            {...(minimumMeters !== undefined ? { min: minimumMeters } : {})}
+            {...(maximumMeters !== undefined ? { max: maximumMeters } : {})}
+            step={profile ? '0.01' : '0.1'}
             required
             value={height}
             onChange={(event) => setHeight(event.currentTarget.value)}
           />
         </label>
-        <ul aria-label="Efeitos raciais atuais">
-          {scaling.effects.map((effect, index) => (
-            <li key={effect.statusId}>
-              <strong>{effect.name}:</strong> Potência {previewEffects[index]!.potency}
-            </li>
-          ))}
-        </ul>
+        {scaling && (
+          <ul aria-label="Efeitos raciais atuais">
+            {scaling.effects.map((effect, index) => (
+              <li key={effect.statusId}>
+                <strong>{effect.name}:</strong> Potência {previewEffects[index]!.potency}
+              </li>
+            ))}
+          </ul>
+        )}
         {error && <p role="alert">{error}</p>}
         <button className="primary-button" type="submit">
           Salvar altura

@@ -27,6 +27,58 @@ describe('declarative content registry', () => {
     );
   });
 
+  it('validates the bounded racial height profile declared for Dwarves', () => {
+    const dwarf = loadOfficialContent().races.get('dwarf')!;
+    const profile = dwarf.racialMechanics!.heightProfile!;
+
+    expect(profile).toMatchObject({
+      extensionKey: 'dwarfHeightMeters',
+      label: 'Altura do Anão em metros',
+      defaultMeters: 1.3,
+      maximumMeters: 1.4,
+    });
+    expect(RaceSchema.safeParse(dwarf).success).toBe(true);
+    expect(
+      RaceSchema.safeParse({
+        ...dwarf,
+        racialMechanics: {
+          ...dwarf.racialMechanics,
+          heightProfile: { ...profile, defaultMeters: 1.5 },
+        },
+      }).success,
+    ).toBe(false);
+    const invalidRange = RaceSchema.safeParse({
+      ...dwarf,
+      racialMechanics: {
+        ...dwarf.racialMechanics,
+        heightProfile: {
+          ...profile,
+          defaultMeters: 1.3,
+          minimumMeters: 1.5,
+          maximumMeters: 1.4,
+        },
+      },
+    });
+    expect(invalidRange.success).toBe(false);
+    if (!invalidRange.success) {
+      expect(invalidRange.error.issues.map(({ message }) => message)).toEqual(
+        expect.arrayContaining([
+          'Minimum racial height exceeds its maximum.',
+          'Default racial height is below its minimum.',
+        ]),
+      );
+    }
+    expect(
+      RaceSchema.safeParse({
+        ...dwarf,
+        racialMechanics: {
+          ...dwarf.racialMechanics,
+          heightProfile: { ...profile, minimumMeters: 1.2, maximumMeters: 1.5 },
+        },
+      }).success,
+    ).toBe(true);
+  });
+
   it('validates universal combat actions and their status references', () => {
     const system = loadOfficialContent().systems.get('system:true-name-curses')!;
     const action = system.combatActions![0]!;

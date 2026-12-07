@@ -7,6 +7,7 @@ import { RacialHeightPanel } from './RacialHeightPanel';
 
 const content = loadOfficialContent();
 const giant = content.races.get('giant')!;
+const dwarf = content.races.get('dwarf')!;
 
 describe('RacialHeightPanel', () => {
   it('shows the height-scaled Jotun benefits and saves without an artificial maximum', () => {
@@ -76,5 +77,36 @@ describe('RacialHeightPanel', () => {
     fireEvent.submit(form);
     expect(screen.getByRole('alert')).toHaveTextContent('altura mínima');
     expect(onSave).not.toHaveBeenCalled();
+  });
+
+  it('shows the Dwarf height maximum, saves a valid height, and blocks heights above it', () => {
+    const character = createCharacter({
+      id: 'dwarf-height-panel',
+      name: 'Borin',
+      raceId: 'dwarf',
+      classId: 'wanderer',
+    });
+    const onSave = vi.fn();
+    render(<RacialHeightPanel character={character} race={dwarf} onSave={onSave} />);
+
+    expect(screen.getByRole('heading', { name: 'Perfil de altura racial' })).toBeInTheDocument();
+    expect(screen.getByText(/no máximo 1,40 m/)).toBeInTheDocument();
+    const input = screen.getByLabelText('Altura do Anão em metros');
+    expect(input).toHaveValue(1.3);
+    expect(input).toHaveAttribute('max', '1.4');
+
+    fireEvent.change(input, { target: { value: '1.35' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar altura' }));
+    expect(onSave).toHaveBeenCalledWith(1.35);
+
+    fireEvent.change(input, { target: { value: '1.5' } });
+    fireEvent.submit(input.closest('form')!);
+    expect(screen.getByRole('alert')).toHaveTextContent('altura máxima');
+    expect(onSave).toHaveBeenCalledTimes(1);
+
+    fireEvent.change(input, { target: { value: '0' } });
+    fireEvent.submit(input.closest('form')!);
+    expect(screen.getByRole('alert')).toHaveTextContent('número positivo');
+    expect(onSave).toHaveBeenCalledTimes(1);
   });
 });

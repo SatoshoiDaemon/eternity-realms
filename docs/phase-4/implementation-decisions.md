@@ -699,3 +699,10 @@ O jogo ainda não possui diálogos nem ações sociais que usem linguagem. Para 
 - A aplicação transforma a facção do alvo em aliada e impede que escolha o mestre como alvo. O status é persistente durante a vida do mestre e é removido quando o mestre morre, restaurando a facção anterior. O efeito usa Potência e Duração padrão 1, sem teto artificial.
 - `core:p4-kitsune-sora` em Apexia torna o fluxo alcançável em uma atividade oficial. O nome “Sora” aparece no nome visível do encontro; registrá-lo permite à ação automática capturar a Kitsune durante o combate. Essa apresentação é uma adaptação de conteúdo necessária para demonstrar descoberta sem criar uma nova regra de progressão.
 - Nomes próprios e controle são dados/ações genéricos de combat actor, system e status; nenhuma comparação no núcleo depende do ID da raça. A identidade da Kitsune usa a chave de extensão declarada na raça, preservando saves antigos sem esses campos.
+
+## Decisão executada — perfil corporal e altura do Anão (07/12/2026)
+
+- A ficha canônica define altura máxima de 1,40 m, sem altura inicial ou limite inferior. O conteúdo declara 1,30 m como valor inicial configurável; o editor aceita qualquer altura finita positiva até o máximo, sem inventar mínimo.
+- `racialMechanics.heightProfile` é um contrato genérico de conteúdo: valida a faixa, identifica a chave persistida e fornece rótulo e descrição à ficha. Essa estrutura pode ser reutilizada por raças e mods sem uma condição específica por ID racial no motor.
+- O valor salvo vive em `character.extensions.dwarfHeightMeters`. Saves antigos sem o campo usam o padrão; valores não positivos ou não numéricos também retornam ao padrão; valores legados acima do máximo são normalizados a 1,40 m. O editor rejeita novas escolhas acima do máximo.
+- `createCharacterCombatActor` projeta a altura selecionada no ator e no estado de combate, tornando o perfil visível durante a atividade. Não foram atribuídos bônus, penalidades, limites de tamanho nem efeitos de combate que a documentação não define.

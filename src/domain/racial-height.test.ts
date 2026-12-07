@@ -5,6 +5,7 @@ import { getHeightScaledEffects, getRacialHeight, setRacialHeight } from './raci
 
 const content = loadOfficialContent();
 const giant = content.races.get('giant')!;
+const dwarf = content.races.get('dwarf')!;
 const human = content.races.get('human')!;
 const character = () =>
   createCharacter({ id: 'giant-height', name: 'Jotun', raceId: 'giant', classId: 'wanderer' });
@@ -64,6 +65,47 @@ describe('racial height profile', () => {
     expect(getRacialHeight(character(), human)).toBeUndefined();
     expect(getHeightScaledEffects(character(), human)).toEqual([]);
     expect(() => setRacialHeight(character(), human, 6)).toThrow('does not define height scaling');
+  });
+
+  it('persists the Dwarf height profile and enforces its canonical maximum', () => {
+    const dwarfCharacter = createCharacter({
+      id: 'dwarf-height',
+      name: 'Borin',
+      raceId: 'dwarf',
+      classId: 'wanderer',
+    });
+    expect(getRacialHeight(dwarfCharacter, dwarf)).toBe(1.3);
+
+    const shorter = setRacialHeight(dwarfCharacter, dwarf, 1.2);
+    expect(shorter.extensions.dwarfHeightMeters).toBe(1.2);
+    expect(getRacialHeight(shorter, dwarf)).toBe(1.2);
+
+    const maximum = setRacialHeight(dwarfCharacter, dwarf, 1.4);
+    expect(getRacialHeight(maximum, dwarf)).toBe(1.4);
+    expect(() => setRacialHeight(dwarfCharacter, dwarf, 1.41)).toThrow('maximum height');
+    expect(() => setRacialHeight(dwarfCharacter, dwarf, 0)).toThrow('positive number');
+  });
+
+  it('repairs invalid or over-maximum legacy Dwarf heights without breaking old saves', () => {
+    const dwarfCharacter = createCharacter({
+      id: 'dwarf-height-legacy',
+      name: 'Borin',
+      raceId: 'dwarf',
+      classId: 'wanderer',
+    });
+    expect(
+      getRacialHeight(
+        { ...dwarfCharacter, extensions: { ...dwarfCharacter.extensions, dwarfHeightMeters: NaN } },
+        dwarf,
+      ),
+    ).toBe(1.3);
+    expect(
+      getRacialHeight(
+        { ...dwarfCharacter, extensions: { ...dwarfCharacter.extensions, dwarfHeightMeters: 2 } },
+        dwarf,
+      ),
+    ).toBe(1.4);
+    expect(() => setRacialHeight(dwarfCharacter, human, 1.2)).toThrow('does not define');
   });
 
   it('leaves a scaled status non-persistent when content omits persistence', () => {

@@ -4,12 +4,17 @@ import type { Character } from './types';
 
 export function getRacialHeight(character: Character, race: RaceDefinition): number | undefined {
   const scaling = race.racialMechanics?.heightScaling;
-  if (!scaling) return undefined;
-  const savedHeight = character.extensions[scaling.extensionKey];
-  if (typeof savedHeight !== 'number' || !Number.isFinite(savedHeight)) {
-    return scaling.defaultMeters;
+  const profile = race.racialMechanics?.heightProfile;
+  if (!scaling && !profile) return undefined;
+  const extensionKey = profile?.extensionKey ?? scaling!.extensionKey;
+  const defaultMeters = profile?.defaultMeters ?? scaling!.defaultMeters;
+  const savedHeight = character.extensions[extensionKey];
+  if (typeof savedHeight !== 'number' || !Number.isFinite(savedHeight) || savedHeight <= 0) {
+    return defaultMeters;
   }
-  return Math.max(scaling.minimumMeters, savedHeight);
+  const minimumMeters = profile?.minimumMeters ?? scaling?.minimumMeters ?? 0;
+  const maximumMeters = profile?.maximumMeters ?? Number.POSITIVE_INFINITY;
+  return Math.min(maximumMeters, Math.max(minimumMeters, savedHeight));
 }
 
 export function setRacialHeight(
@@ -18,16 +23,24 @@ export function setRacialHeight(
   heightMeters: number,
 ): Character {
   const scaling = race.racialMechanics?.heightScaling;
-  if (!scaling) throw new Error(`Race ${race.id} does not define height scaling.`);
-  if (!Number.isFinite(heightMeters)) throw new Error('Racial height must be a finite number.');
-  if (heightMeters < scaling.minimumMeters) {
-    throw new Error(
-      `Racial height cannot be below the minimum height of ${scaling.minimumMeters}m.`,
-    );
+  const profile = race.racialMechanics?.heightProfile;
+  if (!scaling && !profile) {
+    throw new Error(`Race ${race.id} does not define height scaling or a height profile.`);
   }
+  if (!Number.isFinite(heightMeters)) throw new Error('Racial height must be a finite number.');
+  if (heightMeters <= 0) throw new Error('Racial height must be a positive number.');
+  const minimumMeters = profile?.minimumMeters ?? scaling?.minimumMeters;
+  const maximumMeters = profile?.maximumMeters;
+  if (minimumMeters !== undefined && heightMeters < minimumMeters) {
+    throw new Error(`Racial height cannot be below the minimum height of ${minimumMeters}m.`);
+  }
+  if (maximumMeters !== undefined && heightMeters > maximumMeters) {
+    throw new Error(`Racial height cannot exceed the maximum height of ${maximumMeters}m.`);
+  }
+  const extensionKey = profile?.extensionKey ?? scaling!.extensionKey;
   return {
     ...character,
-    extensions: { ...character.extensions, [scaling.extensionKey]: heightMeters },
+    extensions: { ...character.extensions, [extensionKey]: heightMeters },
   };
 }
 

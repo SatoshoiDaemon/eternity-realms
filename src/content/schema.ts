@@ -783,6 +783,30 @@ const racialHeightScalingSchema = z
       });
     }
   });
+const racialHeightProfileSchema = z
+  .object({
+    extensionKey: id,
+    label: z.string().trim().min(1),
+    description: z.string(),
+    defaultMeters: z.number().finite().positive(),
+    minimumMeters: z.number().finite().positive().optional(),
+    maximumMeters: z.number().finite().positive().optional(),
+  })
+  .superRefine((profile, context) => {
+    if (
+      profile.minimumMeters !== undefined &&
+      profile.maximumMeters !== undefined &&
+      profile.minimumMeters > profile.maximumMeters
+    ) {
+      context.addIssue({ code: 'custom', message: 'Minimum racial height exceeds its maximum.' });
+    }
+    if (profile.minimumMeters !== undefined && profile.defaultMeters < profile.minimumMeters) {
+      context.addIssue({ code: 'custom', message: 'Default racial height is below its minimum.' });
+    }
+    if (profile.maximumMeters !== undefined && profile.defaultMeters > profile.maximumMeters) {
+      context.addIssue({ code: 'custom', message: 'Default racial height exceeds its maximum.' });
+    }
+  });
 const racialMechanicsSchema = z.object({
   trueNameIdentity: z
     .object({
@@ -885,6 +909,7 @@ const racialMechanicsSchema = z.object({
   weaponProperties: z.array(z.string().trim().min(1)).default([]),
   basicAttackProperties: z.array(z.string().trim().min(1)).default([]),
   heightScaling: racialHeightScalingSchema.optional(),
+  heightProfile: racialHeightProfileSchema.optional(),
   defaultHeightMeters: z.number().finite().positive().optional(),
   needs: z
     .array(

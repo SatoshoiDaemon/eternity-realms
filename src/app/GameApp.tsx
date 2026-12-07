@@ -79,7 +79,7 @@ import {
 import { grantSacrificialWish, isCharacterProgressionLocked } from '../domain/sacrificial-wishes';
 import { createRacialTalent } from '../domain/racial-talents';
 import { createFeralProfile } from '../domain/feral-profile';
-import { setRacialHeight } from '../domain/racial-height';
+import { getRacialHeight, setRacialHeight } from '../domain/racial-height';
 import { awardExperience, grantItems, spendAttributePoint } from '../domain/progression';
 import {
   selectEnergyPath,
@@ -2758,20 +2758,22 @@ export function GameApp({
                     })}
                   </div>
                 )}
-                {activeRace?.racialMechanics?.heightScaling && activeRace && (
-                  <RacialHeightPanel
-                    key={`${activeRace.id}:${String(character.extensions[activeRace.racialMechanics.heightScaling.extensionKey] ?? activeRace.racialMechanics.heightScaling.defaultMeters)}`}
-                    character={character}
-                    race={activeRace}
-                    onSave={(heightMeters) =>
-                      void runSafely(() =>
-                        updateCharacterAction((current) =>
-                          setRacialHeight(current, activeRace, heightMeters),
-                        ),
-                      )
-                    }
-                  />
-                )}
+                {activeRace &&
+                  (activeRace.racialMechanics?.heightScaling ||
+                    activeRace.racialMechanics?.heightProfile) && (
+                    <RacialHeightPanel
+                      key={`${activeRace.id}:${String(getRacialHeight(character, activeRace))}`}
+                      character={character}
+                      race={activeRace}
+                      onSave={(heightMeters) =>
+                        void runSafely(() =>
+                          updateCharacterAction((current) =>
+                            setRacialHeight(current, activeRace, heightMeters),
+                          ),
+                        )
+                      }
+                    />
+                  )}
                 {!!activeRace?.racialMechanics?.features.length && (
                   <div className="racial-trait-group">
                     <h3>Características mecânicas</h3>

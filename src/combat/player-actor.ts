@@ -9,7 +9,7 @@ import type { Character } from '../domain/types';
 import { getFeralProfile, normalizeFeralAnimalGroup } from '../domain/feral-profile';
 import { isEquipmentCompatibleWithRace } from '../content/equipment';
 import { getInstalledImplantStatModifiers } from '../domain/implants';
-import { getHeightScaledEffects } from '../domain/racial-height';
+import { getHeightScaledEffects, getRacialHeight } from '../domain/racial-height';
 import { selectedCombatAffinities } from '../domain/mana-affinities';
 import { getManaSpiritDamageBonus } from '../domain/mana-progression';
 import { getCombatSkillAction } from '../domain/combat-skill-effects';
@@ -205,6 +205,7 @@ export function createCharacterCombatActor(
   const prodigyBenefits = getProdigyBenefits(character, systems ?? new Map());
   const racialTalentBonuses = getRacialTalentBonuses(character);
   const racialMechanics = race?.racialMechanics;
+  const racialHeight = race ? getRacialHeight(character, race) : undefined;
   const racialPreferences = Object.fromEntries(
     (racialMechanics?.combatPreferences ?? []).flatMap(({ id, defaultValue }) =>
       defaultValue === undefined ? [] : [[id, defaultValue]],
@@ -598,9 +599,11 @@ export function createCharacterCombatActor(
       ? { trueName: normalizeTrueName(getCharacterTrueName(character, race)!) }
       : {}),
     knownTrueNames: getKnownTrueNames(character).map(normalizeTrueName),
-    ...(racialMechanics?.defaultHeightMeters !== undefined
-      ? { heightMeters: racialMechanics.defaultHeightMeters }
-      : {}),
+    ...(racialHeight !== undefined
+      ? { heightMeters: racialHeight }
+      : racialMechanics?.defaultHeightMeters !== undefined
+        ? { heightMeters: racialMechanics.defaultHeightMeters }
+        : {}),
     ...(racialForm ? { racialForm: racialForm.id } : {}),
     ...(Object.keys(racialPreferences).length > 0 ? { racialPreferences } : {}),
     ...(character.racialAnchorRegionId

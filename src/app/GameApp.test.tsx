@@ -566,7 +566,7 @@ describe('Eternity Realms navigation and play flow', () => {
   it('shows the Dwarf refined-weapon penalty on the racial character sheet', async () => {
     const state = gameWithCharacter('Brom');
     state.character!.raceId = 'dwarf';
-    await mountApp({ state, content: loadOfficialContent() });
+    const { repository } = await mountApp({ state, content: loadOfficialContent() });
     tab('Personagem');
 
     expect(screen.getAllByText(/Redução de Ataque 6\/1 antes do golpe/)).toHaveLength(2);
@@ -575,6 +575,13 @@ describe('Eternity Realms navigation and play flow', () => {
       screen.getByText(/Passo Preciso: movimentos finos aceleram 40% no primeiro turno/),
     ).toBeInTheDocument();
     expect(screen.getByText('Magia:').parentElement).toHaveTextContent(/XP de skill ×0.5 \(-50%\)/);
+    const height = screen.getByLabelText('Altura do Anão em metros');
+    expect(height).toHaveAttribute('max', '1.4');
+    fireEvent.change(height, { target: { value: '1.35' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar altura' }));
+    await waitFor(() =>
+      expect(repository.state?.character?.extensions.dwarfHeightMeters).toBe(1.35),
+    );
   });
 
   it('saves the Feral Animal Side and social-instinct choice from the character sheet', async () => {
