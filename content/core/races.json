@@ -134,7 +134,7 @@
     "lore": "Originário do Inferno e alimentado por emoções negativas.",
     "advantages": [
       "Olhar do Akazana causa Confusão 5/1 e Queimadura 7/1",
-      "Submundo molda matéria escura",
+      "Submundo molda matéria escura em asas, garras, armas e membros; revestir um membro custa 2 Carga e concede Proteção 2/1 e Aumento de Ataque 2/1.",
       "Hellblaze custa 4 Carga e causa Queimadura 7/3 e Feridas Dolorosas 6/3",
       "sete corações protegem contra dano fatal acima de 50% HP",
       "Pavor da Sociedade gera Benção e Carga."
@@ -145,7 +145,7 @@
       "Demônios Nunca Choram: obediência a demônio 50 níveis acima."
     ],
     "source": "Notion: Eternity Realms — Sistemas originais do RP (2026-11-08; atualização de Kitsune/2026-11-08)",
-    "adaptationNotes": "Texto canônico resumido; os efeitos marcados como incompletos ou ambíguos permanecem sem valores inventados. A adaptação mecânica aparece em combatTags e activityBonuses. Ficha da raça exposta no perfil e mecânicas quantitativas implementadas em racialMechanics, combatTag e efeitos universais. Olhar do Akazana ativa automaticamente contra inimigos sem Confusão e Queimadura, como adaptação do combate idle à regra de olhar direto.",
+    "adaptationNotes": "Texto canônico resumido; os efeitos marcados como incompletos ou ambíguos permanecem sem valores inventados. A adaptação mecânica aparece em combatTags, formas selecionáveis e efeitos universais. Ficha da raça exposta no perfil e mecânicas quantitativas implementadas em racialMechanics, combatTag e efeitos universais. Olhar do Akazana ativa automaticamente contra inimigos sem Confusão e Queimadura, como adaptação do combate idle à regra de olhar direto. Asas de Matéria Escura são uma forma selecionável que concede voo para atividades verticais; o cânone descreve asas moldáveis, mas não define a duração do voo. Submundo reveste automaticamente um membro quando há 2 Cargas e nenhum dos benefícios está ativo, aplicando Proteção 2/1 e Aumento de Ataque 2/1 com o custo genérico de Carga. O bônus ofensivo de Submundo só altera ataques básicos declarados com limb-coating; o motor ainda não modela zonas anatômicas para escolher membro e parte atingidos, portanto a Proteção permanece no ator. Pavor da Sociedade concede Benção 3/2 e três Cargas ao aplicar status negativo, ao perder estritamente mais de 10% do HP máximo de um alvo em um golpe e ao observar um status mental negativo em até uma célula Manhattan; alcance e limiar são adaptações configuráveis ao combate idle. A preferência persistida de emoção favorita seleciona um status registrado com a tag mental-negative porque ainda não existe registry separado de emoções; infligir o status escolhido concede Aumento de Ataque 7/1 e Pressa 3/1. Demônios Nunca Choram e outras lacunas raciais continuam pendentes.",
     "combatTags": ["base:demonic"],
     "combatTag": {
       "id": "race:demon-infernal-heart",
@@ -157,7 +157,13 @@
         "dano fatal acima de metade do HP",
         "usar ou receber energia sagrada"
       ],
-      "eventsObserved": ["damage.received", "action.select"],
+      "eventsObserved": [
+        "damage.received",
+        "action.select",
+        "status.applied",
+        "status.nearby_applied",
+        "damage.dealt"
+      ],
       "modifiers": [
         {
           "id": "demon-holy-magic-forbidden",
@@ -222,6 +228,132 @@
               "potencyPerApplication": 1
             }
           }
+        },
+        {
+          "id": "demon-pavor-inflicted-blessing",
+          "event": "status.applied",
+          "conditions": [{ "path": "status.category", "op": "neq", "value": "buff" }],
+          "interactionId": "race:demon:pavor-inflicted-blessing",
+          "potency": 1,
+          "priority": 40,
+          "effect": {
+            "type": "on_self_effect",
+            "value": { "id": "core:blessing", "category": "buff", "potency": 3, "counter": 2 }
+          }
+        },
+        {
+          "id": "demon-pavor-inflicted-charge",
+          "event": "status.applied",
+          "conditions": [{ "path": "status.category", "op": "neq", "value": "buff" }],
+          "interactionId": "race:demon:pavor-inflicted-charge",
+          "potency": 1,
+          "priority": 40,
+          "effect": {
+            "type": "status_stack",
+            "value": {
+              "status": { "id": "core:charge", "category": "buff", "potency": 3, "counter": 2 },
+              "potencyPerTrigger": 3,
+              "sourcePath": "actor.id"
+            }
+          }
+        },
+        {
+          "id": "demon-pavor-witness-blessing",
+          "event": "status.nearby_applied",
+          "conditions": [
+            { "path": "status.mechanics.tags", "op": "includes", "value": "mental-negative" },
+            { "path": "actor.id", "op": "neq_field", "value": "source.id" }
+          ],
+          "interactionId": "race:demon:pavor-witness-blessing",
+          "potency": 1,
+          "priority": 40,
+          "effect": {
+            "type": "on_self_effect",
+            "value": { "id": "core:blessing", "category": "buff", "potency": 3, "counter": 2 }
+          }
+        },
+        {
+          "id": "demon-pavor-witness-charge",
+          "event": "status.nearby_applied",
+          "conditions": [
+            { "path": "status.mechanics.tags", "op": "includes", "value": "mental-negative" },
+            { "path": "actor.id", "op": "neq_field", "value": "source.id" }
+          ],
+          "interactionId": "race:demon:pavor-witness-charge",
+          "potency": 1,
+          "priority": 40,
+          "effect": {
+            "type": "status_stack",
+            "value": {
+              "status": { "id": "core:charge", "category": "buff", "potency": 3, "counter": 2 },
+              "potencyPerTrigger": 3,
+              "sourcePath": "actor.id"
+            }
+          }
+        },
+        {
+          "id": "demon-pavor-damage-blessing",
+          "event": "damage.dealt",
+          "conditions": [
+            {
+              "path": "hpLost",
+              "op": "gt_ratio_field",
+              "value": "defender.hp.maximum",
+              "ratio": 0.1
+            }
+          ],
+          "interactionId": "race:demon:pavor-damage-blessing",
+          "potency": 1,
+          "priority": 40,
+          "effect": {
+            "type": "on_self_effects",
+            "value": [{ "id": "core:blessing", "category": "buff", "potency": 3, "counter": 2 }]
+          }
+        },
+        {
+          "id": "demon-pavor-damage-charge",
+          "event": "damage.dealt",
+          "conditions": [
+            {
+              "path": "hpLost",
+              "op": "gt_ratio_field",
+              "value": "defender.hp.maximum",
+              "ratio": 0.1
+            }
+          ],
+          "interactionId": "race:demon:pavor-damage-charge",
+          "potency": 1,
+          "priority": 40,
+          "effect": {
+            "type": "status_stack",
+            "value": {
+              "status": { "id": "core:charge", "category": "buff", "potency": 3, "counter": 2 },
+              "potencyPerTrigger": 3,
+              "sourcePath": "attacker.id"
+            }
+          }
+        },
+        {
+          "id": "demon-favorite-emotion-reward",
+          "event": "status.applied",
+          "conditions": [
+            {
+              "path": "status.id",
+              "op": "eq_field",
+              "value": "actor.racialPreferences.favoriteEmotionStatusId"
+            },
+            { "path": "status.mechanics.tags", "op": "includes", "value": "mental-negative" }
+          ],
+          "interactionId": "race:demon:favorite-emotion-reward",
+          "potency": 1,
+          "priority": 50,
+          "effect": {
+            "type": "on_self_effects",
+            "value": [
+              { "id": "core:attack-increase", "category": "buff", "potency": 7, "counter": 1 },
+              { "id": "core:haste", "category": "buff", "potency": 3, "counter": 1 }
+            ]
+          }
         }
       ],
       "interactions": [
@@ -247,7 +379,7 @@
         {
           "id": "advantage-2",
           "name": "Vantagem",
-          "description": "Submundo molda matéria escura"
+          "description": "Submundo molda asas, garras, armas e membros de matéria escura; asas concedem voo e revestir um membro gasta 2 Cargas para aplicar Proteção 2/1 e Aumento de Ataque 2/1."
         },
         {
           "id": "advantage-3",
@@ -278,6 +410,14 @@
           "id": "disadvantage-3",
           "name": "Desvantagem",
           "description": "Demônios Nunca Choram: obediência a demônio 50 níveis acima."
+        }
+      ],
+      "combatPreferences": [
+        {
+          "id": "favoriteEmotionStatusId",
+          "name": "Emoção favorita",
+          "description": "Escolha o status mental negativo que representa sua emoção favorita; ao infligi-lo, recebe Aumento de Ataque 7/1 e Pressa 3/1.",
+          "statusTag": "mental-negative"
         }
       ],
       "attributeBonuses": {},
@@ -314,7 +454,17 @@
       "statusCategoryDurationMultipliers": {},
       "repeatStatusCategories": [],
       "forbiddenEquipmentProperties": [],
-      "forms": []
+      "basicAttackProperties": ["limb-coating"],
+      "forms": [
+        {
+          "id": "dark-matter-wings",
+          "name": "Asas de Matéria Escura",
+          "description": "Molda matéria escura em asas para voar e atravessar rotas verticais.",
+          "requiredLevel": 1,
+          "traversalCapabilities": ["flight"],
+          "effects": []
+        }
+      ]
     },
     "combatStartEffects": [
       {
@@ -331,6 +481,52 @@
       }
     ],
     "combatActions": [
+      {
+        "id": "race:demon-underworld-coating",
+        "name": "Submundo: revestir membro",
+        "description": "Reveste um membro com matéria escura usando 2 Cargas para conceder Proteção 2/1 e Aumento de Ataque 2/1.",
+        "origin": {
+          "kind": "race",
+          "id": "demon"
+        },
+        "kind": "support",
+        "target": "self",
+        "intervalMs": 1000,
+        "accuracy": 1,
+        "properties": ["racial", "energy", "demonic", "requires-charge-2", "limb-coating"],
+        "effects": [
+          {
+            "id": "core:protection",
+            "category": "buff",
+            "potency": 2,
+            "counter": 1
+          },
+          {
+            "id": "core:attack-increase",
+            "category": "buff",
+            "potency": 2,
+            "counter": 1,
+            "mechanics": {
+              "durationUnit": "turns",
+              "operations": [
+                {
+                  "trigger": "turn_end",
+                  "operation": "decay",
+                  "counter": { "mode": "subtract", "amount": 1 }
+                }
+              ],
+              "modifiers": [
+                {
+                  "target": "offensive_attribute",
+                  "mode": "add",
+                  "valuePerPotency": 10,
+                  "requiredActionProperties": ["limb-coating"]
+                }
+              ]
+            }
+          }
+        ]
+      },
       {
         "id": "race:demon-akazana-gaze",
         "name": "Olhar do Akazana",
@@ -400,6 +596,27 @@
     "combatPolicy": {
       "id": "race:demon-automatic-priorities",
       "rules": [
+        {
+          "actionId": "race:demon-underworld-coating",
+          "priority": 110,
+          "conditions": [
+            {
+              "path": "actor.effects",
+              "operator": "includes_id",
+              "value": "core:charge"
+            },
+            {
+              "path": "actor.effects",
+              "operator": "not_includes_id",
+              "value": "core:protection"
+            },
+            {
+              "path": "actor.effects",
+              "operator": "not_includes_id",
+              "value": "core:attack-increase"
+            }
+          ]
+        },
         {
           "actionId": "race:demon-akazana-gaze",
           "priority": 100,

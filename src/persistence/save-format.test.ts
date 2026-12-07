@@ -45,6 +45,16 @@ describe('versioned save files', () => {
     });
   });
 
+  it('persists declarative racial combat preferences through save import and export', () => {
+    const state = createTestState();
+    state.character!.raceId = 'demon';
+    state.character!.racialPreferences = { favoriteEmotionStatusId: 'core:terror' };
+
+    expect(
+      parseSaveFile(createSaveFile(state, metadata)).gameState.character?.racialPreferences,
+    ).toEqual({ favoriteEmotionStatusId: 'core:terror' });
+  });
+
   it('persists the Equal to Heavens Aura concealment choice', () => {
     const state = createTestState();
     state.character!.energy = {

@@ -152,7 +152,8 @@
       "Corpo Elementar converte automaticamente duas Bençãos em Escudo 4/2 sob HP baixo ou Proteção 4/2 quando desprotegido; as duas técnicas aparecem na ficha racial.",
       "Aura agora permite criar um Ego autoral com identidade própria e compor efeitos de status; técnicas Ego/Superego executam a composição no combate e ela persiste em saves e sessões offline.",
       "A ficha de Mana agora mostra as sete afinidades, as 18 combinações e as 21 evoluções com requisitos e estado real das técnicas automáticas, incluindo ajustes de Prodígios.",
-      "Arena e histórico de expedições agora mostram estados ativos por entidade, com Potência, Duração, origem, persistência e formas raciais; registros antigos sem efeitos continuam legíveis."
+      "Arena e histórico de expedições agora mostram estados ativos por entidade, com Potência, Duração, origem, persistência e formas raciais; registros antigos sem efeitos continuam legíveis.",
+      "Demônio: Asas de Matéria Escura selecionáveis, revestimento automático de Submundo por 2 Cargas com ataque localizado, Pavor da Sociedade reativo a status/dano/emoções negativas e preferência de emoção favorita persistida com benefícios automáticos; a raça continua parcial."
     ],
     "improved": [
       "Interface adaptada para telas Android e áreas seguras do sistema.",
@@ -287,6 +288,7 @@
     "O lint Android mantém windowLightNavigationBar em resources API 27+ e preserva compatibilidade com minSdk 24.",
     "Auditoria de dependências corrigida: atualizações transitivas e tar 8.0.2 para o Capacitor CLI deixam npm audit sem vulnerabilidades.",
     "O schema de conteúdo preserva condições alternativas e referências de cooldown nas regras de tag, evitando que o parsing descarte partes das mecânicas declarativas.",
-    "Checkpoint Coração Quebrado (07/12/2026): 1.351 testes e 100% de statements, branches, functions e lines; typecheck, lint, formatação, conteúdo, build web, APK Gradle 8.14.3 e lintDebug validados. APK local de 15.688.360 bytes, SHA-256 d00f0cb5dab1acd15694645a25a86940b2b2103e8c123b4a771b6e054167d9b7."
+    "Checkpoint Coração Quebrado (07/12/2026): 1.351 testes e 100% de statements, branches, functions e lines; typecheck, lint, formatação, conteúdo, build web, APK Gradle 8.14.3 e lintDebug validados. APK local de 15.688.360 bytes, SHA-256 d00f0cb5dab1acd15694645a25a86940b2b2103e8c123b4a771b6e054167d9b7.",
+    "Checkpoint Submundo e Pavor (07/12/2026): 1.370 testes em 70 arquivos; cobertura V8 100% — statements 7.766/7.766, branches 8.505/8.505, functions 1.836/1.836 e lines 7.032/7.032. Typecheck, lint, Prettier, registries/changelog, build web, APK Gradle 8.14.3 e lintDebug passaram. APK local de 15.691.297 bytes, SHA-256 eb7f1b9df3931cf4150acaa81197ee447cb95e675d489e7f7c56bc8c8687a20b."
   ]
 }

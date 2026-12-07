@@ -77,22 +77,24 @@ function weaponAction(
   character: Character,
   defaults: PlayerCombatDefaults,
   grantedProperties: string[] = [],
+  basicAttackProperties: string[] = [],
 ): CombatAction {
   if (!weapon?.definition.combat?.damage) {
     const amount = Math.floor((character.attributes.physical.strength * 7) / 2);
+    const properties = [...new Set(['unarmed', ...basicAttackProperties])];
     return {
       id: 'base:unarmed-strike',
       name: 'Ataque desarmado',
       kind: 'attack',
       target: 'enemy',
-      properties: ['unarmed'],
+      properties,
       intervalMs: defaults.intervalMs,
       accuracy: defaults.accuracy,
       damage: {
         amount,
         channel: 'physical',
         subtype: 'crushing',
-        properties: ['unarmed'],
+        properties,
         origin: { kind: 'ability', id: 'base:unarmed-strike' },
         attributeScaling: {
           attribute: 'strength',
@@ -109,6 +111,7 @@ function weaponAction(
       ...(weapon.definition.properties ?? []),
       ...(weapon.definition.materialProfile?.weaponProperties ?? []),
       ...grantedProperties,
+      ...basicAttackProperties,
     ]),
   ];
   return {
@@ -325,6 +328,7 @@ export function createCharacterCombatActor(
     { ...character, attributes: { ...character.attributes, physical } },
     defaults,
     racialMechanics?.weaponProperties ?? [],
+    racialMechanics?.basicAttackProperties ?? [],
   );
   const actions = [
     ...energyActions,
@@ -515,6 +519,9 @@ export function createCharacterCombatActor(
     name: character.name,
     speciesId: character.raceId,
     ...(racialForm ? { racialForm: racialForm.id } : {}),
+    ...(character.racialPreferences
+      ? { racialPreferences: { ...character.racialPreferences } }
+      : {}),
     ...(character.racialAnchorRegionId
       ? { racialAnchorRegionId: character.racialAnchorRegionId }
       : {}),

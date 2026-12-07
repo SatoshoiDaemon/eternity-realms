@@ -8,10 +8,12 @@ import {
   getRacialPermanentEffectMilestones,
   getRacialPermanentEffects,
   getAvailableRacialForms,
+  getRacialPreferenceStatusOptions,
   selectRacialAttribute,
   selectRacialAnchorRegion,
   selectRacialElement,
   selectRacialForm,
+  selectRacialPreference,
 } from './racial-progression';
 
 const content = loadOfficialContent();
@@ -102,6 +104,74 @@ describe('racial anchor region', () => {
     expect(() => selectRacialAnchorRegion(character('ghost'), 'missing', regions)).toThrow(
       'Unknown racial anchor region',
     );
+  });
+});
+
+describe('racial combat preferences', () => {
+  it('offers registered status effects that match the declared preference tag', () => {
+    const demon = content.races.get('demon')!;
+    const preference = demon.racialMechanics!.combatPreferences[0]!;
+
+    expect(
+      getRacialPreferenceStatusOptions(preference, content.effects.values()).map(({ id }) => id),
+    ).toContain('core:terror');
+    expect(
+      getRacialPreferenceStatusOptions(preference, content.effects.values()).map(({ id }) => id),
+    ).not.toContain('core:burn');
+    expect(
+      getRacialPreferenceStatusOptions(
+        { ...preference, statusTag: undefined },
+        content.effects.values(),
+      ).length,
+    ).toBeGreaterThan(0);
+  });
+
+  it('stores, replaces, and clears a declared combat preference', () => {
+    const demon = content.races.get('demon')!;
+    const base = character('demon');
+    const selected = selectRacialPreference(base, demon, 'favoriteEmotionStatusId', 'core:terror', [
+      'core:terror',
+      'core:charm',
+    ]);
+
+    expect(selected.racialPreferences).toEqual({ favoriteEmotionStatusId: 'core:terror' });
+    expect(
+      selectRacialPreference(selected, demon, 'favoriteEmotionStatusId', 'core:charm', [
+        'core:terror',
+        'core:charm',
+      ]).racialPreferences,
+    ).toEqual({ favoriteEmotionStatusId: 'core:charm' });
+    expect(
+      selectRacialPreference(selected, demon, 'favoriteEmotionStatusId', undefined, []),
+    ).not.toHaveProperty('racialPreferences');
+    expect(
+      selectRacialPreference(
+        { ...selected, racialPreferences: { favoriteEmotionStatusId: 'core:terror', other: 'x' } },
+        demon,
+        'favoriteEmotionStatusId',
+        undefined,
+        [],
+      ).racialPreferences,
+    ).toEqual({ other: 'x' });
+  });
+
+  it('rejects preferences for another race, undeclared keys, and invalid choices', () => {
+    const demon = content.races.get('demon')!;
+    expect(() =>
+      selectRacialPreference(character('human'), demon, 'favoriteEmotionStatusId', 'core:terror', [
+        'core:terror',
+      ]),
+    ).toThrow('must belong to the character race');
+    expect(() =>
+      selectRacialPreference(character('demon'), demon, 'unknown-preference', 'core:terror', [
+        'core:terror',
+      ]),
+    ).toThrow('Unknown racial combat preference');
+    expect(() =>
+      selectRacialPreference(character('demon'), demon, 'favoriteEmotionStatusId', 'core:burn', [
+        'core:terror',
+      ]),
+    ).toThrow('Unavailable value');
   });
 });
 

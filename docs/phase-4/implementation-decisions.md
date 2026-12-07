@@ -537,3 +537,11 @@ A apresentação usa as unidades de Duração do próprio registry; registros se
 ### Validação local do painel de estados
 
 Passaram 1.347 testes em 70 arquivos, com 100% de statements, branches, functions e lines: 7.659/7.659, 8.391/8.391, 1.818/1.818 e 6.938/6.938 (75 arquivos cobertos e três vazios). Typecheck, ESLint, Prettier, validação de conteúdo/changelog, build web, `assembleDebug` e `lintDebug` com Gradle 8.14.3 passaram. APK local de 15.688.190 bytes; SHA-256 `4906249cae3607a76f0698b39708a2f025845fdf242006475cbedf2c84744019`. O build web mantém os avisos existentes de `crypto` externalizado pelo `jeep-sqlite` e bundle acima de 500 kB; Gradle mantém os avisos `flatDir`.
+
+## Decisão executada — Submundo e Pavor do Demônio (2026-12-07)
+
+- **Escopo:** adaptação das características demoníacas ao combate automático e a escolhas persistidas.
+- **Submundo:** com 2 Cargas e sem os benefícios ativos, a política automática aplica Proteção 2/1 e Aumento de Ataque 2/1. O bônus ofensivo exige `limb-coating` na ação básica para não se propagar a ataques sem o membro revestido. O motor não possui zonas anatômicas; por isso a Proteção é aplicada ao ator e a localização anatômica exata segue pendente.
+- **Pavor da Sociedade:** cada status negativo infligido, golpe que retire estritamente mais de 10% do HP máximo do alvo e status mental negativo testemunhado concede Benção 3/2 e três Cargas. “Próximo” foi adaptado para uma célula Manhattan. O limiar é estrito e compara HP realmente perdido com o máximo do alvo.
+- **Emoção favorita:** como o jogo não possui catálogo separado de emoções, a ficha persiste um status do registry marcado `mental-negative`. Infligir esse status concede Aumento de Ataque 7/1 e Pressa 3/1. A seleção reutiliza o status real do alvo como representação da emoção e seu efeito mecânico associado.
+- **Justificativa e limites:** essas escolhas preservam gatilhos e consequências canônicas usando condições, eventos, propriedades e operações comuns. Alcance e representação da emoção são adaptações configuráveis; Demônios Nunca Choram e outras lacunas continuam pendentes, então esta decisão não conclui a raça.

@@ -192,6 +192,14 @@ describe('activity and region progression access', () => {
     ).toContain('flight');
   });
 
+  it('lets a Demon shape dark matter into usable wings only while that form is selected', () => {
+    const demon = { ...createTestState().character!, raceId: 'demon' };
+    expect(getCharacterTraversalCapabilities(demon, content)).not.toContain('flight');
+    expect(
+      getCharacterTraversalCapabilities({ ...demon, racialForm: 'dark-matter-wings' }, content),
+    ).toContain('flight');
+  });
+
   it('supports combined all-of and any-of traversal requirements and reports missing all-of capabilities', () => {
     const base = createTestState().character!;
     const activity = {

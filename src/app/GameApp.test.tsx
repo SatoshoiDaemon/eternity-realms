@@ -639,6 +639,67 @@ describe('Eternity Realms navigation and play flow', () => {
     await waitFor(() => expect(dragonbornRepository.state?.character?.racialForm).toBe('hybrid'));
   });
 
+  it('lets Demons choose and clear a favorite negative emotion in the character sheet', async () => {
+    const state = gameWithCharacter('Vera');
+    state.character!.raceId = 'demon';
+    const { repository } = await mountApp({ state, content: loadOfficialContent() });
+    tab('Personagem');
+
+    const preference = screen.getByRole('group', { name: 'Emoção favorita' });
+    expect(
+      within(preference).getByText(/ao infligi-lo, recebe Aumento de Ataque 7\/1/),
+    ).toBeInTheDocument();
+    fireEvent.click(within(preference).getByRole('button', { name: 'Terror' }));
+    await waitFor(() =>
+      expect(repository.state?.character?.racialPreferences?.favoriteEmotionStatusId).toBe(
+        'core:terror',
+      ),
+    );
+    expect(within(preference).getByText('Escolhida: Terror.')).toBeInTheDocument();
+    fireEvent.click(within(preference).getByRole('button', { name: 'Terror' }));
+    await waitFor(() =>
+      expect(
+        repository.state?.character?.racialPreferences?.favoriteEmotionStatusId,
+      ).toBeUndefined(),
+    );
+    fireEvent.click(within(preference).getByRole('button', { name: 'Terror' }));
+    await waitFor(() =>
+      expect(repository.state?.character?.racialPreferences?.favoriteEmotionStatusId).toBe(
+        'core:terror',
+      ),
+    );
+    fireEvent.click(within(preference).getByRole('button', { name: 'Nenhuma' }));
+    await waitFor(() =>
+      expect(
+        repository.state?.character?.racialPreferences?.favoriteEmotionStatusId,
+      ).toBeUndefined(),
+    );
+  });
+
+  it('renders a Demon favorite-emotion preference with no available status choices', async () => {
+    const state = gameWithCharacter('Vera');
+    state.character!.raceId = 'demon';
+    const content = loadOfficialContent();
+    for (const [id, effect] of content.effects) {
+      const statusPayload = effect.payload as unknown as {
+        system: string;
+        mechanics?: { tags?: unknown[] };
+      };
+      if (
+        statusPayload.system === 'status-effect' &&
+        statusPayload.mechanics?.tags?.includes('mental-negative')
+      ) {
+        content.effects.delete(id);
+      }
+    }
+    await mountApp({ state, content });
+    tab('Personagem');
+
+    const preference = screen.getByRole('group', { name: 'Emoção favorita' });
+    expect(within(preference).getByRole('button', { name: 'Nenhuma' })).toBeInTheDocument();
+    expect(within(preference).getAllByRole('button')).toHaveLength(1);
+  });
+
   it('opens the Dragonborn derived-technique builder with nodes for the selected element', async () => {
     const state = gameWithCharacter('Saphira');
     state.character!.raceId = 'dragonborn';

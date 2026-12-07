@@ -15,6 +15,7 @@ import {
   evaluateTagEffects,
   loadTagRegistry,
   type EnemyTagDefinition,
+  type TagRule,
 } from './tag-registry';
 import { loadOfficialContent } from '../content/registry';
 
@@ -83,6 +84,45 @@ function areaEffectTag(id: string, event: string, value: unknown): EnemyTagDefin
       },
     ],
     interactions: [{ id: `${id}:interaction`, counterplay: 'Test area-effect behavior.' }],
+    requirements: [],
+    properties: ['test'],
+  };
+}
+
+function reactionRule(
+  id: string,
+  event: string,
+  type: TagRule['effect']['type'],
+  value: unknown,
+  conditions: TagRule['conditions'],
+  maxUsesPerCombat?: number,
+): TagRule {
+  return {
+    id,
+    event,
+    conditions,
+    interactionId: `${id}:interaction`,
+    potency: 1,
+    priority: 1,
+    ...(maxUsesPerCombat === undefined ? {} : { maxUsesPerCombat }),
+    effect: { type, value } as TagRule['effect'],
+  };
+}
+
+function reactionTag(id: string, modifiers: TagRule[]): EnemyTagDefinition {
+  const interactions = [...new Set(modifiers.map(({ interactionId }) => interactionId))].map(
+    (interactionId) => ({ id: interactionId, counterplay: 'Test the reactive status.' }),
+  );
+  return {
+    id,
+    category: 'behavior',
+    name: 'Reactive status test',
+    description: 'Exercises reusable status event reactions.',
+    origin: 'test',
+    activationConditions: [],
+    eventsObserved: [...new Set(modifiers.map(({ event }) => event))],
+    modifiers,
+    interactions,
     requirements: [],
     properties: ['test'],
   };
@@ -2149,6 +2189,565 @@ describe('deterministic event combat', () => {
     expect(simulate([]).log[0]?.actionId).toBe(strike.id);
     expect(simulate(['water']).log[0]?.actionId).toBe(waterKata.id);
   });
+
+  it('coats a Demon limb with dark matter and spends exactly two Charge', () => {
+    const content = loadOfficialContent();
+    const race = content.races.get('demon')!;
+    const demon = createCharacterCombatActor(
+      createCharacter({
+        id: 'demon-underworld-coating',
+        name: 'Demon',
+        raceId: 'demon',
+        classId: 'wanderer',
+      }),
+      content.items,
+      { accuracy: 1, intervalMs: 1_000 },
+      [],
+      race,
+    );
+    const state = createCombatState(
+      'demon-underworld-coating',
+      [demon, actor('training-dummy', 'enemy', { actions: [] })],
+      481,
+      {},
+      [...content.enemyTags.values()],
+      [...content.effects.values()],
+    );
+    const charge = state.actors
+      .find(({ id }) => id === demon.id)!
+      .effects.find(({ id }) => id === 'core:charge')!;
+    charge.potency = 3;
+
+    const result = advanceCombat(state, 0);
+    const coatedDemon = result.actors.find(({ id }) => id === demon.id)!;
+
+    expect(result.log.some(({ actionId }) => actionId === 'race:demon-underworld-coating')).toBe(
+      true,
+    );
+    expect(coatedDemon.effects).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: 'core:protection', potency: 2, counter: 1 }),
+        expect.objectContaining({ id: 'core:attack-increase', potency: 2, counter: 1 }),
+      ]),
+    );
+    expect(coatedDemon.effects).toEqual(
+      expect.arrayContaining([expect.objectContaining({ id: 'core:charge', potency: 1 })]),
+    );
+    expect(
+      result.log.find(({ actionId }) => actionId === 'race:demon-underworld-coating')
+        ?.effectsApplied,
+    ).toContain('charge-consumed:core:charge');
+  });
+
+  it('does not coat a Demon limb when only one Charge is available', () => {
+    const content = loadOfficialContent();
+    const race = content.races.get('demon')!;
+    const demon = createCharacterCombatActor(
+      createCharacter({
+        id: 'demon-underworld-low-charge',
+        name: 'Demon',
+        raceId: 'demon',
+        classId: 'wanderer',
+      }),
+      content.items,
+      { accuracy: 1, intervalMs: 1_000 },
+      [],
+      race,
+    );
+    const state = createCombatState(
+      'demon-underworld-low-charge',
+      [demon, actor('training-dummy', 'enemy', { actions: [] })],
+      482,
+      {},
+      [...content.enemyTags.values()],
+      [...content.effects.values()],
+    );
+    const charge = state.actors
+      .find(({ id }) => id === demon.id)!
+      .effects.find(({ id }) => id === 'core:charge')!;
+    charge.potency = 1;
+
+    const result = advanceCombat(state, 0);
+    const uncoatedDemon = result.actors.find(({ id }) => id === demon.id)!;
+
+    expect(result.log.some(({ actionId }) => actionId === 'race:demon-underworld-coating')).toBe(
+      false,
+    );
+    expect(uncoatedDemon.effects).not.toEqual(
+      expect.arrayContaining([expect.objectContaining({ id: 'core:protection', potency: 2 })]),
+    );
+  });
+
+  it('limits the dark-matter Attack Increase to attacks using the coated limb', () => {
+    const content = loadOfficialContent();
+    const race = content.races.get('demon')!;
+    const configuredEffect = race.combatActions
+      ?.find(({ id }) => id === 'race:demon-underworld-coating')
+      ?.effects?.find(({ id }) => id === 'core:attack-increase');
+    const configuredMechanics = configuredEffect?.mechanics as
+      { modifiers?: unknown[] } | undefined;
+    expect(configuredMechanics?.modifiers).toContainEqual(
+      expect.objectContaining({
+        target: 'offensive_attribute',
+        requiredActionProperties: ['limb-coating'],
+      }),
+    );
+    const damageFor = (properties: string[]) => {
+      const attack: CombatAction = {
+        ...strike,
+        id: `test:coated-attack:${properties.join('-') || 'other'}`,
+        properties,
+        damage: {
+          ...strike.damage!,
+          properties,
+          attributeScaling: { attribute: 'strength', perPoint: 3.5, baseValue: 10 },
+        },
+      };
+      const attacker = actor('coated-demon', 'party', {
+        tags: [race.combatTag!.id],
+        actions: [attack],
+        actionPriority: [attack.id],
+        effects: [
+          {
+            ...configuredEffect!,
+            source: { kind: 'race', id: race.id },
+          },
+        ],
+      });
+      const state = createCombatState(
+        `demon-limb-attack:${properties.join('-') || 'other'}`,
+        [attacker, actor('coating-dummy', 'enemy', { actions: [], nextEventAt: 1_000 })],
+        487,
+        {},
+        [...content.enemyTags.values()],
+        [...content.effects.values()],
+      );
+      return advanceCombat(state, 0).log.find(({ actorId }) => actorId === attacker.id)
+        ?.damageFinal;
+    };
+
+    expect(damageFor(['limb-coating'])).toBe(110);
+    expect(damageFor(['other-method'])).toBe(40);
+  });
+
+  it('feeds a Demon Blessing and Charge for each negative status it inflicts', () => {
+    const content = loadOfficialContent();
+    const race = content.races.get('demon')!;
+    const demon = createCharacterCombatActor(
+      createCharacter({
+        id: 'demon-pavor-inflicted',
+        name: 'Demon',
+        raceId: 'demon',
+        classId: 'wanderer',
+      }),
+      content.items,
+      { accuracy: 1, intervalMs: 1_000 },
+      [],
+      race,
+    );
+    const state = createCombatState(
+      'demon-pavor-inflicted',
+      [demon, actor('pavor-target', 'enemy', { actions: [] })],
+      483,
+      {},
+      [...content.enemyTags.values()],
+      [...content.effects.values()],
+    );
+
+    const result = advanceCombat(state, 0);
+    const resolvedDemon = result.actors.find(({ id }) => id === demon.id)!;
+    const target = result.actors.find(({ id }) => id === 'pavor-target')!;
+
+    expect(target.effects).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: 'core:confusion', potency: 5 }),
+        expect.objectContaining({ id: 'core:burn', potency: 7 }),
+      ]),
+    );
+    expect(resolvedDemon.effects).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: 'core:blessing', potency: 3 }),
+        expect.objectContaining({ id: 'core:charge', potency: 7 }),
+      ]),
+    );
+  });
+
+  it('rewards a Demon for witnessing a nearby negative emotion status', () => {
+    const content = loadOfficialContent();
+    const race = content.races.get('demon')!;
+    const demon = actor('pavor-witness', 'party', {
+      tags: [race.combatTag!.id],
+      actions: [],
+      nextEventAt: 1_000,
+      position: { x: 1, y: 0 },
+    });
+    const mentalAction: CombatAction = {
+      id: 'test:apply-terror',
+      name: 'Cause terror',
+      kind: 'magic',
+      target: 'enemy',
+      intervalMs: 1_000,
+      accuracy: 1,
+      effects: [{ id: 'core:terror', category: 'control', potency: 2, counter: 2 }],
+    };
+    const caster = actor('pavor-caster', 'party', {
+      actions: [mentalAction],
+      actionPriority: [mentalAction.id],
+      position: { x: 0, y: 0 },
+    });
+    const state = createCombatState(
+      'demon-pavor-witness',
+      [caster, demon, actor('pavor-victim', 'enemy', { actions: [], nextEventAt: 1_000 })],
+      484,
+      {},
+      [...content.enemyTags.values()],
+      [...content.effects.values()],
+    );
+
+    const result = advanceCombat(state, 0);
+    const rewardedDemon = result.actors.find(({ id }) => id === demon.id)!;
+
+    expect(rewardedDemon.effects).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: 'core:blessing', potency: 3 }),
+        expect.objectContaining({ id: 'core:charge', potency: 3 }),
+      ]),
+    );
+  });
+
+  it('runs nearby status stacks, immunity checks, and non-copy reactions with a missing registry', () => {
+    const content = loadOfficialContent();
+    const terrorOnly: TagRule['conditions'] = [
+      { path: 'status.id', op: 'eq', value: 'core:terror' },
+    ];
+    const tag = reactionTag('test:nearby-reactor', [
+      reactionRule(
+        'nearby-stack-fails',
+        'status.nearby_applied',
+        'status_stack',
+        {
+          status: { id: 'core:charge', category: 'buff', potency: 1, counter: 2 },
+          potencyPerTrigger: 1,
+          sourcePath: 'missing.id',
+        },
+        terrorOnly,
+      ),
+      reactionRule(
+        'nearby-stack-succeeds',
+        'status.nearby_applied',
+        'status_stack',
+        {
+          status: { id: 'core:charge', category: 'buff', potency: 1, counter: 2 },
+          potencyPerTrigger: 1,
+          sourcePath: 'actor.id',
+        },
+        terrorOnly,
+        1,
+      ),
+      reactionRule(
+        'nearby-immune-blessing',
+        'status.nearby_applied',
+        'on_self_effect',
+        { id: 'core:blessing', category: 'buff', potency: 2, counter: 2 },
+        terrorOnly,
+      ),
+      reactionRule(
+        'nearby-protection',
+        'status.nearby_applied',
+        'on_self_effect',
+        { id: 'core:protection', category: 'buff', potency: 2, counter: 2 },
+        terrorOnly,
+      ),
+    ]);
+    const tagRegistry = loadTagRegistry([...content.enemyTags.values(), tag]);
+    const action: CombatAction = {
+      id: 'test:nearby-reactive-terror',
+      name: 'Apply terror',
+      kind: 'magic',
+      target: 'enemy',
+      intervalMs: 1_000,
+      accuracy: 1,
+      effects: [{ id: 'core:terror', category: 'control', potency: 2, counter: 2 }],
+    };
+    const source = actor('nearby-source', 'party', {
+      actions: [action],
+      actionPriority: [action.id],
+      position: { x: 0, y: 0 },
+    });
+    const observer = actor('nearby-observer', 'party', {
+      tags: [tag.id],
+      statusImmunities: ['core:blessing'],
+      actions: [],
+      position: { x: 1, y: 0 },
+    });
+    const state = createCombatState(
+      'nearby-reactive-status',
+      [source, observer, actor('nearby-victim', 'enemy', { actions: [], nextEventAt: 1_000 })],
+      488,
+      {},
+      tagRegistry,
+      [...content.effects.values()],
+    );
+    state.statusRegistry = undefined as unknown as CombatStatusDefinition[];
+
+    const result = advanceCombat(state, 0);
+    const resolvedObserver = result.actors.find(({ id }) => id === observer.id)!;
+    const nearbyReactionEffects = result.log
+      .filter(({ targetId }) => targetId === observer.id)
+      .flatMap(({ effectsApplied }) => effectsApplied);
+
+    expect(resolvedObserver.effects).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: 'core:charge', potency: 1 }),
+        expect.objectContaining({ id: 'core:protection', potency: 2 }),
+      ]),
+    );
+    expect(resolvedObserver.effects.some(({ id }) => id === 'core:blessing')).toBe(false);
+    expect(nearbyReactionEffects).toEqual(
+      expect.arrayContaining([`${observer.id}:core:charge`, `${observer.id}:core:protection`]),
+    );
+  });
+
+  it('executes multi-status reactions, rejects immune payloads, and chains source-tracked stacks', () => {
+    const content = loadOfficialContent();
+    const terrorOnly: TagRule['conditions'] = [
+      { path: 'status.id', op: 'eq', value: 'core:terror' },
+    ];
+    const chargeOnly: TagRule['conditions'] = [
+      { path: 'status.id', op: 'eq', value: 'core:charge' },
+    ];
+    const tag = reactionTag('test:multi-status-reactor', [
+      reactionRule(
+        'invalid-source-stack',
+        'status.applied',
+        'status_stack',
+        {
+          status: { id: 'core:charge', category: 'buff', potency: 1, counter: 2 },
+          potencyPerTrigger: 1,
+          sourcePath: 'missing.id',
+        },
+        terrorOnly,
+      ),
+      reactionRule(
+        'tracked-charge-stack',
+        'status.applied',
+        'status_stack',
+        {
+          status: { id: 'core:charge', category: 'buff', potency: 1, counter: 2 },
+          potencyPerTrigger: 1,
+          sourcePath: 'actor.id',
+        },
+        terrorOnly,
+        1,
+      ),
+      reactionRule(
+        'remove-chained-charge',
+        'status.applied',
+        'status_remove',
+        { target: 'owner', statusId: 'core:charge' },
+        chargeOnly,
+      ),
+      reactionRule(
+        'apply-multiple-self-statuses',
+        'status.applied',
+        'on_self_effects',
+        [null, 'not a status', { id: 'core:haste', category: 'buff', potency: 2, counter: 2 }],
+        terrorOnly,
+        1,
+      ),
+    ]);
+    const tagRegistry = loadTagRegistry([...content.enemyTags.values(), tag]);
+    const run = (immune: boolean) => {
+      const action: CombatAction = {
+        id: `test:multi-status-terror:${immune}`,
+        name: 'Apply terror',
+        kind: 'magic',
+        target: 'enemy',
+        intervalMs: 1_000,
+        accuracy: 1,
+        effects: [{ id: 'core:terror', category: 'control', potency: 2, counter: 2 }],
+      };
+      const source = actor(`multi-status-source:${immune}`, 'party', {
+        tags: [tag.id],
+        statusImmunities: immune ? ['core:haste'] : [],
+        actions: [action],
+        actionPriority: [action.id],
+      });
+      const state = createCombatState(
+        `multi-status-reaction:${immune}`,
+        [
+          source,
+          actor(`multi-status-target:${immune}`, 'enemy', { actions: [], nextEventAt: 1_000 }),
+        ],
+        immune ? 490 : 489,
+        {},
+        tagRegistry,
+        [...content.effects.values()],
+      );
+      state.statusRegistry = undefined as unknown as CombatStatusDefinition[];
+      return advanceCombat(state, 0).actors.find(({ id }) => id === source.id)!;
+    };
+
+    const supported = run(false);
+    const immune = run(true);
+
+    expect(supported.effects).toEqual(
+      expect.arrayContaining([expect.objectContaining({ id: 'core:haste', potency: 2 })]),
+    );
+    expect(supported.effects.some(({ id }) => id === 'core:charge')).toBe(false);
+    expect(immune.effects.some(({ id }) => id === 'core:haste')).toBe(false);
+    expect(immune.effects.some(({ id }) => id === 'core:charge')).toBe(false);
+  });
+
+  it('applies and then chains a damage-dealt status stack through generic reactions', () => {
+    const content = loadOfficialContent();
+    const chargeOnly: TagRule['conditions'] = [
+      { path: 'status.id', op: 'eq', value: 'core:charge' },
+    ];
+    const tag = reactionTag('test:damage-stack-reactor', [
+      reactionRule(
+        'damage-stack-no-source',
+        'damage.dealt',
+        'status_stack',
+        {
+          status: { id: 'core:charge', category: 'buff', potency: 1, counter: 2 },
+          potencyPerTrigger: 1,
+          sourcePath: 'missing.id',
+        },
+        [],
+      ),
+      reactionRule(
+        'damage-stack-tracked-source',
+        'damage.dealt',
+        'status_stack',
+        {
+          status: { id: 'core:charge', category: 'buff', potency: 1, counter: 2 },
+          potencyPerTrigger: 1,
+          sourcePath: 'attacker.id',
+        },
+        [],
+      ),
+      reactionRule(
+        'remove-damage-stack-after-application',
+        'status.applied',
+        'status_remove',
+        { target: 'owner', statusId: 'core:charge' },
+        chargeOnly,
+      ),
+    ]);
+    const tagRegistry = loadTagRegistry([...content.enemyTags.values(), tag]);
+    const attacker = actor('damage-stack-attacker', 'party', {
+      tags: [tag.id],
+      actions: [strike],
+      actionPriority: [strike.id],
+    });
+    const state = advanceCombat(
+      createCombatState(
+        'damage-stack-reaction',
+        [attacker, actor('damage-stack-target', 'enemy', { actions: [], nextEventAt: 1_000 })],
+        491,
+        {},
+        tagRegistry,
+        [...content.effects.values()],
+      ),
+      0,
+    );
+    const resolvedAttacker = state.actors.find(({ id }) => id === attacker.id)!;
+    const hit = state.log.find(({ actorId, kind }) => actorId === attacker.id && kind === 'attack');
+
+    expect(hit?.effectsApplied).toContain(`${attacker.id}:core:charge`);
+    expect(resolvedAttacker.effects.some(({ id }) => id === 'core:charge')).toBe(false);
+  });
+
+  it('gives the selected favorite-emotion reward only when a Demon inflicts that status', () => {
+    const content = loadOfficialContent();
+    const race = content.races.get('demon')!;
+    const character = createCharacter({
+      id: 'demon-favorite-emotion',
+      name: 'Demon',
+      raceId: 'demon',
+      classId: 'wanderer',
+    });
+    character.racialPreferences = { favoriteEmotionStatusId: 'core:terror' };
+    const demon = createCharacterCombatActor(
+      character,
+      content.items,
+      { accuracy: 1, intervalMs: 1_000 },
+      [],
+      race,
+    );
+    const terrorAction: CombatAction = {
+      id: 'test:demon-favorite-terror',
+      name: 'Favorite terror',
+      kind: 'magic',
+      target: 'enemy',
+      intervalMs: 1_000,
+      accuracy: 1,
+      effects: [{ id: 'core:terror', category: 'control', potency: 1, counter: 1 }],
+    };
+    demon.actions = [terrorAction];
+    demon.actionPriority = [terrorAction.id];
+    demon.policy = { id: 'test:demon-favorite-emotion', rules: [] };
+    const state = createCombatState(
+      'demon-favorite-emotion',
+      [demon, actor('favorite-emotion-target', 'enemy', { actions: [] })],
+      486,
+      {},
+      [...content.enemyTags.values()],
+      [...content.effects.values()],
+    );
+
+    const result = advanceCombat(state, 0);
+    const resolvedDemon = result.actors.find(({ id }) => id === demon.id)!;
+
+    expect(resolvedDemon.racialPreferences).toEqual({ favoriteEmotionStatusId: 'core:terror' });
+    expect(resolvedDemon.effects).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: 'core:attack-increase', potency: 7, counter: 1 }),
+        expect.objectContaining({ id: 'core:haste', potency: 3, counter: 1 }),
+      ]),
+    );
+  });
+
+  it.each([
+    [10, false],
+    [11, true],
+  ])(
+    'rewards Demon damage of %i HP against a 100 HP target only above 10%%',
+    (damage, rewarded) => {
+      const content = loadOfficialContent();
+      const race = content.races.get('demon')!;
+      const attack: CombatAction = {
+        ...strike,
+        damage: { ...strike.damage!, amount: damage },
+      };
+      const demon = actor('pavor-damage', 'party', {
+        tags: [race.combatTag!.id],
+        actions: [attack],
+        actionPriority: [attack.id],
+      });
+      const state = createCombatState(
+        `demon-pavor-damage:${damage}`,
+        [demon, actor('pavor-damage-target', 'enemy', { actions: [], nextEventAt: 1_000 })],
+        485 + damage,
+        {},
+        [...content.enemyTags.values()],
+        [...content.effects.values()],
+      );
+
+      const result = advanceCombat(state, 0);
+      const resolvedDemon = result.actors.find(({ id }) => id === demon.id)!;
+
+      expect(
+        resolvedDemon.effects.some(({ id, potency }) => id === 'core:blessing' && potency === 3),
+      ).toBe(rewarded);
+      expect(
+        resolvedDemon.effects.some(
+          ({ id, potency }) => id === 'core:charge' && (potency ?? 0) >= 3,
+        ),
+      ).toBe(rewarded);
+    },
+  );
 
   it.each([
     ['fire', 'core:burn', 6, 3],

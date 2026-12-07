@@ -2099,27 +2099,68 @@ function shareNearbyStatus(
       ),
     );
     for (const rule of rules) {
-      if (rule.type !== 'copy_status' || rule.value !== true) continue;
-      // applyStatus has already assigned the original applier before this observer event.
-      const copied = { ...status };
-      if (statusIsImmune(observer, copied, state.tagRegistry, source, state.statusRegistry))
-        continue;
-      if (
-        !applyStatus(
-          observer,
-          copied,
-          nowMs,
-          source,
-          state.tagRegistry,
-          state.statusRegistry ?? CORE_STATUS_REGISTRY,
-          state.resolvingActorId,
-          1,
-          state,
-          false,
-        )
+      let appliedStatusId: string | undefined;
+      if (rule.type === 'copy_status' && rule.value === true) {
+        // applyStatus has already assigned the original applier before this observer event.
+        const copied = { ...status };
+        if (statusIsImmune(observer, copied, state.tagRegistry, source, state.statusRegistry))
+          continue;
+        if (
+          !applyStatus(
+            observer,
+            copied,
+            nowMs,
+            source,
+            state.tagRegistry,
+            state.statusRegistry ?? CORE_STATUS_REGISTRY,
+            state.resolvingActorId,
+            1,
+            state,
+            false,
+          )
+        ) {
+          continue;
+        }
+        appliedStatusId = copied.id;
+      } else if (rule.type === 'status_stack') {
+        const configuration = rule.value as StatusStackConfiguration;
+        if (
+          !applyStatusStackReaction(state, observer, observer, rule, { actor: observer, source })
+        ) {
+          continue;
+        }
+        appliedStatusId = configuration.status.id;
+      } else if (
+        rule.type === 'on_self_effect' &&
+        typeof rule.value === 'object' &&
+        rule.value !== null
       ) {
+        const payload = sourcedStatus(rule.value as AppliedCombatEffect, {
+          kind: 'race',
+          id: rule.tagId,
+        });
+        if (
+          statusIsImmune(observer, payload, state.tagRegistry, source, state.statusRegistry) ||
+          !applyStatus(
+            observer,
+            payload,
+            nowMs,
+            observer,
+            state.tagRegistry,
+            state.statusRegistry ?? CORE_STATUS_REGISTRY,
+            state.resolvingActorId,
+            1,
+            state,
+            false,
+          )
+        ) {
+          continue;
+        }
+        appliedStatusId = payload.id;
+      } else {
         continue;
       }
+      if (hasTagUsageConstraint(rule)) recordTagEffectUse(observer, rule);
       createLog(state, {
         timeMs: nowMs,
         kind: 'action_skipped',
@@ -2133,9 +2174,16 @@ function shareNearbyStatus(
         modifiers: [],
         tagInteractions: interactionLogs([rule]),
         resourceChanges: [],
-        effectsApplied: [`copied:${status.id}`],
+        effectsApplied: [
+          rule.type === 'copy_status'
+            ? `copied:${status.id}`
+            : `${observer.id}:${appliedStatusId!}`,
+        ],
         killed: false,
-        message: `${observer.name} compartilha ${status.id} de ${source.name}.`,
+        message:
+          rule.type === 'copy_status'
+            ? `${observer.name} compartilha ${status.id} de ${source.name}.`
+            : `${observer.name} reage a ${status.id} observado perto de ${source.name}.`,
       });
     }
   }
@@ -2765,7 +2813,7 @@ function applyDamage(
         attacker,
         'offensive_attribute',
         effectiveAttribute(attacker, scaling.attribute),
-        { attribute: scaling.attribute },
+        { attribute: scaling.attribute, actionProperties: actionProperties(action) },
       )
     : 0;
   const dynamicAttributeBonus = scaling
@@ -2921,6 +2969,7 @@ function applyDamage(
     modified = statusModifiedValue(defender, 'incoming_damage', modified, {
       channel: damage.channel,
       opponent: attacker,
+      actionProperties: damage.properties,
     });
     if (modified !== beforeStatusIncoming) {
       modifierLogs.push({
@@ -3405,6 +3454,8 @@ function runStatusAppliedReactions(
   action: CombatAction,
   status: AppliedCombatEffect,
 ): { applied: string[]; rules: TagEffect[] } {
+  const mechanics = resolveStatusMechanics(status, state.statusRegistry ?? CORE_STATUS_REGISTRY);
+  const observedStatus = mechanics ? { ...status, mechanics } : status;
   const context = {
     actor: source,
     source,
@@ -3412,7 +3463,7 @@ function runStatusAppliedReactions(
     target,
     defender: target,
     action,
-    status,
+    status: observedStatus,
   };
   const rules = [
     ...onlyAvailableTagEffects(
@@ -3432,6 +3483,51 @@ function runStatusAppliedReactions(
   const applied: string[] = [];
   const used: TagEffect[] = [];
   for (const { rule, owner, counterpart, statusHolder } of rules) {
+    if (rule.type === 'on_self_effects' && Array.isArray(rule.value)) {
+      let appliedAny = false;
+      for (const value of rule.value) {
+        if (typeof value !== 'object' || value === null || !('id' in value)) continue;
+        const payload = sourcedStatus(value as AppliedCombatEffect, {
+          kind: 'race',
+          id: rule.tagId,
+        });
+        if (
+          typeof payload.id !== 'string' ||
+          statusIsImmune(owner, payload, state.tagRegistry, owner, state.statusRegistry) ||
+          !applyStatus(
+            owner,
+            payload,
+            state.nowMs,
+            owner,
+            state.tagRegistry,
+            state.statusRegistry ?? CORE_STATUS_REGISTRY,
+            state.resolvingActorId,
+            1,
+            state,
+          )
+        ) {
+          continue;
+        }
+        applied.push(`${owner.id}:${payload.id}`);
+        appliedAny = true;
+      }
+      if (!appliedAny) continue;
+      if (hasTagUsageConstraint(rule)) recordTagEffectUse(owner, rule);
+      used.push(rule);
+      continue;
+    }
+    if (rule.type === 'status_stack') {
+      const configuration = rule.value as StatusStackConfiguration;
+      if (!applyStatusStackReaction(state, owner, owner, rule, context)) continue;
+      applied.push(`${owner.id}:${configuration.status.id}`);
+      if (hasTagUsageConstraint(rule)) recordTagEffectUse(owner, rule);
+      used.push(rule);
+      const stackedStatus = owner.effects.find(({ id }) => id === configuration.status.id)!;
+      const chained = runStatusAppliedReactions(state, owner, owner, action, stackedStatus);
+      applied.push(...chained.applied);
+      used.push(...chained.rules);
+      continue;
+    }
     if (rule.type === 'status_remove') {
       const value = rule.value as {
         target: 'owner' | 'counterpart';
@@ -3613,7 +3709,9 @@ function processDamageReactions(
   attacker: CombatActor,
   defender: CombatActor,
   action: CombatAction & { damage: CombatDamage },
-  entry: Omit<CombatLogEntry, 'id' | 'timeMs' | 'actorId' | 'targetId' | 'actionId' | 'kind'>,
+  entry: Omit<CombatLogEntry, 'id' | 'timeMs' | 'actorId' | 'targetId' | 'actionId' | 'kind'> & {
+    hpChange: NonNullable<CombatLogEntry['hpChange']>;
+  },
   currentLog: CombatLogEntry,
 ): void {
   const attackerContext = {
@@ -3631,6 +3729,7 @@ function processDamageReactions(
         defender: actorView(defender, state.actors),
         action,
         damageFinal: entry.damageFinal,
+        hpLost: Math.max(0, entry.hpChange.before - entry.hpChange.after),
       },
       state.tagRegistry,
     ),
@@ -3646,7 +3745,29 @@ function processDamageReactions(
   for (const effect of effects) {
     if (!recordTagHit(attacker, effect)) continue;
     if (hasTagUsageConstraint(effect)) recordTagEffectUse(attacker, effect);
-    if (
+    if (effect.type === 'status_stack') {
+      const configuration = effect.value as StatusStackConfiguration;
+      if (
+        applyStatusStackReaction(state, attacker, attacker, effect, {
+          actor: attackerContext,
+          source: attackerContext,
+          attacker: attackerContext,
+        })
+      ) {
+        entry.effectsApplied.push(`${attacker.id}:${configuration.status.id}`);
+        const stackedStatus = attacker.effects.find(({ id }) => id === configuration.status.id)!;
+        const reactions = runStatusAppliedReactions(
+          state,
+          attacker,
+          attacker,
+          action,
+          stackedStatus,
+        );
+        entry.effectsApplied.push(...reactions.applied);
+        entry.tagInteractions.push(...interactionLogs(reactions.rules));
+        entry.tagInteractions.push(...interactionLogs([effect]));
+      }
+    } else if (
       effect.type === 'status_exchange' &&
       typeof effect.value === 'object' &&
       effect.value !== null
@@ -5391,7 +5512,14 @@ function processAction(state: CombatState, actor: CombatActor): void {
         actionLog.tagInteractions.push(...interactionLogs(actionUsed.rules));
       }
       if (targetEntry.hit && !targetEntry.evaded && !targetEntry.blocked) {
-        processDamageReactions(state, actor, targetActor, damagingAction, targetEntry, actionLog);
+        processDamageReactions(
+          state,
+          actor,
+          targetActor,
+          damagingAction,
+          { ...targetEntry, hpChange: targetEntry.hpChange! },
+          actionLog,
+        );
       }
       if (targetEntry.killed) triggerDeathBurst(state, targetActor);
       if (targetEntry.evaded || targetEntry.blocked) {

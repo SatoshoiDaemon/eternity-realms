@@ -27,6 +27,7 @@ const conditionOperator = z.enum([
   'lte_field',
   'gte_field',
   'gt_field',
+  'gt_ratio_field',
   'lt_field',
 ]);
 const NULO_RESOURCE_IDS = new Set(['nulo', 'null', 'energy:nulo', 'energy:null']);
@@ -37,8 +38,18 @@ const conditionSchema = z
     op: conditionOperator,
     value: z.unknown().optional(),
     offset: z.number().finite().optional(),
+    ratio: z.number().finite().positive().optional(),
   })
   .superRefine((condition, context) => {
+    if (
+      condition.op === 'gt_ratio_field' &&
+      (typeof condition.value !== 'string' || condition.ratio === undefined)
+    ) {
+      context.addIssue({
+        code: 'custom',
+        message: 'Relative comparisons need a context path and a positive ratio.',
+      });
+    }
     if (condition.op === 'not_includes_field' && typeof condition.value !== 'string') {
       context.addIssue({
         code: 'custom',
@@ -1039,6 +1050,15 @@ function matchesCondition(condition: TagCondition, context: unknown): boolean {
         typeof actual === 'number' &&
         typeof expected === 'number' &&
         actual > expected + (condition.offset ?? 0)
+      );
+    }
+    case 'gt_ratio_field': {
+      const expected = readPath(context, condition.value as string);
+      return (
+        typeof actual === 'number' &&
+        typeof expected === 'number' &&
+        condition.ratio !== undefined &&
+        actual > expected * condition.ratio + (condition.offset ?? 0)
       );
     }
     case 'lt_field': {

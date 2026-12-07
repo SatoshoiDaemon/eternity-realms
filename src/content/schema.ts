@@ -201,6 +201,7 @@ export const EnemyTagRecordSchema = z
             op: z.string(),
             value: z.unknown().optional(),
             offset: z.number().finite().optional(),
+            ratio: z.number().finite().positive().optional(),
           }),
         ),
         anyConditions: z
@@ -210,6 +211,7 @@ export const EnemyTagRecordSchema = z
               op: z.string(),
               value: z.unknown().optional(),
               offset: z.number().finite().optional(),
+              ratio: z.number().finite().positive().optional(),
             }),
           )
           .min(1)
@@ -662,6 +664,16 @@ const racialMechanicsSchema = z.object({
   features: z
     .array(z.object({ id, name: z.string().trim().min(1), description: z.string() }))
     .default([]),
+  combatPreferences: z
+    .array(
+      z.object({
+        id,
+        name: z.string().trim().min(1),
+        description: z.string(),
+        statusTag: id.optional(),
+      }),
+    )
+    .default([]),
   attributeBonuses: z.record(z.string(), z.number().finite()).default({}),
   attributeMultipliers: z.record(z.string(), z.number().finite().nonnegative()).default({}),
   mitigation: z
@@ -692,6 +704,7 @@ const racialMechanicsSchema = z.object({
   forbiddenTrainingAttributes: z.array(id).default([]),
   forbiddenEquipmentProperties: z.array(z.string().trim().min(1)).default([]),
   weaponProperties: z.array(z.string().trim().min(1)).default([]),
+  basicAttackProperties: z.array(z.string().trim().min(1)).default([]),
   heightScaling: racialHeightScalingSchema.optional(),
   needs: z
     .array(

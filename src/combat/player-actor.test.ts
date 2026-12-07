@@ -858,7 +858,11 @@ describe('shared character combat contract', () => {
   it('runs the Demon hearts and Hellblaze through the ordinary combat actor path', () => {
     const demonRace = content.races.get('demon')!;
     const demon = createCharacterCombatActor(
-      { ...character(), raceId: 'demon' },
+      {
+        ...character(),
+        raceId: 'demon',
+        racialPreferences: { favoriteEmotionStatusId: 'core:terror' },
+      },
       content.items,
       defaults,
       [],
@@ -893,11 +897,23 @@ describe('shared character combat contract', () => {
       ],
       actions: expect.arrayContaining([
         expect.objectContaining({
+          id: 'race:demon-underworld-coating',
+          target: 'self',
+          properties: expect.arrayContaining(['requires-charge-2']),
+        }),
+        expect.objectContaining({
           id: 'race:demon-hellblaze',
           properties: expect.arrayContaining(['requires-charge-4']),
         }),
       ]),
     });
+    expect(demon.racialPreferences).toEqual({ favoriteEmotionStatusId: 'core:terror' });
+    expect(demon.actions.find(({ id }) => id === 'base:unarmed-strike')?.properties).toContain(
+      'limb-coating',
+    );
+    expect(demon.policy.rules.map(({ actionId }) => actionId)).toContain(
+      'race:demon-underworld-coating',
+    );
     expect(state.actors.find(({ id }) => id === demon.id)?.effects).toEqual(
       expect.arrayContaining([
         expect.objectContaining({ id: 'core:charge', potency: 1 }),
@@ -905,6 +921,9 @@ describe('shared character combat contract', () => {
       ]),
     );
 
+    state.actors
+      .find(({ id }) => id === demon.id)!
+      .effects.find(({ id }) => id === 'core:charge')!.potency = 8;
     const resolved = advanceCombat(state, 8_000);
     expect(resolved.log.some((entry) => entry.actionId === 'race:demon-hellblaze')).toBe(true);
     expect(

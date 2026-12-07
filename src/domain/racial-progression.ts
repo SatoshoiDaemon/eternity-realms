@@ -1,8 +1,32 @@
-import type { RaceDefinition } from '../content/schema';
+import type { EffectDefinition, RaceDefinition } from '../content/schema';
 import type { Character } from './types';
 import { getRacialNeedPenalties } from './racial-needs';
 
 export type RacialForm = NonNullable<RaceDefinition['racialMechanics']>['forms'][number];
+export type RacialCombatPreference = NonNullable<
+  RaceDefinition['racialMechanics']
+>['combatPreferences'][number];
+
+export function getRacialPreferenceStatusOptions(
+  preference: RacialCombatPreference,
+  effects: Iterable<EffectDefinition>,
+): EffectDefinition[] {
+  return [...effects]
+    .filter((effect) => {
+      if (effect.payload.system !== 'status-effect') return false;
+      if (preference.statusTag === undefined) return true;
+      const mechanics = effect.payload.mechanics;
+      return (
+        typeof mechanics === 'object' &&
+        mechanics !== null &&
+        !Array.isArray(mechanics) &&
+        'tags' in mechanics &&
+        Array.isArray(mechanics.tags) &&
+        mechanics.tags.includes(preference.statusTag)
+      );
+    })
+    .sort((left, right) => left.name.localeCompare(right.name, 'pt-BR'));
+}
 export type RacialAttributeMilestone = NonNullable<
   RaceDefinition['racialMechanics']
 >['attributeMilestones'][number];
@@ -27,6 +51,30 @@ export interface RacialPermanentEffectChoice {
   effectId: string;
   potency: number;
   unlocked: boolean;
+}
+
+export function selectRacialPreference(
+  character: Character,
+  race: RaceDefinition,
+  preferenceId: string,
+  value: string | undefined,
+  availableValues: readonly string[],
+): Character {
+  if (race.id !== character.raceId) {
+    throw new Error('Racial preferences must belong to the character race.');
+  }
+  const preference = race.racialMechanics?.combatPreferences.find(({ id }) => id === preferenceId);
+  if (!preference) throw new Error(`Unknown racial combat preference: ${preferenceId}.`);
+  if (value !== undefined && !availableValues.includes(value)) {
+    throw new Error(`Unavailable value for racial combat preference: ${value}.`);
+  }
+  const racialPreferences = { ...(character.racialPreferences ?? {}) };
+  if (value === undefined) delete racialPreferences[preference.id];
+  else racialPreferences[preference.id] = value;
+  const updated = { ...character };
+  if (Object.keys(racialPreferences).length) updated.racialPreferences = racialPreferences;
+  else delete updated.racialPreferences;
+  return updated;
 }
 
 export function getRacialPermanentEffectMilestones(

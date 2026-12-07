@@ -79,6 +79,8 @@ export interface Character {
   };
   /** Currently selected form from the character's racial transformation registry. */
   racialForm?: string;
+  /** Player-selected values for declarative racial combat preferences. */
+  racialPreferences?: Record<string, string>;
   /** Element selected from the race's own elemental repertoire, if one is defined. */
   racialElement?: string;
   /** Region chosen as the spiritual anchor for location-bound racial traits. */

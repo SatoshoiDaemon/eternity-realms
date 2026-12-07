@@ -378,6 +378,8 @@ export interface CombatActor {
   speciesId: string;
   /** Selected declarative racial form, available to action and tag conditions. */
   racialForm?: string;
+  /** Player-selected values for declarative racial combat preferences. */
+  racialPreferences?: Record<string, string>;
   /** Character-selected region used by declarative location-bound racial effects. */
   racialAnchorRegionId?: string;
   tags: string[];

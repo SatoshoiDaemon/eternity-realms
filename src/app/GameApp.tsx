@@ -40,10 +40,12 @@ import {
   getRacialAttributeChoices,
   getRacialPermanentEffectMilestones,
   getAvailableRacialForms,
+  getRacialPreferenceStatusOptions,
   selectRacialAttribute,
   selectRacialAnchorRegion,
   selectRacialElement,
   selectRacialForm,
+  selectRacialPreference,
 } from '../domain/racial-progression';
 import {
   getRacialNeedMissedIntervals,
@@ -2018,6 +2020,13 @@ export function GameApp({
       `energy:${character.energy.affinity}`,
     );
     const activeRace = activeContent.races.get(character.raceId);
+    const racialCombatPreferences = activeRace?.racialMechanics?.combatPreferences ?? [];
+    const racialPreferenceOptions = new Map(
+      racialCombatPreferences.map((preference) => [
+        preference.id,
+        getRacialPreferenceStatusOptions(preference, activeContent.effects.values()),
+      ]),
+    );
     const activeTraversalCapabilities = getCharacterTraversalCapabilities(character, activeContent);
     const racialProgressionLocked = isCharacterProgressionLocked(character);
     const persistentCombatEffects = getPersistentCombatEffects(character);
@@ -2728,6 +2737,65 @@ export function GameApp({
                     )}
                   </fieldset>
                 )}
+                {racialCombatPreferences.map((preference) => {
+                  const options = racialPreferenceOptions.get(preference.id)!;
+                  const selected = character.racialPreferences?.[preference.id];
+                  return (
+                    <fieldset
+                      className="energy-choice-group racial-form-picker"
+                      key={preference.id}
+                    >
+                      <legend>{preference.name}</legend>
+                      <p className="muted">{preference.description}</p>
+                      <div className="category-rail">
+                        <button
+                          className="category-chip"
+                          type="button"
+                          aria-pressed={selected === undefined}
+                          onClick={() =>
+                            void updateCharacterAction((current) =>
+                              selectRacialPreference(
+                                current,
+                                activeRace!,
+                                preference.id,
+                                undefined,
+                                options.map(({ id }) => id),
+                              ),
+                            )
+                          }
+                        >
+                          Nenhuma
+                        </button>
+                        {options.map((option) => (
+                          <button
+                            className="category-chip"
+                            type="button"
+                            key={option.id}
+                            aria-pressed={selected === option.id}
+                            onClick={() =>
+                              void updateCharacterAction((current) =>
+                                selectRacialPreference(
+                                  current,
+                                  activeRace!,
+                                  preference.id,
+                                  current.racialPreferences?.[preference.id] === option.id
+                                    ? undefined
+                                    : option.id,
+                                  options.map(({ id }) => id),
+                                ),
+                              )
+                            }
+                          >
+                            {option.name}
+                          </button>
+                        ))}
+                      </div>
+                      <p className="muted">
+                        Escolhida: {options.find(({ id }) => id === selected)?.name ?? 'nenhuma'}.
+                      </p>
+                    </fieldset>
+                  );
+                })}
                 {!!racialElementChoices.length && (
                   <fieldset className="energy-choice-group racial-form-picker">
                     <legend>Elemento racial</legend>

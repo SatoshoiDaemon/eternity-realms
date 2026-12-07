@@ -331,6 +331,73 @@ describe('data driven enemy tags', () => {
     expect(evaluate(0.25, 0, 'water')).toHaveLength(0);
   });
 
+  it('compares a numeric event value to a fraction of another field', () => {
+    const template = registry[0]!;
+    const fractionRule: EnemyTagDefinition = {
+      ...template,
+      id: 'mod:relative-damage-threshold',
+      modifiers: [
+        {
+          ...template.modifiers[0]!,
+          id: 'mod:relative-damage-threshold:rule',
+          event: 'damage.dealt',
+          interactionId: 'mod:relative-damage-threshold',
+          conditions: [
+            {
+              path: 'hpLost',
+              op: 'gt_ratio_field',
+              value: 'defender.hp.maximum',
+              ratio: 0.1,
+            },
+          ],
+          effect: {
+            type: 'on_self_effect',
+            value: { id: 'core:blessing', category: 'buff', potency: 3, counter: 2 },
+          },
+        },
+      ],
+    };
+    const fractionRegistry = loadTagRegistry([fractionRule]);
+    const evaluate = (hpLost: number, maximum: number) =>
+      evaluateTagEffects(
+        [fractionRule.id],
+        'damage.dealt',
+        { hpLost, defender: { hp: { maximum } } },
+        fractionRegistry,
+      );
+
+    expect(evaluate(10, 100)).toHaveLength(0);
+    expect(evaluate(11, 100)).toContainEqual(expect.objectContaining({ type: 'on_self_effect' }));
+    expect(evaluate(1, 5)).toContainEqual(expect.objectContaining({ type: 'on_self_effect' }));
+    expect(evaluate(1, Number.NaN)).toHaveLength(0);
+    for (const invalid of [
+      { value: 100, ratio: 0.1 },
+      { value: 'defender.hp.maximum', ratio: 0 },
+      { value: 'defender.hp.maximum', ratio: -0.1 },
+      { value: 'defender.hp.maximum', ratio: Number.NaN },
+    ]) {
+      expect(() =>
+        loadTagRegistry([
+          {
+            ...fractionRule,
+            modifiers: [
+              {
+                ...fractionRule.modifiers[0]!,
+                conditions: [
+                  {
+                    path: 'hpLost',
+                    op: 'gt_ratio_field',
+                    ...invalid,
+                  },
+                ],
+              },
+            ],
+          },
+        ]),
+      ).toThrow('Invalid enemy tag rule');
+    }
+  });
+
   it('matches status modifiers by affected attribute and direction', () => {
     const template = registry[0]!;
     const speedImmunity: EnemyTagDefinition = {
