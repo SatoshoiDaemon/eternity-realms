@@ -11477,7 +11477,7 @@
       "Coroa que Sangra reage a dano extremo."
     ],
     "source": "Notion: Eternity Realms — Sistemas originais do RP (2026-11-08; atualização de Kitsune/2026-11-08)",
-    "adaptationNotes": "Texto canônico resumido; os efeitos marcados como incompletos ou ambíguos permanecem sem valores inventados. A adaptação mecânica aparece em combatTags e activityBonuses. Ficha da raça exposta no perfil e mecânicas quantitativas implementadas em racialMechanics, combatTag e efeitos universais.",
+    "adaptationNotes": "Coração da Besta reduz à metade a Duração de status de controle, debuffs e dano periódico no combate; a ficha canônica não fixa a fração, então 0,5 é o valor inicial configurável do jogo idle. Forma Completa mantém o multiplicador físico ×2. O restante das características do Dragão ainda precisa de execução mecânica.",
     "combatTags": ["base:draconic", "base:armored"],
     "racialMechanics": {
       "features": [
@@ -11526,16 +11526,13 @@
       "statusImmunityCategories": [],
       "statusImmunityExemptions": [],
       "statusPotencyMultipliers": {},
-      "statusDurationMultipliers": {
-        "core:confusion": 0.5,
-        "core:charm": 0.5,
-        "core:terror": 0.5,
-        "core:madness": 0.5,
-        "core:illusion-cc": 0.5,
-        "core:exhaustion": 0.5
-      },
+      "statusDurationMultipliers": {},
       "statusCategoryPotencyMultipliers": {},
-      "statusCategoryDurationMultipliers": {},
+      "statusCategoryDurationMultipliers": {
+        "control": 0.5,
+        "debuff": 0.5,
+        "dot": 0.5
+      },
       "repeatStatusCategories": [],
       "forbiddenEquipmentProperties": [],
       "forms": [

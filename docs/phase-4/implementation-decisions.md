@@ -772,3 +772,9 @@ O jogo ainda não possui diálogos nem ações sociais que usem linguagem. Para 
 
 - Status limitados ao combate emitem `status.removed` ao limpar no fim da luta, com `removalOperation: combat_end` e a ação de sistema `system:combat-end`. Status `releaseWhenSourceDead` usam `cause: source_dead`, removem o vínculo e restauram a forma/facção antes de avaliar reações pelas tags restauradas do portador.
 - Quando uma aplicação de maior Potência substitui status do mesmo ID, o motor já instala e transforma a nova instância antes de emitir `status.removed` para a antiga, com `cause: replaced` e `removalOperation: status_replacement`. A reação usa o executor compartilhado, a ação de sistema `system:status-replacement` e um registro próprio no log quando há efeitos ou regras executados; aplicações iguais ou mais fracas continuam preservando a instância ativa e não disparam remoção.
+
+## Decisão executada — Coração da Besta do Dragão (07/12/2026)
+
+- A ficha canônica determina que o Coração da Besta reduz a Duração dos debuffs, mas não informa a fração. O jogo usa `0,5` como valor configurável inicial, aplicado a controle, debuffs e dano periódico pelo multiplicador universal de categoria de status.
+- O efeito reduz Duração sem alterar Potência. O arredondamento para baixo segue a regra universal da aplicação de status; por exemplo, Duração 5 resulta em 2.
+- Forma Completa continua sendo uma transformação racial persistente que duplica atributos físicos quando selecionada. Os demais traços do Dragão continuam pendentes e não são marcados como concluídos na matriz.

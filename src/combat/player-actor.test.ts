@@ -1267,6 +1267,62 @@ describe('shared character combat contract', () => {
     expect(actor.effects).toEqual([]);
   });
 
+  it('reduces every harmful status duration for a Dragon through the universal combat pipeline', () => {
+    const dragonRace = content.races.get('dragon')!;
+    const dragon = createCharacterCombatActor(
+      { ...character(), id: 'dragon-heart', raceId: 'dragon' },
+      content.items,
+      defaults,
+      [],
+      dragonRace,
+      content.systems,
+      [...content.energies.values()],
+    );
+    const statusStrike: CombatAction = {
+      ...{
+        id: 'test:dragon-status-strike',
+        name: 'Status strike',
+        kind: 'attack',
+        target: 'enemy',
+        intervalMs: 1_000,
+        accuracy: 1,
+        damage: {
+          amount: 0,
+          channel: 'physical',
+          properties: [],
+          origin: { kind: 'ability', id: 'test:dragon-status-strike' },
+        },
+      },
+      effects: [
+        { id: 'core:stun', category: 'control', potency: 3, counter: 5 },
+        { id: 'core:fragile', category: 'debuff', potency: 3, counter: 5 },
+        { id: 'core:burn', category: 'dot', potency: 3, counter: 5 },
+      ],
+    };
+    const attacker = targetDummy('z-status-source', statusStrike);
+    attacker.side = 'enemy';
+    attacker.position = { x: 1, y: 0 };
+    const result = advanceCombat(
+      createCombatState(
+        'dragon-beast-heart',
+        [dragon, attacker],
+        1_000,
+        {},
+        [...content.enemyTags.values()],
+        [...content.effects.values()] as unknown as CombatStatusDefinition[],
+      ),
+      0,
+    );
+
+    expect(result.actors.find(({ id }) => id === dragon.id)?.effects).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: 'core:stun', potency: 3, counter: 2 }),
+        expect.objectContaining({ id: 'core:fragile', potency: 3, counter: 2 }),
+        expect.objectContaining({ id: 'core:burn', potency: 3, counter: 2 }),
+      ]),
+    );
+  });
+
   it('prevents a Ghost from equipping corporeal weapons and armor while keeping compatible accessories', () => {
     const ghost = content.races.get('ghost')!;
     const ghostCharacter = {
