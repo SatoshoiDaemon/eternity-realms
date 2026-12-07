@@ -8,6 +8,7 @@ import { getProdigyBenefits } from './prodigies';
 import { isCharacterDead } from './sacrificial-wishes';
 import { getRacialNeedPenalties } from './racial-needs';
 import { getActiveRacialTeleportMasks } from './racial-teleport-masks';
+import { getActiveRacialCombatShutdown } from './racial-combat-shutdown';
 
 export function getUnlockedRegionIds(
   character: Character,
@@ -90,6 +91,11 @@ export function getActivityAccessError(
   if (isCharacterDead(character)) {
     return 'A dead character cannot start or continue activities.';
   }
+  const race = content.races.get(character.raceId);
+  const racialShutdown = race ? getActiveRacialCombatShutdown(character, race, now) : undefined;
+  if (racialShutdown) {
+    return `${racialShutdown.label}: personagem inativo até ${new Date(racialShutdown.untilMs).toISOString()}.`;
+  }
   const trainingAttributeError = activity.trainingEffect
     ? getEnergyAttributeAccessError(character, activity.trainingEffect.attributeId, 'train')
     : undefined;
@@ -122,7 +128,6 @@ export function getActivityAccessError(
   if (activity.regionId) {
     const region = content.regions.get(activity.regionId);
     if (!region) return `Activity references unknown region ${activity.regionId}.`;
-    const race = content.races.get(character.raceId);
     const hasTeleportMask = race
       ? getActiveRacialTeleportMasks(character, race, now).includes(region.id)
       : false;

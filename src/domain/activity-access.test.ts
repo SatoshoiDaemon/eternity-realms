@@ -18,6 +18,21 @@ import { consumeRacialTeleportDestinationMask } from './racial-teleport-masks';
 const content = loadOfficialContent();
 
 describe('activity and region progression access', () => {
+  it('blocks Warforged activities while the saved shutdown deadline is in the future', () => {
+    const warforged = {
+      ...createTestState().character!,
+      raceId: 'warforged',
+      extensions: { ...createTestState().character!.extensions, warforgedShutdownUntilMs: 12_000 },
+    };
+    const activity = content.activities.get('mining')!;
+
+    expect(getActivityAccessError(warforged, activity, content, 11_999)).toMatch(/inativo até/);
+    expect(getActivityAccessError(warforged, activity, content, 12_000)).toBeUndefined();
+    expect(
+      getActivityAccessError({ ...warforged, raceId: 'human' }, activity, content, 11_999),
+    ).toBeUndefined();
+  });
+
   it('unlocks regions in their declared level and prerequisite order', () => {
     const character = createTestState().character!;
     expect(getUnlockedRegionIds(character, content.regions)).toEqual(['apexia']);

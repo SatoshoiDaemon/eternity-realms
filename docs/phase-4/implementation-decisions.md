@@ -706,3 +706,10 @@ O jogo ainda não possui diálogos nem ações sociais que usem linguagem. Para 
 - `racialMechanics.heightProfile` é um contrato genérico de conteúdo: valida a faixa, identifica a chave persistida e fornece rótulo e descrição à ficha. Essa estrutura pode ser reutilizada por raças e mods sem uma condição específica por ID racial no motor.
 - O valor salvo vive em `character.extensions.dwarfHeightMeters`. Saves antigos sem o campo usam o padrão; valores não positivos ou não numéricos também retornam ao padrão; valores legados acima do máximo são normalizados a 1,40 m. O editor rejeita novas escolhas acima do máximo.
 - `createCharacterCombatActor` projeta a altura selecionada no ator e no estado de combate, tornando o perfil visível durante a atividade. Não foram atribuídos bônus, penalidades, limites de tamanho nem efeitos de combate que a documentação não define.
+
+## Decisão executada — Kernel Panic/Thermal Throttling do Warforged (07/12/2026)
+
+- A ficha canônica dá um limiar exato de perda superior a 80% do HP máximo dentro de uma luta e uma duração de 12 horas. A simulação soma as perdas efetivas registradas em todos os eventos de dano daquela luta; a igualdade em 80% não ativa o desligamento.
+- O prazo absoluto começa no fim da luta, usando o relógio do mundo. A expedição avança sem encontros durante a janela e retoma se ainda houver duração depois das 12 horas; o prazo é salvo na extensão declarada pela raça, bloqueia atividades novas e cancela uma sessão enfileirada que começaria durante a inatividade.
+- Dano pesado e carga energética alta também aparecem como causas canônicas, mas não têm quantificação. A implementação não inventa limiares para eles; continuam explicitamente pendentes e poderão ser declarados no mesmo contrato genérico quando houver valores configuráveis.
+- O contrato em `racialMechanics.combatShutdown` é reutilizável por raças e mods, e a ficha mostra rótulo, motivo, horário de retorno e tempo restante. O save adiciona somente um prazo absoluto opcional, preservando compatibilidade com personagens antigos.

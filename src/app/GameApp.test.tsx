@@ -1874,6 +1874,18 @@ describe('Eternity Realms navigation and play flow', () => {
     });
   });
 
+  it('shows an active Warforged shutdown and its remaining duration on the character sheet', async () => {
+    const state = gameWithCharacter('Aegis');
+    state.character!.raceId = 'warforged';
+    state.character!.extensions.warforgedShutdownUntilMs = 3_700_000;
+    await mountApp({ state, clock: () => 100_000 });
+    tab('Personagem');
+
+    expect(
+      screen.getByRole('status', { name: 'Kernel Panic / Thermal Throttling' }),
+    ).toHaveTextContent('Tempo restante: 1 h 0 min.');
+  });
+
   it('renders Mana affinities, seals the selection, and exposes learned techniques and reserves', async () => {
     const state = gameWithCharacter('Mira');
     state.character!.energy.affinity = 'mana';

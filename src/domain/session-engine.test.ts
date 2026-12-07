@@ -19,10 +19,91 @@ import { getRacialNeedPenalties, getRacialNeedStatusEffects } from './racial-nee
 import { createRacialTalent } from './racial-talents';
 import { getSacrificialWishEffects, grantSacrificialWish } from './sacrificial-wishes';
 import { createCharacterCombatActor } from '../combat/player-actor';
-import type { CombatActor } from '../combat/types';
+import type { CombatAction, CombatActor } from '../combat/types';
 import { consumeItem } from './item-use';
 
 describe('universal timed session engine', () => {
+  it('persists a Warforged shutdown from offline combat and cancels queued work inside the lockout', () => {
+    const official = loadOfficialContent();
+    const activity = official.activities.get('expedition:apexia:quest:1')!;
+    const baseExpedition = official.expeditions.get(activity.expeditionId!)!;
+    const enemyId = baseExpedition.encounters[0]!.enemyId;
+    const baseEnemy = official.enemies.get(enemyId)!;
+    const overload: CombatAction = {
+      id: 'test:warforged-offline-overload',
+      name: 'Catastrophic overload',
+      kind: 'attack',
+      target: 'enemy',
+      intervalMs: 1,
+      accuracy: 1,
+      properties: ['inevitable'],
+      damage: {
+        amount: 1_000_000,
+        channel: 'physical',
+        subtype: 'crushing',
+        properties: ['inevitable'],
+        origin: { kind: 'ability', id: 'test:warforged-offline-overload' },
+      },
+    };
+    const enemy = {
+      ...baseEnemy,
+      attributes: { ...baseEnemy.attributes, speed: 100_000, precision: 100_000 },
+      actions: [overload],
+    } as typeof baseEnemy;
+    const expedition = {
+      ...baseExpedition,
+      spawnIntervalMs: 1,
+      encounters: [{ id: 'overload', enemyId, weight: 1 }],
+    };
+    const shortActivity = { ...activity, cycleDurationMs: 1_000 };
+    const content = {
+      ...official,
+      activities: new Map(official.activities).set(shortActivity.id, shortActivity),
+      expeditions: new Map(official.expeditions).set(expedition.id, expedition),
+      enemies: new Map(official.enemies).set(enemy.id, enemy),
+    };
+    const initial = createTestState();
+    initial.character = { ...initial.character!, id: 'z-warforged', raceId: 'warforged' };
+    const startedAt = 1_000;
+    const started = enqueueSession(
+      initial,
+      { id: 'warforged-overload-activity', activityId: activity.id, durationMs: 1_000 },
+      content,
+      startedAt,
+    );
+    const withQueuedActivity = enqueueSession(
+      started,
+      { id: 'warforged-queued-activity', activityId: 'mining', durationMs: 1_000 },
+      content,
+      startedAt + 1,
+    );
+    const completed = reconcileSessions(withQueuedActivity, startedAt + 1_000, content);
+    const untilMs = completed.character?.extensions.warforgedShutdownUntilMs;
+
+    expect(completed.sessions).toMatchObject([
+      { id: 'warforged-overload-activity', status: 'completed' },
+      { id: 'warforged-queued-activity', status: 'cancelled', startedAt: startedAt + 1_000 },
+    ]);
+    expect(typeof untilMs).toBe('number');
+    expect(completed.combatRecords?.[0]?.combats).toHaveLength(1);
+    expect(() =>
+      enqueueSession(
+        completed,
+        { id: 'blocked-during-shutdown', activityId: 'mining', durationMs: 1_000 },
+        content,
+        (untilMs as number) - 1,
+      ),
+    ).toThrow('personagem inativo até');
+    expect(
+      enqueueSession(
+        completed,
+        { id: 'after-shutdown', activityId: 'mining', durationMs: 1_000 },
+        content,
+        untilMs as number,
+      ).sessions.at(-1)?.status,
+    ).toBe('active');
+  });
+
   it('uses a Kitsune destination mask in offline combat and starts its two-day cooldown', () => {
     const content = loadOfficialContent();
     const sourceActivity = content.activities.get('expedition:vaeloria:quest:1')!;

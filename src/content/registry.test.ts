@@ -12,6 +12,40 @@ import { loadContentPacks, loadOfficialContent } from './registry';
 import { testPack } from '../test/fixtures';
 
 describe('declarative content registry', () => {
+  it('validates Warforged shutdown ratio and duration from racial content', () => {
+    const warforged = loadOfficialContent().races.get('warforged')!;
+    const shutdown = warforged.racialMechanics!.combatShutdown!;
+
+    expect(shutdown).toEqual({
+      extensionKey: 'warforgedShutdownUntilMs',
+      damageLossRatio: 0.8,
+      durationMs: 43_200_000,
+      label: 'Kernel Panic / Thermal Throttling',
+      description: expect.any(String),
+    });
+    expect(RaceSchema.safeParse(warforged).success).toBe(true);
+    for (const damageLossRatio of [0, 1.1]) {
+      expect(
+        RaceSchema.safeParse({
+          ...warforged,
+          racialMechanics: {
+            ...warforged.racialMechanics,
+            combatShutdown: { ...shutdown, damageLossRatio },
+          },
+        }).success,
+      ).toBe(false);
+    }
+    expect(
+      RaceSchema.safeParse({
+        ...warforged,
+        racialMechanics: {
+          ...warforged.racialMechanics,
+          combatShutdown: { ...shutdown, durationMs: 0 },
+        },
+      }).success,
+    ).toBe(false);
+  });
+
   it('ships a discoverable Kitsune true name on an encounter players can enter', () => {
     const content = loadOfficialContent();
     const kitsune = content.enemies.get('core:p4-kitsune-sora');

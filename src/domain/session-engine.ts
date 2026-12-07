@@ -443,6 +443,7 @@ export function reconcileSessions(
       return setActivityState(settleAuraStorage(next, now));
     }
     let session = getSession(next, sessionId);
+    let startedDuringReconciliation = false;
     if (session.status === 'completed' || session.status === 'cancelled') {
       next = { ...next, queue: next.queue.slice(1) };
       continue;
@@ -450,6 +451,7 @@ export function reconcileSessions(
     if (session.status === 'queued') {
       next = startQueuedSession(next, session.id, now);
       session = getSession(next, session.id);
+      startedDuringReconciliation = true;
     }
     if (session.status !== 'active' || session.startedAt === undefined) {
       throw new Error(`Invalid queued session state: ${session.id}`);
@@ -458,7 +460,14 @@ export function reconcileSessions(
     if (!activity) {
       throw new Error(`Unknown activity: ${session.activityId}`);
     }
-    if (getActivityAccessError(next.character!, activity, content, now)) {
+    if (
+      getActivityAccessError(
+        next.character!,
+        activity,
+        content,
+        startedDuringReconciliation ? session.startedAt : now,
+      )
+    ) {
       next = cancelHeadSession(next, session, now);
       continue;
     }
@@ -536,6 +545,8 @@ export function reconcileSessions(
           statusRegistry: [...content.effects.values()] as unknown as CombatStatusDefinition[],
           worldTimeStartMs: session.startedAt,
           enemyBanishments: next.enemyBanishments,
+          racialCombatShutdown: content.races.get(character.raceId)?.racialMechanics
+            ?.combatShutdown,
         })
       : undefined;
     const withLoot = simulation
@@ -570,6 +581,12 @@ export function reconcileSessions(
                     effect.expiresAtWorldTime > completedAt),
               )
               .map((effect) => structuredClone(effect)),
+            ...(simulation.racialCombatShutdown
+              ? {
+                  [simulation.racialCombatShutdown.extensionKey]:
+                    simulation.racialCombatShutdown.untilMs,
+                }
+              : {}),
           },
         }
       : withLoot.character;

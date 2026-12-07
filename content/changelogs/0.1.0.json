@@ -176,7 +176,8 @@
       "Polimorfo Yordle executa crescimento a 10m com Proteção 5/1, encolhimento abaixo de 40cm com Pressa 4/2 e evasões por Velocidade, e transmutação por um turno com Lentidão 99/1 e bloqueio de ataques/energia; o modo é configurável na ficha.",
       "Yordle executa teleporte curto individual, voo, caminhada em paredes e Atordoamento por ataques de força massiva; distância e frequência do teleporte são configuráveis.",
       "Inocência Obrigatória Yordle preserva pelo menos 50% do HP máximo do alvo; ataques comuns podem matar agressores que feriram o grupo, enquanto ações raciais continuam não letais.",
-      "A Maldição do Nome Verdadeiro é jogável: registrar um nome aprendido habilita a ação automática, Sora aparece na expedição de Apexia, torna-se aliada ao ser reconhecida e é libertada quando seu mestre morre; a ficha racial e as sessões offline preservam a mecânica."
+      "A Maldição do Nome Verdadeiro é jogável: registrar um nome aprendido habilita a ação automática, Sora aparece na expedição de Apexia, torna-se aliada ao ser reconhecida e é libertada quando seu mestre morre; a ficha racial e as sessões offline preservam a mecânica.",
+      "Warforged: perder estritamente mais de 80% do HP máximo em uma luta executa Kernel Panic/Thermal Throttling, pausa encontros seguintes por 12 horas e os retoma se a expedição ainda estiver ativa, persiste o prazo offline e aparece na ficha racial; valores ausentes para dano pesado/carga energética continuam configuráveis e pendentes."
     ],
     "improved": [
       "Interface adaptada para telas Android e áreas seguras do sistema.",

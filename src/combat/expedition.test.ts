@@ -86,6 +86,232 @@ const lootTables: LootTable[] = [
 const officialContent = loadOfficialContent();
 
 describe('expedition combat integration', () => {
+  it('shuts down a configured Warforged after losing more than 80% of maximum HP in one fight', () => {
+    const overloadAttack: CombatAction = {
+      id: 'test:warforged-overload',
+      name: 'Overload strike',
+      kind: 'attack',
+      target: 'enemy',
+      intervalMs: 1_000,
+      accuracy: 1,
+      properties: ['inevitable'],
+      damage: {
+        amount: 81,
+        channel: 'physical',
+        subtype: 'crushing',
+        properties: [],
+        origin: { kind: 'ability', id: 'test:warforged-overload' },
+      },
+    };
+    const shutdown = {
+      extensionKey: 'warforgedShutdownUntilMs',
+      damageLossRatio: 0.8,
+      durationMs: 43_200_000,
+    };
+    const orderedPlayer = { ...player, id: 'z-warforged' };
+    const result = simulateExpedition({
+      sessionId: 'warforged-shutdown',
+      player: orderedPlayer,
+      expedition: {
+        ...expedition,
+        spawnIntervalMs: 1,
+        encounters: [{ id: 'golems', enemyId: enemy.id, weight: 1 }],
+      },
+      enemies: [
+        {
+          ...enemy,
+          hp: { current: 100, maximum: 100 },
+          attributes: { ...enemy.attributes, speed: 11 },
+          actions: [overloadAttack],
+        },
+      ],
+      lootTables,
+      durationMs: 100_000,
+      seed: 937,
+      worldTimeStartMs: 1_000,
+      enemyBanishments: { [enemy.id]: 1_001 },
+      racialCombatShutdown: shutdown,
+    } as Parameters<typeof simulateExpedition>[0]);
+
+    expect(result.combats).toHaveLength(1);
+    expect(result.combats[0]?.log).toContainEqual(
+      expect.objectContaining({ targetId: orderedPlayer.id, hpChange: { before: 100, after: 19 } }),
+    );
+    expect(result.racialCombatShutdown).toEqual({
+      extensionKey: shutdown.extensionKey,
+      untilMs:
+        result.combats[0]!.worldTimeStartMs! + result.combats[0]!.nowMs + shutdown.durationMs,
+    });
+  });
+
+  it('does not trigger a configured Warforged shutdown at exactly 80% HP loss', () => {
+    const thresholdAttack: CombatAction = {
+      id: 'test:warforged-threshold',
+      name: 'Threshold strike',
+      kind: 'attack',
+      target: 'enemy',
+      intervalMs: 1_000,
+      accuracy: 1,
+      properties: ['inevitable'],
+      damage: {
+        amount: 80,
+        channel: 'physical',
+        subtype: 'crushing',
+        properties: [],
+        origin: { kind: 'ability', id: 'test:warforged-threshold' },
+      },
+    };
+    const result = simulateExpedition({
+      sessionId: 'warforged-threshold',
+      player: { ...player, id: 'z-warforged' },
+      expedition: { ...expedition, spawnIntervalMs: 60_000 },
+      enemies: [
+        {
+          ...enemy,
+          hp: { current: 100, maximum: 100 },
+          attributes: { ...enemy.attributes, speed: 11 },
+          actions: [thresholdAttack],
+        },
+      ],
+      lootTables,
+      durationMs: 1_000,
+      seed: 938,
+      racialCombatShutdown: {
+        extensionKey: 'warforgedShutdownUntilMs',
+        damageLossRatio: 0.8,
+        durationMs: 43_200_000,
+      },
+    } as Parameters<typeof simulateExpedition>[0]);
+
+    expect(
+      result.combats[0]!.log.reduce(
+        (total, entry) =>
+          entry.targetId === 'z-warforged' && entry.hpChange
+            ? total + Math.max(0, entry.hpChange.before - entry.hpChange.after)
+            : total,
+        0,
+      ),
+    ).toBe(80);
+    expect(result.racialCombatShutdown).toBeUndefined();
+  });
+
+  it('rejects invalid declared shutdown keys, ratios and durations before simulation', () => {
+    const baseInput = {
+      sessionId: 'invalid-shutdown-config',
+      player,
+      expedition,
+      enemies: [enemy],
+      lootTables,
+      durationMs: 1_000,
+      seed: 939,
+    };
+    const invalid = [
+      { extensionKey: '', damageLossRatio: 0.8, durationMs: 1 },
+      { extensionKey: 'shutdown', damageLossRatio: Number.NaN, durationMs: 1 },
+      { extensionKey: 'shutdown', damageLossRatio: 0, durationMs: 1 },
+      { extensionKey: 'shutdown', damageLossRatio: 1.1, durationMs: 1 },
+      { extensionKey: 'shutdown', damageLossRatio: 0.8, durationMs: 0 },
+      { extensionKey: 'shutdown', damageLossRatio: 0.8, durationMs: 1.5 },
+    ];
+
+    for (const racialCombatShutdown of invalid) {
+      expect(() =>
+        simulateExpedition({
+          ...baseInput,
+          racialCombatShutdown,
+        } as Parameters<typeof simulateExpedition>[0]),
+      ).toThrow('Racial combat shutdown must contain a valid key, ratio, and duration.');
+    }
+  });
+
+  it('resumes an expedition when its activity still has time after the Warforged shutdown', () => {
+    const overloadAttack: CombatAction = {
+      id: 'test:warforged-resume',
+      name: 'Overload strike',
+      kind: 'attack',
+      target: 'enemy',
+      intervalMs: 1_000,
+      accuracy: 1,
+      properties: ['inevitable'],
+      damage: {
+        amount: 81,
+        channel: 'physical',
+        subtype: 'crushing',
+        properties: [],
+        origin: { kind: 'ability', id: 'test:warforged-resume' },
+      },
+    };
+    const shutdown = {
+      extensionKey: 'warforgedShutdownUntilMs',
+      damageLossRatio: 0.8,
+      durationMs: 43_200_000,
+    };
+    const result = simulateExpedition({
+      sessionId: 'warforged-resume',
+      player: { ...player, id: 'z-warforged' },
+      expedition: { ...expedition, spawnIntervalMs: 60_000 },
+      enemies: [
+        {
+          ...enemy,
+          hp: { current: 100, maximum: 100 },
+          actions: [overloadAttack],
+        },
+      ],
+      lootTables,
+      durationMs: shutdown.durationMs + 60_000,
+      seed: 940,
+      racialCombatShutdown: shutdown,
+    } as Parameters<typeof simulateExpedition>[0]);
+
+    expect(result.combats).toHaveLength(2);
+    expect(result.combats[1]?.worldTimeStartMs).toBe(shutdown.durationMs);
+    expect(result.virtualDurationMs).toBe(shutdown.durationMs + 60_000);
+    expect(result.racialCombatShutdown?.untilMs).toBe(shutdown.durationMs);
+  });
+
+  it('rejects a shutdown deadline that exceeds the safe world-clock range', () => {
+    const overloadAttack: CombatAction = {
+      id: 'test:warforged-overflow',
+      name: 'Overload strike',
+      kind: 'attack',
+      target: 'enemy',
+      intervalMs: 1_000,
+      accuracy: 1,
+      properties: ['inevitable'],
+      damage: {
+        amount: 81,
+        channel: 'physical',
+        subtype: 'crushing',
+        properties: [],
+        origin: { kind: 'ability', id: 'test:warforged-overflow' },
+      },
+    };
+
+    expect(() =>
+      simulateExpedition({
+        sessionId: 'warforged-overflow',
+        player: { ...player, id: 'z-warforged' },
+        expedition,
+        enemies: [
+          {
+            ...enemy,
+            hp: { current: 100, maximum: 100 },
+            actions: [overloadAttack],
+          },
+        ],
+        lootTables,
+        durationMs: 1_000,
+        seed: 941,
+        worldTimeStartMs: Number.MAX_SAFE_INTEGER - 1_000,
+        racialCombatShutdown: {
+          extensionKey: 'warforgedShutdownUntilMs',
+          damageLossRatio: 0.8,
+          durationMs: 43_200_000,
+        },
+      } as Parameters<typeof simulateExpedition>[0]),
+    ).toThrow('Racial combat shutdown expiry exceeds the safe integer range.');
+  });
+
   it('consumes queued racial moral effects after the first real combat in an expedition', () => {
     const playerWithConsequence: CombatActor = {
       ...player,

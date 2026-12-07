@@ -4,6 +4,7 @@ import { evaluateTagEffects, type EnemyTagDefinition, type TagEffect } from './t
 import { loadControlledCombatants } from '../domain/controlled-entities';
 import { normalizeTrueName } from '../domain/racial-true-names';
 import type { CombatActor, CombatEnvironment, CombatState, CombatStatusDefinition } from './types';
+import type { RacialCombatShutdownConfig } from '../domain/racial-combat-shutdown';
 
 export interface EnemyDefinition extends Omit<
   CombatActor,
@@ -50,6 +51,11 @@ export interface ExpeditionSimulationInput {
   worldTimeStartMs?: number;
   /** Per-enemy world-clock banishment expiry persisted from earlier activities. */
   enemyBanishments?: Record<string, number>;
+  /** Generic race-declared shutdown triggered by cumulative HP lost within one combat. */
+  racialCombatShutdown?: Pick<
+    RacialCombatShutdownConfig,
+    'extensionKey' | 'damageLossRatio' | 'durationMs'
+  >;
 }
 
 export interface ExpeditionSimulationResult {
@@ -69,6 +75,7 @@ export interface ExpeditionSimulationResult {
     sourceEnemyId: string;
   }>;
   satisfiedRacialNeeds: string[];
+  racialCombatShutdown?: { extensionKey: string; untilMs: number };
 }
 
 interface AttributeHarvestValue {
@@ -134,6 +141,17 @@ function validateInput(input: ExpeditionSimulationInput): void {
         throw new Error('Expedition banishments must contain enemy ids and valid timestamps.');
       }
     }
+  }
+  if (
+    input.racialCombatShutdown &&
+    (!input.racialCombatShutdown.extensionKey.trim() ||
+      !Number.isFinite(input.racialCombatShutdown.damageLossRatio) ||
+      input.racialCombatShutdown.damageLossRatio <= 0 ||
+      input.racialCombatShutdown.damageLossRatio > 1 ||
+      !Number.isSafeInteger(input.racialCombatShutdown.durationMs) ||
+      input.racialCombatShutdown.durationMs <= 0)
+  ) {
+    throw new Error('Racial combat shutdown must contain a valid key, ratio, and duration.');
   }
   if (
     !Number.isSafeInteger(input.expedition.spawnIntervalMs) ||
@@ -312,6 +330,8 @@ export function simulateExpedition(input: ExpeditionSimulationInput): Expedition
       : [],
   );
   const combats: CombatState[] = [];
+  let racialCombatShutdown: ExpeditionSimulationResult['racialCombatShutdown'];
+  let pendingRacialCombatShutdown: ExpeditionSimulationResult['racialCombatShutdown'];
 
   while (elapsed < input.durationMs) {
     const worldTimeNow = worldTimeStartMs + elapsed;
@@ -376,6 +396,25 @@ export function simulateExpedition(input: ExpeditionSimulationInput): Expedition
       ),
     );
     const playerAfterFight = combat.actors.find((actor) => actor.id === player.id)!;
+    const hpLostInFight = combat.log.reduce((total, entry) => {
+      if (entry.targetId !== player.id || !entry.hpChange) return total;
+      return total + Math.max(0, entry.hpChange.before - entry.hpChange.after);
+    }, 0);
+    if (
+      input.racialCombatShutdown &&
+      hpLostInFight > input.player.hp.maximum * input.racialCombatShutdown.damageLossRatio
+    ) {
+      const fightStartWorldTimeMs = combat.worldTimeStartMs!;
+      const untilMs = fightStartWorldTimeMs + combat.nowMs + input.racialCombatShutdown.durationMs;
+      if (!Number.isSafeInteger(untilMs)) {
+        throw new Error('Racial combat shutdown expiry exceeds the safe integer range.');
+      }
+      racialCombatShutdown = {
+        extensionKey: input.racialCombatShutdown.extensionKey,
+        untilMs,
+      };
+      pendingRacialCombatShutdown = racialCombatShutdown;
+    }
     const playerAfterCombatStart = {
       ...playerAfterFight,
       combatStartEffects: [],
@@ -440,6 +479,15 @@ export function simulateExpedition(input: ExpeditionSimulationInput): Expedition
     if (!Number.isSafeInteger(elapsed)) {
       throw new Error('Expedition virtual duration exceeds the safe integer range.');
     }
+    if (pendingRacialCombatShutdown) {
+      const resumesAtElapsed = pendingRacialCombatShutdown.untilMs - worldTimeStartMs;
+      if (resumesAtElapsed >= input.durationMs) {
+        elapsed = input.durationMs;
+        break;
+      }
+      elapsed = Math.max(elapsed, resumesAtElapsed);
+      pendingRacialCombatShutdown = undefined;
+    }
   }
 
   const retention = deaths > 0 ? input.expedition.deathRewardRetention : 1;
@@ -459,6 +507,7 @@ export function simulateExpedition(input: ExpeditionSimulationInput): Expedition
     virtualDurationMs: elapsed,
     harvestedAttributes,
     satisfiedRacialNeeds: [...satisfiedRacialNeeds].sort(),
+    ...(racialCombatShutdown ? { racialCombatShutdown } : {}),
     enemyBanishments: Object.fromEntries(
       Object.entries(enemyBanishments).filter(([, expiresAt]) => expiresAt > worldTimeEndMs),
     ),

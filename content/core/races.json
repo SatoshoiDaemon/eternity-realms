@@ -6238,7 +6238,7 @@
       "depende de manutenção e reparo."
     ],
     "source": "Notion: Eternity Realms — Sistemas originais do RP (2026-11-08; atualização de Kitsune/2026-11-08)",
-    "adaptationNotes": "O Warforged rejeita Veneno, Sangramento, Atordoamento e estados da categoria doença, não regenera organicamente e não pode treinar atributos físicos em sessões comuns. A cada 200 níveis até 1000, o jogador escolhe um atributo físico que recebe +25% cumulativos; a cada 100 níveis até 500 recebe +1 Proteção permanente. Os marcos e bônus iniciais são adaptações configuráveis. Provocar, Confusão e Terror recebidos têm Potência e Duração ×2; Queimadura tem Potência ×1,5 e Duração ×2 para representar dano 50% maior por tick. Desligamento por sobrecarga, manutenção e propriedades de material ainda precisam de integração própria.",
+    "adaptationNotes": "O Warforged rejeita Veneno, Sangramento, Atordoamento e estados da categoria doença, não regenera organicamente e não pode treinar atributos físicos em sessões comuns. A cada 200 níveis até 1000, o jogador escolhe um atributo físico que recebe +25% cumulativos; a cada 100 níveis até 500 recebe +1 Proteção permanente. Os marcos e bônus iniciais são adaptações configuráveis. Provocar, Confusão e Terror recebidos têm Potência e Duração ×2; Queimadura tem Potência ×1,5 e Duração ×2 para representar dano 50% maior por tick. Kernel Panic/Thermal Throttling desliga o Warforged por 12 horas ao perder estritamente mais de 80% do HP máximo em uma única luta. A ficha também cita dano pesado e carga energética alta, sem limiares quantificados; esses gatilhos aguardam valores canônicos configuráveis. Manutenção e propriedades de material ainda precisam de integração própria.",
     "combatTags": ["base:construct", "base:metallic"],
     "racialMechanics": {
       "features": [
@@ -6283,6 +6283,13 @@
         "core:confusion": 2,
         "core:terror": 2,
         "core:burn": 2
+      },
+      "combatShutdown": {
+        "extensionKey": "warforgedShutdownUntilMs",
+        "damageLossRatio": 0.8,
+        "durationMs": 43200000,
+        "label": "Kernel Panic / Thermal Throttling",
+        "description": "Perder estritamente mais de 80% do HP máximo durante uma luta desliga o Warforged por 12 horas. Dano pesado e carga energética alta também constam na ficha canônica, mas não têm limiares definidos."
       },
       "statusCategoryPotencyMultipliers": {},
       "statusCategoryDurationMultipliers": {},

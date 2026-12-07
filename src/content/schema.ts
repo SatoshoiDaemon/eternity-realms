@@ -807,6 +807,13 @@ const racialHeightProfileSchema = z
       context.addIssue({ code: 'custom', message: 'Default racial height exceeds its maximum.' });
     }
   });
+const racialCombatShutdownSchema = z.object({
+  extensionKey: id,
+  damageLossRatio: z.number().finite().positive().max(1),
+  durationMs: z.number().int().positive().safe(),
+  label: z.string().trim().min(1),
+  description: z.string(),
+});
 const racialMechanicsSchema = z.object({
   trueNameIdentity: z
     .object({
@@ -910,6 +917,7 @@ const racialMechanicsSchema = z.object({
   basicAttackProperties: z.array(z.string().trim().min(1)).default([]),
   heightScaling: racialHeightScalingSchema.optional(),
   heightProfile: racialHeightProfileSchema.optional(),
+  combatShutdown: racialCombatShutdownSchema.optional(),
   defaultHeightMeters: z.number().finite().positive().optional(),
   needs: z
     .array(

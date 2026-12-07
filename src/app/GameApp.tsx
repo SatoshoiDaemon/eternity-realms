@@ -116,6 +116,7 @@ import { RacialTalentPanel } from './RacialTalentPanel';
 import { FeralProfilePanel } from './FeralProfilePanel';
 import { RacialHeightPanel } from './RacialHeightPanel';
 import { RacialTrueNamePanel } from './RacialTrueNamePanel';
+import { RacialCombatShutdownPanel } from './RacialCombatShutdownPanel';
 import { AuraEgoComposer } from './AuraEgoComposer';
 import {
   assertModDependenciesAvailable,
@@ -2540,6 +2541,13 @@ export function GameApp({
                         .join(' · ')}
                     </p>
                   </div>
+                )}
+                {activeRace?.racialMechanics?.combatShutdown && (
+                  <RacialCombatShutdownPanel
+                    character={character}
+                    race={activeRace}
+                    nowMs={clock()}
+                  />
                 )}
                 {!!activeRace?.racialMechanics?.moralConsequences && (
                   <div className="racial-trait-group">

@@ -63,6 +63,19 @@ describe('versioned save files', () => {
     });
   });
 
+  it('round-trips the optional Warforged shutdown deadline without changing old saves', () => {
+    const state = createTestState();
+    state.character!.raceId = 'warforged';
+    state.character!.extensions.warforgedShutdownUntilMs = 1_900_000_000_000;
+    const parsed = parseSaveFile(createSaveFile(state, metadata));
+    const legacy = createTestState();
+    legacy.character!.raceId = 'warforged';
+    const parsedLegacy = parseSaveFile(createSaveFile(legacy, metadata));
+
+    expect(parsed.gameState.character?.extensions.warforgedShutdownUntilMs).toBe(1_900_000_000_000);
+    expect(parsedLegacy.gameState.character?.extensions.warforgedShutdownUntilMs).toBeUndefined();
+  });
+
   it('round-trips the player-authored unique Gene X through existing saves', () => {
     const state = createTestState();
     state.character!.raceId = 'mutant';
