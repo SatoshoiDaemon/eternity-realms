@@ -3644,7 +3644,7 @@
     "id": "race:yordle-capture",
     "category": "behavior",
     "name": "Magia de Captura, Espaço Pessoal e Inocência Yordle",
-    "description": "Acertos geram Carga; debilitações/controles dobram e limpam Carga; golpes massivos atordoam; ataques seguem a Inocência Obrigatória; buffs de terceiros e pactos/votos são recusados.",
+    "description": "Acertos geram Carga; debilitações/controles dobram de Potência e limpam Carga; enganos sociais prolongam Charme; golpes massivos atordoam; ataques seguem a Inocência Obrigatória; buffs de terceiros e pactos/votos são recusados.",
     "origin": "race:yordle",
     "activationConditions": [
       "the Yordle lands an attack",
@@ -3698,6 +3698,29 @@
             "target": "owner",
             "statusId": "core:charge"
           }
+        }
+      },
+      {
+        "id": "yordle-social-gullibility-charm",
+        "event": "status.incoming",
+        "conditions": [
+          {
+            "path": "source.tags",
+            "op": "includes",
+            "value": "base:deceiver"
+          },
+          {
+            "path": "status.id",
+            "op": "eq",
+            "value": "core:charm"
+          }
+        ],
+        "interactionId": "race:yordle:gullibility",
+        "potency": 1,
+        "priority": 102,
+        "effect": {
+          "type": "status_duration_multiplier",
+          "value": 2
         }
       },
       {
@@ -3777,6 +3800,10 @@
         "counterplay": "Evitar receber status debilitantes ou de controle enquanto houver Carga acumulada; golpes sem mass-strength evitam o Atordoamento."
       },
       {
+        "id": "race:yordle:gullibility",
+        "counterplay": "Fontes declaradas como enganosas prolongam Charme no Yordle; efeitos não classificados como engano conservam a duração normal."
+      },
+      {
         "id": "race:yordle:innocence",
         "counterplay": "Ataques comuns Yordle são não letais até que o alvo tenha ferido alguém do grupo; ações raciais Yordle nunca matam."
       },
@@ -3787,6 +3814,19 @@
     ],
     "requirements": [],
     "properties": ["race:yordle", "race:captured"]
+  },
+  {
+    "id": "base:deceiver",
+    "category": "behavior",
+    "name": "Enganador social",
+    "description": "Fonte marcada explicitamente como capaz de usar charme e engano social.",
+    "origin": "base",
+    "activationConditions": ["the entity is explicitly declared to use social deception"],
+    "eventsObserved": [],
+    "modifiers": [],
+    "interactions": [],
+    "requirements": [],
+    "properties": ["social-deception"]
   },
   {
     "id": "race:beast-body-bleeding",

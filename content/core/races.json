@@ -8191,7 +8191,7 @@
       "Espaço Pessoal impede pactos e buffs de terceiros."
     ],
     "source": "Notion: Eternity Realms — Sistemas originais do RP (2026-11-08; atualização de Kitsune/2026-11-08)",
-    "adaptationNotes": "Magia de Captura dobra a Potência de efeitos debilitantes e de controle e remove Carga ao recebê-los. Como a ficha não descreve um meio de gerar Carga, cada acerto bem-sucedido gera uma Carga inicial configurável. Colhedor de Sonhos é configurado na ficha entre dobra espacial (movimento ×0,5) ou dilatação temporal (intervalos de ação ×2); a ação automática gasta 12 Cargas uma vez por combate, não causa dano direto e a regra desaparece com o ambiente do combate. Como a ficha permite escolher qualquer regra mas não descreve uma regra concreta nem valores, essas duas opções são adaptações iniciais configuráveis. A alteração emite o evento universal `environment.changed`. A ficha racial mostra as opções e consequências. Polimorfo usa forma pequena padrão de 0,39m. A preferência automática pode crescer a 10m por 4 Cargas (Proteção 5/1), encolher a 0,39m por 4 Cargas (Pressa 4/2 e uma evasão garantida por Velocidade) ou permanecer pequeno; Transmutação gasta 12 Cargas, aplica Lentidão 99/1 e bloqueia ataques e ações energéticas por um turno. Teleporte curto afasta apenas o Yordle do alvo, uma vez por combate; voo e caminhada em paredes são capacidades de travessia. O portal Bandobosque é uma capacidade exclusiva e permite a atividade de coleta individual; a comida roxa obtida concede Benção 1/1 até o fim do dia UTC. Inocência Obrigatória limita ataques comuns a no máximo metade do HP máximo do alvo enquanto nenhum membro do grupo tiver sido ferido; a tag declara esse piso configurável e libera dano letal contra agressores conhecidos. Ações raciais permanecem limitadas ao mesmo piso mesmo em defesa. O limiar de 50% é uma adaptação para 'dano sério', que o combate não modela narrativamente. Ingenuidade social ainda aguarda mecânica própria. Espaço Pessoal recusa ações com as propriedades universais pact, vow, divine-vow ou profane-vow e bloqueia status da categoria buff vindos de outra entidade; buffs próprios seguem permitidos. Valores defaultValue das preferências raciais são materializados no CombatActor e usados pelo comportamento automático mesmo sem escolha manual; valores salvos substituem o padrão.",
+    "adaptationNotes": "Magia de Captura dobra a Potência de efeitos debilitantes e de controle e remove Carga ao recebê-los. Como a ficha não descreve um meio de gerar Carga, cada acerto bem-sucedido gera uma Carga inicial configurável. Colhedor de Sonhos é configurado na ficha entre dobra espacial (movimento ×0,5) ou dilatação temporal (intervalos de ação ×2); a ação automática gasta 12 Cargas uma vez por combate, não causa dano direto e a regra desaparece com o ambiente do combate. Como a ficha permite escolher qualquer regra mas não descreve uma regra concreta nem valores, essas duas opções são adaptações iniciais configuráveis. A alteração emite o evento universal `environment.changed`. A ficha racial mostra as opções e consequências. Polimorfo usa forma pequena padrão de 0,39m. A preferência automática pode crescer a 10m por 4 Cargas (Proteção 5/1), encolher a 0,39m por 4 Cargas (Pressa 4/2 e uma evasão garantida por Velocidade) ou permanecer pequeno; Transmutação gasta 12 Cargas, aplica Lentidão 99/1 e bloqueia ataques e ações energéticas por um turno. Teleporte curto afasta apenas o Yordle do alvo, uma vez por combate; voo e caminhada em paredes são capacidades de travessia. O portal Bandobosque é uma capacidade exclusiva e permite a atividade de coleta individual; a comida roxa obtida concede Benção 1/1 até o fim do dia UTC. Inocência Obrigatória limita ataques comuns a no máximo metade do HP máximo do alvo enquanto nenhum membro do grupo tiver sido ferido; a tag declara esse piso configurável e libera dano letal contra agressores conhecidos. Ações raciais permanecem limitadas ao mesmo piso mesmo em defesa. O limiar de 50% é uma adaptação para 'dano sério', que o combate não modela narrativamente. A ingenuidade social é executada como duração ×2 de Charme recebido de fontes marcadas com a tag reutilizável `base:deceiver`; Kitsunes recebem essa marca pela aptidão Kage, e outros conteúdos/mods podem reutilizá-la. A Potência ×2 em debuffs e controle continua nos multiplicadores raciais declarativos; `race:yordle-capture` remove Carga pelo evento universal `status.incoming`. Espaço Pessoal recusa ações com as propriedades universais pact, vow, divine-vow ou profane-vow e bloqueia status da categoria buff vindos de outra entidade; buffs próprios seguem permitidos. Valores defaultValue das preferências raciais são materializados no CombatActor e usados pelo comportamento automático mesmo sem escolha manual; valores salvos substituem o padrão.",
     "combatTags": ["base:fast", "base:flying", "race:yordle-capture"],
     "traversalCapabilities": ["flight", "wall-walking", "bandobosque-portal"],
     "combatActions": [
@@ -8440,12 +8440,17 @@
         {
           "id": "disadvantage-2",
           "name": "Desvantagem",
-          "description": "Magia de Captura dobra debilitações e zera Carga"
+          "description": "Magia de Captura dobra a Potência de debilitações e controle e zera Carga ao receber esses efeitos."
         },
         {
           "id": "disadvantage-3",
           "name": "Desvantagem",
           "description": "Espaço Pessoal impede pactos e buffs de terceiros."
+        },
+        {
+          "id": "disadvantage-4",
+          "name": "Desvantagem",
+          "description": "Enganos sociais: Charme de fontes capazes de enganar dura o dobro; o Kage das Kitsunes é um exemplo."
         }
       ],
       "defaultHeightMeters": 0.39,
@@ -10075,7 +10080,7 @@
     ],
     "source": "Notion: Eternity Realms — Sistemas originais do RP (2026-11-08; atualização de Kitsune/2026-11-08)",
     "adaptationNotes": "Cada acerto bem-sucedido, físico ou mágico, gera duas Cargas de Chakra; a mesma Carga concede Pressa de igual Potência. Com duas Cargas, Fogo-fátuo aplica Queimadura 6/3 e Confusão 6/3, sem dano direto não especificado. Com quatro Cargas, Benção 6/6 prioriza HP ≤50% e Kage pode teleportar para adjacência; com oito, escolhe Charme ou Terror 16/1 conforme o HP do alvo e pode transformar até três ataques recebidos em ilusões evasivas por combate. A segunda cauda concede voo no nível 100; a terceira define teleporte global no nível 200 com máscaras e recarga de destino de dois dias, cujo fluxo de obtenção/uso segue pendente; a quarta cauda libera Benção permanente no nível 300; Provocar no 400; no 500, aplicar estados mentais concede quatro Cargas e Frágil 3/1 ao alvo; no 600, Fogo-fátuo ganha seis turnos e alvos de estados mentais recebem Feridas Dolorosas 4/1; a oitava cauda limita Carga a 20/10 no nível 700; a esfera elemental fica disponível no 800. Paranoia duplica duração de Charme, Temor, Provocar e Confusão recebidos e aplica Ruptura 1/1; ataques com propriedade metálica aplicam Queimadura 1/1 e Feridas Dolorosas 5/4. Servidão pelo nome verdadeiro e outras necessidades raciais seguem pendentes e estão na matriz.",
-    "combatTags": ["base:fast", "base:arcane"],
+    "combatTags": ["base:fast", "base:arcane", "base:deceiver"],
     "combatTag": {
       "id": "race:kitsune-chakra",
       "name": "Chakra e Fogo-fátuo",
@@ -10628,7 +10633,7 @@
         {
           "id": "advantage-2",
           "name": "Vantagem",
-          "description": "Kage usa ilusões, encantamentos e teleporte"
+          "description": "Kage usa ilusões, encantamentos, engano social e teleporte; suas técnicas são fontes enganosas para interações raciais."
         },
         {
           "id": "advantage-3",

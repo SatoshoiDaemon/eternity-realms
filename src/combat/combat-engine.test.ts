@@ -19923,4 +19923,82 @@ describe('Yordle Polymorph in automatic combat', () => {
       expect.objectContaining({ actorId: 'z-enemy', kind: 'attack' }),
     );
   });
+
+  it('extends Charm from deceptive sources while Capture Magic still doubles its potency', () => {
+    const charm: CombatAction = {
+      ...strike,
+      id: 'race:kitsune:kage-charm',
+      name: 'Encantamento Kage',
+      kind: 'ranged',
+      properties: ['ranged'],
+      damage: { ...strike.damage!, properties: ['ranged'] },
+      effects: [{ id: 'core:charm', category: 'control', potency: 1, counter: 2 }],
+    };
+    const kitsune = createCharacterCombatActor(
+      createCharacter({
+        id: 'kage-source',
+        name: 'Kitsune',
+        raceId: 'kitsune',
+        classId: 'wanderer',
+      }),
+      content.items,
+      { accuracy: 1, intervalMs: 1_000 },
+      [],
+      content.races.get('kitsune'),
+    );
+    expect(kitsune.tags).toContain('base:deceiver');
+    const resolveCharm = (deceptive: boolean) => {
+      const yordle = createCharacterCombatActor(
+        createCharacter({
+          id: `yordle-deception-${deceptive}`,
+          name: 'Yordle',
+          raceId: 'yordle',
+          classId: 'wanderer',
+        }),
+        content.items,
+        { accuracy: 1, intervalMs: 1_000 },
+        [],
+        race,
+      );
+      yordle.id = 'a-yordle';
+      yordle.side = 'party';
+      yordle.actions = [];
+      yordle.actionPriority = [];
+      yordle.effects = [{ id: 'core:charge', category: 'buff', potency: 5, counter: 2 }];
+      const state = advanceCombat(
+        createCombatState(
+          `yordle-deception-${deceptive}`,
+          [
+            yordle,
+            actor('z-kitsune', 'enemy', {
+              tags: deceptive
+                ? kitsune.tags
+                : kitsune.tags.filter((tag) => tag !== 'base:deceiver'),
+              actions: [charm],
+              actionPriority: [charm.id],
+            }),
+          ],
+          924,
+          {},
+          [...content.enemyTags.values()],
+          statuses,
+        ),
+        0,
+      );
+      const effects = state.actors.find(({ id }) => id === 'a-yordle')?.effects ?? [];
+      return {
+        charm: effects.find(({ id }) => id === 'core:charm'),
+        retainsCharge: effects.some(({ id }) => id === 'core:charge'),
+      };
+    };
+
+    expect(resolveCharm(false)).toMatchObject({
+      charm: { potency: 2, counter: 2 },
+      retainsCharge: false,
+    });
+    expect(resolveCharm(true)).toMatchObject({
+      charm: { potency: 2, counter: 4 },
+      retainsCharge: false,
+    });
+  });
 });

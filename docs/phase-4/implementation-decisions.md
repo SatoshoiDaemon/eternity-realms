@@ -669,3 +669,10 @@ O jogo ainda não possui diálogos nem ações sociais que usem linguagem. Para 
 - `grant-status` é uma operação reutilizável de consumíveis. Ela referencia o registro universal de status, emite `status.applied` e persiste a maior Potência aplicada com o maior prazo absoluto existente.
 - A comida concede `core:blessing` 1/1 até a próxima meia-noite UTC. O cânone não fixa um fuso; UTC corresponde ao relógio das atividades diárias já existente. `expiresAtWorldTime` acompanha o status no combate, é removido antes da ação no prazo e é filtrado ao persistir uma sessão que termina depois da expiração. Saves anteriores continuam sem o campo opcional e mantêm seus efeitos persistentes legados.
 - A ficha racial exibe a capacidade de portal, a ficha mostra o prazo dos efeitos ativos e o inventário usa o fluxo comum de consumo. A coleta, o consumo, os modificadores de Benção, saves/expedições offline e bloqueio do acesso sem portal passam pelo conteúdo e domínio oficiais.
+
+## Decisão executada — suscetibilidade social Yordle (07/12/2026)
+
+- Como o jogo não possui diálogos livres, Charme é a representação mecânica mais próxima de persuasão enganosa. Receber `core:charm` de uma fonte marcada com `base:deceiver` dobra sua Duração; outros status e Charme de uma fonte sem essa marca preservam os valores originais.
+- Kage marca Kitsunes como enganadores por conteúdo, sem ramo por raça no motor. A tag genérica pode ser reutilizada por NPCs, novas raças e mods com condições semelhantes.
+- A duração ×2 é uma configuração inicial por a ficha não quantificar a suscetibilidade. A ficha Yordle explica o efeito e a ficha Kitsune descreve Kage como fonte de engano. Nenhum dado adicional é necessário no save: o status e sua duração seguem a persistência existente.
+- A Potência ×2 de debuffs/controle continua no campo declarativo `statusCategoryPotencyMultipliers`; a tag `race:yordle-capture` continua removendo Carga por `status.incoming`. Assim não se acumula duas vezes o mesmo modificador.

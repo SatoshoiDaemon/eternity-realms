@@ -534,6 +534,9 @@ describe('Eternity Realms navigation and play flow', () => {
     ).toBeInTheDocument();
     expect(screen.getByText(/Inocência Obrigatória limita a violência/)).toBeInTheDocument();
     expect(
+      screen.getByText(/Enganos sociais: Charme de fontes capazes de enganar dura o dobro/),
+    ).toBeInTheDocument();
+    expect(
       screen.getByRole('heading', { name: 'Técnicas raciais automáticas' }),
     ).toBeInTheDocument();
     expect(screen.getByText(/Magia Yordle: Teleporte curto/)).toBeInTheDocument();
@@ -1354,6 +1357,9 @@ describe('Eternity Realms navigation and play flow', () => {
     tab('Personagem');
 
     expect(screen.getByRole('heading', { name: 'Características mecânicas' })).toBeInTheDocument();
+    expect(
+      screen.getByText(/Kage usa ilusões, encantamentos, engano social e teleporte/),
+    ).toBeInTheDocument();
     expect(
       screen.getByRole('heading', { name: 'Técnicas raciais automáticas' }),
     ).toBeInTheDocument();
