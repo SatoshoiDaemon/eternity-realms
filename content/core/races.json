@@ -10079,7 +10079,7 @@
       "metais causam queimaduras e Feridas Dolorosas."
     ],
     "source": "Notion: Eternity Realms — Sistemas originais do RP (2026-11-08; atualização de Kitsune/2026-11-08)",
-    "adaptationNotes": "Cada acerto bem-sucedido, físico ou mágico, gera duas Cargas de Chakra; a mesma Carga concede Pressa de igual Potência. Com duas Cargas, Fogo-fátuo aplica Queimadura 6/3 e Confusão 6/3, sem dano direto não especificado. Com quatro Cargas, Benção 6/6 prioriza HP ≤50% e Kage pode teleportar para adjacência; com oito, escolhe Charme ou Terror 16/1 conforme o HP do alvo e pode transformar até três ataques recebidos em ilusões evasivas por combate. A segunda cauda concede voo no nível 100; a terceira define teleporte global no nível 200 com máscaras e recarga de destino de dois dias, cujo fluxo de obtenção/uso segue pendente; a quarta cauda libera Benção permanente no nível 300; Provocar no 400; no 500, aplicar estados mentais concede quatro Cargas e Frágil 3/1 ao alvo; no 600, Fogo-fátuo ganha seis turnos e alvos de estados mentais recebem Feridas Dolorosas 4/1; a oitava cauda limita Carga a 20/10 no nível 700; a esfera elemental fica disponível no 800. Paranoia duplica duração de Charme, Temor, Provocar e Confusão recebidos e aplica Ruptura 1/1; ataques com propriedade metálica aplicam Queimadura 1/1 e Feridas Dolorosas 5/4. Servidão pelo nome verdadeiro e outras necessidades raciais seguem pendentes e estão na matriz.",
+    "adaptationNotes": "Cada acerto bem-sucedido, físico ou mágico, gera duas Cargas de Chakra; a mesma Carga concede Pressa de igual Potência. Com duas Cargas, Fogo-fátuo aplica Queimadura 6/3 e Confusão 6/3, sem dano direto não especificado. Com quatro Cargas, Benção 6/6 prioriza HP ≤50% e Kage pode teleportar para adjacência; com oito, escolhe Charme ou Terror 16/1 conforme o HP do alvo e pode transformar até três ataques recebidos em ilusões evasivas por combate. A segunda cauda concede voo no nível 100; a terceira define teleporte global no nível 200 com máscaras e recarga de destino de dois dias, cujo fluxo de obtenção/uso segue pendente; a quarta cauda libera Benção permanente no nível 300; Provocar no 400; no 500, aplicar estados mentais concede quatro Cargas e Frágil 3/1 ao alvo; no 600, Fogo-fátuo da Sétima Cauda recebe Duração 9 (3 + 6 turnos adicionais), persegue e prioriza alvos com Charme, Confusão ou Terror, e alvos desses estados recebem Feridas Dolorosas 4/1; a oitava cauda limita Carga a 20/10 no nível 700; a esfera elemental fica disponível no 800. Paranoia duplica duração de Charme, Temor, Provocar e Confusão recebidos e aplica Ruptura 1/1; ataques com propriedade metálica aplicam Queimadura 1/1 e Feridas Dolorosas 5/4. Servidão pelo nome verdadeiro e outras necessidades raciais seguem pendentes e estão na matriz.",
     "combatTags": ["base:fast", "base:arcane", "base:deceiver"],
     "combatTag": {
       "id": "race:kitsune-chakra",
@@ -10092,6 +10092,7 @@
         "attack.hit",
         "damage.dealt",
         "damage.received",
+        "targeting.check",
         "status.applied",
         "status.incoming"
       ],
@@ -10304,8 +10305,8 @@
           }
         },
         {
-          "id": "kitsune-kurama-seventh-tail-duration",
-          "event": "status.applied",
+          "id": "kitsune-kurama-seventh-tail-prioritizes-charm",
+          "event": "targeting.check",
           "conditions": [
             {
               "path": "actor.level",
@@ -10313,17 +10314,78 @@
               "value": 600
             },
             {
-              "path": "status.id",
-              "op": "eq_any",
-              "value": ["core:burn", "core:confusion"]
+              "path": "action.id",
+              "op": "eq",
+              "value": "race:kitsune-kurama-will-o-wisp"
             }
           ],
-          "interactionId": "race:kitsune:kurama-seventh-tail-duration",
+          "interactionId": "race:kitsune:kurama-seventh-tail-pursuit:charm",
           "potency": 1,
           "priority": 30,
           "effect": {
-            "type": "status_duration_multiplier",
-            "value": 3
+            "type": "targeting_modifier",
+            "value": {
+              "targetStatusPriority": {
+                "statusId": "core:charm",
+                "source": "any"
+              }
+            }
+          }
+        },
+        {
+          "id": "kitsune-kurama-seventh-tail-prioritizes-confusion",
+          "event": "targeting.check",
+          "conditions": [
+            {
+              "path": "actor.level",
+              "op": "gte",
+              "value": 600
+            },
+            {
+              "path": "action.id",
+              "op": "eq",
+              "value": "race:kitsune-kurama-will-o-wisp"
+            }
+          ],
+          "interactionId": "race:kitsune:kurama-seventh-tail-pursuit:confusion",
+          "potency": 1,
+          "priority": 30,
+          "effect": {
+            "type": "targeting_modifier",
+            "value": {
+              "targetStatusPriority": {
+                "statusId": "core:confusion",
+                "source": "any"
+              }
+            }
+          }
+        },
+        {
+          "id": "kitsune-kurama-seventh-tail-prioritizes-terror",
+          "event": "targeting.check",
+          "conditions": [
+            {
+              "path": "actor.level",
+              "op": "gte",
+              "value": 600
+            },
+            {
+              "path": "action.id",
+              "op": "eq",
+              "value": "race:kitsune-kurama-will-o-wisp"
+            }
+          ],
+          "interactionId": "race:kitsune:kurama-seventh-tail-pursuit:terror",
+          "potency": 1,
+          "priority": 30,
+          "effect": {
+            "type": "targeting_modifier",
+            "value": {
+              "targetStatusPriority": {
+                "statusId": "core:terror",
+                "source": "any"
+              }
+            }
           }
         },
         {
@@ -10365,6 +10427,18 @@
         {
           "id": "race:kitsune:kage-illusion-evasion",
           "counterplay": "Ataque repetidamente para consumir até três ilusões e esgotar as oito Cargas exigidas por reação."
+        },
+        {
+          "id": "race:kitsune:kurama-seventh-tail-pursuit:charm",
+          "counterplay": "Remova ou evite Charme na equipe para que o Fogo-fátuo não priorize essa criatura."
+        },
+        {
+          "id": "race:kitsune:kurama-seventh-tail-pursuit:confusion",
+          "counterplay": "Remova ou evite Confusão na equipe para que o Fogo-fátuo não priorize essa criatura."
+        },
+        {
+          "id": "race:kitsune:kurama-seventh-tail-pursuit:terror",
+          "counterplay": "Remova ou evite Terror na equipe para que o Fogo-fátuo não priorize essa criatura."
         }
       ],
       "requirements": [],
@@ -10508,6 +10582,7 @@
       {
         "id": "race:kitsune-kurama-will-o-wisp",
         "name": "Fogo-fátuo da Sétima Cauda",
+        "description": "Ao alcançar a sétima cauda, o Fogo-fátuo concede seis turnos adicionais e prioriza alvos sob Charme, Confusão ou Terror.",
         "origin": {
           "kind": "race",
           "id": "kitsune"
@@ -10523,13 +10598,13 @@
             "id": "core:burn",
             "category": "dot",
             "potency": 6,
-            "counter": 3
+            "counter": 9
           },
           {
             "id": "core:confusion",
             "category": "dot",
             "potency": 6,
-            "counter": 3
+            "counter": 9
           }
         ]
       },

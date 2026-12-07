@@ -1366,6 +1366,11 @@ describe('Eternity Realms navigation and play flow', () => {
     expect(screen.getByText(/Fogo-fátuo da Sétima Cauda/).closest('li')).toHaveTextContent(
       'disponível',
     );
+    expect(
+      screen.getByText(
+        /concede seis turnos adicionais e prioriza alvos sob Charme, Confusão ou Terror/,
+      ),
+    ).toBeInTheDocument();
     expect(screen.getByText(/Esfera Elemental da Nona Cauda/).closest('li')).toHaveTextContent(
       'desbloqueia no nível 800',
     );

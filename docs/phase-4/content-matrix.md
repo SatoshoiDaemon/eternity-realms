@@ -1534,3 +1534,21 @@ O RP só descreve suscetibilidade social sem duração numérica. A adaptação 
 #### Validação técnica — Enganos sociais Yordle
 
 Passaram 1.502 testes em 72 arquivos. Cobertura V8: 100% — statements 8.175/8.175, branches 9.072/9.072, functions 1.926/1.926 e lines 7.401/7.401 (78 arquivos cobertos e três vazios ignorados). Typecheck, ESLint, Prettier, registry/changelog, build web, `assembleDebug` e `lintDebug` passaram localmente com Gradle 8.14.3. APK local: 15.712.954 bytes; SHA-256 `3152118dc5a245e854098b7e54e303759c0b64aeaf47d9cceb70eea19a0f4623`. O build web manteve os avisos existentes de `crypto` externalizado pelo `jeep-sqlite` e bundle principal acima de 500 kB; Gradle mantém o aviso `flatDir`. [Workflow Android aprovado](https://github.com/SatoshoiDaemon/eternity-realms/actions/runs/47814465378); [APK debug](https://github.com/SatoshoiDaemon/eternity-realms/actions/runs/47814465378/artifacts/16056018833), 10.672.039 bytes compactados, SHA-256 `5fe8eab919de9169ca4ca0499b522bbfec98c0e2da5884e569e421c077dda54f`, disponível até 21/12/2026.
+
+### Fase 4.1 — Fogo-fátuo da Sétima Cauda do Kitsune (07/12/2026)
+
+| Estado      | Situação                                                                                                                                                                                                            |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Documentado | No nível 600, o Fogo-fátuo recebe seis turnos adicionais; a técnica persegue e prioriza alvos com Charme, Confusão ou Terror.                                                                                       |
+| Registrado  | A ação desbloqueada no nível 600 declara Queimadura e Confusão 6/9. Regras `targeting.check` verificam a ação, o nível e os três status de alvo aceitos pelo conteúdo.                                              |
+| Mecânica    | Duração 9 equivale aos 3 turnos base mais 6; somente o Fogo-fátuo da Sétima Cauda ganha a duração, e a escolha automática prioriza inimigos com um dos estados mentais canônicos.                                   |
+| Interface   | A descrição da ação na ficha de Kitsune informa Duração adicional e os status que recebem prioridade.                                                                                                               |
+| Obtenível   | Alcançar nível 600 libera a ação automática; acertos geram as duas Cargas necessárias pelo fluxo Chakra existente.                                                                                                  |
+| Testado     | Testes de combate confirmam duração 6/9, prioridade separada para cada status (Charme, Confusão e Terror) e duração original de Queimadura aplicada por outra técnica da Kitsune. Teste de UI confirma a descrição. |
+| Pendente    | Teleporte global por máscaras, servidão pelo nome verdadeiro e outras lacunas Kitsune continuam pendentes; a raça e a Fase 4.1 permanecem parciais.                                                                 |
+
+A ficha diz que o fogo-fátuo “ganha seis turnos”; a ação declara Duração 9 (base 3 + 6), sem multiplicar status da mesma categoria aplicados por outras fontes. A prioridade usa eventos e estado do alvo no motor universal e só altera a seleção da técnica correspondente.
+
+#### Validação técnica — Fogo-fátuo da Sétima Cauda
+
+Passaram 1.506 testes em 72 arquivos. Cobertura V8: 100% — statements 8.175/8.175, branches 9.072/9.072, functions 1.926/1.926 e lines 7.401/7.401 (78 arquivos cobertos e três vazios ignorados). Typecheck, ESLint, Prettier, validação de conteúdo (39 testes) e changelog, build web, `assembleDebug` e `lintDebug` passaram com Gradle 8.14.3. APK local: 15.713.895 bytes, SHA-256 `b202524c95ab75712b474386135a3b5cb4f3c942afd458bf7c9dae5585f284c9`. O build web mantém os avisos existentes de `crypto` externalizado pelo `jeep-sqlite` e bundle principal acima de 500 kB; Gradle mantém o aviso `flatDir`. O workflow remoto e seu artefato serão registrados após o push.

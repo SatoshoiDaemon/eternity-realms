@@ -2169,6 +2169,74 @@ describe('shared character combat contract', () => {
     );
   });
 
+  it('limits Kurama’s six additional Fogo-fátuo turns to the seventh-tail technique', () => {
+    const kitsune = createCharacterCombatActor(
+      { ...character(), id: 'kitsune-other-fire-source', raceId: 'kitsune', level: 600 },
+      content.items,
+      { accuracy: 1, intervalMs: 1_000 },
+      [],
+      content.races.get('kitsune'),
+    );
+    const unrelatedBurn: CombatAction = {
+      id: 'test:kitsune-unrelated-burn',
+      name: 'Chama emprestada',
+      kind: 'magic',
+      target: 'enemy',
+      intervalMs: 1_000,
+      accuracy: 1,
+      effects: [{ id: 'core:burn', category: 'dot', potency: 2, counter: 2 }],
+    };
+    kitsune.actions = [unrelatedBurn];
+    kitsune.actionPriority = [unrelatedBurn.id];
+    const target = { ...targetDummy('z-unrelated-burn-target'), nextEventAt: 10_000 };
+
+    const result = advanceCombat(
+      createCombatState('kitsune-seventh-tail-duration-scope', [kitsune, target], 927, {}, [
+        ...content.enemyTags.values(),
+      ]),
+      0,
+    );
+
+    expect(result.actors.find(({ id }) => id === target.id)?.effects).toContainEqual(
+      expect.objectContaining({ id: 'core:burn', potency: 2, counter: 2 }),
+    );
+  });
+
+  it.each([
+    { statusId: 'core:charm', category: 'control' as const },
+    { statusId: 'core:confusion', category: 'dot' as const },
+    { statusId: 'core:terror', category: 'control' as const },
+  ])('prioritizes $statusId targets for the seventh-tail Fogo-fátuo', ({ statusId, category }) => {
+    const kitsune = createCharacterCombatActor(
+      { ...character(), id: 'kitsune-seventh-tail-targeting', raceId: 'kitsune', level: 600 },
+      content.items,
+      { accuracy: 1, intervalMs: 1_000 },
+      [],
+      content.races.get('kitsune'),
+    );
+    kitsune.effects = [{ id: 'core:charge', category: 'buff', potency: 2, counter: 3 }];
+    const plainTarget = targetDummy('a-plain-target');
+    const mentalTarget = {
+      ...targetDummy('z-mental-target'),
+      effects: [{ id: statusId, category, potency: 1, counter: 3 }],
+    };
+    const initial = advanceCombat(
+      createCombatState(
+        'kitsune-seventh-tail-targeting',
+        [kitsune, plainTarget, mentalTarget],
+        928,
+        {},
+        [...content.enemyTags.values()],
+      ),
+      0,
+    );
+    const result = advanceCombat(initial, 2_000);
+
+    expect(
+      result.log.find(({ actionId }) => actionId === 'race:kitsune-kurama-will-o-wisp'),
+    ).toMatchObject({ actorId: kitsune.id, targetId: mentalTarget.id });
+  });
+
   it('spends eight Charge to apply Terror 20/1 with the Beast', () => {
     const race = content.races.get('beast')!;
     const beast = createCharacterCombatActor(
