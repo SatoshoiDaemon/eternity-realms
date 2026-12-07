@@ -48,6 +48,7 @@ const combatConditionSchema = z.object({
     'neq',
     'eq_field',
     'includes',
+    'includes_field',
     'includes_id',
     'includes_category',
     'not_includes_id',
@@ -357,6 +358,7 @@ const enemySchema = z
     ...baseRecord,
     kind: z.literal('enemy'),
     tags: z.array(id),
+    trueName: z.string().trim().min(1).optional(),
     lootTableId: id.optional(),
     experience: z.number().int().nonnegative().safe(),
     level: z.number().int().positive().safe().optional(),
@@ -693,6 +695,7 @@ export const SystemSchema = z
     kind: z.literal('system'),
     systemType: z.string().trim().min(1),
     entries: z.array(z.record(z.string(), z.unknown())),
+    combatActions: z.array(combatActionSchema).optional(),
   })
   .passthrough();
 export const LanguageSchema = z
@@ -781,6 +784,13 @@ const racialHeightScalingSchema = z
     }
   });
 const racialMechanicsSchema = z.object({
+  trueNameIdentity: z
+    .object({
+      extensionKey: id,
+      label: z.string().trim().min(1),
+      description: z.string(),
+    })
+    .optional(),
   moralConsequences: z
     .object({
       good: z.array(appliedEffectSchema).optional(),
@@ -1368,6 +1378,7 @@ export const statusMechanicsSchema = z
         keepUntilConsumed: z.boolean().optional(),
       })
       .optional(),
+    releaseWhenSourceDead: z.boolean().optional(),
     shieldPerPotency: z.number().finite().nonnegative().optional(),
     operations: z.array(
       z.union([

@@ -172,6 +172,84 @@ describe('shared character combat contract', () => {
     ).not.toBe(geneX.id);
   });
 
+  it('speaks a known true name through the universal action and binds the Kitsune to its source', () => {
+    const speaker = createCharacterCombatActor(
+      {
+        ...character(),
+        id: 'true-name-speaker',
+        extensions: { knownTrueNames: [' Tsukiko '] },
+      },
+      content.items,
+      { accuracy: 1, intervalMs: 1_000 },
+      [],
+      content.races.get('human'),
+      content.systems,
+    );
+    const namedKitsune = createCharacterCombatActor(
+      {
+        ...character(),
+        raceId: 'kitsune',
+        extensions: { kitsuneTrueName: ' Tsúkiko ' },
+      },
+      content.items,
+      defaults,
+      [],
+      content.races.get('kitsune'),
+      content.systems,
+    );
+    const kitsune = {
+      ...targetDummy('z-kitsune'),
+      speciesId: 'kitsune',
+      trueName: 'tsukiko',
+      actions: [
+        {
+          id: 'test:kitsune-strike',
+          name: 'Strike',
+          kind: 'attack' as const,
+          target: 'enemy' as const,
+          intervalMs: 1_000,
+          accuracy: 1,
+          damage: {
+            amount: 10,
+            channel: 'physical' as const,
+            properties: [],
+            origin: { kind: 'ability' as const, id: 'test:kitsune-strike' },
+          },
+        },
+      ],
+      actionPriority: ['test:kitsune-strike'],
+    } as unknown as CombatActor;
+    const raider = { ...targetDummy('y-raider'), nextEventAt: 5_000 };
+    const initial = createCombatState(
+      'true-name-servitude',
+      [speaker, kitsune, raider],
+      1_975,
+      {},
+      [...content.enemyTags.values()],
+      [...content.effects.values()] as unknown as CombatStatusDefinition[],
+    );
+
+    const state = advanceCombat(initial, 1_000);
+    const servant = state.actors.find(({ id }) => id === kitsune.id)!;
+    const servitude = servant.effects.find(({ id }) => id === 'core:true-name-servitude');
+
+    expect(speaker.knownTrueNames).toEqual(['tsukiko']);
+    expect(speaker.actions.map(({ id }) => id)).toContain('core:pronounce-true-name');
+    expect(namedKitsune.trueName).toBe('tsúkiko');
+    expect(servant.side).toBe('party');
+    expect(servitude).toMatchObject({
+      persistent: true,
+      sourceActorId: speaker.id,
+      mechanics: {
+        actionRules: { forbidTargetSource: true },
+        releaseWhenSourceDead: true,
+      },
+    });
+    expect(
+      state.log.some(({ actorId, targetId }) => actorId === servant.id && targetId === speaker.id),
+    ).toBe(false);
+  });
+
   it('executes Kong Golden Elixir charges and its automatic four-charge blessing', () => {
     const race = content.races.get('kong')!;
     const actor = createCharacterCombatActor(

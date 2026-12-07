@@ -2632,5 +2632,34 @@
     },
     "source": "Notion: Eternity Realms — Sistemas originais do RP, Gigantes, Corpo Pesado (2026-11-08).",
     "adaptationNotes": "Regra permanente escalada pelo perfil declarativo de altura racial e executada pelo motor universal de status durante combate automático e reconciliação offline."
+  },
+  {
+    "id": "core:true-name-servitude",
+    "kind": "effect",
+    "name": "Servidão pelo nome verdadeiro",
+    "description": "O alvo passa a servir quem pronunciou seu nome verdadeiro, não pode atacá-lo e é libertado quando o mestre morre.",
+    "payload": {
+      "system": "status-effect",
+      "family": "control",
+      "canonicalRule": "Se alguém descobre e pronuncia o verdadeiro nome de uma Kitsune diante dela, ela vira serva dessa pessoa por toda a vida; não pode atacar o mestre e o vínculo termina se ele morrer.",
+      "engineSupport": "persistent source-bound allegiance transformation, forbidden attack target, and release on source death",
+      "source": "Notion: Eternity Realms — Sistemas originais do RP, Kitsune: Traiçoeira (2026-11-08).",
+      "adaptationNotes": "Nomes conhecidos são digitados pelo jogador quando aprendidos; comparação ignora capitalização e normaliza Unicode. O ataque automático pronuncia o nome diante de qualquer alvo que o carregue. A servidão transforma o alvo em aliado, preserva sua identidade e o impede de selecionar o mestre como alvo. A morte do mestre remove o estado e restaura a facção original. O valor de Potência e Duração usa o padrão universal 1; o estado não decai enquanto o mestre estiver vivo.",
+      "mechanics": {
+        "durationUnit": "turns",
+        "releaseWhenSourceDead": true,
+        "actionRules": { "forbidTargetSource": true },
+        "operations": [
+          {
+            "trigger": "on_apply",
+            "operation": "transform_actor",
+            "side": "source",
+            "restoreOnExpire": true
+          }
+        ]
+      }
+    },
+    "source": "Notion: Eternity Realms — Sistemas originais do RP, Kitsune: Traiçoeira (2026-11-08).",
+    "adaptationNotes": "A regra é aplicada pelo motor universal em combate automático, expedições e reconciliação offline; estado e transformação persistem junto à entidade controlada até a morte do mestre."
   }
 ]

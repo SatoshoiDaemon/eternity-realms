@@ -210,6 +210,19 @@ export function loadContentPacks(inputs: unknown[]): ContentCatalog {
     }
   }
 
+  for (const system of systems.values()) {
+    for (const action of system.combatActions ?? []) {
+      for (const status of action.effects ?? []) {
+        const definition = effectRecords.get(status.id);
+        if (!definition || definition.payload.system !== 'status-effect') {
+          throw new Error(
+            `System "${system.id}" action "${action.id}" references missing status effect "${status.id}".`,
+          );
+        }
+      }
+    }
+  }
+
   for (const race of races.values()) {
     const sourceActionIds = new Set((race.combatActions ?? []).map(({ id }) => id));
     const maskItemId = race.racialMechanics?.globalTeleport?.maskItemId;

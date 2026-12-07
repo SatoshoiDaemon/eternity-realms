@@ -23,6 +23,11 @@ import { getRacialTalentBonuses } from '../domain/racial-talents';
 import { getRacialCombatActionPriority } from '../domain/racial-action-priority';
 import { resolveAuthoredCombatAction } from '../domain/combat-action-authoring';
 import { getPersistentCombatEffects } from '../domain/persistent-combat-effects';
+import {
+  getCharacterTrueName,
+  getKnownTrueNames,
+  normalizeTrueName,
+} from '../domain/racial-true-names';
 import { getPendingCombatStartEffects } from '../domain/racial-moral-consequences';
 import { isCharacterDead } from '../domain/sacrificial-wishes';
 import {
@@ -307,6 +312,9 @@ export function createCharacterCombatActor(
       energyDefinitions.find((entry) => entry.id === 'energy:unaffiliated'),
     ).map((technique) => technique.action),
   );
+  const universalCombatActions = [...(systems?.values() ?? [])]
+    .flatMap((system) => system.combatActions ?? [])
+    .map((action) => resolveAuthoredCombatAction(character, action));
   const feralAnimalAction: CombatAction[] = feralProfile
     ? [
         {
@@ -373,6 +381,7 @@ export function createCharacterCombatActor(
     ...additionalActions,
     ...feralAnimalAction,
     ...availableRacialActionEntries.map(({ action }) => action),
+    ...universalCombatActions,
   ].map((action) => {
     const withBasicAttack = action.inheritBasicAttack
       ? {
@@ -570,7 +579,12 @@ export function createCharacterCombatActor(
     }
   }
   let nextRacialPriorityIndex = 0;
-  const actionPriority = actions.map((action) =>
+  const universalCombatActionIds = new Set(universalCombatActions.map(({ id }) => id));
+  const priorityActions = [
+    ...actions.filter(({ id }) => universalCombatActionIds.has(id)),
+    ...actions.filter(({ id }) => !universalCombatActionIds.has(id)),
+  ];
+  const actionPriority = priorityActions.map((action) =>
     racialActionIds.has(action.id)
       ? (racialPriority[nextRacialPriorityIndex++] ?? action.id)
       : action.id,
@@ -580,6 +594,10 @@ export function createCharacterCombatActor(
     level: character.level,
     name: character.name,
     speciesId: character.raceId,
+    ...(race && getCharacterTrueName(character, race)
+      ? { trueName: normalizeTrueName(getCharacterTrueName(character, race)!) }
+      : {}),
+    knownTrueNames: getKnownTrueNames(character).map(normalizeTrueName),
     ...(racialMechanics?.defaultHeightMeters !== undefined
       ? { heightMeters: racialMechanics.defaultHeightMeters }
       : {}),

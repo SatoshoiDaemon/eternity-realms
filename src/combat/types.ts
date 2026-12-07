@@ -202,6 +202,8 @@ export interface CombatStatusMechanics {
   maxDuration?: number;
   modifiers?: CombatStatusModifier[];
   actionRules?: CombatStatusActionRules;
+  /** Remove this source-bound status and restore its transformation if its source dies. */
+  releaseWhenSourceDead?: boolean;
   shieldPerPotency?: number;
   operations: StatusMechanicOperation[];
 }
@@ -376,6 +378,7 @@ export interface CombatPolicyCondition {
     | 'neq'
     | 'eq_field'
     | 'includes'
+    | 'includes_field'
     | 'includes_id'
     | 'includes_category'
     | 'not_includes_id'
@@ -411,6 +414,10 @@ export interface CombatActor {
   level?: number;
   name: string;
   speciesId: string;
+  /** A private identity used by declarative true-name mechanics. */
+  trueName?: string;
+  /** Names this actor can pronounce, normalized for comparison. */
+  knownTrueNames?: string[];
   /** Selected declarative racial form, available to action and tag conditions. */
   racialForm?: string;
   /** Player-selected values for declarative racial combat preferences. */

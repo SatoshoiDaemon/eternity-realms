@@ -631,5 +631,42 @@
         ]
       }
     ]
+  },
+  {
+    "id": "system:true-name-curses",
+    "kind": "system",
+    "name": "Maldição do nome verdadeiro",
+    "description": "Pronunciar um nome conhecido diante de seu portador pode criar uma servidão vitalícia.",
+    "systemType": "combat-actions",
+    "entries": [],
+    "combatActions": [
+      {
+        "id": "core:pronounce-true-name",
+        "name": "Pronunciar nome verdadeiro",
+        "description": "Quando conhece o nome verdadeiro do alvo, pronuncia-o e o transforma em servo até a morte do mestre.",
+        "origin": { "kind": "ability", "id": "core:true-name-curse" },
+        "kind": "support",
+        "target": "enemy",
+        "intervalMs": 1000,
+        "accuracy": 1,
+        "requirements": [
+          { "path": "target.trueName", "operator": "truthy", "value": true },
+          {
+            "path": "actor.knownTrueNames",
+            "operator": "includes_field",
+            "value": "target.trueName"
+          }
+        ],
+        "effects": [
+          {
+            "id": "core:true-name-servitude",
+            "category": "control",
+            "potency": 1,
+            "counter": 1,
+            "persistent": true
+          }
+        ]
+      }
+    ]
   }
 ]

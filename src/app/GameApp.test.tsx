@@ -211,6 +211,24 @@ afterEach(() => {
 });
 
 describe('Eternity Realms navigation and play flow', () => {
+  it('shows the Kitsune true-name curse and persists learned names on the character sheet', async () => {
+    const state = gameWithCharacter('Tsukiko');
+    state.character!.raceId = 'kitsune';
+    state.character!.extensions = { kitsuneTrueName: 'Tsukiko' };
+    const { repository } = await mountApp({ state });
+    tab('Personagem');
+
+    expect(screen.getByRole('textbox', { name: 'Seu nome verdadeiro' })).toHaveValue('Tsukiko');
+    fireEvent.change(screen.getByRole('textbox', { name: 'Nome verdadeiro conhecido' }), {
+      target: { value: 'Sora' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Registrar nome conhecido' }));
+
+    await waitFor(() =>
+      expect(repository.state!.character!.extensions.knownTrueNames).toEqual(['Sora']),
+    );
+  });
+
   it('makes every loaded race selectable and creates the chosen race', async () => {
     const content = loadOfficialContent();
     const modRace = {

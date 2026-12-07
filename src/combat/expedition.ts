@@ -2,6 +2,7 @@ import { advanceCombat, createCombatState } from './combat-engine';
 import { rollLoot, type LootContext, type LootDrop, type LootTable } from './loot';
 import { evaluateTagEffects, type EnemyTagDefinition, type TagEffect } from './tag-registry';
 import { loadControlledCombatants } from '../domain/controlled-entities';
+import { normalizeTrueName } from '../domain/racial-true-names';
 import type { CombatActor, CombatEnvironment, CombatState, CombatStatusDefinition } from './types';
 
 export interface EnemyDefinition extends Omit<
@@ -212,6 +213,7 @@ function toEnemyActor(
 ): CombatActor {
   return {
     ...definition,
+    ...(definition.trueName ? { trueName: normalizeTrueName(definition.trueName) } : {}),
     id: `${encounterId}:enemy:${index}`,
     level: definition.level ?? 1,
     name: variantId ? `${definition.name} · ${variantId}` : definition.name,

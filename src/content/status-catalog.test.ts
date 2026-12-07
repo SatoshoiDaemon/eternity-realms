@@ -11,7 +11,8 @@ describe('canonical status effect catalogue', () => {
         ['dot', 'control', 'debuff', 'buff'].includes(String(effect.payload.family)) &&
         !effect.id.startsWith('race:') &&
         !String(effect.payload.source).includes('ficha de Vampiros') &&
-        !String(effect.payload.source).includes('ficha de Fantasmas'),
+        !String(effect.payload.source).includes('ficha de Fantasmas') &&
+        !String(effect.payload.source).includes('Kitsune: Traiçoeira'),
     );
     const counts = effects.reduce<Record<string, number>>((result, effect) => {
       const family = String(effect.payload.family);
@@ -65,6 +66,25 @@ describe('canonical status effect catalogue', () => {
       .sort();
     expect(classified).toEqual([...mentalStatuses].sort());
     expect(mentalStatuses.every((id) => content.effects.has(id))).toBe(true);
+  });
+
+  it('keeps Kitsune true-name servitude as an additional racial effect outside the 42-status catalogue', () => {
+    const effect = loadOfficialContent().effects.get('core:true-name-servitude');
+    expect(effect?.payload).toMatchObject({
+      system: 'status-effect',
+      family: 'control',
+      mechanics: {
+        releaseWhenSourceDead: true,
+        actionRules: { forbidTargetSource: true },
+        operations: [
+          expect.objectContaining({
+            trigger: 'on_apply',
+            operation: 'transform_actor',
+            side: 'source',
+          }),
+        ],
+      },
+    });
   });
 
   it('executes the racial elf penalty without counting it among the 42 source catalogue effects', () => {

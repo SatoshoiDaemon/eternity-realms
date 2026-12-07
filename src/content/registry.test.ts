@@ -5,12 +5,96 @@ import {
   EffectSchema,
   RaceSchema,
   ShopSchema,
+  SystemSchema,
   type RaceDefinition,
 } from './schema';
 import { loadContentPacks, loadOfficialContent } from './registry';
 import { testPack } from '../test/fixtures';
 
 describe('declarative content registry', () => {
+  it('ships a discoverable Kitsune true name on an encounter players can enter', () => {
+    const content = loadOfficialContent();
+    const kitsune = content.enemies.get('core:p4-kitsune-sora');
+    const expedition = content.expeditions.get('core:p4-apexia-quest-1');
+
+    expect(kitsune).toMatchObject({
+      name: 'Sora, a raposa errante',
+      trueName: 'Sora',
+      tags: expect.arrayContaining(['base:deceiver']),
+    });
+    expect(expedition?.encounters).toContainEqual(
+      expect.objectContaining({ enemyId: 'core:p4-kitsune-sora' }),
+    );
+  });
+
+  it('validates universal combat actions and their status references', () => {
+    const system = loadOfficialContent().systems.get('system:true-name-curses')!;
+    const action = system.combatActions![0]!;
+    expect(SystemSchema.safeParse(system).success).toBe(true);
+    expect(action.requirements).toContainEqual({
+      path: 'actor.knownTrueNames',
+      operator: 'includes_field',
+      value: 'target.trueName',
+    });
+
+    const missingStatusSystem = {
+      id: 'system:test-combat-actions',
+      kind: 'system',
+      name: 'Test combat actions',
+      description: '',
+      systemType: 'combat-actions',
+      entries: [],
+      combatActions: [
+        {
+          id: 'test:missing-status-action',
+          name: 'Missing status',
+          kind: 'support',
+          target: 'enemy',
+          intervalMs: 1_000,
+          accuracy: 1,
+          effects: [{ id: 'missing:status', category: 'control' }],
+        },
+      ],
+    };
+    expect(() =>
+      loadContentPacks([
+        {
+          ...testPack,
+          records: [...testPack.records, missingStatusSystem],
+        },
+      ]),
+    ).toThrow('references missing status effect "missing:status"');
+  });
+
+  it('accepts universal combat actions that do not apply statuses', () => {
+    const system = {
+      id: 'system:test-no-status-action',
+      kind: 'system',
+      name: 'Action without status',
+      description: '',
+      systemType: 'combat-actions',
+      entries: [],
+      combatActions: [
+        {
+          id: 'test:no-status-action',
+          name: 'Wait',
+          kind: 'support',
+          target: 'self',
+          intervalMs: 1_000,
+          accuracy: 1,
+        },
+      ],
+    };
+    const content = loadContentPacks([
+      {
+        ...testPack,
+        records: [...testPack.records, system],
+      },
+    ]);
+
+    expect(content.systems.get(system.id)?.combatActions?.[0]?.effects).toBeUndefined();
+  });
+
   it('validates mod-declared authored combat action fields before runtime use', () => {
     const mutant = loadOfficialContent().races.get('mutant')!;
     const action = mutant.combatActions!.find(({ id }) => id === 'race:mutant-gene-x')!;

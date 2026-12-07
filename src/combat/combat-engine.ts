@@ -1005,6 +1005,10 @@ export function comparePolicyCondition(
       return actual === pathValue(context, String(condition.value ?? ''));
     case 'includes':
       return Array.isArray(actual) && actual.includes(condition.value);
+    case 'includes_field': {
+      const expected = pathValue(context, String(condition.value ?? ''));
+      return Array.isArray(actual) && expected !== undefined && actual.includes(expected);
+    }
     case 'includes_id':
       return (
         Array.isArray(actual) &&
@@ -4268,6 +4272,20 @@ function processDamageReactions(
 }
 
 function triggerDeathBurst(state: CombatState, dead: CombatActor): void {
+  for (const actor of state.actors) {
+    const released = removeActorEffects(
+      actor,
+      (effect) =>
+        effect.sourceActorId === dead.id && effect.mechanics?.releaseWhenSourceDead === true,
+    );
+    if (released.length === 0) continue;
+    reconcileStatusDerivedBars(actor);
+    state.log
+      .at(-1)
+      ?.effectsApplied.push(
+        ...released.map((effect) => `source-death-released:${actor.id}:${effect.id}`),
+      );
+  }
   const effects = evaluateTagEffects(
     dead.tags,
     'combat.death',

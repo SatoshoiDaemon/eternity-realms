@@ -115,6 +115,7 @@ import { createLocalBackup, listLocalBackups, restoreLocalBackup } from './local
 import { RacialTalentPanel } from './RacialTalentPanel';
 import { FeralProfilePanel } from './FeralProfilePanel';
 import { RacialHeightPanel } from './RacialHeightPanel';
+import { RacialTrueNamePanel } from './RacialTrueNamePanel';
 import { AuraEgoComposer } from './AuraEgoComposer';
 import {
   assertModDependenciesAvailable,
@@ -2859,6 +2860,16 @@ export function GameApp({
                       </p>
                     )}
                   </div>
+                )}
+                {activeRace && (
+                  <RacialTrueNamePanel
+                    key={`${character.id}:${activeRace.id}`}
+                    character={character}
+                    race={activeRace}
+                    onSave={(nextCharacter) =>
+                      void runSafely(() => updateCharacterAction(() => nextCharacter))
+                    }
+                  />
                 )}
                 {activeRace?.racialMechanics?.sacrificialWishes && activeRace && (
                   <SacrificialWishPanel

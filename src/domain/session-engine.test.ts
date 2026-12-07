@@ -19,6 +19,7 @@ import { getRacialNeedPenalties, getRacialNeedStatusEffects } from './racial-nee
 import { createRacialTalent } from './racial-talents';
 import { getSacrificialWishEffects, grantSacrificialWish } from './sacrificial-wishes';
 import { createCharacterCombatActor } from '../combat/player-actor';
+import type { CombatActor } from '../combat/types';
 import { consumeItem } from './item-use';
 
 describe('universal timed session engine', () => {
@@ -1212,6 +1213,74 @@ describe('universal timed session engine', () => {
     expect(completed.character?.extensions.controlledEntities).toEqual([
       expect.objectContaining({ speciesId: 'vampire', side: 'party', state: 'ready' }),
     ]);
+  });
+
+  it('persists true-name servitude and its transformed Kitsune through offline sessions', () => {
+    const content = loadOfficialContent();
+    const state = createTestState();
+    state.character!.extensions.knownTrueNames = ['Sora'];
+    const activityId = 'expedition:apexia:quest:1';
+    const activity = {
+      ...content.activities.get(activityId)!,
+      expeditionId: 'test:true-name-servitude',
+    };
+    const enemy = content.enemies.get('core:p4-kitsune-sora')!;
+    const expedition = {
+      ...content.expeditions.get('core:p4-apexia-quest-1')!,
+      id: 'test:true-name-servitude',
+      name: 'O nome da raposa',
+      description: 'Expedição reduzida para validar a maldição de nome verdadeiro.',
+      activityKind: 'quest' as const,
+      spawnIntervalMs: 1,
+      deathRewardRetention: 1,
+      environment: {},
+      encounters: [{ id: 'known-name-target', enemyId: enemy.id, weight: 1 }],
+    };
+    const sessionContent = {
+      ...content,
+      activities: new Map(content.activities).set(activityId, activity),
+      expeditions: new Map(content.expeditions).set(expedition.id, expedition),
+      enemies: new Map(content.enemies).set(enemy.id, enemy),
+    };
+    const started = enqueueSession(
+      state,
+      { id: 'offline-true-name-session', activityId, durationMs: 1 },
+      sessionContent,
+      0,
+    );
+
+    const completed = reconcileSessions(started, 1, sessionContent);
+    const savedServant = (completed.character?.extensions.controlledEntities as CombatActor[])[0]!;
+
+    expect(completed.sessions[0]?.status).toBe('completed');
+    expect(savedServant).toMatchObject({
+      speciesId: enemy.id,
+      name: enemy.name,
+      trueName: 'sora',
+      side: 'party',
+      effects: [
+        expect.objectContaining({
+          id: 'core:true-name-servitude',
+          persistent: true,
+          sourceActorId: 'player:character-1',
+        }),
+      ],
+    });
+    expect(
+      completed.combatRecords?.[0]?.combats[0]?.actors.find(({ id }) => id === savedServant.id),
+    ).toMatchObject({ side: 'party', trueName: 'sora' });
+
+    const nextStarted = enqueueSession(
+      completed,
+      { id: 'offline-true-name-next-session', activityId, durationMs: 1 },
+      sessionContent,
+      1,
+    );
+    const nextCompleted = reconcileSessions(nextStarted, 2, sessionContent);
+    expect(
+      nextCompleted.combatRecords?.[1]?.combats[0]?.actors.find(({ id }) => id === savedServant.id),
+    ).toMatchObject({ side: 'party', trueName: 'sora' });
+    expect(nextCompleted.character?.extensions.controlledEntities).toHaveLength(2);
   });
 
   it('applies racial yields, skill progression, and Fragment earnings once per completed activity', () => {

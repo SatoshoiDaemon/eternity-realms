@@ -144,6 +144,12 @@
         "enemyId": "core:p4-apexia-3",
         "weight": 3,
         "count": 1
+      },
+      {
+        "id": "core:p4-apexia-quest-1-enc-kitsune-sora",
+        "enemyId": "core:p4-kitsune-sora",
+        "weight": 1,
+        "count": 1
       }
     ],
     "nodeUnlocks": ["core:effect-damage"],

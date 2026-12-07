@@ -4780,6 +4780,48 @@ describe('deterministic event combat', () => {
     ).toBe(false);
   });
 
+  it('checks whether a dynamic value appears in another dynamic list', () => {
+    const condition = {
+      operator: 'includes_field',
+      path: 'actor.knownTrueNames',
+      value: 'target.trueName',
+    } as unknown as CombatPolicyCondition;
+
+    expect(
+      comparePolicyCondition(condition, {
+        actor: { knownTrueNames: ['tsukiko', 'sora'] },
+        target: { trueName: 'sora' },
+      }),
+    ).toBe(true);
+    expect(
+      comparePolicyCondition(condition, {
+        actor: { knownTrueNames: ['tsukiko'] },
+        target: { trueName: 'sora' },
+      }),
+    ).toBe(false);
+    expect(
+      comparePolicyCondition(condition, {
+        actor: { knownTrueNames: 'sora' },
+        target: { trueName: 'sora' },
+      }),
+    ).toBe(false);
+    expect(
+      comparePolicyCondition(condition, {
+        actor: { knownTrueNames: ['sora'] },
+        target: {},
+      }),
+    ).toBe(false);
+    expect(
+      comparePolicyCondition(
+        { ...condition, value: undefined } as unknown as CombatPolicyCondition,
+        {
+          actor: { knownTrueNames: ['sora'] },
+          target: { trueName: 'sora' },
+        },
+      ),
+    ).toBe(false);
+  });
+
   it('keeps class and race source ordering when equal statuses are normalized', () => {
     const state = createCombatState(
       'status-source-order',
@@ -19302,6 +19344,77 @@ describe('Nephalem Oni-potency in automatic combat', () => {
       heightMeters: 4,
     });
     expect(restored.actors[0]?.effects).toEqual([]);
+  });
+
+  it('releases persistent servants immediately when their true-name master dies', () => {
+    const master = actor('a-master', 'party', {
+      hp: { current: 1, maximum: 100 },
+      actions: [],
+      actionPriority: [],
+      nextEventAt: 1_000,
+    });
+    const servant = actor('b-servant', 'party', {
+      speciesId: 'kitsune',
+      effects: [
+        {
+          id: 'core:true-name-servitude',
+          category: 'control',
+          potency: 1,
+          counter: 1,
+          persistent: true,
+          sourceActorId: master.id,
+          mechanics: {
+            actionRules: { forbidTargetSource: true },
+            releaseWhenSourceDead: true,
+            operations: [
+              {
+                trigger: 'on_apply',
+                operation: 'transform_actor',
+                side: 'source',
+                restoreOnExpire: true,
+              },
+            ],
+          },
+          actorRestore: { side: 'enemy', speciesId: 'kitsune', tags: [] },
+        },
+      ],
+      actions: [],
+      actionPriority: [],
+      nextEventAt: 1_000,
+    });
+    const executeMaster: CombatAction = {
+      id: 'test:kill-master',
+      name: 'Kill the master',
+      kind: 'attack',
+      target: 'enemy',
+      intervalMs: 1_000,
+      accuracy: 1,
+      damage: {
+        amount: 10,
+        channel: 'true',
+        properties: [],
+        origin: { kind: 'ability', id: 'test:kill-master' },
+      },
+    };
+    const hunter = actor('z-hunter', 'enemy', {
+      actions: [executeMaster],
+      actionPriority: [executeMaster.id],
+      nextEventAt: 0,
+    });
+
+    const state = advanceCombat(
+      createCombatState('true-name-master-death', [master, servant, hunter], 1_976),
+      0,
+    );
+
+    expect(state.actors.find(({ id }) => id === master.id)?.state).toBe('dead');
+    expect(state.actors.find(({ id }) => id === servant.id)).toMatchObject({
+      side: 'enemy',
+      speciesId: 'kitsune',
+    });
+    expect(state.actors.find(({ id }) => id === servant.id)?.effects).not.toContainEqual(
+      expect.objectContaining({ id: 'core:true-name-servitude' }),
+    );
   });
 
   it('grants attribute-scaled guaranteed evasions when a status is applied', () => {
