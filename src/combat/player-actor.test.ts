@@ -74,6 +74,7 @@ describe('shared character combat contract', () => {
     );
 
     expect(defaultYordle.racialPreferences?.yordleDreamRule).toBe('folded-space');
+    expect(defaultYordle.heightMeters).toBe(0.39);
     expect(selectedYordle.racialPreferences?.yordleDreamRule).toBe('time-dilation');
   });
 

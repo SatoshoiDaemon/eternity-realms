@@ -957,7 +957,25 @@ A ficha canônica proíbe pactos/votos e impede que o Yordle receba bênçãos o
 
 #### Validação técnica
 
-Passaram 1.466 testes em 72 arquivos. Cobertura V8: statements 8.086/8.086, branches 8.933/8.933, functions 1.918/1.918 e lines 7.322/7.322 (100%; 78 arquivos instrumentados e três vazios ignorados). Typecheck, ESLint, Prettier, validação do registry/changelog, build web, `assembleDebug` e `lintDebug` passaram com Gradle 8.14.3. Build web mantém avisos sobre `crypto` externalizado pelo jeep-sqlite e bundle principal acima de 500 kB. APK local: `android/app/build/outputs/apk/debug/app-debug.apk` (15.707.623 bytes; SHA-256 `8acb526f58b07cd11f6ae7f15622e780a4c430e78a43335eefe10a12374451b9`).
+Passaram 1.466 testes em 72 arquivos. Cobertura V8: statements 8.086/8.086, branches 8.933/8.933, functions 1.918/1.918 e lines 7.322/7.322 (100%; 78 arquivos instrumentados e três vazios ignorados). Typecheck, ESLint, Prettier, validação do registry/changelog, build web, `assembleDebug` e `lintDebug` passaram com Gradle 8.14.3. Build web mantém avisos sobre `crypto` externalizado pelo jeep-sqlite e bundle principal acima de 500 kB. APK local: `android/app/build/outputs/apk/debug/app-debug.apk` (15.707.623 bytes; SHA-256 `8acb526f58b07cd11f6ae7f15622e780a4c430e78a43335eefe10a12374451b9`). O workflow Android [47782672557](https://github.com/SatoshoiDaemon/eternity-realms/actions/runs/47782672557) passou e publicou o [APK debug](https://github.com/SatoshoiDaemon/eternity-realms/actions/runs/47782672557/artifacts/16043811085), 10.664.790 bytes compactados, disponível até 21/12/2026.
+
+### Fase 4.1 — Polimorfo Yordle (07/12/2026)
+
+A adaptação conserva a forma pequena de 0,39m e seleciona um comportamento automático na ficha. Crescer atinge 10m e aplica Proteção 5/1 por 4 Cargas; encolher fica em 0,39m, aplica Pressa 4/2 e gera uma evasão garantida por ponto de Velocidade, também por 4 Cargas. Transmutação custa 12 Cargas, aplica Lentidão 99/1 e impede ataques e ações energéticas por um turno. As durações, alturas e custos não fornecidos foram escolhidos como parâmetros iniciais configuráveis.
+
+| Estado      | Situação                                                                                                                                                                                                               |
+| ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Documentado | Polimorfo altera forma/tamanho; crescimento máximo 10m concede Proteção por altura, encolhimento abaixo de 40cm concede Pressa/evasões por Velocidade; Transmutação controla por um turno e bloqueia ataque/energia.   |
+| Registrado  | `defaultHeightMeters: 0.39`; preferência `yordlePolymorph` com opções pequena/gigante/mini; ações `polymorph-grow`, `polymorph-shrink`, `transmutation`.                                                               |
+| Mecânica    | `transform_actor.heightMeters` restaura altura ao expirar; `grant_guarantees` converte atributo em evasões; `actionRules` restringem ataques/energia; `core:slowness` recebe Potência explícita 99 para esta operação. |
+| Interface   | A ficha exibe a preferência Polimorfo e permite salvar o modo automático; a descrição racial apresenta custos e benefícios.                                                                                            |
+| Obtenível   | Escolher Yordle libera as ações; acertos geram Carga pelo registry racial e os requisitos `requires-charge-4/12` pagam as transformações em combate.                                                                   |
+| Testado     | Combate automático confirma altura, Proteção, Pressa, evasões garantidas, gasto de Carga, Lentidão 99, bloqueio de ataques/energia; teste de registry rejeita valores inválidos e UI persiste a escolha.               |
+| Pendente    | Teleporte, portais e restrições de Inocência Obrigatória seguem pendentes; a raça e a Fase 4.1 continuam parciais.                                                                                                     |
+
+#### Validação técnica
+
+Passaram 1.476 testes em 72 arquivos. Cobertura V8: statements 8.103/8.103, branches 8.956/8.956, functions 1.919/1.919 e lines 7.338/7.338 (100%; 78 arquivos instrumentados e três vazios ignorados). Typecheck, ESLint, Prettier, validação do registry/changelog, build web, `assembleDebug` e `lintDebug` passaram com Gradle 8.14.3. O build web mantém avisos existentes sobre `crypto` externalizado pelo jeep-sqlite e bundle principal acima de 500 kB. APK local: `android/app/build/outputs/apk/debug/app-debug.apk` (15.709.353 bytes; SHA-256 `4dfe91e33c77fc1deb0f2bd7bd817390b71f9983662d012d36c983f7b1daeb2f`).
 
 ### Fase 4.1 — Evolução por Confronto e Sangramento corporal da Besta (06/12/2026)
 

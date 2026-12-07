@@ -129,6 +129,18 @@ function reactionTag(id: string, modifiers: TagRule[]): EnemyTagDefinition {
 }
 
 describe('deterministic event combat', () => {
+  it('rejects non-positive and non-finite declared actor heights', () => {
+    for (const heightMeters of [0, Number.NaN]) {
+      expect(() =>
+        createCombatState(
+          'invalid-actor-height',
+          [actor('tall-invalid', 'party', { heightMeters }), actor('foe', 'enemy')],
+          913,
+        ),
+      ).toThrow('Combat actor tall-invalid has invalid height.');
+    }
+  });
+
   it('rejects invalid world-clock origins and safely declines overflowed banishment expiry', () => {
     const actors = [actor('a-player', 'party'), actor('z-enemy', 'enemy')];
     for (const invalidWorldTime of [Number.NaN, -1]) {
@@ -15509,6 +15521,7 @@ describe('deterministic event combat', () => {
         ...summonAction.summon!,
         id: 'core:iron-wisp',
         massKg: 42,
+        heightMeters: 2.3,
         damage: {
           ...summonAction.summon!.damage,
           channel: 'physical',
@@ -15533,7 +15546,7 @@ describe('deterministic event combat', () => {
     );
     expect(
       physicalResult.actors.find((candidate) => candidate.summonedBy === 'summoner'),
-    ).toMatchObject({ massKg: 42 });
+    ).toMatchObject({ massKg: 42, heightMeters: 2.3 });
     expect(
       physicalResult.actors.find((candidate) => candidate.summonedBy === 'summoner')?.actions[0]
         ?.damage?.attributeScaling,
@@ -19080,5 +19093,393 @@ describe('Nephalem Oni-potency in automatic combat', () => {
         state.log.some(({ actorId, actionId }) => actorId === 'b-yordle' && actionId === oath.id),
       ).toBe(false);
     }
+  });
+
+  it('changes declared body height and restores it after the form expires', () => {
+    const transform = {
+      id: 'race:yordle:gigantified-form',
+      category: 'transformation',
+      potency: 1,
+      counter: 2,
+      mechanics: {
+        durationUnit: 'turns',
+        operations: [
+          {
+            trigger: 'on_apply',
+            operation: 'transform_actor',
+            side: 'unchanged',
+            heightMeters: 10,
+            restoreOnExpire: true,
+          },
+        ],
+      },
+    } as unknown as AppliedCombatEffect;
+    const action: CombatAction = {
+      id: 'race:yordle:grow',
+      name: 'Grow',
+      kind: 'support',
+      target: 'self',
+      intervalMs: 5_000,
+      accuracy: 1,
+      maxUsesPerCombat: 1,
+      effects: [transform],
+    };
+    const initial = createCombatState(
+      'yordle-growth-restores-height',
+      [
+        actor('a-yordle', 'party', {
+          speciesId: 'yordle',
+          ...({ heightMeters: 0.39 } as unknown as Partial<CombatActor>),
+          actions: [action, strike],
+          actionPriority: [action.id, strike.id],
+        }),
+        actor('z-enemy', 'enemy', { actions: [], actionPriority: [], nextEventAt: 5_000 }),
+      ],
+      909,
+    );
+
+    const grown = advanceCombat(initial, 0);
+    expect((grown.actors[0] as CombatActor & { heightMeters?: number }).heightMeters).toBe(10);
+    const returned = advanceCombat(grown, 6_000);
+    expect((returned.actors[0] as CombatActor & { heightMeters?: number }).heightMeters).toBe(0.39);
+  });
+
+  it('removes temporary height when a form expires from an actor without a stored height', () => {
+    const transform: AppliedCombatEffect = {
+      id: 'test:height-form',
+      category: 'transformation',
+      potency: 1,
+      counter: 1,
+      mechanics: {
+        durationUnit: 'turns',
+        operations: [
+          {
+            trigger: 'on_apply',
+            operation: 'transform_actor',
+            side: 'unchanged',
+            heightMeters: 3,
+            restoreOnExpire: true,
+          },
+        ],
+      },
+    };
+    const action: CombatAction = {
+      id: 'test:height-form-action',
+      name: 'Take form',
+      kind: 'support',
+      target: 'self',
+      intervalMs: 1_000,
+      accuracy: 1,
+      effects: [transform],
+    };
+    const grown = advanceCombat(
+      createCombatState(
+        'height-form-no-original-height',
+        [
+          actor('transformer', 'party', {
+            actions: [action],
+            actionPriority: [action.id],
+          }),
+          actor('foe', 'enemy', { actions: [], actionPriority: [] }),
+        ],
+        914,
+      ),
+      0,
+    );
+    expect(grown.actors[0]?.heightMeters).toBe(3);
+
+    const returned = advanceCombat(grown, 1_000);
+    expect(returned.actors[0]?.heightMeters).toBeUndefined();
+  });
+
+  it('restores legacy saved transformations that do not contain the optional height field', () => {
+    const actorWithLegacyForm = actor('legacy-transform', 'party', {
+      speciesId: 'transformed',
+      tags: [],
+      heightMeters: 4,
+      effects: [
+        {
+          id: 'test:legacy-form',
+          category: 'transformation',
+          potency: 1,
+          counter: 0,
+          expiresAt: 0,
+          actorRestore: { side: 'party', speciesId: 'original', tags: [] },
+        },
+      ],
+      actions: [],
+      actionPriority: [],
+    });
+    const restored = advanceCombat(
+      createCombatState(
+        'legacy-transform-restore',
+        [actorWithLegacyForm, actor('foe', 'enemy', { actions: [], actionPriority: [] })],
+        915,
+      ),
+      0,
+    );
+
+    expect(restored.actors[0]).toMatchObject({
+      side: 'party',
+      speciesId: 'original',
+      tags: [],
+      heightMeters: 4,
+    });
+    expect(restored.actors[0]?.effects).toEqual([]);
+  });
+
+  it('grants attribute-scaled guaranteed evasions when a status is applied', () => {
+    const shrinkingForm = {
+      id: 'race:yordle:miniaturized-form',
+      category: 'transformation',
+      potency: 1,
+      counter: 99,
+      mechanics: {
+        durationUnit: 'turns',
+        operations: [
+          {
+            trigger: 'on_apply',
+            operation: 'grant_guarantees',
+            target: 'self',
+            guarantee: 'evasions',
+            attribute: 'speed',
+            amountPerAttribute: 1,
+          },
+        ],
+      },
+    } as unknown as AppliedCombatEffect;
+    const action: CombatAction = {
+      id: 'race:yordle:shrink',
+      name: 'Shrink',
+      kind: 'support',
+      target: 'self',
+      intervalMs: 5_000,
+      accuracy: 1,
+      effects: [shrinkingForm],
+    };
+    const initial = createCombatState(
+      'yordle-shrink-grants-evasions',
+      [
+        actor('a-yordle', 'party', {
+          speciesId: 'yordle',
+          attributes: {
+            vigor: 10,
+            resistance: 0,
+            speed: 3,
+            dexterity: 10,
+            precision: 10,
+            strength: 10,
+          },
+          guarantees: { hits: 0, semiHits: 0, evasions: 0 },
+          actions: [action],
+          actionPriority: [action.id],
+        }),
+        actor('z-enemy', 'enemy', {
+          actions: [strike],
+          actionPriority: [strike.id],
+          nextEventAt: 1_000,
+        }),
+      ],
+      911,
+    );
+
+    const readied = advanceCombat(initial, 0);
+    expect(readied.actors.find(({ id }) => id === 'a-yordle')?.guarantees?.evasions).toBe(3);
+    const attacked = advanceCombat(readied, 1_000);
+    expect(attacked.log).toContainEqual(
+      expect.objectContaining({ actorId: 'z-enemy', hit: true, evaded: true }),
+    );
+    expect(attacked.actors.find(({ id }) => id === 'a-yordle')?.guarantees?.evasions).toBe(2);
+  });
+
+  it('can grant a source actor an attribute-scaled guaranteed hit through the universal operation', () => {
+    const targetStatus: CombatStatusDefinition = {
+      id: 'test:source-guarantee',
+      payload: {
+        system: 'status-effect',
+        mechanics: {
+          operations: [
+            {
+              trigger: 'on_apply',
+              operation: 'grant_guarantees',
+              target: 'source',
+              guarantee: 'hits',
+              attribute: 'strength',
+              amountPerAttribute: 0.5,
+            },
+          ],
+        },
+      },
+    };
+    const action: CombatAction = {
+      id: 'test:mark-target',
+      name: 'Mark',
+      kind: 'support',
+      target: 'enemy',
+      intervalMs: 1_000,
+      accuracy: 1,
+      effects: [{ id: targetStatus.id, category: 'racial', counter: 1 }],
+    };
+    const state = advanceCombat(
+      createCombatState(
+        'source-guarantee',
+        [
+          actor('source', 'party', {
+            attributes: {
+              vigor: 10,
+              resistance: 0,
+              speed: 10,
+              dexterity: 10,
+              precision: 10,
+              strength: 4,
+            },
+            actions: [action],
+            actionPriority: [action.id],
+          }),
+          actor('target', 'enemy', { actions: [], actionPriority: [] }),
+        ],
+        913,
+        {},
+        undefined,
+        [targetStatus],
+      ),
+      0,
+    );
+
+    expect(state.actors.find(({ id }) => id === 'source')?.guarantees).toEqual({
+      hits: 2,
+      semiHits: 0,
+      evasions: 0,
+    });
+    expect(state.actors.find(({ id }) => id === 'target')?.guarantees).toBeUndefined();
+  });
+});
+
+describe('Yordle Polymorph in automatic combat', () => {
+  const content = loadOfficialContent();
+  const race = content.races.get('yordle')!;
+  const statuses = [...content.effects.values()] as unknown as CombatStatusDefinition[];
+
+  it('grows to ten meters and applies five Protection by spending four Cargas', () => {
+    const action = race.combatActions!.find(({ id }) => id === 'race:yordle:polymorph-grow')!;
+    const state = advanceCombat(
+      createCombatState(
+        'yordle-polymorph-grow',
+        [
+          actor('a-yordle', 'party', {
+            speciesId: 'yordle',
+            racialPreferences: { yordlePolymorph: 'giant' },
+            heightMeters: 0.39,
+            actions: [action, strike],
+            actionPriority: [action.id, strike.id],
+            effects: [{ id: 'core:charge', category: 'buff', potency: 4, counter: 99 }],
+          }),
+          actor('z-enemy', 'enemy', { actions: [], actionPriority: [] }),
+        ],
+        919,
+        {},
+        [...content.enemyTags.values()],
+        statuses,
+      ),
+      0,
+    );
+
+    expect(state.actors.find(({ id }) => id === 'a-yordle')).toMatchObject({ heightMeters: 10 });
+    expect(state.actors.find(({ id }) => id === 'a-yordle')?.effects).toContainEqual(
+      expect.objectContaining({ id: 'core:protection', potency: 5, counter: 1 }),
+    );
+    expect(state.actors.find(({ id }) => id === 'a-yordle')?.effects).not.toContainEqual(
+      expect.objectContaining({ id: 'core:charge' }),
+    );
+  });
+
+  it('shrinks below forty centimeters and turns Speed into guaranteed evasions', () => {
+    const action = race.combatActions!.find(({ id }) => id === 'race:yordle:polymorph-shrink')!;
+    const state = advanceCombat(
+      createCombatState(
+        'yordle-polymorph-shrink',
+        [
+          actor('a-yordle', 'party', {
+            speciesId: 'yordle',
+            racialPreferences: { yordlePolymorph: 'mini' },
+            heightMeters: 1.7,
+            attributes: {
+              vigor: 10,
+              resistance: 0,
+              speed: 3,
+              dexterity: 10,
+              precision: 10,
+              strength: 10,
+            },
+            actions: [action, strike],
+            actionPriority: [action.id, strike.id],
+            effects: [{ id: 'core:charge', category: 'buff', potency: 4, counter: 99 }],
+          }),
+          actor('z-enemy', 'enemy', { actions: [], actionPriority: [] }),
+        ],
+        921,
+        {},
+        [...content.enemyTags.values()],
+        statuses,
+      ),
+      0,
+    );
+    const yordle = state.actors.find(({ id }) => id === 'a-yordle')!;
+
+    expect(yordle.heightMeters).toBe(0.39);
+    expect(yordle.guarantees?.evasions).toBe(4);
+    expect(yordle.effects).toContainEqual(
+      expect.objectContaining({ id: 'core:haste', potency: 4, counter: 2 }),
+    );
+    expect(state.log).toContainEqual(
+      expect.objectContaining({ actorId: 'a-yordle', actionId: action.id, kind: 'heal' }),
+    );
+  });
+
+  it('transmutes an enemy for a turn, applies Slow 99, and blocks attacks and energy', () => {
+    const action = race.combatActions!.find(({ id }) => id === 'race:yordle:transmutation')!;
+    const energyStrike: CombatAction = {
+      ...strike,
+      id: 'test:energy-strike',
+      kind: 'magic',
+      properties: ['energy'],
+      damage: { ...strike.damage!, channel: 'magical', properties: ['energy'] },
+    };
+    const state = advanceCombat(
+      createCombatState(
+        'yordle-transmutation',
+        [
+          actor('a-yordle', 'party', {
+            speciesId: 'yordle',
+            actions: [action],
+            actionPriority: [action.id],
+            effects: [{ id: 'core:charge', category: 'buff', potency: 12, counter: 99 }],
+          }),
+          actor('z-enemy', 'enemy', {
+            actions: [strike, energyStrike],
+            actionPriority: [strike.id, energyStrike.id],
+            nextEventAt: 1_000,
+          }),
+        ],
+        923,
+        {},
+        [...content.enemyTags.values()],
+        statuses,
+      ),
+      0,
+    );
+    const target = state.actors.find(({ id }) => id === 'z-enemy')!;
+
+    expect(target.effects).toContainEqual(
+      expect.objectContaining({ id: 'core:slowness', potency: 99, counter: 1 }),
+    );
+    expect(target.effects).toContainEqual(
+      expect.objectContaining({ id: 'race:yordle:transmuted', counter: 1 }),
+    );
+    const resolved = advanceCombat(state, 1_000);
+    expect(target.hp.current).toBe(100);
+    expect(resolved.log).not.toContainEqual(
+      expect.objectContaining({ actorId: 'z-enemy', kind: 'attack' }),
+    );
   });
 });

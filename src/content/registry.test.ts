@@ -148,6 +148,82 @@ describe('declarative content registry', () => {
     expect(RaceSchema.safeParse(mixedChoiceModes).success).toBe(false);
   });
 
+  it('validates physical transformation and attribute-scaled guarantee operations in race actions', () => {
+    const yordle = loadOfficialContent().races.get('yordle')!;
+    const grow = yordle.combatActions!.find(({ id }) => id === 'race:yordle:polymorph-grow')!;
+    const valid = RaceSchema.safeParse(yordle);
+    expect(valid.success).toBe(true);
+
+    const invalidHeight = RaceSchema.safeParse({
+      ...yordle,
+      racialMechanics: { ...yordle.racialMechanics!, defaultHeightMeters: 0 },
+    });
+    expect(invalidHeight.success).toBe(false);
+
+    const invalidTransform = RaceSchema.safeParse({
+      ...yordle,
+      combatActions: yordle.combatActions!.map((action) =>
+        action.id === grow.id
+          ? {
+              ...action,
+              effects: action.effects!.map((effect) =>
+                effect.id === 'race:yordle:growth-form'
+                  ? {
+                      ...effect,
+                      mechanics: {
+                        ...effect.mechanics!,
+                        operations: [
+                          {
+                            trigger: 'on_apply',
+                            operation: 'transform_actor',
+                            side: 'unchanged',
+                            heightMeters: 0,
+                          },
+                        ],
+                      },
+                    }
+                  : effect,
+              ),
+            }
+          : action,
+      ),
+    });
+    expect(invalidTransform.success).toBe(false);
+
+    const shrink = yordle.combatActions!.find(({ id }) => id === 'race:yordle:polymorph-shrink')!;
+    const invalidGuarantee = RaceSchema.safeParse({
+      ...yordle,
+      combatActions: yordle.combatActions!.map((action) =>
+        action.id === shrink.id
+          ? {
+              ...action,
+              effects: action.effects!.map((effect) =>
+                effect.id === 'race:yordle:mini-form'
+                  ? {
+                      ...effect,
+                      mechanics: {
+                        ...effect.mechanics!,
+                        operations: [
+                          {
+                            trigger: 'on_apply',
+                            operation: 'grant_guarantees',
+                            target: 'self',
+                            guarantee: 'evasions',
+                            attribute: 'speed',
+                            amountPerAttribute: -1,
+                          },
+                        ],
+                      },
+                    }
+                  : effect,
+              ),
+            }
+          : action,
+      ),
+    });
+    expect(invalidGuarantee.success).toBe(false);
+  });
+
   it('validates source actions and node IDs declared for derived techniques', () => {
     const content = loadOfficialContent();
     const dragonborn = content.races.get('dragonborn')!;

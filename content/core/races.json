@@ -8191,7 +8191,7 @@
       "Espaço Pessoal impede pactos e buffs de terceiros."
     ],
     "source": "Notion: Eternity Realms — Sistemas originais do RP (2026-11-08; atualização de Kitsune/2026-11-08)",
-    "adaptationNotes": "Magia de Captura dobra a Potência de efeitos debilitantes e de controle e remove Carga ao recebê-los. Como a ficha não descreve um meio de gerar Carga, cada acerto bem-sucedido gera uma Carga inicial configurável. Colhedor de Sonhos é configurado na ficha entre dobra espacial (movimento ×0,5) ou dilatação temporal (intervalos de ação ×2); a ação automática gasta 12 Cargas uma vez por combate, não causa dano direto e a regra desaparece com o ambiente do combate. Como a ficha permite escolher qualquer regra mas não descreve uma regra concreta nem valores, essas duas opções são adaptações iniciais configuráveis. A alteração emite o evento universal `environment.changed`. A ficha racial mostra as opções e consequências. Polimorfo e outras limitações comportamentais ainda aguardam integração. Espaço Pessoal recusa ações com as propriedades universais pact, vow, divine-vow ou profane-vow e bloqueia status da categoria buff vindos de outra entidade; buffs próprios seguem permitidos. Valores defaultValue das preferências raciais são materializados no CombatActor e usados pelo comportamento automático mesmo sem escolha manual; valores salvos substituem o padrão.",
+    "adaptationNotes": "Magia de Captura dobra a Potência de efeitos debilitantes e de controle e remove Carga ao recebê-los. Como a ficha não descreve um meio de gerar Carga, cada acerto bem-sucedido gera uma Carga inicial configurável. Colhedor de Sonhos é configurado na ficha entre dobra espacial (movimento ×0,5) ou dilatação temporal (intervalos de ação ×2); a ação automática gasta 12 Cargas uma vez por combate, não causa dano direto e a regra desaparece com o ambiente do combate. Como a ficha permite escolher qualquer regra mas não descreve uma regra concreta nem valores, essas duas opções são adaptações iniciais configuráveis. A alteração emite o evento universal `environment.changed`. A ficha racial mostra as opções e consequências. Polimorfo usa forma pequena padrão de 0,39m. A preferência automática pode crescer a 10m por 4 Cargas (Proteção 5/1), encolher a 0,39m por 4 Cargas (Pressa 4/2 e uma evasão garantida por Velocidade) ou permanecer pequeno; Transmutação gasta 12 Cargas, aplica Lentidão 99/1 e bloqueia ataques e ações energéticas por um turno. Teleporte, portais e as demais restrições comportamentais ainda aguardam integração. Espaço Pessoal recusa ações com as propriedades universais pact, vow, divine-vow ou profane-vow e bloqueia status da categoria buff vindos de outra entidade; buffs próprios seguem permitidos. Valores defaultValue das preferências raciais são materializados no CombatActor e usados pelo comportamento automático mesmo sem escolha manual; valores salvos substituem o padrão.",
     "combatTags": ["base:fast", "base:flying", "race:yordle-capture"],
     "traversalCapabilities": ["flight"],
     "combatActions": [
@@ -8232,6 +8232,152 @@
         ],
         "properties": ["requires-charge-12", "dream-rule"],
         "environmentChanges": [{ "property": "actionIntervalMultiplier", "multiplier": 2 }]
+      },
+      {
+        "id": "race:yordle:polymorph-grow",
+        "name": "Polimorfo: Crescer",
+        "description": "Gasta 4 Cargas para crescer até 10 metros e recebe Proteção 5/1, uma camada por cada dois metros de altura.",
+        "kind": "support",
+        "target": "self",
+        "intervalMs": 1000,
+        "accuracy": 1,
+        "requirements": [
+          {
+            "path": "actor.racialPreferences.yordlePolymorph",
+            "operator": "eq",
+            "value": "giant"
+          },
+          {
+            "path": "actor.effects",
+            "operator": "not_includes_id",
+            "value": "race:yordle:growth-form"
+          }
+        ],
+        "properties": ["requires-charge-4", "polymorph"],
+        "effects": [
+          { "id": "core:protection", "category": "buff", "potency": 5, "counter": 1 },
+          {
+            "id": "race:yordle:growth-form",
+            "category": "transformation",
+            "potency": 1,
+            "counter": 2,
+            "mechanics": {
+              "durationUnit": "turns",
+              "operations": [
+                {
+                  "trigger": "on_apply",
+                  "operation": "transform_actor",
+                  "side": "unchanged",
+                  "heightMeters": 10,
+                  "restoreOnExpire": true
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "id": "race:yordle:polymorph-shrink",
+        "name": "Polimorfo: Encolher",
+        "description": "Gasta 4 Cargas para ficar abaixo de 40 cm; concede Pressa 4/2 e um Desvio Garantido por ponto de Velocidade.",
+        "kind": "support",
+        "target": "self",
+        "intervalMs": 1000,
+        "accuracy": 1,
+        "requirements": [
+          {
+            "path": "actor.racialPreferences.yordlePolymorph",
+            "operator": "eq",
+            "value": "mini"
+          },
+          {
+            "path": "actor.effects",
+            "operator": "not_includes_id",
+            "value": "race:yordle:mini-form"
+          }
+        ],
+        "properties": ["requires-charge-4", "polymorph"],
+        "effects": [
+          { "id": "core:haste", "category": "buff", "potency": 4, "counter": 2 },
+          {
+            "id": "race:yordle:mini-form",
+            "category": "transformation",
+            "potency": 1,
+            "counter": 2,
+            "mechanics": {
+              "durationUnit": "turns",
+              "operations": [
+                {
+                  "trigger": "on_apply",
+                  "operation": "transform_actor",
+                  "side": "unchanged",
+                  "heightMeters": 0.39,
+                  "restoreOnExpire": true
+                },
+                {
+                  "trigger": "on_apply",
+                  "operation": "grant_guarantees",
+                  "target": "self",
+                  "guarantee": "evasions",
+                  "attribute": "speed",
+                  "amountPerAttribute": 1
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "id": "race:yordle:transmutation",
+        "name": "Polimorfo: Transmutação",
+        "description": "Gasta 12 Cargas para transmutar um alvo por um turno, aplicar Lentidão 99/1 e impedir ataques e ações energéticas.",
+        "kind": "support",
+        "target": "enemy",
+        "intervalMs": 1000,
+        "accuracy": 1,
+        "properties": ["requires-charge-12", "polymorph", "energy"],
+        "effects": [
+          {
+            "id": "core:slowness",
+            "category": "control",
+            "potency": 99,
+            "counter": 1,
+            "mechanics": {
+              "durationUnit": "turns",
+              "maxPotency": 99,
+              "maxDuration": 1,
+              "operations": [
+                {
+                  "trigger": "turn_end",
+                  "operation": "decay",
+                  "counter": { "mode": "subtract", "amount": 1 }
+                }
+              ],
+              "modifiers": [
+                {
+                  "target": "attribute",
+                  "attribute": "speed",
+                  "mode": "multiply",
+                  "valuePerPotency": -0.1
+                }
+              ]
+            }
+          },
+          {
+            "id": "race:yordle:transmuted",
+            "category": "control",
+            "potency": 1,
+            "counter": 1,
+            "mechanics": {
+              "durationUnit": "turns",
+              "actionRules": {
+                "blockedKinds": ["attack", "magic", "ranged", "area", "combo"],
+                "blockEnergyActions": true
+              },
+              "operations": []
+            }
+          }
+        ]
       }
     ],
     "racialMechanics": {
@@ -8245,6 +8391,17 @@
             { "id": "folded-space", "name": "Espaço dobrado" },
             { "id": "time-dilation", "name": "Tempo dilatado" }
           ]
+        },
+        {
+          "id": "yordlePolymorph",
+          "name": "Polimorfo",
+          "description": "Selecione a forma automática. Crescer ou encolher consome 4 Cargas; permanecer pequeno não custa recursos.",
+          "defaultValue": "small",
+          "options": [
+            { "id": "small", "name": "Manter forma pequena" },
+            { "id": "giant", "name": "Crescer até 10 metros" },
+            { "id": "mini", "name": "Encolher abaixo de 40 cm" }
+          ]
         }
       ],
       "features": [
@@ -8256,7 +8413,7 @@
         {
           "id": "advantage-2",
           "name": "Vantagem",
-          "description": "Polimorfo altera forma e tamanho"
+          "description": "O modo automático mantém a forma pequena, cresce até 10m ou encolhe abaixo de 40cm; Transmutação controla um alvo. Custos e efeitos são descritos pelas ações raciais."
         },
         {
           "id": "advantage-3",
@@ -8279,6 +8436,7 @@
           "description": "Espaço Pessoal impede pactos e buffs de terceiros."
         }
       ],
+      "defaultHeightMeters": 0.39,
       "attributeBonuses": {},
       "attributeMultipliers": {},
       "mitigation": {},

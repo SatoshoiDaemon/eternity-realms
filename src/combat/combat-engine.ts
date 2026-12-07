@@ -618,6 +618,12 @@ function validateActor(actor: CombatActor): void {
     throw new Error(`Combat actor ${actor.id} has invalid mass.`);
   }
   if (
+    actor.heightMeters !== undefined &&
+    (!Number.isFinite(actor.heightMeters) || actor.heightMeters <= 0)
+  ) {
+    throw new Error(`Combat actor ${actor.id} has invalid height.`);
+  }
+  if (
     actor.actions.some(
       (action) =>
         !action.id.trim() ||
@@ -2058,20 +2064,44 @@ function applyStatusTransformations(
   mechanics: CombatStatusMechanics | undefined,
 ): void {
   for (const operation of mechanics?.operations ?? []) {
-    if (operation.trigger !== 'on_apply' || operation.operation !== 'transform_actor') continue;
-    if (operation.restoreOnExpire && !effect.actorRestore) {
-      effect.actorRestore = {
-        side: target.side,
-        speciesId: target.speciesId,
-        tags: [...target.tags],
-      };
-    }
-    if (operation.speciesId) target.speciesId = operation.speciesId;
-    if (operation.side === 'source') target.side = source.side;
-    if (operation.tags) {
-      target.tags = operation.replaceTags
-        ? [...new Set(operation.tags)]
-        : [...new Set([...target.tags, ...operation.tags])];
+    if (operation.trigger !== 'on_apply') continue;
+    switch (operation.operation) {
+      case 'transform_actor':
+        if (operation.restoreOnExpire && !effect.actorRestore) {
+          effect.actorRestore = {
+            side: target.side,
+            speciesId: target.speciesId,
+            tags: [...target.tags],
+            heightMeters: target.heightMeters ?? null,
+          };
+        }
+        if (operation.speciesId) target.speciesId = operation.speciesId;
+        if (operation.side === 'source') target.side = source.side;
+        if (operation.tags) {
+          target.tags = operation.replaceTags
+            ? [...new Set(operation.tags)]
+            : [...new Set([...target.tags, ...operation.tags])];
+        }
+        if (operation.heightMeters !== undefined) target.heightMeters = operation.heightMeters;
+        break;
+      case 'grant_guarantees': {
+        const recipient = operation.target === 'self' ? target : source;
+        // applyStatus normalizes potency before invoking on-apply operations.
+        const granted = Math.max(
+          0,
+          Math.floor(
+            effectiveAttribute(recipient, operation.attribute) *
+              operation.amountPerAttribute *
+              effect.potency!,
+          ),
+        );
+        const current = recipient.guarantees ?? { hits: 0, semiHits: 0, evasions: 0 };
+        recipient.guarantees = {
+          ...current,
+          [operation.guarantee]: current[operation.guarantee] + granted,
+        };
+        break;
+      }
     }
   }
 }
@@ -2081,6 +2111,16 @@ function restoreActorTransformation(actor: CombatActor, effect: AppliedCombatEff
   actor.side = effect.actorRestore.side;
   actor.speciesId = effect.actorRestore.speciesId;
   actor.tags = [...effect.actorRestore.tags];
+  if (Object.hasOwn(effect.actorRestore, 'heightMeters')) {
+    if (
+      effect.actorRestore.heightMeters === null ||
+      effect.actorRestore.heightMeters === undefined
+    ) {
+      delete actor.heightMeters;
+    } else {
+      actor.heightMeters = effect.actorRestore.heightMeters;
+    }
+  }
   delete effect.actorRestore;
 }
 
@@ -5798,6 +5838,7 @@ function processAction(state: CombatState, actor: CombatActor): void {
       speciesId: spec.speciesId,
       tags: [...spec.tags],
       side: actor.side,
+      ...(spec.heightMeters !== undefined ? { heightMeters: spec.heightMeters } : {}),
       attributes: { ...spec.attributes },
       hp: { ...spec.hp },
       tenacity: { ...spec.tenacity },

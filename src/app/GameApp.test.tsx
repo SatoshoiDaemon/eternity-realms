@@ -2732,6 +2732,16 @@ describe('Eternity Realms navigation and play flow', () => {
     await waitFor(() =>
       expect(repository.state?.character?.racialPreferences?.yordleDreamRule).toBe('time-dilation'),
     );
+
+    const polymorph = screen.getByRole('group', { name: 'Polimorfo' });
+    expect(within(polymorph).getByRole('button', { name: 'Manter forma pequena' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    fireEvent.click(within(polymorph).getByRole('button', { name: 'Encolher abaixo de 40 cm' }));
+    await waitFor(() =>
+      expect(repository.state?.character?.racialPreferences?.yordlePolymorph).toBe('mini'),
+    );
   });
 
   it('manages multiple characters and confirms reset and delete operations', async () => {

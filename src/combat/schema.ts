@@ -56,6 +56,7 @@ export const CombatSummonSpecSchema = z
       .catchall(z.number().finite()),
     hp: combatBarsSchema,
     massKg: z.number().finite().nonnegative().safe().optional(),
+    heightMeters: z.number().finite().positive().optional(),
     tenacity: z.object({
       current: z.number().int().nonnegative().safe(),
       maximum: z.number().int().nonnegative().safe(),

@@ -89,10 +89,16 @@ const appliedEffectSchema = z
     tickIntervalMs: z.number().int().positive().safe().optional(),
     nextTickAt: z.number().finite().nonnegative().optional(),
     sourceActorId: id.optional(),
+    mechanics: z.lazy(() => statusMechanicsSchema).optional(),
     persistent: z.boolean().optional(),
     combatOnly: z.boolean().optional(),
     actorRestore: z
-      .object({ side: z.string(), speciesId: z.string(), tags: z.array(z.string()) })
+      .object({
+        side: z.string(),
+        speciesId: z.string(),
+        tags: z.array(z.string()),
+        heightMeters: z.number().finite().positive().nullable().optional(),
+      })
       .optional(),
   })
   .passthrough();
@@ -854,6 +860,7 @@ const racialMechanicsSchema = z.object({
   weaponProperties: z.array(z.string().trim().min(1)).default([]),
   basicAttackProperties: z.array(z.string().trim().min(1)).default([]),
   heightScaling: racialHeightScalingSchema.optional(),
+  defaultHeightMeters: z.number().finite().positive().optional(),
   needs: z
     .array(
       z.object({
@@ -1251,7 +1258,18 @@ const statusTransformActorOperationSchema = z
     side: z.enum(['source', 'unchanged']),
     tags: z.array(id).optional(),
     replaceTags: z.boolean().optional(),
+    heightMeters: z.number().finite().positive().optional(),
     restoreOnExpire: z.boolean().optional(),
+  })
+  .passthrough();
+const statusGrantGuaranteesOperationSchema = z
+  .object({
+    trigger: z.literal('on_apply'),
+    operation: z.literal('grant_guarantees'),
+    target: z.enum(['self', 'source']),
+    guarantee: z.enum(['hits', 'semiHits', 'evasions']),
+    attribute: id,
+    amountPerAttribute: z.number().finite().nonnegative(),
   })
   .passthrough();
 export const statusMechanicsSchema = z
@@ -1344,6 +1362,7 @@ export const statusMechanicsSchema = z
         statusApplyOperationSchema,
         statusDecayOperationSchema,
         statusTransformActorOperationSchema,
+        statusGrantGuaranteesOperationSchema,
       ]),
     ),
   })

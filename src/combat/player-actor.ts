@@ -540,6 +540,9 @@ export function createCharacterCombatActor(
     level: character.level,
     name: character.name,
     speciesId: character.raceId,
+    ...(racialMechanics?.defaultHeightMeters !== undefined
+      ? { heightMeters: racialMechanics.defaultHeightMeters }
+      : {}),
     ...(racialForm ? { racialForm: racialForm.id } : {}),
     ...(Object.keys(racialPreferences).length > 0 ? { racialPreferences } : {}),
     ...(character.racialAnchorRegionId

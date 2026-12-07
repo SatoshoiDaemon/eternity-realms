@@ -123,7 +123,16 @@ export type StatusMechanicOperation =
       side: 'source' | 'unchanged';
       tags?: string[];
       replaceTags?: boolean;
+      heightMeters?: number;
       restoreOnExpire?: boolean;
+    }
+  | {
+      trigger: 'on_apply';
+      operation: 'grant_guarantees';
+      target: 'self' | 'source';
+      guarantee: 'hits' | 'semiHits' | 'evasions';
+      attribute: string;
+      amountPerAttribute: number;
     };
 
 export interface CombatStatusDefinition {
@@ -242,6 +251,7 @@ export interface CombatSummonSpec {
   accuracy: number;
   mitigation: { physical: number; magical: number };
   positionOffset: { x: number; y: number };
+  heightMeters?: number;
 }
 
 export interface AppliedCombatEffect {
@@ -274,7 +284,12 @@ export interface AppliedCombatEffect {
   sourcePotencies?: Record<string, number>;
   /** Potency from applications that do not belong to a tracked opponent. */
   untrackedPotency?: number;
-  actorRestore?: { side: CombatSide; speciesId: string; tags: string[] };
+  actorRestore?: {
+    side: CombatSide;
+    speciesId: string;
+    tags: string[];
+    heightMeters?: number | null;
+  };
   shieldRemaining?: number;
   skipTurnAtActionCount?: number;
 }
@@ -406,6 +421,8 @@ export interface CombatActor {
   hp: { current: number; maximum: number };
   tenacity: { current: number; maximum: number };
   massKg?: number;
+  /** Height used by declarative transformations, targeting conditions and activity rules. */
+  heightMeters?: number;
   energy: Record<string, number>;
   energyCapacity?: Record<string, number>;
   mastery?: Record<string, number>;
