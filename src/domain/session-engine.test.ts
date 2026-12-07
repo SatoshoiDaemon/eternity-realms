@@ -20,6 +20,7 @@ import { getRacialNeedPenalties, getRacialNeedStatusEffects } from './racial-nee
 import { createRacialTalent } from './racial-talents';
 import { getSacrificialWishEffects, grantSacrificialWish } from './sacrificial-wishes';
 import { createCharacterCombatActor } from '../combat/player-actor';
+import type { EnemyTagDefinition } from '../combat/tag-registry';
 import type { CombatAction, CombatActor } from '../combat/types';
 import { consumeItem } from './item-use';
 
@@ -493,6 +494,53 @@ describe('universal timed session engine', () => {
       spawnIntervalMs: 60_000,
       encounters: [{ id: 'profane-enemy', enemyId: profaneEnemy.id, weight: 1 }],
     };
+    const removalTagId = 'test:elf-profane-removal-reaction';
+    const removalRewardId = 'test:elf-profane-removal-reward';
+    const removalTag: EnemyTagDefinition = {
+      id: removalTagId,
+      category: 'behavior',
+      name: 'Profane penalty removal reaction',
+      description: 'Grants a persistent status when a defeated source removes its penalty.',
+      origin: 'test',
+      activationConditions: [],
+      eventsObserved: ['status.removed'],
+      modifiers: [
+        {
+          id: `${removalTagId}:reward`,
+          event: 'status.removed',
+          conditions: [
+            { path: 'status.id', op: 'eq', value: 'race:elf-profane-defeat-penalty' },
+            { path: 'cause', op: 'eq', value: 'source_dead' },
+            { path: 'removalOperation', op: 'eq', value: 'defeated_source_stack' },
+          ],
+          interactionId: `${removalTagId}:reward`,
+          potency: 1,
+          priority: 1,
+          effect: {
+            type: 'status_stack',
+            value: {
+              status: {
+                id: removalRewardId,
+                category: 'buff',
+                potency: 1,
+                counter: 0,
+                persistent: true,
+              },
+              potencyPerTrigger: 1,
+              sourcePath: 'actor.id',
+            },
+          },
+        },
+      ],
+      interactions: [],
+      requirements: [],
+      properties: [],
+    };
+    const elfRace = content.races.get('elf')!;
+    const reactiveElfRace = {
+      ...elfRace,
+      combatTags: [...(elfRace.combatTags ?? []), removalTagId],
+    };
     const sessionContent = {
       ...content,
       activities: new Map(content.activities).set(activityId, {
@@ -501,6 +549,8 @@ describe('universal timed session engine', () => {
       }),
       expeditions: new Map(content.expeditions).set(profaneExpedition.id, profaneExpedition),
       enemies: new Map(content.enemies).set(profaneEnemy.id, profaneEnemy),
+      enemyTags: new Map(content.enemyTags).set(removalTagId, removalTag),
+      races: new Map(content.races).set('elf', reactiveElfRace),
     };
     const initial = createTestState();
     initial.character!.raceId = 'elf';
@@ -530,13 +580,13 @@ describe('universal timed session engine', () => {
     );
     const nextCombatActor = createCharacterCombatActor(
       completed.character!,
-      content.items,
-      content.rules.combat,
+      sessionContent.items,
+      sessionContent.rules.combat,
       [],
-      content.races.get('elf'),
-      content.systems,
-      [...content.energies.values()],
-      [...content.skills.values()],
+      sessionContent.races.get('elf'),
+      sessionContent.systems,
+      [...sessionContent.energies.values()],
+      [...sessionContent.skills.values()],
     );
     expect(nextCombatActor.effects).toContainEqual(
       expect.objectContaining({
@@ -544,6 +594,33 @@ describe('universal timed session engine', () => {
         potency: 2,
         sourcePotencies: { [profaneEnemy.id]: 2 },
       }),
+    );
+
+    const weakenedProfaneEnemy = {
+      ...profaneEnemy,
+      attributes: { ...profaneEnemy.attributes, speed: 1 },
+      hp: { current: 1, maximum: 1 },
+      actions: [],
+      actionPriority: [],
+    };
+    const revengeContent = {
+      ...sessionContent,
+      enemies: new Map(sessionContent.enemies).set(profaneEnemy.id, weakenedProfaneEnemy),
+    };
+    completed.character!.attributes.physical.strength = 1_000;
+    const revengeStarted = enqueueSession(
+      completed,
+      { id: 'elf-profane-revenge-session', activityId, durationMs: 1 },
+      revengeContent,
+      1_002,
+    );
+    const revenged = reconcileSessions(revengeStarted, 1_003, revengeContent);
+
+    expect(revenged.character!.extensions.persistentCombatEffects).not.toContainEqual(
+      expect.objectContaining({ id: 'race:elf-profane-defeat-penalty' }),
+    );
+    expect(revenged.character!.extensions.persistentCombatEffects).toContainEqual(
+      expect.objectContaining({ id: removalRewardId, persistent: true }),
     );
   });
 

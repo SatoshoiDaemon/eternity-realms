@@ -1,4 +1,8 @@
-import { advanceCombat, createCombatState } from './combat-engine';
+import {
+  advanceCombat,
+  createCombatState,
+  removeStatusContributionsFromSource,
+} from './combat-engine';
 import { rollLoot, type LootContext, type LootDrop, type LootTable } from './loot';
 import { evaluateTagEffects, type EnemyTagDefinition, type TagEffect } from './tag-registry';
 import { loadControlledCombatants } from '../domain/controlled-entities';
@@ -273,24 +277,18 @@ function restoreAfterDeath(actor: CombatActor, template: CombatActor): CombatAct
   };
 }
 
-function removeDefeatedSourceStacks(player: CombatActor, defeated: CombatActor[]): void {
-  const defeatedSources = new Set(defeated.map(({ speciesId }) => speciesId));
-  player.effects = player.effects.flatMap((effect) => {
-    if (!effect.sourcePotencies) return [effect];
-    const sourcePotencies = { ...effect.sourcePotencies };
-    let changed = false;
-    for (const sourceId of defeatedSources) {
-      if (!(sourceId in sourcePotencies)) continue;
-      delete sourcePotencies[sourceId];
-      changed = true;
-    }
-    if (!changed) return [effect];
-    const remainingPotency =
-      (effect.untrackedPotency ?? 0) +
-      Object.values(sourcePotencies).reduce((total, value) => total + value, 0);
-    if (remainingPotency <= 0) return [];
-    return [{ ...effect, potency: remainingPotency, sourcePotencies }];
-  });
+function removeDefeatedSourceStacks(
+  state: CombatState,
+  player: CombatActor,
+  defeated: CombatActor[],
+): void {
+  for (const dead of defeated) {
+    const kill = [...state.log]
+      .reverse()
+      .find((entry) => entry.targetId === dead.id && entry.killed);
+    const remover = state.actors.find((actor) => actor.id === kill?.actorId) ?? player;
+    removeStatusContributionsFromSource(state, player, dead.speciesId, remover);
+  }
 }
 
 export function simulateExpedition(input: ExpeditionSimulationInput): ExpeditionSimulationResult {
@@ -426,7 +424,7 @@ export function simulateExpedition(input: ExpeditionSimulationInput): Expedition
     const deadEnemies = combat.actors.filter(
       (actor) => actor.side === 'enemy' && actor.state === 'dead',
     );
-    removeDefeatedSourceStacks(playerAfterFight, deadEnemies);
+    removeDefeatedSourceStacks(combat, playerAfterFight, deadEnemies);
     if (playerAfterFight.state === 'dead') {
       deaths += 1;
       player = restoreAfterDeath(playerAfterCombatStart, playerTemplate);

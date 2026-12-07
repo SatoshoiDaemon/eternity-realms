@@ -11,7 +11,7 @@ import {
 } from './expedition';
 import { createCombatState } from './combat-engine';
 import { createCharacterCombatActor } from './player-actor';
-import { loadTagRegistry } from './tag-registry';
+import { loadTagRegistry, type EnemyTagDefinition } from './tag-registry';
 import type { CombatActor, CombatAction, CombatStatusDefinition } from './types';
 import type { LootTable } from './loot';
 
@@ -565,6 +565,128 @@ describe('expedition combat integration', () => {
         ({ id }) => id === 'race:elf-profane-defeat-penalty',
       ),
     ).toMatchObject({ potency: 2, sourcePotencies: { 'test:unrelated-profane': 2 } });
+  });
+
+  it('reacts when defeating a source removes its last persistent status contribution', () => {
+    const tagId = 'test:source-defeat-status-reaction';
+    const penaltyId = 'race:elf-profane-defeat-penalty';
+    const rewardId = 'test:source-defeat-reward';
+    const tag: EnemyTagDefinition = {
+      id: tagId,
+      category: 'behavior',
+      name: 'Source defeat reaction',
+      description: 'Rewards the actor when a defeated source removes its final status stack.',
+      origin: 'test',
+      activationConditions: [],
+      eventsObserved: ['status.removed'],
+      modifiers: [
+        {
+          id: `${tagId}:reward`,
+          event: 'status.removed',
+          conditions: [
+            { path: 'status.id', op: 'eq', value: penaltyId },
+            { path: 'cause', op: 'eq', value: 'source_dead' },
+            { path: 'removalOperation', op: 'eq', value: 'defeated_source_stack' },
+          ],
+          interactionId: `${tagId}:reward`,
+          potency: 1,
+          priority: 1,
+          effect: {
+            type: 'status_stack',
+            value: {
+              status: {
+                id: rewardId,
+                category: 'buff',
+                potency: 1,
+                counter: 0,
+                persistent: true,
+              },
+              potencyPerTrigger: 1,
+              sourcePath: 'actor.id',
+            },
+          },
+        },
+      ],
+      interactions: [],
+      requirements: [],
+      properties: [],
+    };
+    const sourceId = 'test:source-stack-opponent';
+    const sourceEnemy = { ...enemy, id: sourceId, name: 'Source opponent' };
+    const activity = {
+      ...expedition,
+      id: 'test:source-stack-defeat',
+      encounters: [{ id: 'source', enemyId: sourceEnemy.id, weight: 1 }],
+    };
+    const result = simulateExpedition({
+      sessionId: 'source-stack-defeat-reaction',
+      player: {
+        ...player,
+        tags: [tagId],
+        effects: [
+          {
+            id: penaltyId,
+            category: 'debuff',
+            potency: 2,
+            counter: 0,
+            persistent: true,
+            sourcePotencies: { [sourceId]: 2 },
+            untrackedPotency: 0,
+          },
+        ],
+      },
+      expedition: activity,
+      enemies: [sourceEnemy],
+      lootTables,
+      durationMs: 1,
+      seed: 937,
+      tagRegistry: [...officialContent.enemyTags.values(), tag],
+      statusRegistry: [...officialContent.effects.values()],
+    });
+    const sourceCleanupLog = result.combats[0]?.log.find(
+      ({ actionId }) => actionId === 'system:defeated-source-stack',
+    );
+
+    expect(result.nextPlayer.effects).not.toContainEqual(
+      expect.objectContaining({ id: penaltyId }),
+    );
+    expect(result.nextPlayer.effects).toContainEqual(expect.objectContaining({ id: rewardId }));
+    expect(sourceCleanupLog?.effectsApplied).toEqual(
+      expect.arrayContaining([
+        `status-removed:${player.id}:${penaltyId}`,
+        `${player.id}:${rewardId}`,
+      ]),
+    );
+
+    const defeatedBeforeCombat = simulateExpedition({
+      sessionId: 'source-stack-already-defeated-reaction',
+      player: {
+        ...player,
+        tags: [tagId],
+        effects: [
+          {
+            id: penaltyId,
+            category: 'debuff',
+            potency: 2,
+            counter: 0,
+            persistent: true,
+            sourcePotencies: { [sourceId]: 2 },
+            untrackedPotency: 0,
+          },
+        ],
+      },
+      expedition: activity,
+      enemies: [{ ...sourceEnemy, hp: { current: 0, maximum: 50 }, actions: [] }],
+      lootTables,
+      durationMs: 1,
+      seed: 938,
+      tagRegistry: [...officialContent.enemyTags.values(), tag],
+      statusRegistry: [...officialContent.effects.values()],
+    });
+
+    expect(defeatedBeforeCombat.nextPlayer.effects).toContainEqual(
+      expect.objectContaining({ id: rewardId, persistent: true }),
+    );
   });
 
   it('lets a surviving Oni devour defeated human prey for its strongest attribute and hunger', () => {

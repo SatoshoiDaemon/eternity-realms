@@ -6839,6 +6839,70 @@ function triggerCombatVictoryReactions(state: CombatState & { winner: CombatSide
   }
 }
 
+export function removeStatusContributionsFromSource(
+  state: CombatState,
+  owner: CombatActor,
+  sourceId: string,
+  remover: CombatActor,
+): void {
+  const action: CombatAction = {
+    id: 'system:defeated-source-stack',
+    name: 'Remoção de contribuições de fonte derrotada',
+    kind: 'support',
+    target: 'self',
+    intervalMs: 0,
+    accuracy: 100,
+  };
+  for (const effect of [...owner.effects]) {
+    if (!owner.effects.includes(effect) || !effect.sourcePotencies) continue;
+    if (!(sourceId in effect.sourcePotencies)) continue;
+    const sourcePotencies = { ...effect.sourcePotencies };
+    delete sourcePotencies[sourceId];
+    const remainingPotency =
+      (effect.untrackedPotency ?? 0) +
+      Object.values(sourcePotencies).reduce((total, value) => total + value, 0);
+    if (remainingPotency <= 0) {
+      const removed = removeActorEffects(owner, (candidate) => candidate === effect);
+      reconcileStatusDerivedBars(owner);
+      const reactions = runStatusRemovedReactions(
+        state,
+        owner,
+        remover,
+        action,
+        removed,
+        'defeated_source_stack',
+        'source_dead',
+      );
+      createLog(state, {
+        timeMs: state.nowMs,
+        kind: 'action_skipped',
+        actorId: owner.id,
+        targetId: remover.id,
+        actionId: action.id,
+        hit: true,
+        evaded: false,
+        blocked: false,
+        damageInitial: 0,
+        damageFinal: 0,
+        modifiers: [],
+        tagInteractions: interactionLogs(reactions.rules),
+        resourceChanges: [],
+        effectsApplied: [
+          `status-removed:${owner.id}:${effect.id}`,
+          `source-stack-removed:${owner.id}:${effect.id}`,
+          ...reactions.applied,
+        ],
+        killed: false,
+        message: `${effect.id} foi removido após a derrota de sua última fonte.`,
+      });
+      continue;
+    }
+    effect.potency = remainingPotency;
+    effect.sourcePotencies = sourcePotencies;
+    reconcileStatusDerivedBars(owner);
+  }
+}
+
 function clearCombatOnlyEffects(state: CombatState): void {
   const finalEntry = state.log.at(-1);
   const combatEndAction: CombatAction = {
