@@ -13481,6 +13481,92 @@ describe('deterministic event combat', () => {
     );
   });
 
+  it('reacts when an on-target effect consumes its final status cost', () => {
+    const tagId = 'test:on-target-cost-removal-reaction';
+    const tag = reactionTag(tagId, [
+      reactionRule(
+        `${tagId}:apply-target-marker`,
+        'action.used',
+        'on_target_effect',
+        {
+          status: { id: 'test:paid-target-marker', category: 'buff', potency: 1, counter: 2 },
+          cost: { statusId: 'core:charge', amount: 1 },
+        },
+        [],
+      ),
+      reactionRule(
+        `${tagId}:reward-final-cost-removal`,
+        'status.removed',
+        'status_stack',
+        {
+          status: { id: 'test:on-target-cost-reward', category: 'buff', potency: 1, counter: 2 },
+          potencyPerTrigger: 1,
+          sourcePath: 'actor.id',
+        },
+        [
+          { path: 'status.id', op: 'eq', value: 'core:charge' },
+          { path: 'cause', op: 'eq', value: 'consumed' },
+          { path: 'removalOperation', op: 'eq', value: 'on_target_effect' },
+        ],
+      ),
+    ]);
+    const carrier = actor('a-on-target-cost-source', 'party', {
+      tags: [tagId],
+      effects: [{ id: 'core:charge', category: 'buff', potency: 1, counter: 2 }],
+    });
+    const target = actor('z-on-target-cost-target', 'enemy', {
+      actions: [],
+      nextEventAt: 10_000,
+    });
+
+    const result = advanceCombat(
+      createCombatState(
+        'on-target-cost-removal-reaction',
+        [carrier, target],
+        44,
+        {},
+        loadTagRegistry([...BASE_ENEMY_TAGS, tag]),
+      ),
+      0,
+    );
+
+    expect(result.actors.find(({ id }) => id === target.id)?.effects).toContainEqual(
+      expect.objectContaining({ id: 'test:paid-target-marker', potency: 1 }),
+    );
+    expect(result.actors.find(({ id }) => id === carrier.id)?.effects).not.toContainEqual(
+      expect.objectContaining({ id: 'core:charge' }),
+    );
+    expect(result.actors.find(({ id }) => id === carrier.id)?.effects).toContainEqual(
+      expect.objectContaining({ id: 'test:on-target-cost-reward', potency: 1 }),
+    );
+
+    const partialCarrier = actor('a-on-target-cost-partial-source', 'party', {
+      tags: [tagId],
+      effects: [{ id: 'core:charge', category: 'buff', potency: 2, counter: 2 }],
+    });
+    const partialTarget = actor('z-on-target-cost-partial-target', 'enemy', {
+      actions: [],
+      nextEventAt: 10_000,
+    });
+    const partialResult = advanceCombat(
+      createCombatState(
+        'on-target-cost-partial-removal-reaction',
+        [partialCarrier, partialTarget],
+        45,
+        {},
+        loadTagRegistry([...BASE_ENEMY_TAGS, tag]),
+      ),
+      0,
+    );
+
+    expect(partialResult.actors.find(({ id }) => id === partialCarrier.id)?.effects).toContainEqual(
+      expect.objectContaining({ id: 'core:charge', potency: 1 }),
+    );
+    expect(
+      partialResult.actors.find(({ id }) => id === partialCarrier.id)?.effects,
+    ).not.toContainEqual(expect.objectContaining({ id: 'test:on-target-cost-reward' }));
+  });
+
   it('reacts to a status that expires through the universal combat event', () => {
     const tagId = 'test:status-expired-reaction';
     const tag = reactionTag(tagId, [

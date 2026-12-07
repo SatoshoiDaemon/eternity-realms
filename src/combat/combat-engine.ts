@@ -5794,6 +5794,18 @@ function runActionUsedReactions(
       const remaining = Math.floor(Math.max(1, costStatus.potency ?? 1) - cost.amount);
       if (remaining <= 0) {
         removeActorEffects(actor, (status) => status === costStatus);
+        const reactions = runStatusAppliedReactions(
+          state,
+          actor,
+          actor,
+          action,
+          costStatus,
+          'status.removed',
+          actor,
+          { cause: 'consumed', removalOperation: 'on_target_effect' },
+        );
+        applied.push(...reactions.applied);
+        usedRules.push(...reactions.rules);
       } else {
         costStatus.potency = remaining;
       }
