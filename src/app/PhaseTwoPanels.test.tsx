@@ -182,6 +182,42 @@ describe('phase two gameplay panels', () => {
     expect(screen.getAllByText(/s —/).length).toBeGreaterThan(0);
   });
 
+  it('consumes queued racial consequences when the player runs an arena combat', async () => {
+    const state = game({ construction: true });
+    state.character!.raceId = 'angel';
+    state.character!.extensions.pendingCombatStartEffects = [
+      {
+        id: 'core:terror',
+        category: 'control',
+        potency: 15,
+        counter: 1,
+        source: { kind: 'race', id: 'angel' },
+      },
+    ];
+    const updateCharacter = vi.fn(
+      async (
+        update: (
+          character: ReturnType<typeof createCharacter>,
+        ) => ReturnType<typeof createCharacter>,
+      ) => {
+        expect(update(state.character!).extensions).not.toHaveProperty('pendingCombatStartEffects');
+      },
+    );
+    render(
+      <PhaseTwoPanels
+        state={state}
+        content={content}
+        clock={() => 1234}
+        updateCharacter={updateCharacter}
+        view="arena"
+      />,
+    );
+    chooseOption('Construção salva para teste', 'Golpe de teste (construction:arena-test)');
+    fireEvent.click(screen.getByRole('button', { name: 'Executar simulação' }));
+
+    await waitFor(() => expect(updateCharacter).toHaveBeenCalledOnce());
+  });
+
   it('uses world daylight for an Oni in the interactive combat arena', async () => {
     const state = game({ construction: true });
     state.character!.raceId = 'oni';

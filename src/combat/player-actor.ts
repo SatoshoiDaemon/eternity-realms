@@ -22,6 +22,7 @@ import { getRacialNeedPenalties, getRacialNeedStatusEffects } from '../domain/ra
 import { getRacialTalentBonuses } from '../domain/racial-talents';
 import { getRacialCombatActionPriority } from '../domain/racial-action-priority';
 import { getPersistentCombatEffects } from '../domain/persistent-combat-effects';
+import { getPendingCombatStartEffects } from '../domain/racial-moral-consequences';
 import { isCharacterDead } from '../domain/sacrificial-wishes';
 import {
   getRacialAttributeMultipliers,
@@ -609,6 +610,7 @@ export function createCharacterCombatActor(
         source: effect.source ?? { kind: 'race', id: race?.id ?? character.raceId },
       })),
     ],
+    combatStartEffects: getPendingCombatStartEffects(character),
     policy: {
       id: race?.combatPolicy?.id ?? 'base:player-priorities',
       rules: (race?.combatPolicy?.rules ?? []).map((rule) => ({

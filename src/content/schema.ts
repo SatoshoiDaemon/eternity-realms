@@ -658,6 +658,13 @@ const racialHeightScalingSchema = z
     }
   });
 const racialMechanicsSchema = z.object({
+  moralConsequences: z
+    .object({
+      good: z.array(appliedEffectSchema).optional(),
+      neutral: z.array(appliedEffectSchema).optional(),
+      evil: z.array(appliedEffectSchema).optional(),
+    })
+    .optional(),
   languageCapabilities: z
     .object({
       understandsAll: z.boolean().default(false),
@@ -873,6 +880,7 @@ export const ActivitySchema = z
     expeditionId: id.optional(),
     regionId: id.optional(),
     skillId: id.optional(),
+    moralAlignment: z.enum(['good', 'neutral', 'evil']).optional(),
     languageRequirements: z
       .object({
         understands: z.array(id).min(1).optional(),

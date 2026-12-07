@@ -1,32 +1,11 @@
 import type { CombatState } from '../combat/types';
 import type { EffectDefinition } from '../content/schema';
-import { t, type TranslationKey } from './i18n';
+import { t } from './i18n';
+import { combatStatusDuration, combatStatusPotency } from './combat-status-format';
 
 interface CombatStatusPanelProps {
   combat: CombatState;
   effectDefinitions: ReadonlyMap<string, EffectDefinition>;
-}
-
-function durationUnit(definition: EffectDefinition | undefined): 'turns' | 'seconds' {
-  const mechanics = definition?.payload.mechanics;
-  const unit =
-    typeof mechanics === 'object' && mechanics !== null && 'durationUnit' in mechanics
-      ? (mechanics as { durationUnit?: unknown }).durationUnit
-      : undefined;
-  return unit === 'seconds' ? 'seconds' : 'turns';
-}
-
-function durationText(counter: number, unit: 'turns' | 'seconds'): string {
-  const value = counter === 0 ? 1 : counter;
-  const unitKey: TranslationKey =
-    unit === 'seconds'
-      ? value === 1
-        ? 'combat.status.second.one'
-        : 'combat.status.second.many'
-      : value === 1
-        ? 'combat.status.turn.one'
-        : 'combat.status.turn.many';
-  return `${t('combat.status.duration')} ${value} ${t(unitKey)}`;
 }
 
 export function CombatStatusPanel({ combat, effectDefinitions }: CombatStatusPanelProps) {
@@ -61,12 +40,11 @@ export function CombatStatusPanel({ combat, effectDefinitions }: CombatStatusPan
                       const sourceActor = effect.sourceActorId
                         ? (actorsById.get(effect.sourceActorId)?.name ?? effect.sourceActorId)
                         : undefined;
-                      const potency =
-                        effect.potency === undefined || effect.potency === 0 ? 1 : effect.potency;
+                      const potency = combatStatusPotency(effect.potency);
                       const duration =
                         effect.counter === undefined
                           ? t('combat.status.noExpiration')
-                          : durationText(effect.counter, durationUnit(definition));
+                          : combatStatusDuration(effect.counter, definition);
                       const lifetime = effect.persistent
                         ? t('combat.status.persistent')
                         : effect.combatOnly

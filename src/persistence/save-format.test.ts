@@ -63,6 +63,32 @@ describe('versioned save files', () => {
     });
   });
 
+  it('round-trips queued racial consequences for the next combat', () => {
+    const state = createTestState();
+    state.character!.raceId = 'angel';
+    state.character!.extensions.pendingCombatStartEffects = [
+      {
+        id: 'core:confusion',
+        category: 'control',
+        potency: 15,
+        counter: 4,
+        source: { kind: 'race', id: 'angel' },
+      },
+      {
+        id: 'core:terror',
+        category: 'control',
+        potency: 15,
+        counter: 1,
+        source: { kind: 'race', id: 'angel' },
+      },
+    ];
+
+    expect(
+      parseSaveFile(createSaveFile(state, metadata)).gameState.character?.extensions
+        .pendingCombatStartEffects,
+    ).toEqual(state.character!.extensions.pendingCombatStartEffects);
+  });
+
   it('persists the Equal to Heavens Aura concealment choice', () => {
     const state = createTestState();
     state.character!.energy = {

@@ -374,16 +374,20 @@ export function simulateExpedition(input: ExpeditionSimulationInput): Expedition
       ),
     );
     const playerAfterFight = combat.actors.find((actor) => actor.id === player.id)!;
+    const playerAfterCombatStart = {
+      ...playerAfterFight,
+      combatStartEffects: [],
+    };
     const deadEnemies = combat.actors.filter(
       (actor) => actor.side === 'enemy' && actor.state === 'dead',
     );
     removeDefeatedSourceStacks(playerAfterFight, deadEnemies);
     if (playerAfterFight.state === 'dead') {
       deaths += 1;
-      player = restoreAfterDeath(playerAfterFight, playerTemplate);
+      player = restoreAfterDeath(playerAfterCombatStart, playerTemplate);
     } else {
       player = {
-        ...playerAfterFight,
+        ...playerAfterCombatStart,
         state: 'ready',
         nextEventAt: 0,
         effects: playerAfterFight.effects.filter((effect) => effect.persistent),

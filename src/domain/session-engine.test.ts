@@ -47,6 +47,100 @@ describe('universal timed session engine', () => {
     expect((completed.character?.extensions.wallet as Record<string, number>).fragments).toBe(4);
   });
 
+  it('queues Angel guilt effects after an evil activity and persists them through offline time', () => {
+    const content = loadOfficialContent();
+    const initial = createTestState();
+    initial.character!.raceId = 'angel';
+    initial.character!.level = 100;
+    const activity = content.activities.get('lift-purse')!;
+
+    expect((activity as unknown as { moralAlignment?: string }).moralAlignment).toBe('evil');
+
+    const started = enqueueSession(
+      initial,
+      { id: 'angel-pickpocket', activityId: activity.id, durationMs: 300_000 },
+      content,
+      0,
+    );
+    const completed = reconcileSessions(started, 300_000, content);
+
+    expect(completed.character?.extensions.pendingCombatStartEffects).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: 'core:confusion',
+          category: 'control',
+          potency: 15,
+          counter: 4,
+          source: { kind: 'race', id: 'angel' },
+        }),
+        expect.objectContaining({
+          id: 'core:terror',
+          category: 'control',
+          potency: 15,
+          counter: 1,
+          source: { kind: 'race', id: 'angel' },
+        }),
+      ]),
+    );
+
+    const nextFight = enqueueSession(
+      completed,
+      {
+        id: 'angel-next-combat',
+        activityId: 'expedition:apexia:quest:1',
+        durationMs: 60_000,
+      },
+      content,
+      300_000,
+    );
+    const afterFight = reconcileSessions(nextFight, 360_000, content);
+    const combat = afterFight.combatRecords?.find(({ id }) => id === 'angel-next-combat')
+      ?.combats[0];
+
+    expect(combat?.log).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ effectsApplied: expect.arrayContaining(['core:confusion']) }),
+        expect.objectContaining({ effectsApplied: expect.arrayContaining(['core:terror']) }),
+      ]),
+    );
+    expect(afterFight.character?.extensions.pendingCombatStartEffects).toBeUndefined();
+  });
+
+  it('keeps pending combat-start effects until an expedition produces a real encounter', () => {
+    const content = loadOfficialContent();
+    const initial = createTestState();
+    initial.character!.level = 100;
+    initial.character!.extensions.pendingCombatStartEffects = [
+      {
+        id: 'core:confusion',
+        category: 'control',
+        potency: 15,
+        counter: 4,
+        source: { kind: 'race', id: 'angel' },
+      },
+    ];
+    const activity = content.activities.get('expedition:apexia:quest:1')!;
+    const expedition = content.expeditions.get(activity.expeditionId!)!;
+    initial.enemyBanishments = Object.fromEntries(
+      expedition.encounters.map(({ enemyId }) => [enemyId, 10_000]),
+    );
+
+    const started = enqueueSession(
+      initial,
+      { id: 'no-encounter-yet', activityId: activity.id, durationMs: 1_000 },
+      content,
+      0,
+    );
+    const completed = reconcileSessions(started, 1_000, content);
+
+    expect(completed.combatRecords?.find(({ id }) => id === 'no-encounter-yet')?.combats).toEqual(
+      [],
+    );
+    expect(completed.character?.extensions.pendingCombatStartEffects).toEqual(
+      initial.character!.extensions.pendingCombatStartEffects,
+    );
+  });
+
   it('blocks uninvited vampires from the Apexia residence and accepts the purchasable invitation', () => {
     const content = loadOfficialContent();
     const activityId = 'expedition:apexia:residence:1';

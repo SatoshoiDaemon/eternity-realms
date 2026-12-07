@@ -703,6 +703,91 @@ describe('declarative content registry', () => {
     ).toThrow('Race "race:missing-linguist" references missing language "language:missing".');
   });
 
+  it('registers moral activity alignment and validates racial status consequences', () => {
+    const official = loadOfficialContent();
+    const angel = official.races.get('angel')!;
+
+    expect(official.activities.get('lift-purse')?.moralAlignment).toBe('evil');
+    expect(angel.racialMechanics?.moralConsequences?.evil).toEqual([
+      { id: 'core:confusion', category: 'control', potency: 15, counter: 4 },
+      { id: 'core:terror', category: 'control', potency: 15, counter: 1 },
+    ]);
+    expect(RaceSchema.safeParse(angel).success).toBe(true);
+    expect(
+      ActivitySchema.safeParse({
+        id: 'activity:invalid-moral-alignment',
+        kind: 'activity',
+        name: 'Invalid moral alignment',
+        description: '',
+        rewardId: 'reward:test',
+        category: 'social',
+        moralAlignment: 'malicious',
+      }).success,
+    ).toBe(false);
+
+    expect(() =>
+      loadOfficialContent([
+        {
+          manifest: {
+            id: 'test.missing-moral-status',
+            name: 'Missing moral status',
+            version: '1.0.0',
+          },
+          records: [
+            {
+              id: 'race:missing-moral-status',
+              kind: 'race',
+              name: 'Missing Moral Status',
+              description: '',
+              racialMechanics: {
+                moralConsequences: {
+                  evil: [{ id: 'status:missing', category: 'control', potency: 1, counter: 1 }],
+                },
+              },
+            },
+          ],
+        },
+      ]),
+    ).toThrow(
+      'Race "race:missing-moral-status" moral consequence for "evil" references missing status "status:missing".',
+    );
+
+    expect(() =>
+      loadOfficialContent([
+        {
+          manifest: {
+            id: 'test.non-status-moral-effect',
+            name: 'Non-status moral effect',
+            version: '1.0.0',
+          },
+          records: [
+            {
+              id: 'effect:not-a-status',
+              kind: 'effect',
+              name: 'Not a status',
+              description: '',
+              payload: { system: 'other' },
+            },
+            {
+              id: 'race:non-status-moral-effect',
+              kind: 'race',
+              name: 'Non-status moral effect',
+              description: '',
+              racialMechanics: {
+                moralConsequences: {
+                  good: undefined,
+                  neutral: [{ id: 'effect:not-a-status', category: 'control' }],
+                },
+              },
+            },
+          ],
+        },
+      ]),
+    ).toThrow(
+      'Race "race:non-status-moral-effect" moral consequence for "neutral" references missing status "effect:not-a-status".',
+    );
+  });
+
   it('loads official content through the same validation pipeline as external packs', () => {
     const official = loadOfficialContent();
 

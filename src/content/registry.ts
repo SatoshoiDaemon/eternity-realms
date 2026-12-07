@@ -303,6 +303,18 @@ export function loadContentPacks(inputs: unknown[]): ContentCatalog {
     }
   }
   for (const race of races.values()) {
+    for (const [alignment, consequences] of Object.entries(
+      race.racialMechanics?.moralConsequences ?? {},
+    )) {
+      for (const consequence of consequences ?? []) {
+        const definition = effectRecords.get(consequence.id);
+        if (!definition || definition.payload.system !== 'status-effect') {
+          throw new Error(
+            `Race "${race.id}" moral consequence for "${alignment}" references missing status "${consequence.id}".`,
+          );
+        }
+      }
+    }
     for (const tagId of race.combatTags ?? []) {
       if (!enemyTags.has(tagId)) {
         throw new Error(`Race "${race.id}" references missing combat tag "${tagId}".`);

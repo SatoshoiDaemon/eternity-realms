@@ -741,6 +741,7 @@
     "name": "Furto de bolsos",
     "description": "Escolha esta operação em Dross; cada sessão conclui um ciclo e entrega recursos e experiência da skill.",
     "category": "social",
+    "moralAlignment": "evil",
     "rewardId": "reward:lift-purse",
     "regionId": "dross",
     "skillId": "theft-skill",

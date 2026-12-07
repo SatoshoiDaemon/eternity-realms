@@ -407,6 +407,8 @@ export interface CombatActor {
   /** Maximum attack speed ratio this actor can perceive; perception does not evade attacks. */
   perceptionSpeedMultiplier?: number;
   statusImmunities?: string[];
+  /** One-shot statuses applied by universal combat.start rules (for example saved racial consequences). */
+  combatStartEffects?: AppliedCombatEffect[];
   statusPersistenceIds?: string[];
   statusImmunityCategories?: string[];
   statusImmunityExemptions?: string[];

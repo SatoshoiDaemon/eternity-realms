@@ -1744,6 +1744,61 @@ describe('deterministic event combat', () => {
     expect(state.actors.find(({ id }) => id === 'z-target')?.effects).toEqual([]);
   });
 
+  it('applies queued one-shot actor statuses through combat-start rules and respects immunity', () => {
+    const status = {
+      id: 'core:confusion',
+      category: 'control',
+      potency: 15,
+      counter: 4,
+      source: { kind: 'race' as const, id: 'angel' },
+      mechanics: { operations: [] },
+      sourcePotencies: { 'enemy:unit': 2 },
+    };
+    const state = createCombatState(
+      'queued-racial-moral-status',
+      [
+        actor('angel', 'party', { combatStartEffects: [status], actions: [] }),
+        actor('immune', 'enemy', {
+          statusImmunities: ['core:confusion'],
+          combatStartEffects: [{ ...status, source: { kind: 'race', id: 'angel' } }],
+          actions: [],
+        }),
+        actor('source-less', 'party', {
+          speciesId: 'test:source-less',
+          combatStartEffects: [
+            {
+              id: 'core:protection',
+              category: 'buff',
+              mechanics: { operations: [] },
+              mechanicCounters: { decay: 1 },
+              tickDamage: { amount: 1, channel: 'true', properties: ['test'] },
+            },
+          ],
+          actions: [],
+        }),
+      ],
+      19,
+    );
+
+    expect(state.actors.find(({ id }) => id === 'angel')?.effects).toContainEqual(
+      expect.objectContaining({
+        ...status,
+        mechanics: expect.any(Object),
+      }),
+    );
+    expect(state.actors.find(({ id }) => id === 'immune')?.effects).toEqual([]);
+    expect(state.actors.find(({ id }) => id === 'source-less')?.effects).toContainEqual(
+      expect.objectContaining({ id: 'core:protection', potency: 1, counter: 1 }),
+    );
+    expect(state.log).toContainEqual(
+      expect.objectContaining({
+        actorId: 'angel',
+        targetId: 'angel',
+        effectsApplied: ['core:confusion'],
+      }),
+    );
+  });
+
   it('falls back to a valid target when a forced source is absent or no longer eligible', () => {
     const status = (id: string, sourceActorId?: string, forceTargetSource = false) => ({
       id,

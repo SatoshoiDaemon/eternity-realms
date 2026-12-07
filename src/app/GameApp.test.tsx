@@ -745,6 +745,115 @@ describe('Eternity Realms navigation and play flow', () => {
     await waitFor(() => expect(repository.state?.queue).toHaveLength(1));
   });
 
+  it('explains Angel moral consequences and queued status on the character sheet', async () => {
+    const state = gameWithCharacter('Ari');
+    state.character!.raceId = 'angel';
+    state.character!.extensions.pendingCombatStartEffects = [
+      {
+        id: 'core:confusion',
+        category: 'control',
+        potency: 15,
+        counter: 4,
+        source: { kind: 'race', id: 'angel' },
+      },
+    ];
+    await mountApp({ state, content: loadOfficialContent() });
+    tab('Personagem');
+
+    expect(screen.getByRole('heading', { name: 'Consequências morais' })).toBeInTheDocument();
+    expect(screen.getAllByText(/Ações malignas/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Confusão · Potência 15 · Duração 4 turnos/).length).toBeGreaterThan(
+      0,
+    );
+    const pendingEffects = screen
+      .getByRole('heading', { name: 'Consequências pendentes' })
+      .closest<HTMLElement>('.racial-trait-group');
+    expect(pendingEffects).not.toBeNull();
+    expect(within(pendingEffects!).getByRole('listitem')).toHaveTextContent(
+      /Confusão.*Potência 15.*aplica no próximo combate/,
+    );
+  });
+
+  it('uses configured moral labels and defaults for sparse status declarations', async () => {
+    const content = loadOfficialContent();
+    const angel = content.races.get('angel')!;
+    content.races.set('angel', {
+      ...angel,
+      racialMechanics: {
+        ...angel.racialMechanics!,
+        moralConsequences: {
+          good: [{ id: 'mod:unknown-moral-effect', category: 'buff' }],
+          neutral: undefined,
+          evil: [{ id: 'core:protection', category: 'buff', potency: 0, counter: 0 }],
+          other: [{ id: 'mod:neutral-moral-effect', category: 'control' }],
+        },
+      },
+    } as unknown as RaceDefinition);
+    const state = gameWithCharacter('Ari');
+    state.character!.raceId = 'angel';
+    state.character!.extensions.pendingCombatStartEffects = [
+      { id: 'mod:pending-moral-effect', category: 'control' },
+    ];
+    await mountApp({ state, content });
+    tab('Personagem');
+
+    const moralEffects = screen
+      .getByRole('heading', { name: 'Consequências morais' })
+      .closest<HTMLElement>('.racial-trait-group');
+    expect(moralEffects).not.toBeNull();
+    expect(within(moralEffects!).getByText(/mod:unknown-moral-effect/)).toHaveTextContent(
+      /Ações benignas.*Potência 1.*Duração 1 turno/,
+    );
+    expect(within(moralEffects!).getByText(/Proteção/)).toHaveTextContent(
+      /Ações malignas.*Potência 1.*Duração 1 turno/,
+    );
+    expect(within(moralEffects!).getByText(/mod:neutral-moral-effect/)).toHaveTextContent(
+      /Ações neutras.*Potência 1.*Duração 1 turno/,
+    );
+    const pendingEffects = screen
+      .getByRole('heading', { name: 'Consequências pendentes' })
+      .closest<HTMLElement>('.racial-trait-group');
+    expect(pendingEffects).not.toBeNull();
+    expect(within(pendingEffects!).getByRole('listitem')).toHaveTextContent(
+      /mod:pending-moral-effect.*Potência 1.*Duração 1 turno/,
+    );
+  });
+
+  it('shows the moral alignment of a declared activity before starting it', async () => {
+    const state = gameWithCharacter('Ari');
+    state.character!.level = 100;
+    await mountApp({ state, content: loadOfficialContent() });
+    tab('Atividades');
+    const card = screen
+      .getByRole('heading', { name: 'Furto de bolsos' })
+      .closest<HTMLElement>('.activity-card');
+    fireEvent.click(within(card!).getByRole('button', { name: 'Ver detalhes' }));
+
+    expect(screen.getByText('Alinhamento moral: maligno.')).toBeInTheDocument();
+  });
+
+  it('shows benign and neutral activity alignments', async () => {
+    for (const [alignment, label] of [
+      ['good', 'benigno'],
+      ['neutral', 'neutro'],
+    ] as const) {
+      const content = loadOfficialContent();
+      const activity = content.activities.get('lift-purse')!;
+      content.activities.set(activity.id, { ...activity, moralAlignment: alignment });
+      const state = gameWithCharacter('Ari');
+      state.character!.level = 100;
+      await mountApp({ state, content });
+      tab('Atividades');
+      const card = screen
+        .getByRole('heading', { name: 'Furto de bolsos' })
+        .closest<HTMLElement>('.activity-card');
+      fireEvent.click(within(card!).getByRole('button', { name: 'Ver detalhes' }));
+
+      expect(screen.getByText(`Alinhamento moral: ${label}.`)).toBeInTheDocument();
+      cleanup();
+    }
+  });
+
   it('shows explicit racial languages, unknown language IDs, and empty language lists', async () => {
     const content = loadOfficialContent();
     const human = content.races.get('human')!;

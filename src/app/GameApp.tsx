@@ -58,6 +58,8 @@ import {
 } from '../domain/racial-action-priority';
 import { loadControlledCombatants } from '../domain/controlled-entities';
 import { getPersistentCombatEffects } from '../domain/persistent-combat-effects';
+import { getPendingCombatStartEffects } from '../domain/racial-moral-consequences';
+import { combatStatusDuration, combatStatusPotency } from './combat-status-format';
 import { grantSacrificialWish, isCharacterProgressionLocked } from '../domain/sacrificial-wishes';
 import { createRacialTalent } from '../domain/racial-talents';
 import { createFeralProfile } from '../domain/feral-profile';
@@ -1669,6 +1671,17 @@ export function GameApp({
             </p>
             <h1 id="activity-detail-heading">{selectedActivity.name}</h1>
             <p>{selectedActivity.description}</p>
+            {selectedActivity.moralAlignment && (
+              <p className="muted">
+                Alinhamento moral:{' '}
+                {selectedActivity.moralAlignment === 'evil'
+                  ? 'maligno'
+                  : selectedActivity.moralAlignment === 'good'
+                    ? 'benigno'
+                    : 'neutro'}
+                .
+              </p>
+            )}
             <div className="activity-progress-summary">
               <div>
                 <strong>{completedSessions.length}</strong>
@@ -2057,6 +2070,7 @@ export function GameApp({
     const activeTraversalCapabilities = getCharacterTraversalCapabilities(character, activeContent);
     const racialProgressionLocked = isCharacterProgressionLocked(character);
     const persistentCombatEffects = getPersistentCombatEffects(character);
+    const pendingCombatStartEffects = getPendingCombatStartEffects(character);
     const activeRacialActions = activeRace?.combatActions ?? [];
     const racialActionPriority = activeRace
       ? getRacialCombatActionPriority(character, activeRace)
@@ -2329,6 +2343,52 @@ export function GameApp({
                         .map((id) => activeContent.effects.get(id)?.name ?? id)
                         .join(' · ')}
                     </p>
+                  </div>
+                )}
+                {!!activeRace?.racialMechanics?.moralConsequences && (
+                  <div className="racial-trait-group">
+                    <h3>Consequências morais</h3>
+                    <ul>
+                      {Object.entries(activeRace.racialMechanics.moralConsequences).flatMap(
+                        ([alignment, effects]) =>
+                          (effects ?? []).map((effect) => (
+                            <li key={`${alignment}:${effect.id}`}>
+                              <strong>
+                                {alignment === 'evil'
+                                  ? 'Ações malignas'
+                                  : alignment === 'good'
+                                    ? 'Ações benignas'
+                                    : 'Ações neutras'}
+                                :
+                              </strong>{' '}
+                              {activeContent.effects.get(effect.id)?.name ?? effect.id} · Potência{' '}
+                              {combatStatusPotency(effect.potency)} ·{' '}
+                              {combatStatusDuration(
+                                effect.counter ?? 1,
+                                activeContent.effects.get(effect.id),
+                              )}
+                            </li>
+                          )),
+                      )}
+                    </ul>
+                  </div>
+                )}
+                {!!pendingCombatStartEffects.length && (
+                  <div className="racial-trait-group">
+                    <h3>Consequências pendentes</h3>
+                    <ul>
+                      {pendingCombatStartEffects.map((effect, index) => (
+                        <li key={`${effect.source?.id ?? 'system'}:${effect.id}:${index}`}>
+                          {activeContent.effects.get(effect.id)?.name ?? effect.id} · Potência{' '}
+                          {combatStatusPotency(effect.potency)} ·{' '}
+                          {combatStatusDuration(
+                            effect.counter ?? 1,
+                            activeContent.effects.get(effect.id),
+                          )}
+                          ; aplica no próximo combate.
+                        </li>
+                      ))}
+                    </ul>
                   </div>
                 )}
                 {!!persistentCombatEffects.length && (

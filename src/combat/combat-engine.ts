@@ -92,6 +92,17 @@ function cloneActor(actor: CombatActor): CombatActor {
     energyCapacity: actor.energyCapacity && { ...actor.energyCapacity },
     mastery: actor.mastery && { ...actor.mastery },
     statusImmunities: actor.statusImmunities && [...actor.statusImmunities],
+    combatStartEffects: actor.combatStartEffects?.map((effect) => ({
+      ...effect,
+      source: effect.source && { ...effect.source },
+      mechanics: effect.mechanics && structuredClone(effect.mechanics),
+      mechanicCounters: effect.mechanicCounters && { ...effect.mechanicCounters },
+      sourcePotencies: effect.sourcePotencies && { ...effect.sourcePotencies },
+      tickDamage: effect.tickDamage && {
+        ...effect.tickDamage,
+        properties: effect.tickDamage.properties && [...effect.tickDamage.properties],
+      },
+    })),
     statusPersistenceIds: actor.statusPersistenceIds && [...actor.statusPersistenceIds],
     statusImmunityCategories: actor.statusImmunityCategories && [...actor.statusImmunityCategories],
     statusImmunityExemptions: actor.statusImmunityExemptions && [...actor.statusImmunityExemptions],
@@ -809,12 +820,25 @@ export function createCombatState(
   };
   for (const actor of state.actors) reconcileStatusDerivedBars(actor);
   for (const actor of state.actors) {
-    const declared = evaluateTagEffects(
-      actor.tags,
-      'combat.start',
-      { actor: actorView(actor, state.actors), environment: state.environment },
-      state.tagRegistry,
-    );
+    const declared = [
+      ...evaluateTagEffects(
+        actor.tags,
+        'combat.start',
+        { actor: actorView(actor, state.actors), environment: state.environment },
+        state.tagRegistry,
+      ),
+      ...(actor.combatStartEffects ?? []).map((status, index): TagEffect => ({
+        type: 'on_combat_start_effect',
+        value: { target: 'self', status },
+        tagId: status.source?.id ?? `combat-start:${actor.speciesId}`,
+        ruleId: `saved:${status.id}:${index}`,
+        event: 'combat.start',
+        interactionId: `saved:${actor.id}:${status.id}:${index}`,
+        potency: status.potency ?? 1,
+        priority: 0,
+        origin: status.source?.id ?? 'system',
+      })),
+    ];
     for (const entry of declared) {
       if (
         entry.type === 'status_remove' &&

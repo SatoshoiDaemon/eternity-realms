@@ -12,6 +12,7 @@ import { redoGraphHistory, undoGraphHistory, type GraphHistory } from '../nodes/
 import { t, type TranslationKey } from './i18n';
 import { nodeCategoryName } from './phase-two-format';
 import { CombatStatusPanel } from './CombatStatusPanel';
+import { clearPendingCombatStartEffects } from '../domain/racial-moral-consequences';
 import {
   constructionPriority,
   duplicateConstruction,
@@ -261,6 +262,9 @@ export const PhaseTwoPanels = memo(function PhaseTwoPanels({
         worldTimeStartMs,
       );
       setArena(advanceCombat(initial, 30_000));
+      if (actor.combatStartEffects?.length) {
+        void updateCharacter((current) => clearPendingCombatStartEffects(current));
+      }
       setMessage(t('phase.arenaCompleted'));
     } catch (error) {
       setMessage(error instanceof Error ? error.message : t('phase.arenaFailed'));

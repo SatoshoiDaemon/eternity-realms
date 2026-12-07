@@ -86,6 +86,41 @@ const lootTables: LootTable[] = [
 const officialContent = loadOfficialContent();
 
 describe('expedition combat integration', () => {
+  it('consumes queued racial moral effects after the first real combat in an expedition', () => {
+    const playerWithConsequence: CombatActor = {
+      ...player,
+      combatStartEffects: [
+        {
+          id: 'core:protection',
+          category: 'buff',
+          potency: 15,
+          counter: 10,
+          source: { kind: 'race', id: 'angel' },
+        },
+      ],
+    };
+    const result = simulateExpedition({
+      sessionId: 'angel-moral-one-shot',
+      player: playerWithConsequence,
+      expedition: { ...expedition, spawnIntervalMs: 1 },
+      enemies: [{ ...enemy, actions: [] }],
+      lootTables,
+      durationMs: 3,
+      seed: 915,
+      statusRegistry: [...officialContent.effects.values()] as unknown as CombatStatusDefinition[],
+    });
+
+    expect(result.combats).toHaveLength(3);
+    expect(
+      result.combats.map((combat) =>
+        combat.actors
+          .find((actor) => actor.id === player.id)
+          ?.effects.some((effect) => effect.id === 'core:protection'),
+      ),
+    ).toEqual([true, false, false]);
+    expect(result.nextPlayer.combatStartEffects).toEqual([]);
+  });
+
   it('uses a configured Feral natural attack in offline expedition combat', () => {
     const race = officialContent.races.get('feral')!;
     const character = createFeralProfile(

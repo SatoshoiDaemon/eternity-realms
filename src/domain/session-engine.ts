@@ -26,6 +26,10 @@ import { compileConstruction } from '../nodes/graph';
 import { constructionPriority, unlockNodes } from '../nodes/library';
 import { getActivityAccessError, getUnlockedRegionIds } from './activity-access';
 import { getUnaffiliatedEffects } from './unaffiliated';
+import {
+  clearPendingCombatStartEffects,
+  queueRacialMoralConsequences,
+} from './racial-moral-consequences';
 
 const MAX_PENDING_SESSIONS = 5;
 
@@ -537,16 +541,19 @@ export function reconcileSessions(
     const afterImplants = simulation?.nextPlayer.soulAnchorUsed
       ? recordBrokenImplant(withCombatProgress, 'implant-20')
       : withCombatProgress;
+    const afterCombatStartEffectsConsumed = simulation?.combats.length
+      ? clearPendingCombatStartEffects(afterImplants)
+      : afterImplants;
     const withCombatVitals = simulation
       ? {
-          ...afterImplants,
+          ...afterCombatStartEffectsConsumed,
           energy: {
-            ...afterImplants.energy,
+            ...afterCombatStartEffectsConsumed.energy,
             reserves: { ...simulation.nextPlayer.energy },
             mastery: { ...simulation.nextPlayer.mastery },
           },
           extensions: {
-            ...afterImplants.extensions,
+            ...afterCombatStartEffectsConsumed.extensions,
             combatHp: simulation.nextPlayer.hp.current,
             controlledEntities: simulation.controlledEntities,
             persistentCombatEffects: simulation.nextPlayer.effects
@@ -662,10 +669,15 @@ export function reconcileSessions(
       content.energies.get('energy:unaffiliated'),
     );
     const newRegions = nowUnlocked.filter((id) => !previouslyUnlocked.has(id));
+    const characterWithMorality = queueRacialMoralConsequences(
+      currencyUpdate.character,
+      activity,
+      content.races,
+    );
     const characterWithRegions = {
-      ...currencyUpdate.character,
+      ...characterWithMorality,
       extensions: {
-        ...currencyUpdate.character.extensions,
+        ...characterWithMorality.extensions,
         unlockedRegions: [...new Set([...previouslyUnlocked, ...nowUnlocked])],
       },
     };
