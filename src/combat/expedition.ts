@@ -270,9 +270,7 @@ function restoreAfterDeath(actor: CombatActor, template: CombatActor): CombatAct
     hp: { ...template.hp },
     tenacity: { ...template.tenacity },
     energy: { ...template.energy },
-    effects: actor.effects
-      .filter((effect) => effect.persistent)
-      .map((effect) => structuredClone(effect)),
+    effects: actor.effects.map((effect) => structuredClone(effect)),
     state: 'ready',
     nextEventAt: 0,
   };
