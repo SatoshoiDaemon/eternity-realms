@@ -57,6 +57,11 @@ import {
   getRacialNeedStatusEffects,
 } from '../domain/racial-needs';
 import {
+  getActiveRacialTeleportMasks,
+  getRacialTeleportMaskCooldownUntil,
+  markRacialTeleportDestination,
+} from '../domain/racial-teleport-masks';
+import {
   getRacialCombatActionPriority,
   moveRacialCombatActionPriority,
 } from '../domain/racial-action-priority';
@@ -930,6 +935,7 @@ export function GameApp({
                 Number(durationDrafts[session.id] ?? session.durationMs / 60_000) * 60_000,
             },
             activeContent,
+            clock(),
           ),
         'sessions',
       );
@@ -1885,10 +1891,9 @@ export function GameApp({
         <section className="activity-grid" aria-label={t('activity.available')}>
           {visibleActivities.map((activity) => {
             const reward = activeContent.rewards.get(activity.rewardId);
-            const traversalAccessError =
-              character && activity.traversalRequirements
-                ? getActivityAccessError(character, activity, activeContent)
-                : undefined;
+            const activityAccessError = character
+              ? getActivityAccessError(character, activity, activeContent, clock())
+              : undefined;
             const relatedSkills = [...activeContent.skills.values()].filter((skill) =>
               skill.activityIds.includes(activity.id),
             );
@@ -1916,8 +1921,8 @@ export function GameApp({
                   ))}
                 </div>
                 <small className="muted">
-                  {traversalAccessError
-                    ? `Bloqueada: ${traversalAccessError}`
+                  {activityAccessError
+                    ? `Bloqueada: ${activityAccessError}`
                     : t('activity.requirements')}
                 </small>
                 <button
@@ -1933,7 +1938,7 @@ export function GameApp({
                 <button
                   className="quiet-button"
                   disabled={
-                    !character || queuedSessions.length >= 5 || Boolean(traversalAccessError)
+                    !character || queuedSessions.length >= 5 || Boolean(activityAccessError)
                   }
                   onClick={() => void addSessionAction(activity.id)}
                   type="button"
@@ -2216,6 +2221,13 @@ export function GameApp({
     const selectedRacialAnchorRegion = racialAnchorRegions.find(
       (region) => region.id === character.racialAnchorRegionId,
     );
+    const racialTeleportConfig = activeRace?.racialMechanics?.globalTeleport;
+    const racialTeleportMasks = activeRace
+      ? getActiveRacialTeleportMasks(character, activeRace, clock())
+      : [];
+    const racialTeleportMaskItemCount = racialTeleportConfig
+      ? (character.inventory[racialTeleportConfig.maskItemId] ?? 0)
+      : 0;
     const racialElementChoices = activeRace?.racialMechanics?.elementChoices ?? [];
     const racialDerivedTechniques = activeRace?.racialMechanics?.derivedTechniques ?? [];
     const racialTagDetails = (activeRace?.combatTags ?? [])
@@ -2392,6 +2404,75 @@ export function GameApp({
                           {region.name}
                         </button>
                       ))}
+                    </div>
+                  </fieldset>
+                )}
+                {activeRace && racialTeleportConfig && (
+                  <fieldset className="energy-choice-group racial-form-picker">
+                    <legend>
+                      Teleporte global · exige nível {racialTeleportConfig.requiredLevel}
+                    </legend>
+                    <p className="muted">
+                      Compre máscaras na Loja de Fragmentos e marque destinos. Uma expedição de
+                      combate para um destino marcado consome a máscara e deixa essa região
+                      indisponível para novo teleporte por dois dias.
+                    </p>
+                    <p className="muted">
+                      Máscaras no inventário: {racialTeleportMaskItemCount} · destinos marcados:{' '}
+                      {racialTeleportMasks.length}
+                    </p>
+                    <div className="racial-trait-group">
+                      {racialAnchorRegions.map((region) => {
+                        const maskActive = racialTeleportMasks.includes(region.id);
+                        const cooldownUntil = getRacialTeleportMaskCooldownUntil(
+                          character,
+                          activeRace,
+                          region.id,
+                        );
+                        const coolingDown = cooldownUntil !== undefined && cooldownUntil > clock();
+                        return (
+                          <div className="racial-trait-group" key={region.id}>
+                            <strong>{region.name}</strong>
+                            {maskActive ? (
+                              <p className="muted">
+                                Destino marcado; máscara será consumida no combate.
+                              </p>
+                            ) : coolingDown ? (
+                              <p className="muted">
+                                Destino indisponível até{' '}
+                                {new Date(cooldownUntil).toLocaleString('pt-BR', {
+                                  timeZone: 'UTC',
+                                })}{' '}
+                                UTC.
+                              </p>
+                            ) : (
+                              <button
+                                className="category-chip"
+                                type="button"
+                                disabled={
+                                  character.level < racialTeleportConfig.requiredLevel ||
+                                  racialTeleportMaskItemCount < 1
+                                }
+                                onClick={() =>
+                                  void runSafely(() =>
+                                    updateCharacterAction((current) =>
+                                      markRacialTeleportDestination(
+                                        current,
+                                        activeRace,
+                                        region.id,
+                                        new Set(activeContent.regions.keys()),
+                                        clock(),
+                                      ),
+                                    ),
+                                  )
+                                }
+                              >
+                                Marcar destino: {region.name}
+                              </button>
+                            )}
+                          </div>
+                        );
+                      })}
                     </div>
                   </fieldset>
                 )}

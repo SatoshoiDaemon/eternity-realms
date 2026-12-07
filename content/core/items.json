@@ -1640,6 +1640,14 @@
     "source": "Adaptação jogável da Azaração vampírica; o preço inicial e o ponto de venda não são especificados no cânone."
   },
   {
+    "id": "kitsune-teleport-mask",
+    "kind": "item",
+    "name": "Máscara de teleporte Kitsune",
+    "description": "Uma máscara preparada para marcar um destino global. Ao colocá-la em uma região, uma Kitsune de nível 200 ou superior pode teleportar seu grupo para lá; um combate no destino consome a máscara e bloqueia esse destino por dois dias.",
+    "stackable": true,
+    "source": "Adaptação jogável Fase 4.1; preço inicial configurável em Fragmentos."
+  },
+  {
     "id": "yordle-purple-food",
     "kind": "item",
     "name": "Comida roxa do Bandobosque",

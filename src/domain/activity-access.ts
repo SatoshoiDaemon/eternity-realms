@@ -7,6 +7,7 @@ import { getSkillAndTechniqueRequirementMultiplier } from './character-requireme
 import { getProdigyBenefits } from './prodigies';
 import { isCharacterDead } from './sacrificial-wishes';
 import { getRacialNeedPenalties } from './racial-needs';
+import { getActiveRacialTeleportMasks } from './racial-teleport-masks';
 
 export function getUnlockedRegionIds(
   character: Character,
@@ -84,6 +85,7 @@ export function getActivityAccessError(
     ContentCatalog,
     'regions' | 'systems' | 'energies' | 'races' | 'expeditions' | 'languages'
   >,
+  now = 0,
 ): string | undefined {
   if (isCharacterDead(character)) {
     return 'A dead character cannot start or continue activities.';
@@ -120,8 +122,15 @@ export function getActivityAccessError(
   if (activity.regionId) {
     const region = content.regions.get(activity.regionId);
     if (!region) return `Activity references unknown region ${activity.regionId}.`;
+    const race = content.races.get(character.raceId);
+    const hasTeleportMask = race
+      ? getActiveRacialTeleportMasks(character, race, now).includes(region.id)
+      : false;
     if (
-      !getUnlockedRegionIds(character, content.regions, unaffiliatedDefinition).includes(region.id)
+      !getUnlockedRegionIds(character, content.regions, unaffiliatedDefinition).includes(
+        region.id,
+      ) &&
+      !hasTeleportMask
     ) {
       return `Region ${region.name} is locked.`;
     }

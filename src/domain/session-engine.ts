@@ -25,6 +25,10 @@ import type { CombatAction, CombatStatusDefinition } from '../combat/types';
 import { compileConstruction } from '../nodes/graph';
 import { constructionPriority, unlockNodes } from '../nodes/library';
 import { getActivityAccessError, getUnlockedRegionIds } from './activity-access';
+import {
+  consumeRacialTeleportDestinationMask,
+  getActiveRacialTeleportMasks,
+} from './racial-teleport-masks';
 import { getUnaffiliatedEffects } from './unaffiliated';
 import {
   clearPendingCombatStartEffects,
@@ -312,7 +316,7 @@ export function enqueueSession(
     throw new Error(`Unknown activity: ${input.activityId}`);
   }
   const selectedActivity = content.activities.get(input.activityId)!;
-  const accessError = getActivityAccessError(state.character, selectedActivity, content);
+  const accessError = getActivityAccessError(state.character, selectedActivity, content, now);
   if (accessError) throw new Error(accessError);
   if (state.sessions.some((session) => session.id === input.id)) {
     throw new Error(`Session id already exists: ${input.id}`);
@@ -344,6 +348,7 @@ export function editQueuedSession(
   sessionId: string,
   changes: { activityId?: string; durationMs?: number },
   content: ContentCatalog,
+  now = 0,
 ): GameState {
   const session = getSession(state, sessionId);
   if (session.status !== 'queued') {
@@ -362,6 +367,7 @@ export function editQueuedSession(
     state.character,
     content.activities.get(activityId)!,
     content,
+    now,
   );
   if (accessError) throw new Error(accessError);
   if (!Number.isSafeInteger(requestedDurationMs) || requestedDurationMs <= 0) {
@@ -452,7 +458,7 @@ export function reconcileSessions(
     if (!activity) {
       throw new Error(`Unknown activity: ${session.activityId}`);
     }
-    if (getActivityAccessError(next.character!, activity, content)) {
+    if (getActivityAccessError(next.character!, activity, content, now)) {
       next = cancelHeadSession(next, session, now);
       continue;
     }
@@ -663,19 +669,37 @@ export function reconcileSessions(
       activity.fragmentReward ?? 0,
       session.id,
     );
+    const destinationRegionId = activity.regionId;
+    const firstCombatTime = simulation?.combats[0]?.worldTimeStartMs ?? session.startedAt;
+    const travelRace = content.races.get(character.raceId);
+    const usesTeleportMask =
+      simulation?.combats.length && destinationRegionId && travelRace
+        ? getActiveRacialTeleportMasks(character, travelRace, firstCombatTime).includes(
+            destinationRegionId,
+          )
+        : false;
+    const characterAfterTeleport =
+      usesTeleportMask && destinationRegionId && travelRace
+        ? consumeRacialTeleportDestinationMask(
+            currencyUpdate.character,
+            travelRace,
+            destinationRegionId,
+            firstCombatTime,
+          )
+        : currencyUpdate.character;
     const previouslyUnlocked = new Set(
       Array.isArray(character.extensions.unlockedRegions)
         ? character.extensions.unlockedRegions.filter((id): id is string => typeof id === 'string')
         : [],
     );
     const nowUnlocked = getUnlockedRegionIds(
-      currencyUpdate.character,
+      characterAfterTeleport,
       content.regions,
       content.energies.get('energy:unaffiliated'),
     );
     const newRegions = nowUnlocked.filter((id) => !previouslyUnlocked.has(id));
     const characterWithMorality = queueRacialMoralConsequences(
-      currencyUpdate.character,
+      characterAfterTeleport,
       activity,
       content.races,
     );

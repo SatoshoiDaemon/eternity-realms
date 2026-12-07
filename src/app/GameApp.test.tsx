@@ -1445,6 +1445,56 @@ describe('Eternity Realms navigation and play flow', () => {
     expect(screen.getByRole('spinbutton', { name: 'Tamanho da Esfera Elemental' })).toBeEnabled();
   });
 
+  it('marks Kitsune global teleport destinations with a mask and shows cooldowns', async () => {
+    const content = loadOfficialContent();
+    const race = content.races.get('kitsune')!;
+    const config = race.racialMechanics!.globalTeleport!;
+    const region = content.regions.get('xochitlan')!;
+    const name = `Marcar destino: ${region.name}`;
+
+    const belowLevel = gameWithCharacter('Kitsune before third tail');
+    belowLevel.character!.raceId = 'kitsune';
+    belowLevel.character!.level = config.requiredLevel - 1;
+    belowLevel.character!.inventory[config.maskItemId] = 1;
+    await mountApp({ state: belowLevel, content, clock: () => 100_000 });
+    tab('Personagem');
+    expect(screen.getByRole('button', { name })).toBeDisabled();
+
+    cleanup();
+    const noMask = gameWithCharacter('Kitsune without a mask');
+    noMask.character!.raceId = 'kitsune';
+    noMask.character!.level = config.requiredLevel;
+    await mountApp({ state: noMask, content, clock: () => 100_000 });
+    tab('Personagem');
+    expect(screen.getByRole('button', { name })).toBeDisabled();
+
+    cleanup();
+    const ready = gameWithCharacter('Kitsune marks a destination');
+    ready.character!.raceId = 'kitsune';
+    ready.character!.level = config.requiredLevel;
+    ready.character!.inventory[config.maskItemId] = 2;
+    const { repository } = await mountApp({ state: ready, content, clock: () => 100_000 });
+    tab('Personagem');
+    fireEvent.click(screen.getByRole('button', { name }));
+    await waitFor(() => {
+      expect(repository.state?.character?.inventory[config.maskItemId]).toBe(1);
+      expect(repository.state?.character?.extensions.racialTeleportMasks).toContain(region.id);
+    });
+    expect(
+      screen.getByText(/Destino marcado; máscara será consumida no combate/),
+    ).toBeInTheDocument();
+
+    cleanup();
+    const cooling = gameWithCharacter('Kitsune destination cooldown');
+    cooling.character!.raceId = 'kitsune';
+    cooling.character!.level = config.requiredLevel;
+    cooling.character!.extensions.racialTeleportMaskCooldowns = { [region.id]: 200_000 };
+    await mountApp({ state: cooling, content, clock: () => 100_000 });
+    tab('Personagem');
+    expect(screen.getByText(/Destino indisponível até/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name })).not.toBeInTheDocument();
+  });
+
   it('shows the Fairy spell family and persists its selected element on the character sheet', async () => {
     const state = gameWithCharacter('Fada elemental');
     state.character!.raceId = 'fairy';

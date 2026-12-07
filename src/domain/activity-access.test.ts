@@ -13,6 +13,7 @@ import {
   getTraversalCapabilityLabel,
   getUnlockedRegionIds,
 } from './activity-access';
+import { consumeRacialTeleportDestinationMask } from './racial-teleport-masks';
 
 const content = loadOfficialContent();
 
@@ -74,6 +75,63 @@ describe('activity and region progression access', () => {
     expect(getActivityAccessError(ordinary, activity, barrierContent)).toBe(
       'Region Mystical barrier is locked.',
     );
+  });
+
+  it('allows a level-200 Kitsune to reach a marked region and applies its post-combat cooldown', () => {
+    const base = createTestState().character!;
+    const kitsune = {
+      ...base,
+      raceId: 'kitsune',
+      level: 200,
+      extensions: { ...base.extensions, racialTeleportMasks: ['far-shore'] },
+    };
+    const destination: RegionDefinition = {
+      id: 'far-shore',
+      kind: 'region',
+      name: 'Costa Distante',
+      description: '',
+      terrain: [],
+      climate: [],
+      localities: [],
+      materials: [],
+      enemies: [],
+      expeditionIds: [],
+      activityIds: [],
+      unlockRequirements: { level: 500 },
+    };
+    const activity = {
+      ...content.activities.get('mining')!,
+      regionId: destination.id,
+    } satisfies ActivityDefinition;
+    const destinationContent = {
+      ...content,
+      regions: new Map([...content.regions, [destination.id, destination]]),
+    };
+
+    expect(getActivityAccessError(kitsune, activity, destinationContent, 1_000)).toBeUndefined();
+    expect(
+      getActivityAccessError({ ...kitsune, raceId: 'human' }, activity, destinationContent, 1_000),
+    ).toBe('Region Costa Distante is locked.');
+    const exhaustedMask = consumeRacialTeleportDestinationMask(
+      kitsune,
+      content.races.get('kitsune')!,
+      destination.id,
+      1_000,
+    );
+    expect(getActivityAccessError(exhaustedMask, activity, destinationContent, 1_001)).toBe(
+      'Region Costa Distante is locked.',
+    );
+    expect(
+      getActivityAccessError(
+        exhaustedMask,
+        activity,
+        destinationContent,
+        1_000 + 2 * 24 * 60 * 60 * 1000,
+      ),
+    ).toBe('Region Costa Distante is locked.');
+    expect(
+      getActivityAccessError({ ...kitsune, level: 199 }, activity, destinationContent, 1_000),
+    ).toBe('Region Costa Distante is locked.');
   });
 
   it('reports level, skill, and region requirements before a session is enqueued', () => {

@@ -1922,6 +1922,25 @@ describe('declarative content registry', () => {
     const baseRace = testPack.records.find((record) => record.id === 'human')!;
     const invalidPacks = [
       {
+        id: 'bad-race-teleport-mask',
+        records: testPack.records.map((record) =>
+          record.id === 'human'
+            ? {
+                ...baseRace,
+                racialMechanics: {
+                  ...(baseRace as RaceDefinition).racialMechanics,
+                  globalTeleport: {
+                    requiredLevel: 20,
+                    maskItemId: 'missing-mask',
+                    cooldownMs: 1,
+                  },
+                },
+              }
+            : record,
+        ),
+        message: 'Race "human" global teleport references missing mask item "missing-mask".',
+      },
+      {
         id: 'bad-race-tag',
         records: testPack.records.map((record) =>
           record.id === 'human' ? { ...baseRace, combatTags: ['base:missing-race-tag'] } : record,

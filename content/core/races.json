@@ -10079,7 +10079,7 @@
       "metais causam queimaduras e Feridas Dolorosas."
     ],
     "source": "Notion: Eternity Realms — Sistemas originais do RP (2026-11-08; atualização de Kitsune/2026-11-08)",
-    "adaptationNotes": "Cada acerto bem-sucedido, físico ou mágico, gera duas Cargas de Chakra; a mesma Carga concede Pressa de igual Potência. Com duas Cargas, Fogo-fátuo aplica Queimadura 6/3 e Confusão 6/3, sem dano direto não especificado. Com quatro Cargas, Benção 6/6 prioriza HP ≤50% e Kage pode teleportar para adjacência; com oito, escolhe Charme ou Terror 16/1 conforme o HP do alvo e pode transformar até três ataques recebidos em ilusões evasivas por combate. A segunda cauda concede voo no nível 100; a terceira define teleporte global no nível 200 com máscaras e recarga de destino de dois dias, cujo fluxo de obtenção/uso segue pendente; a quarta cauda libera Benção permanente no nível 300; Provocar no 400; no 500, aplicar estados mentais concede quatro Cargas e Frágil 3/1 ao alvo; no 600, Fogo-fátuo da Sétima Cauda recebe Duração 9 (3 + 6 turnos adicionais), persegue e prioriza alvos com Charme, Confusão ou Terror, e alvos desses estados recebem Feridas Dolorosas 4/1; a oitava cauda limita Carga a 20/10 no nível 700; a esfera elemental fica disponível no 800. Paranoia duplica duração de Charme, Temor, Provocar e Confusão recebidos e aplica Ruptura 1/1; ataques com propriedade metálica aplicam Queimadura 1/1 e Feridas Dolorosas 5/4. Servidão pelo nome verdadeiro e outras necessidades raciais seguem pendentes e estão na matriz.",
+    "adaptationNotes": "Cada acerto bem-sucedido, físico ou mágico, gera duas Cargas de Chakra; a mesma Carga concede Pressa de igual Potência. Com duas Cargas, Fogo-fátuo aplica Queimadura 6/3 e Confusão 6/3, sem dano direto não especificado. Com quatro Cargas, Benção 6/6 prioriza HP ≤50% e Kage pode teleportar para adjacência; com oito, escolhe Charme ou Terror 16/1 conforme o HP do alvo e pode transformar até três ataques recebidos em ilusões evasivas por combate. A segunda cauda concede voo no nível 100; a terceira permite marcar destinos globais com máscaras no nível 200: ao iniciar uma expedição de combate em um destino marcado, a máscara é consumida e esse destino entra em recarga por dois dias. A quarta cauda libera Benção permanente no nível 300; Provocar no 400; no 500, aplicar estados mentais concede quatro Cargas e Frágil 3/1 ao alvo; no 600, Fogo-fátuo da Sétima Cauda recebe Duração 9 (3 + 6 turnos adicionais), persegue e prioriza alvos com Charme, Confusão ou Terror, e alvos desses estados recebem Feridas Dolorosas 4/1; a oitava cauda limita Carga a 20/10 no nível 700; a esfera elemental fica disponível no 800. Paranoia duplica duração de Charme, Temor, Provocar e Confusão recebidos e aplica Ruptura 1/1; ataques com propriedade metálica aplicam Queimadura 1/1 e Feridas Dolorosas 5/4. Servidão pelo nome verdadeiro e outras necessidades raciais seguem pendentes e estão na matriz.",
     "combatTags": ["base:fast", "base:arcane", "base:deceiver"],
     "combatTag": {
       "id": "race:kitsune-chakra",
@@ -10812,6 +10812,11 @@
         }
       ],
       "elementChoiceRequiredLevel": 800,
+      "globalTeleport": {
+        "requiredLevel": 200,
+        "maskItemId": "kitsune-teleport-mask",
+        "cooldownMs": 172800000
+      },
       "summonSizeControls": [
         {
           "id": "kitsune:kurama-sphere-size",

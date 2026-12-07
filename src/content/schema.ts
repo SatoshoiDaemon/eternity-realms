@@ -835,6 +835,13 @@ const racialMechanicsSchema = z.object({
     )
     .default([]),
   summonSizeControls: z.array(racialSummonSizeControlSchema).default([]),
+  globalTeleport: z
+    .object({
+      requiredLevel: z.number().int().positive().safe(),
+      maskItemId: id,
+      cooldownMs: z.number().int().positive().safe(),
+    })
+    .optional(),
   attributeBonuses: z.record(z.string(), z.number().finite()).default({}),
   attributeMultipliers: z.record(z.string(), z.number().finite().nonnegative()).default({}),
   mitigation: z

@@ -212,6 +212,12 @@ export function loadContentPacks(inputs: unknown[]): ContentCatalog {
 
   for (const race of races.values()) {
     const sourceActionIds = new Set((race.combatActions ?? []).map(({ id }) => id));
+    const maskItemId = race.racialMechanics?.globalTeleport?.maskItemId;
+    if (maskItemId && !itemRecords.has(maskItemId)) {
+      throw new Error(
+        `Race "${race.id}" global teleport references missing mask item "${maskItemId}".`,
+      );
+    }
     for (const technique of race.racialMechanics?.derivedTechniques ?? []) {
       if (!sourceActionIds.has(technique.sourceActionId)) {
         throw new Error(

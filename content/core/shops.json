@@ -14,6 +14,13 @@
         "sellPrice": 7
       },
       {
+        "itemId": "kitsune-teleport-mask",
+        "currency": "fragments",
+        "price": 100,
+        "stock": -1,
+        "sellPrice": 25
+      },
+      {
         "itemId": "mana-potion",
         "currency": "fragments",
         "price": 35,

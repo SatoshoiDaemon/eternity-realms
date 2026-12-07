@@ -22,6 +22,62 @@ import { createCharacterCombatActor } from '../combat/player-actor';
 import { consumeItem } from './item-use';
 
 describe('universal timed session engine', () => {
+  it('uses a Kitsune destination mask in offline combat and starts its two-day cooldown', () => {
+    const content = loadOfficialContent();
+    const sourceActivity = content.activities.get('expedition:vaeloria:quest:1')!;
+    const sourceExpedition = content.expeditions.get(sourceActivity.expeditionId!)!;
+    const region = {
+      ...content.regions.get('vaeloria')!,
+      id: 'masked-destination',
+      name: 'Destino Marcado',
+      unlockRequirements: { level: 500 },
+    };
+    const expedition = {
+      ...sourceExpedition,
+      id: 'kitsune:masked-destination-expedition',
+      spawnIntervalMs: 1_000,
+      environment: { ...sourceExpedition.environment, regionId: region.id },
+    };
+    const activity = {
+      ...sourceActivity,
+      id: 'kitsune:masked-destination-activity',
+      regionId: region.id,
+      expeditionId: expedition.id,
+      cycleDurationMs: 1_000,
+    };
+    const travelContent = {
+      ...content,
+      regions: new Map([...content.regions, [region.id, region]]),
+      expeditions: new Map([...content.expeditions, [expedition.id, expedition]]),
+      activities: new Map([...content.activities, [activity.id, activity]]),
+    };
+    const state = createTestState();
+    state.character = {
+      ...state.character!,
+      raceId: 'kitsune',
+      level: 200,
+      extensions: {
+        ...state.character!.extensions,
+        racialTeleportMasks: [region.id],
+      },
+    };
+    const startsAt = 1_000;
+    const started = enqueueSession(
+      state,
+      { id: 'kitsune-mask-offline-use', activityId: activity.id, durationMs: 1_000 },
+      travelContent,
+      startsAt,
+    );
+    const completed = reconcileSessions(started, startsAt + 1_000, travelContent);
+
+    expect(completed.sessions[0]).toMatchObject({ status: 'completed' });
+    expect(completed.combatRecords?.[0]?.combats.length).toBeGreaterThan(0);
+    expect(completed.character?.extensions.racialTeleportMasks).toEqual([]);
+    expect(completed.character?.extensions.racialTeleportMaskCooldowns).toEqual({
+      [region.id]: startsAt + 172_800_000,
+    });
+  });
+
   it('lets Yordles enter the solo Bandobosque portal activity and collect purple food offline', () => {
     const content = loadOfficialContent();
     const initial = createTestState();
