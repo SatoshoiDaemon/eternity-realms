@@ -169,7 +169,8 @@
       "Fantasma atravessa sólidos pela capacidade racial `solid-traversal`: a Passagem Espectral em Caelum abre uma rota de expedição real pelo portão selado, preservando nível/região e usando a mesma reconciliação offline do jogo.",
       "Yordles escolhem o Colhedor de Sonhos na ficha: após 12 Cargas automáticas por acertos, o combate distorce espaço (movimento ×0,5) ou tempo (intervalo de ações ×2), sem dano direto; o campo ambiental muda e desaparece no fim da luta.",
       "Espaço Pessoal Yordle recusa pactos/votos e buffs recebidos de terceiros, mantendo benefícios próprios e oferecendo propriedades reutilizáveis para conteúdo de mods.",
-      "Polimorfo Yordle executa crescimento a 10m com Proteção 5/1, encolhimento abaixo de 40cm com Pressa 4/2 e evasões por Velocidade, e transmutação por um turno com Lentidão 99/1 e bloqueio de ataques/energia; o modo é configurável na ficha."
+      "Polimorfo Yordle executa crescimento a 10m com Proteção 5/1, encolhimento abaixo de 40cm com Pressa 4/2 e evasões por Velocidade, e transmutação por um turno com Lentidão 99/1 e bloqueio de ataques/energia; o modo é configurável na ficha.",
+      "Yordle executa teleporte curto individual, voo, caminhada em paredes e Atordoamento por ataques de força massiva; distância e frequência do teleporte são configuráveis."
     ],
     "improved": [
       "Interface adaptada para telas Android e áreas seguras do sistema.",

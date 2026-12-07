@@ -8191,9 +8191,9 @@
       "Espaço Pessoal impede pactos e buffs de terceiros."
     ],
     "source": "Notion: Eternity Realms — Sistemas originais do RP (2026-11-08; atualização de Kitsune/2026-11-08)",
-    "adaptationNotes": "Magia de Captura dobra a Potência de efeitos debilitantes e de controle e remove Carga ao recebê-los. Como a ficha não descreve um meio de gerar Carga, cada acerto bem-sucedido gera uma Carga inicial configurável. Colhedor de Sonhos é configurado na ficha entre dobra espacial (movimento ×0,5) ou dilatação temporal (intervalos de ação ×2); a ação automática gasta 12 Cargas uma vez por combate, não causa dano direto e a regra desaparece com o ambiente do combate. Como a ficha permite escolher qualquer regra mas não descreve uma regra concreta nem valores, essas duas opções são adaptações iniciais configuráveis. A alteração emite o evento universal `environment.changed`. A ficha racial mostra as opções e consequências. Polimorfo usa forma pequena padrão de 0,39m. A preferência automática pode crescer a 10m por 4 Cargas (Proteção 5/1), encolher a 0,39m por 4 Cargas (Pressa 4/2 e uma evasão garantida por Velocidade) ou permanecer pequeno; Transmutação gasta 12 Cargas, aplica Lentidão 99/1 e bloqueia ataques e ações energéticas por um turno. Teleporte, portais e as demais restrições comportamentais ainda aguardam integração. Espaço Pessoal recusa ações com as propriedades universais pact, vow, divine-vow ou profane-vow e bloqueia status da categoria buff vindos de outra entidade; buffs próprios seguem permitidos. Valores defaultValue das preferências raciais são materializados no CombatActor e usados pelo comportamento automático mesmo sem escolha manual; valores salvos substituem o padrão.",
+    "adaptationNotes": "Magia de Captura dobra a Potência de efeitos debilitantes e de controle e remove Carga ao recebê-los. Como a ficha não descreve um meio de gerar Carga, cada acerto bem-sucedido gera uma Carga inicial configurável. Colhedor de Sonhos é configurado na ficha entre dobra espacial (movimento ×0,5) ou dilatação temporal (intervalos de ação ×2); a ação automática gasta 12 Cargas uma vez por combate, não causa dano direto e a regra desaparece com o ambiente do combate. Como a ficha permite escolher qualquer regra mas não descreve uma regra concreta nem valores, essas duas opções são adaptações iniciais configuráveis. A alteração emite o evento universal `environment.changed`. A ficha racial mostra as opções e consequências. Polimorfo usa forma pequena padrão de 0,39m. A preferência automática pode crescer a 10m por 4 Cargas (Proteção 5/1), encolher a 0,39m por 4 Cargas (Pressa 4/2 e uma evasão garantida por Velocidade) ou permanecer pequeno; Transmutação gasta 12 Cargas, aplica Lentidão 99/1 e bloqueia ataques e ações energéticas por um turno. Teleporte curto afasta apenas o Yordle do alvo, uma vez por combate; voo e caminhada em paredes são capacidades de travessia. Portais, Inocência Obrigatória, alimentação especial e demais traços comportamentais ainda aguardam integração. Espaço Pessoal recusa ações com as propriedades universais pact, vow, divine-vow ou profane-vow e bloqueia status da categoria buff vindos de outra entidade; buffs próprios seguem permitidos. Valores defaultValue das preferências raciais são materializados no CombatActor e usados pelo comportamento automático mesmo sem escolha manual; valores salvos substituem o padrão.",
     "combatTags": ["base:fast", "base:flying", "race:yordle-capture"],
-    "traversalCapabilities": ["flight"],
+    "traversalCapabilities": ["flight", "wall-walking"],
     "combatActions": [
       {
         "id": "race:yordle:dream-folded-space",
@@ -8232,6 +8232,18 @@
         ],
         "properties": ["requires-charge-12", "dream-rule"],
         "environmentChanges": [{ "property": "actionIntervalMultiplier", "multiplier": 2 }]
+      },
+      {
+        "id": "race:yordle:short-teleport",
+        "name": "Magia Yordle: Teleporte curto",
+        "description": "Teleporta apenas o Yordle para longe do alvo; não transporta nem move terceiros. Uso inicial: uma vez por combate.",
+        "kind": "move",
+        "target": "enemy",
+        "intervalMs": 1000,
+        "accuracy": 1,
+        "maxUsesPerCombat": 1,
+        "properties": ["teleport"],
+        "movement": { "kind": "teleport", "distance": 3 }
       },
       {
         "id": "race:yordle:polymorph-grow",

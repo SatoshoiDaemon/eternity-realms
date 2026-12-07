@@ -3643,15 +3643,16 @@
   {
     "id": "race:yordle-capture",
     "category": "behavior",
-    "name": "Magia de Captura e Espaço Pessoal Yordle",
-    "description": "Acertos geram Carga; debilitações/controles dobram e limpam Carga; buffs de terceiros e pactos/votos são recusados.",
+    "name": "Magia de Captura, Espaço Pessoal e Inocência Yordle",
+    "description": "Acertos geram Carga; debilitações/controles dobram e limpam Carga; golpes massivos atordoam; buffs de terceiros e pactos/votos são recusados.",
     "origin": "race:yordle",
     "activationConditions": [
       "the Yordle lands an attack",
       "the Yordle receives a debilitation or control status",
-      "the Yordle receives an external buff or selects a pact/vow"
+      "the Yordle receives an external buff or selects a pact/vow",
+      "the Yordle receives a mass-strength attack"
     ],
-    "eventsObserved": ["action.select", "damage.dealt", "status.incoming"],
+    "eventsObserved": ["action.select", "damage.dealt", "damage.received", "status.incoming"],
     "modifiers": [
       {
         "id": "yordle-dream-charge-on-hit",
@@ -3689,6 +3690,29 @@
           "value": {
             "target": "owner",
             "statusId": "core:charge"
+          }
+        }
+      },
+      {
+        "id": "yordle-capture-mass-strength-stun",
+        "event": "damage.received",
+        "conditions": [
+          {
+            "path": "action.damage.properties",
+            "op": "includes",
+            "value": "mass-strength"
+          }
+        ],
+        "interactionId": "race:yordle:capture",
+        "potency": 1,
+        "priority": 30,
+        "effect": {
+          "type": "on_self_effect",
+          "value": {
+            "id": "core:stun",
+            "category": "control",
+            "potency": 0,
+            "counter": 1
           }
         }
       },
@@ -3731,7 +3755,7 @@
       },
       {
         "id": "race:yordle:capture",
-        "counterplay": "Evitar receber status debilitantes ou de controle enquanto houver Carga acumulada."
+        "counterplay": "Evitar receber status debilitantes ou de controle enquanto houver Carga acumulada; golpes sem mass-strength evitam o Atordoamento."
       },
       {
         "id": "race:yordle:personal-space",

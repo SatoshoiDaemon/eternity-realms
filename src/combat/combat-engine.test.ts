@@ -19360,6 +19360,132 @@ describe('Yordle Polymorph in automatic combat', () => {
   const race = content.races.get('yordle')!;
   const statuses = [...content.effects.values()] as unknown as CombatStatusDefinition[];
 
+  it('stuns a Yordle for one turn when struck by a mass-strength attack', () => {
+    const massStrengthStrike: CombatAction = {
+      ...strike,
+      id: 'test:mass-strength-strike',
+      kind: 'ranged',
+      properties: ['ranged'],
+      damage: { ...strike.damage!, properties: ['mass-strength', 'ranged'] },
+    };
+    expect(
+      evaluateTagEffects(
+        race.combatTags ?? [],
+        'damage.received',
+        {
+          action: massStrengthStrike,
+          attacker: actor('z-attacker', 'enemy'),
+          defender: actor('a-yordle', 'party', { speciesId: 'yordle' }),
+        },
+        [...content.enemyTags.values()],
+      ),
+    ).toContainEqual(
+      expect.objectContaining({
+        type: 'on_self_effect',
+        ruleId: 'yordle-capture-mass-strength-stun',
+      }),
+    );
+    const state = advanceCombat(
+      createCombatState(
+        'yordle-mass-strength-stun',
+        [
+          actor('a-yordle', 'party', {
+            speciesId: 'yordle',
+            tags: race.combatTags,
+            actions: [],
+            actionPriority: [],
+          }),
+          actor('z-attacker', 'enemy', {
+            actions: [massStrengthStrike],
+            actionPriority: [massStrengthStrike.id],
+          }),
+        ],
+        917,
+        {},
+        [...content.enemyTags.values()],
+        statuses,
+      ),
+      0,
+    );
+    expect(state.log).toContainEqual(
+      expect.objectContaining({ actorId: 'z-attacker', targetId: 'a-yordle', kind: 'attack' }),
+    );
+    expect(state.actors.find(({ id }) => id === 'a-yordle')?.effects).toContainEqual(
+      expect.objectContaining({ id: 'core:stun', category: 'control', potency: 1, counter: 1 }),
+    );
+
+    const ordinaryRangedStrike: CombatAction = {
+      ...massStrengthStrike,
+      id: 'test:ordinary-ranged-strike',
+      damage: { ...massStrengthStrike.damage!, properties: ['ranged'] },
+    };
+    const ordinary = advanceCombat(
+      createCombatState(
+        'yordle-ordinary-ranged-hit',
+        [
+          actor('a-yordle', 'party', {
+            speciesId: 'yordle',
+            tags: race.combatTags,
+            actions: [],
+            actionPriority: [],
+          }),
+          actor('z-attacker', 'enemy', {
+            actions: [ordinaryRangedStrike],
+            actionPriority: [ordinaryRangedStrike.id],
+          }),
+        ],
+        918,
+        {},
+        [...content.enemyTags.values()],
+        statuses,
+      ),
+      0,
+    );
+    expect(ordinary.actors.find(({ id }) => id === 'a-yordle')?.effects).not.toContainEqual(
+      expect.objectContaining({ id: 'core:stun' }),
+    );
+  });
+
+  it('teleports only the Yordle three meters away from its combat target once', () => {
+    const teleport = race.combatActions!.find(({ id }) => id === 'race:yordle:short-teleport')!;
+    const state = advanceCombat(
+      createCombatState(
+        'yordle-short-teleport',
+        [
+          actor('a-yordle', 'party', {
+            speciesId: 'yordle',
+            tags: race.combatTags,
+            actions: [teleport],
+            actionPriority: [teleport.id],
+          }),
+          actor('z-enemy', 'enemy', { actions: [], actionPriority: [] }),
+        ],
+        916,
+        {},
+        [...content.enemyTags.values()],
+        statuses,
+      ),
+      0,
+    );
+
+    expect(state.actors.find(({ id }) => id === 'a-yordle')).toMatchObject({
+      position: { x: -2, y: 0 },
+      movementState: 'teleported',
+      actionUseCounts: {
+        [`combat:${teleport.id}`]: 1,
+        [`${teleport.id}:z-enemy`]: 1,
+      },
+    });
+    expect(state.actors.find(({ id }) => id === 'z-enemy')?.position).toEqual({ x: 1, y: 0 });
+    expect(state.log).toContainEqual(
+      expect.objectContaining({
+        actorId: 'a-yordle',
+        actionId: teleport.id,
+        effectsApplied: expect.arrayContaining(['movement:teleport:3']),
+      }),
+    );
+  });
+
   it('grows to ten meters and applies five Protection by spending four Cargas', () => {
     const action = race.combatActions!.find(({ id }) => id === 'race:yordle:polymorph-grow')!;
     const state = advanceCombat(
