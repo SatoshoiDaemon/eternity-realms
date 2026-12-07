@@ -689,6 +689,98 @@ describe('expedition combat integration', () => {
     );
   });
 
+  it('reacts to nonpersistent statuses when an expedition leaves the combat snapshot', () => {
+    const tagId = 'test:expedition-status-transition-reaction';
+    const statusId = 'test:expedition-temporary-status';
+    const rewardId = 'test:expedition-transition-reward';
+    const tag: EnemyTagDefinition = {
+      id: tagId,
+      category: 'behavior',
+      name: 'Expedition transition reaction',
+      description: 'Rewards the player when a temporary status is removed between encounters.',
+      origin: 'test',
+      activationConditions: [],
+      eventsObserved: ['status.removed'],
+      modifiers: [
+        {
+          id: `${tagId}:reward`,
+          event: 'status.removed',
+          conditions: [
+            { path: 'status.id', op: 'eq', value: statusId },
+            { path: 'removalOperation', op: 'eq', value: 'combat_end' },
+          ],
+          interactionId: `${tagId}:reward`,
+          potency: 1,
+          priority: 1,
+          effect: {
+            type: 'status_stack',
+            value: {
+              status: {
+                id: rewardId,
+                category: 'buff',
+                potency: 1,
+                counter: 0,
+                persistent: true,
+              },
+              potencyPerTrigger: 1,
+              sourcePath: 'actor.id',
+            },
+          },
+        },
+      ],
+      interactions: [],
+      requirements: [],
+      properties: [],
+    };
+    const sourceEnemy = {
+      ...enemy,
+      hp: { current: 1, maximum: 1 },
+    };
+    const activity = {
+      ...expedition,
+      id: 'test:temporary-status-expedition',
+      encounters: [{ id: 'temporary-status', enemyId: sourceEnemy.id, weight: 1 }],
+    };
+    const result = simulateExpedition({
+      sessionId: 'temporary-status-expedition',
+      player: {
+        ...player,
+        tags: [tagId],
+        effects: [
+          {
+            id: statusId,
+            category: 'buff',
+            potency: 1,
+            counter: 2,
+            persistent: false,
+          },
+        ],
+      },
+      expedition: activity,
+      enemies: [sourceEnemy],
+      lootTables,
+      durationMs: 1,
+      seed: 939,
+      tagRegistry: [...officialContent.enemyTags.values(), tag],
+      statusRegistry: [...officialContent.effects.values()],
+    });
+    const recordedPlayer = result.combats[0]?.actors.find(({ id }) => id === player.id);
+
+    expect(recordedPlayer?.effects).toContainEqual(expect.objectContaining({ id: statusId }));
+    expect(result.nextPlayer.effects).not.toContainEqual(expect.objectContaining({ id: statusId }));
+    expect(result.nextPlayer.effects).toContainEqual(
+      expect.objectContaining({ id: rewardId, persistent: true }),
+    );
+    expect(result.combats[0]?.log.at(-1)).toMatchObject({
+      actionId: 'system:expedition-status-cleanup',
+      effectsApplied: expect.arrayContaining([
+        `status-removed:${player.id}:${statusId}`,
+        `combat-end-removed:${player.id}:${statusId}`,
+        `${player.id}:${rewardId}`,
+      ]),
+    });
+  });
+
   it('lets a surviving Oni devour defeated human prey for its strongest attribute and hunger', () => {
     const oniRace = officialContent.races.get('oni')!;
     const oni = createCharacterCombatActor(

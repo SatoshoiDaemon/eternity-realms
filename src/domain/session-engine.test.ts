@@ -531,6 +531,31 @@ describe('universal timed session engine', () => {
             },
           },
         },
+        {
+          id: `${removalTagId}:temporary-status-reward`,
+          event: 'status.removed',
+          conditions: [
+            { path: 'status.id', op: 'eq', value: 'test:elf-temporary-combat-status' },
+            { path: 'removalOperation', op: 'eq', value: 'combat_end' },
+          ],
+          interactionId: `${removalTagId}:temporary-status-reward`,
+          potency: 1,
+          priority: 1,
+          effect: {
+            type: 'status_stack',
+            value: {
+              status: {
+                id: 'test:elf-temporary-combat-reward',
+                category: 'buff',
+                potency: 1,
+                counter: 0,
+                persistent: true,
+              },
+              potencyPerTrigger: 1,
+              sourcePath: 'actor.id',
+            },
+          },
+        },
       ],
       interactions: [],
       requirements: [],
@@ -540,6 +565,16 @@ describe('universal timed session engine', () => {
     const reactiveElfRace = {
       ...elfRace,
       combatTags: [...(elfRace.combatTags ?? []), removalTagId],
+      combatStartEffects: [
+        ...(elfRace.combatStartEffects ?? []),
+        {
+          id: 'test:elf-temporary-combat-status',
+          category: 'buff',
+          potency: 1,
+          counter: 2,
+          persistent: false,
+        },
+      ],
     };
     const sessionContent = {
       ...content,
@@ -577,6 +612,9 @@ describe('universal timed session engine', () => {
         persistent: true,
         sourcePotencies: { [profaneEnemy.id]: 2 },
       }),
+    );
+    expect(completed.character!.extensions.persistentCombatEffects).toContainEqual(
+      expect.objectContaining({ id: 'test:elf-temporary-combat-reward', persistent: true }),
     );
     const nextCombatActor = createCharacterCombatActor(
       completed.character!,

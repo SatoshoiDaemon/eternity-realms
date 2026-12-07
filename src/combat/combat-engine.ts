@@ -6903,6 +6903,59 @@ export function removeStatusContributionsFromSource(
   }
 }
 
+export function prepareExpeditionTransitionState(state: CombatState): CombatState {
+  const transitioned = structuredClone(state);
+  const action: CombatAction = {
+    id: 'system:expedition-status-cleanup',
+    name: 'Preparação para a próxima atividade',
+    kind: 'support',
+    target: 'self',
+    intervalMs: 0,
+    accuracy: 100,
+  };
+  for (const actor of transitioned.actors) {
+    while (true) {
+      const removed = removeActorEffects(
+        actor,
+        (effect) => effect.combatOnly === true || effect.persistent !== true,
+      );
+      if (removed.length === 0) break;
+      reconcileStatusDerivedBars(actor);
+      const reactions = runStatusRemovedReactions(
+        transitioned,
+        actor,
+        actor,
+        action,
+        removed,
+        'combat_end',
+      );
+      createLog(transitioned, {
+        timeMs: transitioned.nowMs,
+        kind: 'action_skipped',
+        actorId: actor.id,
+        targetId: actor.id,
+        actionId: action.id,
+        hit: true,
+        evaded: false,
+        blocked: false,
+        damageInitial: 0,
+        damageFinal: 0,
+        modifiers: [],
+        tagInteractions: interactionLogs(reactions.rules),
+        resourceChanges: [],
+        effectsApplied: [
+          ...removed.map((effect) => `status-removed:${actor.id}:${effect.id}`),
+          ...removed.map((effect) => `combat-end-removed:${actor.id}:${effect.id}`),
+          ...reactions.applied,
+        ],
+        killed: false,
+        message: `${removed.map(({ id }) => id).join(', ')} foi removido na transição da expedição.`,
+      });
+    }
+  }
+  return transitioned;
+}
+
 function clearCombatOnlyEffects(state: CombatState): void {
   const finalEntry = state.log.at(-1);
   const combatEndAction: CombatAction = {

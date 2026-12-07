@@ -1,6 +1,7 @@
 import {
   advanceCombat,
   createCombatState,
+  prepareExpeditionTransitionState,
   removeStatusContributionsFromSource,
 } from './combat-engine';
 import { rollLoot, type LootContext, type LootDrop, type LootTable } from './loot';
@@ -381,22 +382,6 @@ export function simulateExpedition(input: ExpeditionSimulationInput): Expedition
     )) {
       enemyBanishments[banished.speciesId] = banished.banishedUntil!;
     }
-    const controlledEntityIds = new Set(controlledEntities.map(({ id }) => id));
-    controlledEntities = loadControlledCombatants(
-      combat.actors.filter(
-        (actor) =>
-          actor.side === 'party' &&
-          (controlledEntityIds.has(actor.id) ||
-            actor.effects.some(
-              (effect) =>
-                effect.persistent &&
-                effect.mechanics?.operations.some(
-                  (operation) =>
-                    operation.trigger === 'on_apply' && operation.operation === 'transform_actor',
-                ),
-            )),
-      ),
-    );
     const playerAfterFight = combat.actors.find((actor) => actor.id === player.id)!;
     const hpLostInFight = combat.log.reduce((total, entry) => {
       if (entry.targetId !== player.id || !entry.hpChange) return total;
@@ -417,15 +402,34 @@ export function simulateExpedition(input: ExpeditionSimulationInput): Expedition
       };
       pendingRacialCombatShutdown = racialCombatShutdown;
     }
-    const playerAfterCombatStart = {
-      ...playerAfterFight,
-      combatStartEffects: [],
-    };
     const deadEnemies = combat.actors.filter(
       (actor) => actor.side === 'enemy' && actor.state === 'dead',
     );
     removeDefeatedSourceStacks(combat, playerAfterFight, deadEnemies);
-    if (playerAfterFight.state === 'dead') {
+    const transitionState = prepareExpeditionTransitionState(combat);
+    combat.log.push(...transitionState.log.slice(combat.log.length));
+    const transitionedPlayer = transitionState.actors.find((actor) => actor.id === player.id)!;
+    const playerAfterCombatStart = {
+      ...transitionedPlayer,
+      combatStartEffects: [],
+    };
+    const controlledEntityIds = new Set(controlledEntities.map(({ id }) => id));
+    controlledEntities = loadControlledCombatants(
+      transitionState.actors.filter(
+        (actor) =>
+          actor.side === 'party' &&
+          (controlledEntityIds.has(actor.id) ||
+            actor.effects.some(
+              (effect) =>
+                effect.persistent &&
+                effect.mechanics?.operations.some(
+                  (operation) =>
+                    operation.trigger === 'on_apply' && operation.operation === 'transform_actor',
+                ),
+            )),
+      ),
+    );
+    if (transitionedPlayer.state === 'dead') {
       deaths += 1;
       player = restoreAfterDeath(playerAfterCombatStart, playerTemplate);
     } else {
@@ -433,16 +437,15 @@ export function simulateExpedition(input: ExpeditionSimulationInput): Expedition
         ...playerAfterCombatStart,
         state: 'ready',
         nextEventAt: 0,
-        effects: playerAfterFight.effects.filter((effect) => effect.persistent),
       };
     }
     for (const dead of deadEnemies) {
       const definition = enemies.get(dead.speciesId)!;
-      if (playerAfterFight.state !== 'dead' && input.tagRegistry) {
+      if (transitionedPlayer.state !== 'dead' && input.tagRegistry) {
         const devouringEffects = evaluateTagEffects(
-          playerAfterFight.tags,
+          transitionedPlayer.tags,
           'entity.devoured',
-          { actor: playerAfterFight, target: dead },
+          { actor: transitionedPlayer, target: dead },
           input.tagRegistry,
         );
         for (const effect of devouringEffects) {
