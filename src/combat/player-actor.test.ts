@@ -129,6 +129,58 @@ describe('shared character combat contract', () => {
     expect(silverMaterial.tags).toContain('race:warforged-material-dominant');
   });
 
+  it('applies Intelligent Weapon Rigidity to structural debuffs without extending their duration', () => {
+    const race = content.races.get('intelligent-weapon')!;
+    const weapon = {
+      ...createCharacterCombatActor(
+        { ...character(), raceId: 'intelligent-weapon' },
+        content.items,
+        defaults,
+        [],
+        race,
+      ),
+      nextEventAt: 10_000,
+    };
+    const strike: CombatAction = {
+      id: 'test:structural-weakness',
+      name: 'Structural weakness',
+      kind: 'magic',
+      target: 'enemy',
+      intervalMs: 1_000,
+      accuracy: 1,
+      damage: {
+        amount: 1,
+        channel: 'magical',
+        properties: [],
+        origin: { kind: 'ability', id: 'test:structural-weakness' },
+      },
+      effects: [
+        { id: 'core:fragile', category: 'debuff', potency: 2, counter: 3 },
+        { id: 'core:rupture', category: 'debuff', potency: 3, counter: 2 },
+        { id: 'core:fragmentation', category: 'debuff', potency: 4, counter: 2 },
+      ],
+    };
+    const result = advanceCombat(
+      createCombatState(
+        'intelligent-weapon-rigidity',
+        [{ ...targetDummy('a-attacker', strike), nextEventAt: 0 }, weapon],
+        431,
+        {},
+        [...content.enemyTags.values()],
+      ),
+      0,
+    );
+    const affected = result.actors.find(({ id }) => id === weapon.id)!;
+
+    expect(affected.effects).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: 'core:fragile', potency: 4, counter: 3 }),
+        expect.objectContaining({ id: 'core:rupture', potency: 6, counter: 2 }),
+        expect.objectContaining({ id: 'core:fragmentation', potency: 8, counter: 2 }),
+      ]),
+    );
+  });
+
   it('defaults authored racial actions to race provenance without overriding an explicit source', () => {
     const yordle = content.races.get('yordle')!;
     const sourceAction = yordle.combatActions![0]!;

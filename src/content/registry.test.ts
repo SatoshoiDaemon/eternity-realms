@@ -73,6 +73,23 @@ describe('declarative content registry', () => {
     expect(RaceSchema.safeParse(warforged).success).toBe(true);
   });
 
+  it('registers Intelligent Weapon Rigidity as a scaled exception to status immunity', () => {
+    const race = loadOfficialContent().races.get('intelligent-weapon')!;
+    const mechanics = race.racialMechanics!;
+
+    expect(mechanics.statusImmunityCategories).toContain('debuff');
+    expect(mechanics.statusImmunityExemptions).toEqual(
+      expect.arrayContaining(['core:fragile', 'core:rupture', 'core:fragmentation']),
+    );
+    expect(mechanics.statusPotencyMultipliers).toMatchObject({
+      'core:fragile': 2,
+      'core:rupture': 2,
+      'core:fragmentation': 2,
+    });
+    expect(mechanics.statusDurationMultipliers).toEqual({});
+    expect(RaceSchema.safeParse(race).success).toBe(true);
+  });
+
   it('declares the Darkin kill reaction as a form-gated universal rule', () => {
     const darkin = loadOfficialContent().races.get('darkin')!;
     const tag = darkin.combatTag!;

@@ -8233,10 +8233,10 @@
     ],
     "disadvantages": [
       "Sem Corpo: depende do portador, não age ou ataca autonomamente",
-      "Rigidez dobra efeitos de Frágil, Ruptura e Fragmentação."
+      "Rigidez dobra a Potência de Frágil, Ruptura e Fragmentação."
     ],
     "source": "Notion: Eternity Realms — Sistemas originais do RP (2026-11-08; atualização de Kitsune/2026-11-08)",
-    "adaptationNotes": "Texto canônico resumido; os efeitos marcados como incompletos ou ambíguos permanecem sem valores inventados. A adaptação mecânica aparece em combatTags e activityBonuses. Ficha da raça exposta no perfil e mecânicas quantitativas implementadas em racialMechanics, combatTag e efeitos universais.",
+    "adaptationNotes": "Texto canônico resumido; os efeitos marcados como incompletos ou ambíguos permanecem sem valores inventados. A adaptação mecânica aparece em combatTags e activityBonuses. Ficha da raça exposta no perfil e mecânicas quantitativas implementadas em racialMechanics, combatTag e efeitos universais. Rigidez permite Fragilidade, Ruptura e Fragmentação apesar da imunidade geral a debuffs e dobra a Potência desses três efeitos; a Duração não é alterada porque a ficha não quantifica essa parte.",
     "combatTags": ["base:construct", "base:ethereal"],
     "racialMechanics": {
       "features": [
@@ -8263,7 +8263,7 @@
         {
           "id": "disadvantage-2",
           "name": "Desvantagem",
-          "description": "Rigidez dobra efeitos de Frágil, Ruptura e Fragmentação."
+          "description": "Rigidez dobra a Potência de Frágil, Ruptura e Fragmentação."
         }
       ],
       "attributeBonuses": {},
@@ -8287,9 +8287,16 @@
         "core:charm",
         "core:terror",
         "core:madness",
-        "core:illusion-cc"
+        "core:illusion-cc",
+        "core:fragile",
+        "core:rupture",
+        "core:fragmentation"
       ],
-      "statusPotencyMultipliers": {},
+      "statusPotencyMultipliers": {
+        "core:fragile": 2,
+        "core:rupture": 2,
+        "core:fragmentation": 2
+      },
       "statusDurationMultipliers": {},
       "statusCategoryPotencyMultipliers": {},
       "statusCategoryDurationMultipliers": {},

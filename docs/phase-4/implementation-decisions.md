@@ -729,3 +729,9 @@ O jogo ainda não possui diálogos nem ações sociais que usem linguagem. Para 
 - Ouro aplica ×1,25 aos ataques mágicos. Como “conjura mais rápido” não informa valor, a configuração inicial reduz o intervalo de ação mágica para ×0,9; o valor está em JSON e pode ser revisado sem alterar o motor.
 - Ferro e Bronze não recebem propriedades quantitativas por ausência de regras canônicas. O perfil descreve os materiais sem prometer bônus inexistentes.
 - `action.schedule` recebe a ação preparada no contexto de avaliação para que regras por tipo/canal possam ser declaradas e reutilizadas por outras raças, itens e mods. A regra de velocidade permanece sujeita aos mesmos eventos de agendamento offline e online.
+
+## Decisão executada — Rigidez da Arma Inteligente (07/12/2026)
+
+- A imunidade geral a debuffs teria bloqueado as três exceções de Rigidez. `core:fragile`, `core:rupture` e `core:fragmentation` são explicitamente permitidos e recebem Potência ×2 pelo mesmo contrato racial genérico de imunidade e multiplicador.
+- A duração permanece a indicada pelo efeito aplicado. A ficha fala em Potência e debuff dobrados sem especificar a Duração; por isso a implementação não prolonga o estado.
+- A regra é declarada em `racialMechanics`, passa pelo runtime universal de status e aplica-se igualmente às ações online e às sessões offline.

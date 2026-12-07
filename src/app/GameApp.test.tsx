@@ -1891,6 +1891,20 @@ describe('Eternity Realms navigation and play flow', () => {
     expect(screen.getByRole('button', { name: 'Prata' })).toBeEnabled();
   });
 
+  it('shows Intelligent Weapon Rigidity on the racial character sheet', async () => {
+    const state = gameWithCharacter('Ariadne');
+    state.character!.raceId = 'intelligent-weapon';
+    await mountApp({ state, content: loadOfficialContent() });
+    tab('Personagem');
+
+    expect(screen.getByRole('heading', { name: 'Desvantagens e vulnerabilidades' })).toBeVisible();
+    const rigidityDescriptions = screen.getAllByText(
+      'Rigidez dobra a Potência de Frágil, Ruptura e Fragmentação.',
+    );
+    expect(rigidityDescriptions).toHaveLength(2);
+    rigidityDescriptions.forEach((description) => expect(description).toBeVisible());
+  });
+
   it('shows an active Warforged shutdown and its remaining duration on the character sheet', async () => {
     const state = gameWithCharacter('Aegis');
     state.character!.raceId = 'warforged';
