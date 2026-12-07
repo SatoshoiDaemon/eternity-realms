@@ -8229,14 +8229,462 @@
     "advantages": [
       "Incorpóreo: imune a estados salvo reduções de dano e efeitos mentais, percebe armadilhas e hostilidade",
       "Ferida Etérea ignora reduções raciais e atinge incorpóreos",
-      "Aprendizado Profundo converte erros em Carga e bônus."
+      "Aprendizado Profundo: o portador ganha Carga 1/2 ao errar, ser evadido, ter o golpe defendido ou receber dano; pode gastá-la automaticamente em Pressa 1/1, Proteção 1/1 e Aumento de Ataque 2/1. Após quatro falhas seguidas, o próximo acerto consome toda a Carga em Aumento de Ataque 4/1 por Carga."
     ],
     "disadvantages": [
       "Sem Corpo: depende do portador, não age ou ataca autonomamente",
       "Rigidez dobra a Potência de Frágil, Ruptura e Fragmentação."
     ],
     "source": "Notion: Eternity Realms — Sistemas originais do RP (2026-11-08; atualização de Kitsune/2026-11-08)",
-    "adaptationNotes": "A ficha racial apresenta o conteúdo canônico e suas regras executáveis. O portador é escolhido entre humanoides do bestiário e acompanha as expedições como aliado controlado, mantendo ações e política automáticas originais; pode ser trocado entre atividades. autonomousActions=false remove as ações próprias da arma. Rigidez permite Frágil, Ruptura e Fragmentação apesar da imunidade geral a debuffs e dobra a Potência; a Duração não muda porque a ficha não quantifica essa parte. Ferida Etérea, Aprendizado Profundo, sentidos e vínculo avançado continuam pendentes.",
+    "combatTag": {
+      "id": "race:intelligent-weapon-deep-learning",
+      "name": "Aprendizado Profundo",
+      "category": "behavior",
+      "description": "A Arma Inteligente aprende com falhas e ataques recebidos, acumulando Carga e convertendo-a em melhorias de combate.",
+      "origin": "Notion: Eternity Realms — Sistemas originais do RP",
+      "activationConditions": [
+        "O portador erra, é evadido, tem o golpe defendido ou recebe dano",
+        "O portador age com Carga disponível"
+      ],
+      "eventsObserved": [
+        "attack.missed",
+        "attack.evaded",
+        "attack.defended",
+        "damage.received",
+        "action.used",
+        "attack.outgoing"
+      ],
+      "modifiers": [
+        {
+          "id": "intelligent-weapon-charge-on-miss",
+          "event": "attack.missed",
+          "conditions": [],
+          "interactionId": "race:intelligent-weapon:charge-on-miss",
+          "potency": 1,
+          "priority": 10,
+          "effect": {
+            "type": "status_stack",
+            "value": {
+              "status": {
+                "id": "core:charge",
+                "category": "buff",
+                "potency": 1,
+                "counter": 2,
+                "combatOnly": true
+              },
+              "potencyPerTrigger": 1,
+              "sourcePath": "actor.id"
+            }
+          }
+        },
+        {
+          "id": "intelligent-weapon-streak-on-miss",
+          "event": "attack.missed",
+          "conditions": [],
+          "interactionId": "race:intelligent-weapon:streak-on-miss",
+          "potency": 1,
+          "priority": 11,
+          "effect": {
+            "type": "status_stack",
+            "value": {
+              "status": {
+                "id": "race:intelligent-weapon:miss-streak",
+                "category": "racial",
+                "potency": 1,
+                "counter": 0,
+                "persistent": true,
+                "combatOnly": true
+              },
+              "potencyPerTrigger": 1,
+              "sourcePath": "actor.id"
+            }
+          }
+        },
+        {
+          "id": "intelligent-weapon-charge-on-evaded",
+          "event": "attack.evaded",
+          "conditions": [],
+          "interactionId": "race:intelligent-weapon:charge-on-evaded",
+          "potency": 1,
+          "priority": 12,
+          "effect": {
+            "type": "status_stack",
+            "value": {
+              "status": {
+                "id": "core:charge",
+                "category": "buff",
+                "potency": 1,
+                "counter": 2,
+                "combatOnly": true
+              },
+              "potencyPerTrigger": 1,
+              "sourcePath": "actor.id"
+            }
+          }
+        },
+        {
+          "id": "intelligent-weapon-streak-on-evaded",
+          "event": "attack.evaded",
+          "conditions": [],
+          "interactionId": "race:intelligent-weapon:streak-on-evaded",
+          "potency": 1,
+          "priority": 13,
+          "effect": {
+            "type": "status_stack",
+            "value": {
+              "status": {
+                "id": "race:intelligent-weapon:miss-streak",
+                "category": "racial",
+                "potency": 1,
+                "counter": 0,
+                "persistent": true,
+                "combatOnly": true
+              },
+              "potencyPerTrigger": 1,
+              "sourcePath": "actor.id"
+            }
+          }
+        },
+        {
+          "id": "intelligent-weapon-charge-on-defended",
+          "event": "attack.defended",
+          "conditions": [],
+          "interactionId": "race:intelligent-weapon:charge-on-defended",
+          "potency": 1,
+          "priority": 14,
+          "effect": {
+            "type": "status_stack",
+            "value": {
+              "status": {
+                "id": "core:charge",
+                "category": "buff",
+                "potency": 1,
+                "counter": 2,
+                "combatOnly": true
+              },
+              "potencyPerTrigger": 1,
+              "sourcePath": "actor.id"
+            }
+          }
+        },
+        {
+          "id": "intelligent-weapon-streak-on-defended",
+          "event": "attack.defended",
+          "conditions": [],
+          "interactionId": "race:intelligent-weapon:streak-on-defended",
+          "potency": 1,
+          "priority": 15,
+          "effect": {
+            "type": "status_stack",
+            "value": {
+              "status": {
+                "id": "race:intelligent-weapon:miss-streak",
+                "category": "racial",
+                "potency": 1,
+                "counter": 0,
+                "persistent": true,
+                "combatOnly": true
+              },
+              "potencyPerTrigger": 1,
+              "sourcePath": "actor.id"
+            }
+          }
+        },
+        {
+          "id": "intelligent-weapon-charge-on-injury",
+          "event": "damage.received",
+          "conditions": [],
+          "interactionId": "race:intelligent-weapon:charge-on-injury",
+          "potency": 1,
+          "priority": 16,
+          "effect": {
+            "type": "status_stack",
+            "value": {
+              "status": {
+                "id": "core:charge",
+                "category": "buff",
+                "potency": 1,
+                "counter": 2,
+                "combatOnly": true
+              },
+              "potencyPerTrigger": 1,
+              "sourcePath": "defender.id"
+            }
+          }
+        },
+        {
+          "id": "intelligent-weapon-spend-for-protection",
+          "event": "action.used",
+          "conditions": [
+            {
+              "path": "actor.hpRatio",
+              "op": "lte",
+              "value": 0.5
+            },
+            {
+              "path": "actor.statusPotencies.core:charge",
+              "op": "gte",
+              "value": 1
+            },
+            {
+              "path": "actor.effects",
+              "op": "not_includes_id",
+              "value": "core:protection"
+            }
+          ],
+          "anyConditions": [
+            {
+              "path": "actor.effects",
+              "op": "not_includes_id",
+              "value": "race:intelligent-weapon:miss-streak"
+            },
+            {
+              "path": "actor.statusPotencies.race:intelligent-weapon:miss-streak",
+              "op": "lt",
+              "value": 4
+            }
+          ],
+          "interactionId": "race:intelligent-weapon:spend-protection",
+          "potency": 1,
+          "priority": 10,
+          "effect": {
+            "type": "status_exchange",
+            "value": {
+              "consumeStatusId": "core:charge",
+              "consumeFrom": "actor",
+              "consumeAmount": 1,
+              "rewardTo": "actor",
+              "rewards": [
+                {
+                  "status": {
+                    "id": "core:protection",
+                    "category": "buff",
+                    "potency": 1,
+                    "counter": 1
+                  }
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "intelligent-weapon-spend-for-attack",
+          "event": "action.used",
+          "conditions": [
+            {
+              "path": "action.kind",
+              "op": "eq_any",
+              "value": ["attack", "magic", "ranged"]
+            },
+            {
+              "path": "actor.statusPotencies.core:charge",
+              "op": "gte",
+              "value": 2
+            },
+            {
+              "path": "actor.effects",
+              "op": "not_includes_id",
+              "value": "core:attack-increase"
+            }
+          ],
+          "anyConditions": [
+            {
+              "path": "actor.effects",
+              "op": "not_includes_id",
+              "value": "race:intelligent-weapon:miss-streak"
+            },
+            {
+              "path": "actor.statusPotencies.race:intelligent-weapon:miss-streak",
+              "op": "lt",
+              "value": 4
+            }
+          ],
+          "interactionId": "race:intelligent-weapon:spend-attack",
+          "potency": 1,
+          "priority": 20,
+          "effect": {
+            "type": "status_exchange",
+            "value": {
+              "consumeStatusId": "core:charge",
+              "consumeFrom": "actor",
+              "consumeAmount": 2,
+              "rewardTo": "actor",
+              "rewards": [
+                {
+                  "status": {
+                    "id": "core:attack-increase",
+                    "category": "buff",
+                    "potency": 2,
+                    "counter": 1
+                  }
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "intelligent-weapon-spend-for-haste",
+          "event": "action.used",
+          "conditions": [
+            {
+              "path": "actor.statusPotencies.core:charge",
+              "op": "gte",
+              "value": 1
+            },
+            {
+              "path": "actor.effects",
+              "op": "not_includes_id",
+              "value": "core:haste"
+            }
+          ],
+          "anyConditions": [
+            {
+              "path": "actor.effects",
+              "op": "not_includes_id",
+              "value": "race:intelligent-weapon:miss-streak"
+            },
+            {
+              "path": "actor.statusPotencies.race:intelligent-weapon:miss-streak",
+              "op": "lt",
+              "value": 4
+            }
+          ],
+          "interactionId": "race:intelligent-weapon:spend-haste",
+          "potency": 1,
+          "priority": 30,
+          "effect": {
+            "type": "status_exchange",
+            "value": {
+              "consumeStatusId": "core:charge",
+              "consumeFrom": "actor",
+              "consumeAmount": 1,
+              "rewardTo": "actor",
+              "rewards": [
+                {
+                  "status": {
+                    "id": "core:haste",
+                    "category": "buff",
+                    "potency": 1,
+                    "counter": 1
+                  }
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "intelligent-weapon-deep-release",
+          "event": "attack.outgoing",
+          "conditions": [
+            {
+              "path": "attacker.statusPotencies.race:intelligent-weapon:miss-streak",
+              "op": "gte",
+              "value": 4
+            }
+          ],
+          "interactionId": "race:intelligent-weapon:deep-release",
+          "potency": 1,
+          "priority": 10,
+          "effect": {
+            "type": "status_exchange",
+            "value": {
+              "consumeStatusId": "core:charge",
+              "consumeFrom": "actor",
+              "rewardTo": "actor",
+              "rewards": [
+                {
+                  "status": {
+                    "id": "core:attack-increase",
+                    "category": "buff",
+                    "potency": 0,
+                    "counter": 1
+                  },
+                  "potencyPerConsumed": 4
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "intelligent-weapon-clear-miss-streak",
+          "event": "attack.outgoing",
+          "conditions": [
+            {
+              "path": "attacker.statusPotencies.race:intelligent-weapon:miss-streak",
+              "op": "gte",
+              "value": 1
+            }
+          ],
+          "interactionId": "race:intelligent-weapon:clear-miss-streak",
+          "potency": 1,
+          "priority": 20,
+          "effect": {
+            "type": "status_remove",
+            "value": {
+              "target": "owner",
+              "statusId": "race:intelligent-weapon:miss-streak",
+              "source": {
+                "kind": "race",
+                "id": "race:intelligent-weapon-deep-learning"
+              }
+            }
+          }
+        }
+      ],
+      "interactions": [
+        {
+          "id": "race:intelligent-weapon:charge-on-miss",
+          "counterplay": "Evite ataques previsíveis para impedir o aprendizado de falhas."
+        },
+        {
+          "id": "race:intelligent-weapon:streak-on-miss",
+          "counterplay": "Interrompa a sequência de falhas com um golpe certeiro."
+        },
+        {
+          "id": "race:intelligent-weapon:charge-on-evaded",
+          "counterplay": "Evite depender apenas de evasões como defesa."
+        },
+        {
+          "id": "race:intelligent-weapon:streak-on-evaded",
+          "counterplay": "Interrompa a sequência de falhas com um golpe certeiro."
+        },
+        {
+          "id": "race:intelligent-weapon:charge-on-defended",
+          "counterplay": "Defesas repetidas permitem que a Arma acumule Carga."
+        },
+        {
+          "id": "race:intelligent-weapon:streak-on-defended",
+          "counterplay": "Interrompa a sequência de golpes defendidos com um acerto."
+        },
+        {
+          "id": "race:intelligent-weapon:charge-on-injury",
+          "counterplay": "Pressione o portador, mas considere que o dano também alimenta suas reações."
+        },
+        {
+          "id": "race:intelligent-weapon:spend-protection",
+          "counterplay": "Pressão defensiva é escolhida automaticamente em HP baixo."
+        },
+        {
+          "id": "race:intelligent-weapon:spend-attack",
+          "counterplay": "O portador transforma Carga em poder antes de atacar."
+        },
+        {
+          "id": "race:intelligent-weapon:spend-haste",
+          "counterplay": "O portador acelera seu próximo intervalo de ação."
+        },
+        {
+          "id": "race:intelligent-weapon:deep-release",
+          "counterplay": "Uma sequência de quatro falhas libera toda a Carga no próximo acerto."
+        },
+        {
+          "id": "race:intelligent-weapon:clear-miss-streak",
+          "counterplay": "Acertar interrompe a sequência de falhas."
+        }
+      ],
+      "requirements": [],
+      "properties": ["racial", "combat-reaction", "deep-learning"]
+    },
+    "adaptationNotes": "A ficha racial apresenta o conteúdo canônico e suas regras executáveis. O portador é escolhido entre humanoides do bestiário e acompanha as expedições como aliado controlado, mantendo ações e política automáticas originais; pode ser trocado entre atividades. A tag declarativa da Arma Inteligente também é anexada ao portador: errar, ser defendido, ser evadido ou receber dano concede Carga 1/2; as reações gastam Carga para Pressa 1/1, Proteção 1/1 e Aumento de Ataque 2/1. Após quatro falhas consecutivas, o próximo acerto converte toda a Carga em Aumento de Ataque 4/1 por Carga antes do cálculo do dano. autonomousActions=false remove as ações próprias da arma. Rigidez permite Frágil, Ruptura e Fragmentação apesar da imunidade geral a debuffs e dobra a Potência; a Duração não muda porque a ficha não quantifica essa parte. Ferida Etérea, sentidos, morte do núcleo e projeção nível 100 continuam pendentes.",
     "combatTags": ["base:construct", "base:ethereal"],
     "racialMechanics": {
       "autonomousActions": false,
@@ -8254,7 +8702,7 @@
         {
           "id": "advantage-3",
           "name": "Vantagem",
-          "description": "Aprendizado Profundo converte erros em Carga e bônus."
+          "description": "O portador acumula Carga 1/2 ao errar, ser evadido, ter o golpe defendido ou receber dano. A Carga habilita Pressa 1/1, Proteção 1/1 e Aumento de Ataque 2/1 automáticos; após quatro falhas seguidas, o próximo acerto consome toda a Carga em Aumento de Ataque 4/1 por Carga."
         },
         {
           "id": "disadvantage-1",
@@ -8273,7 +8721,8 @@
           "name": "Portador",
           "description": "Escolha um combatente humano do bestiário como portador. Ele acompanha suas expedições, luta com seu próprio comportamento automático e pode ser substituído entre atividades.",
           "optionsSource": "enemy-registry",
-          "requiredTags": ["base:human"]
+          "requiredTags": ["base:human"],
+          "actorTags": ["race:intelligent-weapon-deep-learning"]
         }
       ],
       "attributeBonuses": {},

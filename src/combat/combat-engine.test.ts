@@ -13066,6 +13066,815 @@ describe('deterministic event combat', () => {
     },
   );
 
+  it('builds Intelligent Weapon learning charges from misses, defended blows, and received damage', () => {
+    const content = loadOfficialContent();
+    const race = content.races.get('intelligent-weapon')!;
+    const tagId = race.combatTag!.id;
+    const streakId = 'race:intelligent-weapon:miss-streak';
+    const registry = [...content.enemyTags.values()];
+    const missAction: CombatAction = { ...strike, id: 'test:learning-miss', accuracy: 0 };
+
+    const missed = advanceCombat(
+      createCombatState(
+        'weapon-learning-missed',
+        [
+          actor('a-missed-weapon', 'party', {
+            tags: [tagId],
+            actions: [missAction],
+            actionPriority: [missAction.id],
+            guarantees: { hits: 0, semiHits: 0, evasions: 0 },
+          }),
+          actor('z-missed-target', 'enemy', { actions: [], nextEventAt: 10_000 }),
+        ],
+        31,
+        {},
+        registry,
+      ),
+      0,
+    );
+    expect(missed.actors.find(({ id }) => id === 'a-missed-weapon')?.effects).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: 'core:charge', potency: 1, counter: 2 }),
+        expect.objectContaining({ id: streakId, potency: 1, persistent: true, combatOnly: true }),
+      ]),
+    );
+
+    const defended = advanceCombat(
+      createCombatState(
+        'weapon-learning-defended',
+        [
+          actor('a-defended-weapon', 'party', { tags: [tagId] }),
+          actor('z-defending-target', 'enemy', {
+            tags: ['base:invisible'],
+            actions: [],
+            nextEventAt: 10_000,
+          }),
+        ],
+        32,
+        {},
+        registry,
+      ),
+      0,
+    );
+    expect(defended.actors.find(({ id }) => id === 'a-defended-weapon')?.effects).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: 'core:charge', potency: 1 }),
+        expect.objectContaining({ id: streakId, potency: 1 }),
+      ]),
+    );
+
+    const injured = advanceCombat(
+      createCombatState(
+        'weapon-learning-injured',
+        [
+          actor('a-injuring-foe', 'party'),
+          actor('z-injured-weapon', 'enemy', {
+            tags: [tagId],
+            actions: [],
+            nextEventAt: 10_000,
+          }),
+        ],
+        33,
+        {},
+        registry,
+      ),
+      0,
+    );
+    expect(injured.actors.find(({ id }) => id === 'z-injured-weapon')?.effects).toContainEqual(
+      expect.objectContaining({ id: 'core:charge', potency: 1, counter: 2 }),
+    );
+  });
+
+  it('spends all learned charges on the next hit after four misses', () => {
+    const content = loadOfficialContent();
+    const tagId = content.races.get('intelligent-weapon')!.combatTag!.id;
+    const streakId = 'race:intelligent-weapon:miss-streak';
+    const learnedStrike: CombatAction = {
+      ...strike,
+      damage: {
+        ...strike.damage!,
+        attributeScaling: { attribute: 'strength', perPoint: 1, baseValue: 10 },
+      },
+    };
+    const weapon = actor('a-learning-weapon', 'party', {
+      tags: [tagId],
+      actions: [learnedStrike],
+      effects: [
+        {
+          id: 'core:charge',
+          category: 'buff',
+          potency: 2,
+          counter: 2,
+          persistent: true,
+          sourceActorId: 'a-learning-weapon',
+        },
+        {
+          id: streakId,
+          category: 'racial',
+          potency: 4,
+          counter: 0,
+          persistent: true,
+          sourceActorId: 'a-learning-weapon',
+          source: { kind: 'race', id: tagId },
+        },
+      ],
+    });
+    const result = advanceCombat(
+      createCombatState(
+        'weapon-learning-release',
+        [weapon, actor('z-learning-target', 'enemy', { actions: [], nextEventAt: 10_000 })],
+        34,
+        {},
+        [...content.enemyTags.values()],
+      ),
+      0,
+    );
+
+    expect(result.log[0]).toMatchObject({ damageInitial: 120, damageFinal: 120 });
+    expect(result.actors.find(({ id }) => id === weapon.id)?.effects).not.toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: 'core:charge' }),
+        expect.objectContaining({ id: streakId }),
+      ]),
+    );
+  });
+
+  it('automatically spends ordinary learning charges on attack, haste, and low-health protection', () => {
+    const content = loadOfficialContent();
+    const tagId = content.races.get('intelligent-weapon')!.combatTag!.id;
+    const registry = [...content.enemyTags.values()];
+    const learnedStrike: CombatAction = {
+      ...strike,
+      damage: {
+        ...strike.damage!,
+        attributeScaling: { attribute: 'strength', perPoint: 1, baseValue: 10 },
+      },
+    };
+    const actorWithCharges = (id: string, hp: number, charge: number) =>
+      actor(id, 'party', {
+        tags: [tagId],
+        actions: [learnedStrike],
+        hp: { current: hp, maximum: 100 },
+        effects: [
+          {
+            id: 'core:charge',
+            category: 'buff',
+            potency: charge,
+            counter: 2,
+            persistent: true,
+            sourceActorId: id,
+          },
+        ],
+      });
+
+    const ordinary = advanceCombat(
+      createCombatState(
+        'weapon-learning-ordinary-spend',
+        [
+          actorWithCharges('a-ordinary-weapon', 100, 3),
+          actor('z-ordinary-target', 'enemy', { actions: [], nextEventAt: 10_000 }),
+        ],
+        35,
+        {},
+        registry,
+      ),
+      0,
+    );
+    expect(ordinary.log[0]).toMatchObject({ damageInitial: 60, damageFinal: 60 });
+    expect(ordinary.actors.find(({ id }) => id === 'a-ordinary-weapon')?.effects).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: 'core:attack-increase', potency: 2, counter: 1 }),
+        expect.objectContaining({ id: 'core:haste', potency: 1, counter: 1 }),
+      ]),
+    );
+
+    const protectedCarrier = advanceCombat(
+      createCombatState(
+        'weapon-learning-protection',
+        [
+          actorWithCharges('a-protected-weapon', 20, 1),
+          actor('z-protection-target', 'enemy', { actions: [], nextEventAt: 10_000 }),
+        ],
+        36,
+        {},
+        registry,
+      ),
+      0,
+    );
+    expect(
+      protectedCarrier.actors.find(({ id }) => id === 'a-protected-weapon')?.effects,
+    ).toContainEqual(expect.objectContaining({ id: 'core:protection', potency: 1, counter: 1 }));
+  });
+
+  it('exchanges a target resource and removes owner statuses on action-used events', () => {
+    const tagId = 'test:action-used-status-operations';
+    const tag = reactionTag(tagId, [
+      reactionRule(
+        `${tagId}:a-partial-exchange`,
+        'action.used',
+        'status_exchange',
+        {
+          consumeStatusId: 'core:charge',
+          consumeFrom: 'target',
+          consumeAmount: 1,
+          rewardTo: 'target',
+          rewards: [{ status: { id: 'core:haste', category: 'buff', potency: 1, counter: 1 } }],
+        },
+        [],
+        1,
+      ),
+      reactionRule(
+        `${tagId}:b-insufficient-exchange`,
+        'action.used',
+        'status_exchange',
+        {
+          consumeStatusId: 'core:charge',
+          consumeFrom: 'target',
+          consumeAmount: 2,
+          rewardTo: 'target',
+          rewards: [
+            { status: { id: 'core:protection', category: 'buff', potency: 1, counter: 1 } },
+          ],
+        },
+        [],
+      ),
+      reactionRule(
+        `${tagId}:remove-owner-status`,
+        'action.used',
+        'status_remove',
+        { target: 'owner', statusId: 'test:carrier-marker' },
+        [],
+        1,
+      ),
+      reactionRule(
+        `${tagId}:remove-missing-owner-status`,
+        'action.used',
+        'status_remove',
+        { target: 'owner', statusId: 'test:missing-carrier-marker' },
+        [],
+      ),
+      reactionRule(
+        `${tagId}:remove-unmetered-owner-status`,
+        'action.used',
+        'status_remove',
+        { target: 'owner', statusId: 'test:unmetered-carrier-marker' },
+        [],
+      ),
+    ]);
+    const carrier = actor('a-operation-carrier', 'party', {
+      tags: [tagId],
+      effects: [
+        {
+          id: 'test:carrier-marker',
+          category: 'racial',
+          potency: 1,
+          counter: 0,
+          persistent: true,
+        },
+        {
+          id: 'test:unmetered-carrier-marker',
+          category: 'racial',
+          potency: 1,
+          counter: 0,
+          persistent: true,
+        },
+      ],
+    });
+    const target = actor('z-operation-target', 'enemy', {
+      actions: [],
+      nextEventAt: 10_000,
+      effects: [
+        {
+          id: 'core:charge',
+          category: 'buff',
+          potency: 2,
+          counter: 2,
+          sourceActorId: carrier.id,
+          sourcePotencies: { [carrier.id]: 2 },
+          untrackedPotency: 0,
+        },
+      ],
+    });
+    const result = advanceCombat(
+      createCombatState(
+        'action-used-status-operations',
+        [carrier, target],
+        37,
+        {},
+        loadTagRegistry([...BASE_ENEMY_TAGS, tag]),
+      ),
+      0,
+    );
+    const finalTarget = result.actors.find(({ id }) => id === target.id)!;
+
+    expect(finalTarget.effects).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: 'core:charge',
+          potency: 1,
+          sourcePotencies: { [carrier.id]: 1 },
+        }),
+        expect.objectContaining({ id: 'core:haste', potency: 1, sourceActorId: carrier.id }),
+      ]),
+    );
+    expect(finalTarget.effects).not.toContainEqual(
+      expect.objectContaining({ id: 'core:protection' }),
+    );
+    expect(result.actors.find(({ id }) => id === carrier.id)?.effects).not.toContainEqual(
+      expect.objectContaining({ id: 'test:carrier-marker' }),
+    );
+    expect(result.actors.find(({ id }) => id === carrier.id)?.effects).not.toContainEqual(
+      expect.objectContaining({ id: 'test:unmetered-carrier-marker' }),
+    );
+
+    const splitCarrier = actor('a-split-operation-carrier', 'party', { tags: [tagId] });
+    const splitTarget = actor('z-split-operation-target', 'enemy', {
+      actions: [],
+      nextEventAt: 10_000,
+      effects: [
+        {
+          id: 'core:charge',
+          category: 'buff',
+          potency: 2,
+          counter: 2,
+          sourceActorId: splitCarrier.id,
+          sourcePotencies: { [splitCarrier.id]: 1, 'another-source': 1 },
+          untrackedPotency: 0,
+        },
+      ],
+    });
+    const split = advanceCombat(
+      createCombatState(
+        'action-used-status-operations-split-source',
+        [splitCarrier, splitTarget],
+        40,
+        {},
+        loadTagRegistry([...BASE_ENEMY_TAGS, tag]),
+      ),
+      0,
+    );
+    expect(split.actors.find(({ id }) => id === splitTarget.id)?.effects).toContainEqual(
+      expect.objectContaining({
+        id: 'core:charge',
+        potency: 1,
+        sourcePotencies: { 'another-source': 1 },
+      }),
+    );
+  });
+
+  it('runs status exchanges and counterpart removals on received-damage reactions', () => {
+    const tagId = 'test:damage-received-status-operations';
+    const tag = reactionTag(tagId, [
+      reactionRule(
+        `${tagId}:exchange`,
+        'damage.received',
+        'status_exchange',
+        {
+          consumeStatusId: 'core:charge',
+          consumeFrom: 'actor',
+          consumeAmount: 1,
+          rewardTo: 'actor',
+          rewards: [
+            { status: { id: 'core:protection', category: 'buff', potency: 1, counter: 1 } },
+            { status: { id: 'core:haste', category: 'buff', potency: 1, counter: 1 } },
+            { status: { id: 'core:attack-increase', category: 'buff', potency: 1, counter: 1 } },
+          ],
+        },
+        [],
+        1,
+      ),
+      reactionRule(
+        `${tagId}:unmetered-exchange`,
+        'damage.received',
+        'status_exchange',
+        {
+          consumeStatusId: 'test:unmetered-resource',
+          consumeFrom: 'actor',
+          rewardTo: 'actor',
+          rewards: [{ status: { id: 'core:blessing', category: 'buff', potency: 1, counter: 1 } }],
+        },
+        [],
+      ),
+      reactionRule(
+        `${tagId}:missing-exchange`,
+        'damage.received',
+        'status_exchange',
+        {
+          consumeStatusId: 'test:missing-resource',
+          consumeFrom: 'actor',
+          rewardTo: 'actor',
+          rewards: [
+            { status: { id: 'core:protection', category: 'buff', potency: 1, counter: 1 } },
+          ],
+        },
+        [],
+      ),
+      reactionRule(
+        `${tagId}:a-wrong-source`,
+        'damage.received',
+        'status_remove',
+        {
+          target: 'counterpart',
+          statusId: 'test:incoming-mark',
+          source: { kind: 'race', id: 'test:other-source' },
+        },
+        [],
+      ),
+      reactionRule(
+        `${tagId}:b-remove-source-status`,
+        'damage.received',
+        'status_remove',
+        {
+          target: 'counterpart',
+          statusId: 'test:incoming-mark',
+          source: { kind: 'race', id: tagId },
+        },
+        [],
+        1,
+      ),
+      reactionRule(
+        `${tagId}:remove-unmetered-counterpart-status`,
+        'damage.received',
+        'status_remove',
+        { target: 'counterpart', statusId: 'test:unmetered-incoming-mark' },
+        [],
+      ),
+    ]);
+    const attacker = actor('a-incoming-attacker', 'party', {
+      effects: [
+        {
+          id: 'test:incoming-mark',
+          category: 'debuff',
+          potency: 1,
+          counter: 1,
+          source: { kind: 'race', id: tagId },
+          sourceActorId: 'z-learning-defender',
+        },
+        {
+          id: 'test:unmetered-incoming-mark',
+          category: 'debuff',
+          potency: 1,
+          counter: 1,
+          sourceActorId: 'z-learning-defender',
+        },
+      ],
+    });
+    const defender = actor('z-learning-defender', 'enemy', {
+      tags: [tagId],
+      statusImmunities: ['core:protection'],
+      actions: [],
+      nextEventAt: 10_000,
+      effects: [
+        {
+          id: 'core:haste',
+          category: 'buff',
+          potency: 5,
+          counter: 4,
+          persistent: true,
+          source: { kind: 'item', id: 'test:greater-haste' },
+          sourceActorId: 'z-learning-defender',
+        },
+        {
+          id: 'test:unmetered-resource',
+          category: 'racial',
+          potency: 1,
+          counter: 1,
+          sourceActorId: 'z-learning-defender',
+        },
+        {
+          id: 'core:charge',
+          category: 'buff',
+          potency: 1,
+          counter: 2,
+          sourceActorId: 'z-learning-defender',
+        },
+      ],
+    });
+    const result = advanceCombat(
+      createCombatState(
+        'damage-received-status-operations',
+        [attacker, defender],
+        38,
+        {},
+        loadTagRegistry([...BASE_ENEMY_TAGS, tag]),
+      ),
+      0,
+    );
+
+    expect(result.actors.find(({ id }) => id === defender.id)?.effects).toContainEqual(
+      expect.objectContaining({
+        id: 'core:haste',
+        potency: 5,
+        source: expect.objectContaining({ kind: 'item' }),
+      }),
+    );
+    expect(result.actors.find(({ id }) => id === defender.id)?.effects).toContainEqual(
+      expect.objectContaining({ id: 'core:attack-increase', potency: 1 }),
+    );
+    expect(result.actors.find(({ id }) => id === defender.id)?.effects).toContainEqual(
+      expect.objectContaining({ id: 'core:blessing', potency: 1 }),
+    );
+    expect(result.actors.find(({ id }) => id === defender.id)?.effects).not.toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: 'core:charge' }),
+        expect.objectContaining({ id: 'core:protection' }),
+      ]),
+    );
+    expect(result.actors.find(({ id }) => id === attacker.id)?.effects).not.toContainEqual(
+      expect.objectContaining({ id: 'test:incoming-mark' }),
+    );
+    expect(result.actors.find(({ id }) => id === attacker.id)?.effects).not.toContainEqual(
+      expect.objectContaining({ id: 'test:unmetered-incoming-mark' }),
+    );
+  });
+
+  it('uses universal status operations on missed-attack outcomes and accepts any source', () => {
+    const tagId = 'test:missed-attack-status-operations';
+    const tag = reactionTag(tagId, [
+      reactionRule(
+        `${tagId}:a-source-mismatch`,
+        'attack.missed',
+        'status_exchange',
+        {
+          consumeStatusId: 'core:charge',
+          consumeFrom: 'actor',
+          consumeAmount: 1,
+          rewardTo: 'actor',
+          rewards: [
+            { status: { id: 'core:protection', category: 'buff', potency: 1, counter: 1 } },
+          ],
+        },
+        [],
+      ),
+      reactionRule(
+        `${tagId}:b-exchange`,
+        'attack.missed',
+        'status_exchange',
+        {
+          consumeStatusId: 'core:charge',
+          consumeSource: 'any',
+          consumeFrom: 'actor',
+          rewardTo: 'actor',
+          rewards: [
+            { status: { id: 'core:haste', category: 'buff', potency: 1, counter: 1 } },
+            { status: { id: 'core:protection', category: 'buff', potency: 1, counter: 1 } },
+            {
+              status: { id: 'core:charge', category: 'buff', potency: 1, counter: 2 },
+              potencyPerConsumed: 1,
+              stack: true,
+            },
+            {
+              status: { id: 'core:charge', category: 'buff', potency: 1, counter: 2 },
+              potencyPerConsumed: 1,
+              stack: true,
+            },
+          ],
+        },
+        [],
+        1,
+      ),
+      reactionRule(
+        `${tagId}:c-unmetered-exchange`,
+        'attack.missed',
+        'status_exchange',
+        {
+          consumeStatusId: 'test:unmetered-missed-resource',
+          consumeFrom: 'actor',
+          rewardTo: 'actor',
+          rewards: [{ status: { id: 'core:blessing', category: 'buff', potency: 1, counter: 1 } }],
+        },
+        [],
+      ),
+      reactionRule(
+        `${tagId}:remove-target-status`,
+        'attack.missed',
+        'status_remove',
+        { target: 'counterpart', statusId: 'test:miss-mark' },
+        [],
+        1,
+      ),
+      reactionRule(
+        `${tagId}:remove-unmetered-target-status`,
+        'attack.missed',
+        'status_remove',
+        { target: 'counterpart', statusId: 'test:unmetered-miss-mark' },
+        [],
+      ),
+      reactionRule(
+        `${tagId}:remove-missing-target-status`,
+        'attack.missed',
+        'status_remove',
+        { target: 'counterpart', statusId: 'test:missing-miss-mark' },
+        [],
+      ),
+    ]);
+    const missAction: CombatAction = { ...strike, id: 'test:operation-miss', accuracy: 0 };
+    const attacker = actor('a-missed-operation', 'party', {
+      tags: [tagId],
+      actions: [missAction],
+      statusImmunities: ['core:protection'],
+      statusPotencyCaps: { 'core:charge': 1 },
+      effects: [
+        {
+          id: 'core:charge',
+          category: 'buff',
+          counter: 2,
+          persistent: true,
+          sourceActorId: 'another-combatant',
+        },
+        {
+          id: 'test:unmetered-missed-resource',
+          category: 'racial',
+          potency: 1,
+          counter: 1,
+          sourceActorId: 'a-missed-operation',
+        },
+      ],
+    });
+    const defender = actor('z-marked-target', 'enemy', {
+      actions: [],
+      nextEventAt: 10_000,
+      effects: [
+        { id: 'test:miss-mark', category: 'debuff', potency: 1, counter: 1 },
+        { id: 'test:unmetered-miss-mark', category: 'debuff', potency: 1, counter: 1 },
+      ],
+    });
+    const result = advanceCombat(
+      createCombatState(
+        'missed-attack-status-operations',
+        [attacker, defender],
+        39,
+        {},
+        loadTagRegistry([...BASE_ENEMY_TAGS, tag]),
+      ),
+      0,
+    );
+
+    expect(result.actors.find(({ id }) => id === attacker.id)?.effects).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: 'core:haste', potency: 1 }),
+        expect.objectContaining({ id: 'core:blessing', potency: 1 }),
+      ]),
+    );
+    expect(result.actors.find(({ id }) => id === attacker.id)?.effects).toContainEqual(
+      expect.objectContaining({ id: 'core:charge', potency: 1 }),
+    );
+    expect(result.actors.find(({ id }) => id === attacker.id)?.effects).not.toContainEqual(
+      expect.objectContaining({ id: 'core:protection' }),
+    );
+    expect(result.actors.find(({ id }) => id === defender.id)?.effects).not.toContainEqual(
+      expect.objectContaining({ id: 'test:miss-mark' }),
+    );
+    expect(result.actors.find(({ id }) => id === defender.id)?.effects).not.toContainEqual(
+      expect.objectContaining({ id: 'test:unmetered-miss-mark' }),
+    );
+  });
+
+  it('runs outgoing status exchanges before damage and accounts for status use limits', () => {
+    const tagId = 'test:outgoing-status-operations';
+    const tag = reactionTag(tagId, [
+      reactionRule(
+        `${tagId}:exchange`,
+        'attack.outgoing',
+        'status_exchange',
+        {
+          consumeStatusId: 'test:outgoing-resource',
+          consumeFrom: 'actor',
+          consumeAmount: 1,
+          rewardTo: 'actor',
+          rewards: [
+            {
+              status: { id: 'core:blessing', category: 'buff', counter: 1 },
+              potencyPerConsumed: 1,
+            },
+          ],
+        },
+        [],
+        1,
+      ),
+      reactionRule(
+        `${tagId}:exchange-without-resource`,
+        'attack.outgoing',
+        'status_exchange',
+        {
+          consumeStatusId: 'test:missing-outgoing-resource',
+          consumeFrom: 'actor',
+          rewardTo: 'actor',
+          rewards: [
+            { status: { id: 'core:protection', category: 'buff', potency: 1, counter: 1 } },
+          ],
+        },
+        [],
+      ),
+      reactionRule(
+        `${tagId}:remove-owner-status`,
+        'attack.outgoing',
+        'status_remove',
+        { target: 'owner', statusId: 'test:outgoing-marker' },
+        [],
+        1,
+      ),
+      reactionRule(
+        `${tagId}:remove-missing-owner-status`,
+        'attack.outgoing',
+        'status_remove',
+        { target: 'owner', statusId: 'test:missing-outgoing-marker' },
+        [],
+      ),
+    ]);
+    const attacker = actor('a-outgoing-operation-actor', 'party', {
+      tags: [tagId],
+      effects: [
+        {
+          id: 'test:outgoing-resource',
+          category: 'racial',
+          potency: 1,
+          counter: 1,
+          sourceActorId: 'a-outgoing-operation-actor',
+        },
+        { id: 'test:outgoing-marker', category: 'racial', potency: 1, counter: 1 },
+      ],
+    });
+    const defender = actor('z-outgoing-operation-target', 'enemy', {
+      actions: [],
+      nextEventAt: 10_000,
+    });
+    const result = advanceCombat(
+      createCombatState(
+        'outgoing-status-operations',
+        [attacker, defender],
+        42,
+        {},
+        loadTagRegistry([...BASE_ENEMY_TAGS, tag]),
+      ),
+      0,
+    );
+
+    expect(result.actors.find(({ id }) => id === attacker.id)?.effects).toContainEqual(
+      expect.objectContaining({ id: 'core:blessing', potency: 2 }),
+    );
+    expect(result.actors.find(({ id }) => id === attacker.id)?.effects).not.toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: 'test:outgoing-resource' }),
+        expect.objectContaining({ id: 'test:outgoing-marker' }),
+        expect.objectContaining({ id: 'core:protection' }),
+      ]),
+    );
+    expect(result.log[0]).toMatchObject({ hit: true, damageFinal: 40 });
+  });
+
+  it('keeps legacy damage-dealt status exchanges on the generic operation path', () => {
+    const tagId = 'test:legacy-damage-exchange';
+    const tag = reactionTag(tagId, [
+      reactionRule(
+        `${tagId}:consume-mark`,
+        'damage.dealt',
+        'status_exchange',
+        {
+          consumeStatusId: 'test:prey-mark',
+          rewards: [
+            {
+              status: { id: 'core:charge', category: 'buff', potency: 1, counter: 2 },
+              stack: true,
+            },
+          ],
+        },
+        [],
+      ),
+    ]);
+    const attacker = actor('a-legacy-exchange', 'party', { tags: [tagId] });
+    const defender = actor('z-legacy-marked', 'enemy', {
+      actions: [],
+      nextEventAt: 10_000,
+      effects: [
+        {
+          id: 'test:prey-mark',
+          category: 'debuff',
+          potency: 1,
+          counter: 2,
+          sourceActorId: attacker.id,
+        },
+      ],
+    });
+    const result = advanceCombat(
+      createCombatState(
+        'legacy-damage-exchange',
+        [attacker, defender],
+        41,
+        {},
+        loadTagRegistry([...BASE_ENEMY_TAGS, tag]),
+      ),
+      0,
+    );
+
+    expect(result.actors.find(({ id }) => id === defender.id)?.effects).not.toContainEqual(
+      expect.objectContaining({ id: 'test:prey-mark' }),
+    );
+    expect(result.actors.find(({ id }) => id === attacker.id)?.effects).toContainEqual(
+      expect.objectContaining({ id: 'core:charge', potency: 1 }),
+    );
+  });
+
   it('keeps attack-outcome reactions behind the normal status-immunity check', () => {
     const tagId = 'test:attack-outcome-immunity';
     const tag = reactionTag(tagId, [

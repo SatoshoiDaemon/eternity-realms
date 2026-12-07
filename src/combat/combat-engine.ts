@@ -3448,6 +3448,30 @@ function runEffects(
       }
       continue;
     }
+    if (effect.type === 'status_exchange') {
+      const exchange = applyStatusExchangeReaction(
+        state,
+        defender,
+        attacker,
+        effect,
+        reactiveContext,
+      );
+      if (exchange.applied.length > 0) {
+        if (hasTagUsageConstraint(effect)) recordTagEffectUse(defender, effect);
+        applied.push(...exchange.applied);
+        entry.tagInteractions.push(...interactionLogs(exchange.rules));
+      }
+      continue;
+    }
+    if (effect.type === 'status_remove') {
+      const removal = applyStatusRemoveReaction(defender, attacker, effect);
+      if (removal.applied.length > 0) {
+        if (hasTagUsageConstraint(effect)) recordTagEffectUse(defender, effect);
+        applied.push(...removal.applied);
+        entry.tagInteractions.push(...interactionLogs(removal.rules));
+      }
+      continue;
+    }
     if (effect.type === 'area_effect') {
       const appliedArea = applyAreaEffect(state, defender, effect, action);
       if (appliedArea.length > 0) {
@@ -3935,74 +3959,15 @@ function processDamageReactions(
       typeof effect.value === 'object' &&
       effect.value !== null
     ) {
-      const exchange = effect.value as {
-        consumeStatusId: string;
-        consumeSource?: 'attacker' | 'any';
-        rewards: Array<{
-          status: AppliedCombatEffect & { potency: number };
-          potencyPerConsumed?: number;
-          stack?: boolean;
-        }>;
-      };
-      const consumed = defender.effects.find(({ id }) => id === exchange.consumeStatusId);
-      if (
-        !consumed ||
-        (exchange.consumeSource !== 'any' && consumed.sourceActorId !== attacker.id)
-      ) {
-        continue;
+      const exchange = applyStatusExchangeReaction(state, attacker, defender, effect, {
+        attacker: attackerContext,
+        defender: actorView(defender, state.actors),
+        action,
+      });
+      if (exchange.applied.length > 0) {
+        entry.effectsApplied.push(...exchange.applied);
+        entry.tagInteractions.push(...interactionLogs(exchange.rules));
       }
-      const consumedPotency = Math.max(1, Math.floor(consumed.potency ?? 1));
-      removeActorEffects(defender, (candidate) => candidate === consumed);
-      entry.effectsApplied.push(`status-consumed:${consumed.id}`);
-      for (const reward of exchange.rewards) {
-        const rewardPotency =
-          reward.potencyPerConsumed === undefined
-            ? reward.status.potency
-            : Math.max(
-                1,
-                Math.floor(reward.status.potency + consumedPotency * reward.potencyPerConsumed),
-              );
-        const status = sourcedStatus(
-          { ...reward.status, potency: rewardPotency },
-          { kind: 'race', id: effect.tagId },
-        );
-        if (reward.stack) {
-          const stackEffect: TagEffect = {
-            ...effect,
-            value: {
-              status,
-              potencyPerTrigger: rewardPotency,
-              sourcePath: 'attacker.id',
-            },
-          };
-          if (
-            applyStatusStackReaction(state, attacker, attacker, stackEffect, {
-              attacker: { id: attacker.id },
-            })
-          ) {
-            entry.effectsApplied.push(`${attacker.id}:${status.id}`);
-          }
-          continue;
-        }
-        if (statusIsImmune(attacker, status, state.tagRegistry, attacker, state.statusRegistry))
-          continue;
-        if (
-          applyStatus(
-            attacker,
-            status,
-            state.nowMs,
-            attacker,
-            state.tagRegistry,
-            state.statusRegistry ?? CORE_STATUS_REGISTRY,
-            state.resolvingActorId,
-            1,
-            state,
-          )
-        ) {
-          entry.effectsApplied.push(`${attacker.id}:${status.id}`);
-        }
-      }
-      entry.tagInteractions.push(...interactionLogs([effect]));
     } else if (effect.type === 'on_self_effects' && Array.isArray(effect.value)) {
       let appliedAny = false;
       for (const value of effect.value) {
@@ -4505,7 +4470,8 @@ function runCounterattack(
 function applyAttackOutcomeStatusReactions(
   state: CombatState,
   owner: CombatActor,
-  event: 'attack.evaded' | 'attack.blocked',
+  counterpart: CombatActor,
+  event: string,
   context: Record<string, unknown>,
   action: CombatAction,
 ): { applied: string[]; rules: TagEffect[] } {
@@ -4516,16 +4482,32 @@ function applyAttackOutcomeStatusReactions(
   const applied: string[] = [];
   const rules: TagEffect[] = [];
   for (const effect of effects) {
-    if (effect.type !== 'status_stack') continue;
-    const configuration = effect.value as StatusStackConfiguration;
-    if (!applyStatusStackReaction(state, owner, owner, effect, context)) continue;
-    if (hasTagUsageConstraint(effect)) recordTagEffectUse(owner, effect);
-    applied.push(`${owner.id}:${configuration.status.id}`);
-    const status = owner.effects.find(({ id }) => id === configuration.status.id)!;
-    const chained = runStatusAppliedReactions(state, owner, owner, action, status);
-    applied.push(...chained.applied);
-    rules.push(...chained.rules);
-    rules.push(effect);
+    if (effect.type === 'status_stack') {
+      const configuration = effect.value as StatusStackConfiguration;
+      if (!applyStatusStackReaction(state, owner, owner, effect, context)) continue;
+      if (hasTagUsageConstraint(effect)) recordTagEffectUse(owner, effect);
+      applied.push(`${owner.id}:${configuration.status.id}`);
+      const status = owner.effects.find(({ id }) => id === configuration.status.id)!;
+      const chained = runStatusAppliedReactions(state, owner, owner, action, status);
+      applied.push(...chained.applied);
+      rules.push(...chained.rules);
+      rules.push(effect);
+    } else if (effect.type === 'status_exchange') {
+      const exchange = applyStatusExchangeReaction(state, owner, counterpart, effect, {
+        ...context,
+        action,
+      });
+      if (exchange.applied.length === 0) continue;
+      if (hasTagUsageConstraint(effect)) recordTagEffectUse(owner, effect);
+      applied.push(...exchange.applied);
+      rules.push(...exchange.rules);
+    } else if (effect.type === 'status_remove') {
+      const removal = applyStatusRemoveReaction(owner, counterpart, effect);
+      if (removal.applied.length === 0) continue;
+      if (hasTagUsageConstraint(effect)) recordTagEffectUse(owner, effect);
+      applied.push(...removal.applied);
+      rules.push(...removal.rules);
+    }
   }
   return { applied, rules };
 }
@@ -5371,6 +5353,7 @@ function resolveDamageAction(
         : `${target.name} evita ${action.name} por uma reação defensiva.`,
     });
   }
+  const outgoingStatusReactions = runOutgoingStatusReactions(state, actor, target, action);
   const forcedCriticalRules = reactiveEvasion.rules.filter(
     (rule) => rule.type === 'forced_critical',
   );
@@ -5416,6 +5399,8 @@ function resolveDamageAction(
     };
   }
   const entry = applyDamage(state, actor, target, resolvingAction);
+  entry.effectsApplied.push(...outgoingStatusReactions.applied);
+  entry.tagInteractions.push(...interactionLogs(outgoingStatusReactions.rules));
   if (result.perceived) {
     entry.perceived = true;
     entry.message = `${entry.message} ${target.name} percebe o ataque acelerado.`;
@@ -5524,6 +5509,24 @@ function runActionUsedReactions(
   const applied: string[] = [];
   const usedRules: TagEffect[] = [];
   for (const effect of effects) {
+    if (effect.type === 'status_exchange') {
+      const exchange = applyStatusExchangeReaction(state, actor, target, effect, context);
+      if (exchange.applied.length > 0) {
+        applied.push(...exchange.applied);
+        usedRules.push(...exchange.rules);
+        if (hasTagUsageConstraint(effect)) recordTagEffectUse(actor, effect);
+      }
+      continue;
+    }
+    if (effect.type === 'status_remove') {
+      const removal = applyStatusRemoveReaction(actor, target, effect);
+      if (removal.applied.length > 0) {
+        applied.push(...removal.applied);
+        if (hasTagUsageConstraint(effect)) recordTagEffectUse(actor, effect);
+        usedRules.push(...removal.rules);
+      }
+      continue;
+    }
     if (effect.type === 'area_effect') {
       applied.push(...applyAreaEffect(state, actor, effect));
       if (hasTagUsageConstraint(effect)) recordTagEffectUse(actor, effect);
@@ -5653,6 +5656,180 @@ function runActionUsedReactions(
     usedRules.push(effect);
   }
   return { applied, rules: usedRules };
+}
+
+function applyStatusExchangeReaction(
+  state: CombatState,
+  actor: CombatActor,
+  target: CombatActor,
+  effect: TagEffect,
+  context: Record<string, unknown>,
+): { applied: string[]; rules: TagEffect[] } {
+  const exchange = effect.value as {
+    consumeStatusId: string;
+    consumeSource?: 'attacker' | 'any';
+    consumeFrom?: 'actor' | 'target';
+    consumeAmount?: number;
+    rewardTo?: 'actor' | 'target';
+    rewards: Array<{
+      status: AppliedCombatEffect & { potency: number };
+      potencyPerConsumed?: number;
+      stack?: boolean;
+    }>;
+  };
+  const statusOwner = exchange.consumeFrom === 'actor' ? actor : target;
+  const rewardOwner = exchange.rewardTo === 'target' ? target : actor;
+  const consumed = statusOwner.effects.find(({ id }) => id === exchange.consumeStatusId);
+  if (!consumed || (exchange.consumeSource !== 'any' && consumed.sourceActorId !== actor.id)) {
+    return { applied: [], rules: [] };
+  }
+  const availablePotency = Math.max(1, Math.floor(consumed.potency ?? 1));
+  const consumedPotency =
+    exchange.consumeAmount === undefined ? availablePotency : Math.floor(exchange.consumeAmount);
+  if (consumedPotency <= 0 || consumedPotency > availablePotency) {
+    return { applied: [], rules: [] };
+  }
+  const remainingPotency = availablePotency - consumedPotency;
+  if (remainingPotency <= 0) {
+    removeActorEffects(statusOwner, (candidate) => candidate === consumed);
+  } else {
+    consumed.potency = remainingPotency;
+    if (consumed.sourcePotencies && consumed.sourcePotencies[actor.id] !== undefined) {
+      const tracked = consumed.sourcePotencies[actor.id]! - consumedPotency;
+      if (tracked > 0) consumed.sourcePotencies[actor.id] = tracked;
+      else delete consumed.sourcePotencies[actor.id];
+    }
+  }
+  const applied = [`status-consumed:${consumed.id}`];
+  if (consumed.id === 'core:charge') applied.push('charge-consumed:core:charge');
+  const rules: TagEffect[] = [];
+  for (const reward of exchange.rewards) {
+    const rewardPotency =
+      reward.potencyPerConsumed === undefined
+        ? reward.status.potency
+        : Math.max(
+            1,
+            Math.floor((reward.status.potency ?? 1) + consumedPotency * reward.potencyPerConsumed),
+          );
+    const status = sourcedStatus(
+      { ...reward.status, potency: rewardPotency },
+      { kind: 'race', id: effect.tagId },
+    );
+    if (reward.stack) {
+      const stackEffect: TagEffect = {
+        ...effect,
+        value: {
+          status,
+          potencyPerTrigger: rewardPotency,
+          sourcePath: 'actor.id',
+        },
+      };
+      if (
+        applyStatusStackReaction(state, rewardOwner, actor, stackEffect, {
+          ...context,
+          actor: actorView(actor, state.actors),
+        })
+      ) {
+        applied.push(`${rewardOwner.id}:${status.id}`);
+        rules.push(effect);
+      }
+      continue;
+    }
+    if (
+      statusIsImmune(rewardOwner, status, state.tagRegistry, actor, state.statusRegistry) ||
+      !applyStatus(
+        rewardOwner,
+        status,
+        state.nowMs,
+        actor,
+        state.tagRegistry,
+        state.statusRegistry ?? CORE_STATUS_REGISTRY,
+        state.resolvingActorId,
+        1,
+        state,
+      )
+    ) {
+      continue;
+    }
+    applied.push(`${rewardOwner.id}:${status.id}`);
+    const reactions = runStatusAppliedReactions(
+      state,
+      actor,
+      rewardOwner,
+      context.action as CombatAction,
+      status,
+    );
+    applied.push(...reactions.applied);
+    rules.push(...reactions.rules);
+    rules.push(effect);
+  }
+  return { applied, rules };
+}
+
+function applyStatusRemoveReaction(
+  owner: CombatActor,
+  counterpart: CombatActor,
+  effect: TagEffect,
+): { applied: string[]; rules: TagEffect[] } {
+  const value = effect.value as {
+    target: 'owner' | 'counterpart';
+    statusId: string;
+    source?: { kind: string; id: string };
+  };
+  const statusOwner = value.target === 'owner' ? owner : counterpart;
+  const removed = removeActorEffects(
+    statusOwner,
+    (candidate) =>
+      candidate.id === value.statusId &&
+      (!value.source ||
+        (candidate.source?.kind === value.source.kind && candidate.source.id === value.source.id)),
+  );
+  return {
+    applied: removed.map(({ id }) => `status-removed:${statusOwner.id}:${id}`),
+    rules: removed.length > 0 ? [effect] : [],
+  };
+}
+
+function runOutgoingStatusReactions(
+  state: CombatState,
+  actor: CombatActor,
+  target: CombatActor,
+  action: CombatAction,
+): { applied: string[]; rules: TagEffect[] } {
+  const context = {
+    actor: actorView(actor, state.actors),
+    source: actorView(actor, state.actors),
+    attacker: actorView(actor, state.actors),
+    defender: actorView(target, state.actors),
+    target: actorView(target, state.actors),
+    action,
+    damage: action.damage,
+    environment: state.environment,
+  };
+  const effects = onlyAvailableTagEffects(
+    actor,
+    evaluateTagEffects(actor.tags, 'attack.outgoing', context, state.tagRegistry),
+  ).filter((effect) => effect.type === 'status_exchange' || effect.type === 'status_remove');
+  const applied: string[] = [];
+  const rules: TagEffect[] = [];
+  for (const effect of effects) {
+    if (effect.type === 'status_exchange') {
+      const exchange = applyStatusExchangeReaction(state, actor, target, effect, context);
+      if (exchange.applied.length > 0) {
+        applied.push(...exchange.applied);
+        rules.push(...exchange.rules);
+        if (hasTagUsageConstraint(effect)) recordTagEffectUse(actor, effect);
+      }
+      continue;
+    }
+    const removal = applyStatusRemoveReaction(actor, target, effect);
+    if (removal.applied.length > 0) {
+      applied.push(...removal.applied);
+      if (hasTagUsageConstraint(effect)) recordTagEffectUse(actor, effect);
+      rules.push(...removal.rules);
+    }
+  }
+  return { applied, rules };
 }
 
 function applyCombatEnvironmentChanges(state: CombatState, action: CombatAction): string[] {
@@ -5887,6 +6064,7 @@ function processAction(state: CombatState, actor: CombatActor): void {
         const outcomeReactions = applyAttackOutcomeStatusReactions(
           state,
           outcomeOwner,
+          targetEntry.blocked ? actor : targetActor,
           outcomeEvent,
           {
             actor: outcomeOwnerView,
@@ -5906,7 +6084,52 @@ function processAction(state: CombatState, actor: CombatActor): void {
         );
         actionLog.effectsApplied.push(...outcomeReactions.applied);
         actionLog.tagInteractions.push(...interactionLogs(outcomeReactions.rules));
+        if (targetEntry.blocked) {
+          const defendedReactions = applyAttackOutcomeStatusReactions(
+            state,
+            actor,
+            targetActor,
+            'attack.defended',
+            {
+              actor: actorView(actor, state.actors),
+              source: actorView(actor, state.actors),
+              attacker: actorView(actor, state.actors),
+              defender: actorView(targetActor, state.actors),
+              target: actorView(targetActor, state.actors),
+              action: damagingAction,
+              attack: {
+                channel: damagingAction.damage.channel,
+                properties: actionProperties(damagingAction),
+              },
+            },
+            damagingAction,
+          );
+          actionLog.effectsApplied.push(...defendedReactions.applied);
+          actionLog.tagInteractions.push(...interactionLogs(defendedReactions.rules));
+        }
         runCounterattack(state, targetActor, actor, outcomeEvent);
+      } else if (!targetEntry.hit) {
+        const missedReactions = applyAttackOutcomeStatusReactions(
+          state,
+          actor,
+          targetActor,
+          'attack.missed',
+          {
+            actor: actorView(actor, state.actors),
+            source: actorView(actor, state.actors),
+            attacker: actorView(actor, state.actors),
+            defender: actorView(targetActor, state.actors),
+            target: actorView(targetActor, state.actors),
+            action: damagingAction,
+            attack: {
+              channel: damagingAction.damage.channel,
+              properties: actionProperties(damagingAction),
+            },
+          },
+          damagingAction,
+        );
+        actionLog.effectsApplied.push(...missedReactions.applied);
+        actionLog.tagInteractions.push(...interactionLogs(missedReactions.rules));
       }
       firstEntry ??= targetEntry;
     }

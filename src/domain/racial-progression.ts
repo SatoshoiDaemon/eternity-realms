@@ -139,6 +139,7 @@ export function selectRacialPreferenceFromRegistry(
   const definition = enemyEntries.find((enemy) => enemy.id === value)!;
   const carrier: CombatActor = {
     ...definition,
+    tags: [...new Set([...definition.tags, ...(preference.actorTags ?? [])])],
     id: `racial-carrier:${character.id}:${preference.id}:${definition.id}`,
     speciesId: definition.id,
     side: 'party',

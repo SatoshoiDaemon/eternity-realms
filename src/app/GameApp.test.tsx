@@ -1903,6 +1903,7 @@ describe('Eternity Realms navigation and play flow', () => {
     );
     expect(rigidityDescriptions).toHaveLength(2);
     rigidityDescriptions.forEach((description) => expect(description).toBeVisible());
+    expect(screen.getByText(/O portador acumula Carga 1\/2 ao errar, ser evadido/)).toBeVisible();
   });
 
   it('lets an Intelligent Weapon select and persist an NPC carrier', async () => {

@@ -857,6 +857,7 @@ const racialMechanicsSchema = z.object({
           options: z.array(z.object({ id, name: z.string().trim().min(1) })).optional(),
           optionsSource: z.enum(['enemy-registry']).optional(),
           requiredTags: z.array(id).optional(),
+          actorTags: z.array(id).optional(),
           defaultValue: id.optional(),
           lockedAfterSet: z.boolean().optional(),
         })

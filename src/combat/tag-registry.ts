@@ -188,6 +188,9 @@ const statusStackValueSchema = z.object({
 const statusExchangeValueSchema = z.object({
   consumeStatusId: z.string().trim().min(1),
   consumeSource: z.enum(['attacker', 'any']).default('attacker'),
+  consumeFrom: z.enum(['actor', 'target']).optional(),
+  consumeAmount: z.number().finite().positive().optional(),
+  rewardTo: z.enum(['actor', 'target']).optional(),
   rewards: z
     .array(
       z.object({
@@ -757,11 +760,13 @@ const tagRuleSchema = z
       rule.effect.type !== 'on_self_effects' &&
       rule.effect.type !== 'on_target_effect' &&
       rule.effect.type !== 'status_stack' &&
+      rule.effect.type !== 'status_exchange' &&
+      rule.effect.type !== 'status_remove' &&
       rule.effect.type !== 'area_effect'
     ) {
       context.addIssue({
         code: 'custom',
-        message: 'Action-used reactions must apply or stack a status on the actor or target.',
+        message: 'Action-used reactions must use a supported status or area operation.',
       });
     }
     if (rule.event === 'combat.loss' && rule.effect.type !== 'status_stack') {
@@ -811,10 +816,22 @@ const tagRuleSchema = z
         message: 'Nonlethal attack rules must run on attack.outgoing.',
       });
     }
-    if (rule.effect.type === 'status_exchange' && rule.event !== 'damage.dealt') {
+    if (
+      rule.effect.type === 'status_exchange' &&
+      ![
+        'damage.dealt',
+        'damage.received',
+        'action.used',
+        'attack.outgoing',
+        'attack.missed',
+        'attack.evaded',
+        'attack.blocked',
+        'attack.defended',
+      ].includes(rule.event)
+    ) {
       context.addIssue({
         code: 'custom',
-        message: 'Status exchanges must run after a successful damage.dealt event.',
+        message: 'Status exchanges need a supported combat event.',
       });
     }
   });

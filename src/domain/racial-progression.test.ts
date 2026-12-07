@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { loadOfficialContent } from '../content/registry';
 import type { RaceDefinition } from '../content/schema';
+import type { CombatActor } from '../combat/types';
 import { createCharacter } from './model';
 import {
   getRacialAttributeChoices,
@@ -120,6 +121,7 @@ describe('registry-backed racial combat preferences', () => {
         side: 'party',
         state: 'ready',
         racialCarrierPreferenceId: 'carrier',
+        tags: expect.arrayContaining(['race:intelligent-weapon-deep-learning']),
       }),
     );
   });
@@ -174,6 +176,29 @@ describe('registry-backed racial combat preferences', () => {
         content.enemies.values(),
       ).extensions.controlledEntities,
     ).toHaveLength(1);
+  });
+
+  it('keeps registry carriers unchanged when a preference does not add race-specific tags', () => {
+    const weapon = content.races.get('intelligent-weapon')!;
+    const preference = weapon.racialMechanics!.combatPreferences[0]!;
+    const compatibleRace = {
+      ...weapon,
+      racialMechanics: {
+        ...weapon.racialMechanics!,
+        combatPreferences: [{ ...preference, actorTags: undefined }],
+      },
+    };
+    const selected = selectRacialPreferenceFromRegistry(
+      character('intelligent-weapon'),
+      compatibleRace,
+      preference.id,
+      'core:p4-vaeloria-2',
+      content.enemies.values(),
+    );
+    const controlledEntities = selected.extensions.controlledEntities as CombatActor[];
+    const carrier = controlledEntities[0]!;
+
+    expect(carrier.tags).toEqual(content.enemies.get('core:p4-vaeloria-2')!.tags);
   });
 
   it('rejects carriers outside the preference tags and another race', () => {

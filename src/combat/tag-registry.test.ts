@@ -158,6 +158,33 @@ describe('data driven enemy tags', () => {
       ],
     };
     expect(loadTagRegistry([exchangeTag])).toHaveLength(1);
+    for (const event of ['action.used', 'attack.outgoing']) {
+      expect(
+        loadTagRegistry([
+          {
+            ...exchangeTag,
+            modifiers: [
+              {
+                ...exchangeTag.modifiers[0]!,
+                event,
+                effect: {
+                  type: 'status_exchange',
+                  value: {
+                    consumeStatusId: 'core:charge',
+                    consumeFrom: 'actor',
+                    consumeAmount: 2,
+                    rewardTo: 'actor',
+                    rewards: [
+                      { status: { id: 'core:attack-increase', category: 'buff', potency: 2 } },
+                    ],
+                  },
+                },
+              },
+            ],
+          },
+        ]),
+      ).toHaveLength(1);
+    }
     expect(() =>
       loadTagRegistry([
         {
