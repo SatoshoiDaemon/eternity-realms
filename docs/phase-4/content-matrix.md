@@ -939,7 +939,7 @@ A ficha canônica permite mudar uma regra da realidade durante o combate, sem da
 
 #### Validação técnica
 
-Passaram 1.462 testes em 72 arquivos. Cobertura V8: statements 8.083/8.083, branches 8.927/8.927, functions 1.917/1.917 e lines 7.319/7.319 (100%; 78 arquivos instrumentados e três vazios ignorados). Typecheck, ESLint, Prettier, validação do registry/changelog, build web, `assembleDebug` e `lintDebug` passaram com Gradle 8.14.3. Build web mantém avisos existentes sobre `crypto` externalizado pelo jeep-sqlite e bundle principal acima de 500 kB. APK local: `android/app/build/outputs/apk/debug/app-debug.apk` (15.706.918 bytes; SHA-256 `ded3254611018d2d8ad671b7facf69fc4dfd62f0072a24195291cf39d277c626`).
+Passaram 1.462 testes em 72 arquivos. Cobertura V8: statements 8.083/8.083, branches 8.927/8.927, functions 1.917/1.917 e lines 7.319/7.319 (100%; 78 arquivos instrumentados e três vazios ignorados). Typecheck, ESLint, Prettier, validação do registry/changelog, build web, `assembleDebug` e `lintDebug` passaram com Gradle 8.14.3. Build web mantém avisos existentes sobre `crypto` externalizado pelo jeep-sqlite e bundle principal acima de 500 kB. APK local: `android/app/build/outputs/apk/debug/app-debug.apk` (15.706.918 bytes; SHA-256 `ded3254611018d2d8ad671b7facf69fc4dfd62f0072a24195291cf39d277c626`). O [workflow Android](https://github.com/SatoshoiDaemon/eternity-realms/actions/runs/47777366278) passou e publicou o [APK debug](https://github.com/SatoshoiDaemon/eternity-realms/actions/runs/47777366278/artifacts/16041151686), 10.664.098 bytes, disponível até 21/12/2026.
 
 ### Fase 4.1 — Evolução por Confronto e Sangramento corporal da Besta (06/12/2026)
 
