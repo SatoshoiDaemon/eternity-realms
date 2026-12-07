@@ -1623,4 +1623,4 @@ O máximo de 1,40 m é canônico. Como a documentação não indica altura inici
 
 #### Validação técnica — perfil corporal do Anão
 
-Cobertura V8 global: 100% em statements, branches, functions e lines; todos os 1.541 testes passaram. `npm run android:apk` e `./gradlew lintDebug` passaram com Gradle 8.14.3. O workflow Android deste commit será registrado após a CI publicar seu artefato. A Fase 4.1 continua em andamento.
+Cobertura V8 global: 100% em statements, branches, functions e lines; todos os 1.541 testes passaram. `npm run android:apk` e `./gradlew lintDebug` passaram com Gradle 8.14.3. O [workflow Android 47852191233 passou](https://github.com/SatoshoiDaemon/eternity-realms/actions/runs/47852191233) e publicou o [APK debug 16075007297](https://github.com/SatoshoiDaemon/eternity-realms/actions/runs/47852191233/artifacts/16075007297), 10.678.771 bytes compactados, digest SHA-256 `c84bfc75b94c6af84f3e00d8a29de666c6c34e9b6e2fa1f72d83bb531ba31942`, disponível até 21/12/2026. A Fase 4.1 continua em andamento.
