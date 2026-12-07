@@ -2702,7 +2702,27 @@ function applyAreaEffect(
   if (applied.length > 0 && configuration.cost && costStatus) {
     const remaining = Math.floor(availableCost - configuration.cost.amount);
     if (remaining <= 0) {
-      removeActorEffects(source, (candidate) => candidate === costStatus);
+      const removed = removeActorEffects(source, (candidate) => candidate === costStatus);
+      const costAction =
+        action ??
+        ({
+          id: `system:area-effect:${effect.id}`,
+          name: `Área de efeito (${effect.id})`,
+          kind: 'support',
+          target: 'self',
+          intervalMs: 0,
+          accuracy: 100,
+        } satisfies CombatAction);
+      const reactions = runStatusRemovedReactions(
+        state,
+        source,
+        source,
+        costAction,
+        removed,
+        'area_effect',
+        'consumed',
+      );
+      applied.push(...reactions.applied);
     } else {
       costStatus.potency = remaining;
     }
@@ -4524,11 +4544,26 @@ function runCounterattack(
     );
   });
   if (forcedFailure) {
+    const failureReactions: { applied: string[]; rules: TagEffect[] } = {
+      applied: [],
+      rules: [],
+    };
     forcedFailure.potency =
       (forcedFailure.potency ?? 1) -
       (forcedFailure.mechanics?.actionRules?.consumePotencyOnFailure ?? 1);
     if (forcedFailure.potency <= 0) {
-      removeActorEffects(defender, (effect) => effect.id === forcedFailure.id);
+      const removed = removeActorEffects(defender, (effect) => effect === forcedFailure);
+      const reactions = runStatusRemovedReactions(
+        state,
+        defender,
+        defender,
+        action,
+        removed,
+        'action_failure',
+        'consumed',
+      );
+      failureReactions.applied.push(...reactions.applied);
+      failureReactions.rules.push(...reactions.rules);
     }
     createLog(state, {
       timeMs: state.nowMs,
@@ -4542,11 +4577,16 @@ function runCounterattack(
       damageInitial: action.damage.amount,
       damageFinal: 0,
       modifiers: [],
-      tagInteractions: interactionLogs([...triggers, ...grantedPropertyCosts.rules]),
+      tagInteractions: interactionLogs([
+        ...triggers,
+        ...grantedPropertyCosts.rules,
+        ...failureReactions.rules,
+      ]),
       resourceChanges: [],
       effectsApplied: [
         ...grantedPropertyCosts.consumed.map((id) => `charge-consumed:${id}`),
         ...grantedPropertyCosts.applied,
+        ...failureReactions.applied,
         `failed:${forcedFailure.id}`,
       ],
       killed: false,
@@ -5684,10 +5724,23 @@ function reactToIncomingHit(
     const potency = status?.potency === undefined || status.potency === 0 ? 1 : status.potency;
     if (value.statusId && (!status || potency < value.potencyCost!)) continue;
     if (hasTagUsageConstraint(rule)) recordTagEffectUse(defender, rule);
+    let removalReactions: { applied: string[]; rules: TagEffect[] } = {
+      applied: [],
+      rules: [],
+    };
     if (status && value.potencyCost !== undefined) {
       const remaining = potency - value.potencyCost;
       if (remaining === 0) {
-        removeActorEffects(defender, (effect) => effect === status);
+        const removed = removeActorEffects(defender, (effect) => effect === status);
+        removalReactions = runStatusRemovedReactions(
+          state,
+          defender,
+          defender,
+          action,
+          removed,
+          'forced_evasion',
+          'consumed',
+        );
       } else {
         status.potency = remaining;
       }
@@ -5697,8 +5750,9 @@ function reactToIncomingHit(
       applied: [
         ...(value.statusId ? [`charge-consumed:${value.statusId}`] : []),
         `forced-evasion:${rule.interactionId}`,
+        ...removalReactions.applied,
       ],
-      rules: [rule],
+      rules: [rule, ...removalReactions.rules],
       ...(value.message ? { message: value.message } : {}),
     };
   }
@@ -5747,7 +5801,7 @@ function runActionUsedReactions(
       continue;
     }
     if (effect.type === 'area_effect') {
-      applied.push(...applyAreaEffect(state, actor, effect));
+      applied.push(...applyAreaEffect(state, actor, effect, action));
       if (hasTagUsageConstraint(effect)) recordTagEffectUse(actor, effect);
       usedRules.push(effect);
       continue;
@@ -6260,11 +6314,29 @@ function processAction(state: CombatState, actor: CombatActor): void {
     );
   });
   if (forcedFailures.length) {
+    const failedStatusIds: string[] = [];
+    const failureReactions: { applied: string[]; rules: TagEffect[] } = {
+      applied: [],
+      rules: [],
+    };
     for (const effect of forcedFailures) {
+      if (!actor.effects.includes(effect)) continue;
+      failedStatusIds.push(effect.id);
       effect.potency =
         (effect.potency ?? 1) - (effect.mechanics?.actionRules?.consumePotencyOnFailure ?? 1);
       if (effect.potency <= 0) {
-        removeActorEffects(actor, (candidate) => candidate.id === effect.id);
+        const removed = removeActorEffects(actor, (candidate) => candidate === effect);
+        const reactions = runStatusRemovedReactions(
+          state,
+          actor,
+          actor,
+          action,
+          removed,
+          'action_failure',
+          'consumed',
+        );
+        failureReactions.applied.push(...reactions.applied);
+        failureReactions.rules.push(...reactions.rules);
       }
     }
     createLog(state, {
@@ -6279,11 +6351,12 @@ function processAction(state: CombatState, actor: CombatActor): void {
       damageInitial: action.damage?.amount ?? 0,
       damageFinal: 0,
       modifiers: [],
-      tagInteractions: interactionLogs(grantedPropertyCosts.rules),
+      tagInteractions: interactionLogs([...grantedPropertyCosts.rules, ...failureReactions.rules]),
       resourceChanges,
       effectsApplied: [
         ...environmentalTags,
-        ...forcedFailures.map((effect) => `failed:${effect.id}`),
+        ...failedStatusIds.map((id) => `failed:${id}`),
+        ...failureReactions.applied,
       ],
       killed: false,
       message: `${actor.name} falha em executar ${action.name}.`,

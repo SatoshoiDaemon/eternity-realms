@@ -13484,6 +13484,333 @@ describe('deterministic event combat', () => {
     );
   });
 
+  it('reacts when a failed action consumes its forcing status', () => {
+    const tagId = 'test:action-failure-status-removal';
+    const statusId = 'test:action-failure-trigger';
+    const rewardId = 'test:action-failure-reward';
+    const tag = reactionTag(tagId, [
+      reactionRule(
+        `${tagId}:reward-removal`,
+        'status.removed',
+        'status_stack',
+        {
+          status: { id: rewardId, category: 'buff', potency: 1, counter: 2 },
+          potencyPerTrigger: 1,
+          sourcePath: 'actor.id',
+        },
+        [
+          { path: 'status.id', op: 'eq', value: statusId },
+          { path: 'cause', op: 'eq', value: 'consumed' },
+          { path: 'removalOperation', op: 'eq', value: 'action_failure' },
+        ],
+      ),
+    ]);
+    const action = { ...strike, id: 'test:failed-action' };
+    const actorWithFailure = actor('a-action-failure-holder', 'party', {
+      tags: [tagId],
+      actions: [action],
+      actionPriority: [action.id],
+      effects: [
+        {
+          id: statusId,
+          category: 'control',
+          potency: 1,
+          counter: 2,
+          mechanics: {
+            operations: [],
+            actionRules: { failActions: true, consumePotencyOnFailure: 1 },
+          },
+        },
+      ],
+    });
+    const target = actor('z-action-failure-target', 'enemy', { actions: [] });
+    const result = advanceCombat(
+      createCombatState(
+        'action-failure-status-removal',
+        [actorWithFailure, target],
+        53,
+        {},
+        loadTagRegistry([...BASE_ENEMY_TAGS, tag]),
+      ),
+      0,
+    );
+    const finalActor = result.actors.find(({ id }) => id === actorWithFailure.id)!;
+
+    expect(finalActor.effects).not.toContainEqual(expect.objectContaining({ id: statusId }));
+    expect(finalActor.effects).toContainEqual(expect.objectContaining({ id: rewardId }));
+    expect(result.log).toContainEqual(
+      expect.objectContaining({
+        kind: 'action_skipped',
+        actorId: actorWithFailure.id,
+        effectsApplied: expect.arrayContaining([`${actorWithFailure.id}:${rewardId}`]),
+      }),
+    );
+  });
+
+  it('reacts when forced evasion consumes its required status', () => {
+    const tagId = 'test:forced-evasion-status-removal';
+    const statusId = 'test:forced-evasion-charge';
+    const rewardId = 'test:forced-evasion-reward';
+    const tag = reactionTag(tagId, [
+      reactionRule(
+        `${tagId}:evade`,
+        'attack.hit',
+        'forced_evasion',
+        { statusId, potencyCost: 1 },
+        [],
+      ),
+      reactionRule(
+        `${tagId}:reward-removal`,
+        'status.removed',
+        'status_stack',
+        {
+          status: { id: rewardId, category: 'buff', potency: 1, counter: 2 },
+          potencyPerTrigger: 1,
+          sourcePath: 'actor.id',
+        },
+        [
+          { path: 'status.id', op: 'eq', value: statusId },
+          { path: 'cause', op: 'eq', value: 'consumed' },
+          { path: 'removalOperation', op: 'eq', value: 'forced_evasion' },
+        ],
+      ),
+    ]);
+    const attacker = actor('a-forced-evasion-attacker', 'party');
+    const defender = actor('z-forced-evasion-defender', 'enemy', {
+      tags: [tagId],
+      actions: [],
+      effects: [{ id: statusId, category: 'buff', potency: 1, counter: 2 }],
+    });
+    const result = advanceCombat(
+      createCombatState(
+        'forced-evasion-status-removal',
+        [attacker, defender],
+        51,
+        {},
+        loadTagRegistry([...BASE_ENEMY_TAGS, tag]),
+      ),
+      0,
+    );
+    const finalDefender = result.actors.find(({ id }) => id === defender.id)!;
+
+    expect(finalDefender.effects).not.toContainEqual(expect.objectContaining({ id: statusId }));
+    expect(finalDefender.effects).toContainEqual(expect.objectContaining({ id: rewardId }));
+    expect(result.log).toContainEqual(
+      expect.objectContaining({
+        actorId: attacker.id,
+        targetId: defender.id,
+        evaded: true,
+        effectsApplied: expect.arrayContaining([`${defender.id}:${rewardId}`]),
+      }),
+    );
+  });
+
+  it('reacts when a charged area effect consumes its status cost', () => {
+    const tagId = 'test:charged-area-cost-removal';
+    const costStatusId = 'test:area-cost-charge';
+    const paidStatusId = 'test:area-paid-status';
+    const rewardId = 'test:area-cost-removal-reward';
+    const tag = reactionTag(tagId, [
+      reactionRule(
+        `${tagId}:area-effect`,
+        'damage.received',
+        'area_effect',
+        {
+          range: 0,
+          scope: 'same_side',
+          statuses: [{ id: paidStatusId, category: 'buff', potency: 1, counter: 2 }],
+          cost: { statusId: costStatusId, amount: 1 },
+        },
+        [],
+      ),
+      reactionRule(
+        `${tagId}:reward-removal`,
+        'status.removed',
+        'status_stack',
+        {
+          status: { id: rewardId, category: 'buff', potency: 1, counter: 2 },
+          potencyPerTrigger: 1,
+          sourcePath: 'actor.id',
+        },
+        [
+          { path: 'status.id', op: 'eq', value: costStatusId },
+          { path: 'cause', op: 'eq', value: 'consumed' },
+          { path: 'removalOperation', op: 'eq', value: 'area_effect' },
+        ],
+      ),
+    ]);
+    const attacker = actor('a-area-cost-attacker', 'party');
+    const defender = actor('z-area-cost-defender', 'enemy', {
+      tags: [tagId],
+      actions: [],
+      effects: [{ id: costStatusId, category: 'buff', potency: 1, counter: 2 }],
+    });
+    const result = advanceCombat(
+      createCombatState(
+        'charged-area-cost-removal',
+        [attacker, defender],
+        52,
+        {},
+        loadTagRegistry([...BASE_ENEMY_TAGS, tag]),
+      ),
+      0,
+    );
+    const finalDefender = result.actors.find(({ id }) => id === defender.id)!;
+
+    expect(finalDefender.effects).not.toContainEqual(expect.objectContaining({ id: costStatusId }));
+    expect(finalDefender.effects).toContainEqual(expect.objectContaining({ id: paidStatusId }));
+    expect(finalDefender.effects).toContainEqual(expect.objectContaining({ id: rewardId }));
+    expect(result.log).toContainEqual(
+      expect.objectContaining({
+        actorId: attacker.id,
+        targetId: defender.id,
+        effectsApplied: expect.arrayContaining([`${defender.id}:${rewardId}`]),
+      }),
+    );
+  });
+
+  it('reacts to an area effect status cost triggered by environment tick', () => {
+    const tagId = 'test:environment-area-cost-removal';
+    const costStatusId = 'test:environment-area-cost';
+    const areaStatusId = 'test:environment-area-status';
+    const selfStatusId = 'test:environment-area-self-status';
+    const rewardId = 'test:environment-area-reward';
+    const tag = reactionTag(tagId, [
+      reactionRule(
+        `${tagId}:environment-area-effect`,
+        'environment.tick',
+        'area_effect',
+        {
+          range: 0,
+          scope: 'same_side',
+          statuses: [{ id: areaStatusId, category: 'buff', potency: 1, counter: 2 }],
+          selfStatuses: [{ id: selfStatusId, category: 'buff', potency: 1, counter: 2 }],
+          cost: { statusId: costStatusId, amount: 1 },
+        },
+        [],
+      ),
+      reactionRule(
+        `${tagId}:reward-removal`,
+        'status.removed',
+        'status_stack',
+        {
+          status: { id: rewardId, category: 'buff', potency: 1, counter: 2 },
+          potencyPerTrigger: 1,
+          sourcePath: 'actor.id',
+        },
+        [
+          { path: 'status.id', op: 'eq', value: costStatusId },
+          { path: 'cause', op: 'eq', value: 'consumed' },
+          { path: 'removalOperation', op: 'eq', value: 'area_effect' },
+        ],
+      ),
+    ]);
+    const action = { ...strike, id: 'test:environment-area-action' };
+    const holder = actor('a-environment-area-holder', 'party', {
+      tags: [tagId],
+      actions: [action],
+      actionPriority: [action.id],
+      effects: [{ id: costStatusId, category: 'buff', potency: 1, counter: 2 }],
+    });
+    const target = actor('z-environment-area-target', 'enemy', { actions: [] });
+    const result = advanceCombat(
+      createCombatState(
+        'environment-area-cost-removal',
+        [holder, target],
+        54,
+        {},
+        loadTagRegistry([...BASE_ENEMY_TAGS, tag]),
+      ),
+      0,
+    );
+    const finalHolder = result.actors.find(({ id }) => id === holder.id)!;
+
+    expect(finalHolder.effects).not.toContainEqual(expect.objectContaining({ id: costStatusId }));
+    expect(finalHolder.effects).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: areaStatusId }),
+        expect.objectContaining({ id: selfStatusId }),
+        expect.objectContaining({ id: rewardId }),
+      ]),
+    );
+  });
+
+  it('does not consume an action failure status already removed by a prior removal reaction', () => {
+    const tagId = 'test:action-failure-removal-chain';
+    const firstStatusId = 'test:action-failure-first';
+    const secondStatusId = 'test:action-failure-second';
+    const rewardId = 'test:action-failure-chain-reward';
+    const tag = reactionTag(tagId, [
+      reactionRule(
+        `${tagId}:remove-second`,
+        'status.removed',
+        'status_remove',
+        { target: 'owner', statusId: secondStatusId },
+        [
+          { path: 'status.id', op: 'eq', value: firstStatusId },
+          { path: 'cause', op: 'eq', value: 'consumed' },
+          { path: 'removalOperation', op: 'eq', value: 'action_failure' },
+        ],
+      ),
+      reactionRule(
+        `${tagId}:reward-second-removal`,
+        'status.removed',
+        'status_stack',
+        {
+          status: { id: rewardId, category: 'buff', potency: 1, counter: 2 },
+          potencyPerTrigger: 1,
+          sourcePath: 'actor.id',
+        },
+        [
+          { path: 'status.id', op: 'eq', value: secondStatusId },
+          { path: 'removalOperation', op: 'eq', value: 'status_remove' },
+        ],
+      ),
+    ]);
+    const action = { ...strike, id: 'test:action-failure-chain' };
+    const holder = actor('a-action-failure-chain', 'party', {
+      tags: [tagId],
+      actions: [action],
+      actionPriority: [action.id],
+      effects: [firstStatusId, secondStatusId].map((id) => ({
+        id,
+        category: 'control',
+        potency: 1,
+        counter: 2,
+        mechanics: {
+          operations: [],
+          actionRules: { failActions: true, consumePotencyOnFailure: 1 },
+        },
+      })),
+    });
+    const target = actor('z-action-failure-chain-target', 'enemy', { actions: [] });
+    const result = advanceCombat(
+      createCombatState(
+        'action-failure-removal-chain',
+        [holder, target],
+        55,
+        {},
+        loadTagRegistry([...BASE_ENEMY_TAGS, tag]),
+      ),
+      0,
+    );
+    const finalHolder = result.actors.find(({ id }) => id === holder.id)!;
+    const failureLog = result.log.find(
+      ({ actorId, actionId }) => actorId === holder.id && actionId === action.id,
+    );
+
+    expect(finalHolder.effects).toContainEqual(expect.objectContaining({ id: rewardId }));
+    expect(finalHolder.effects).not.toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: firstStatusId }),
+        expect.objectContaining({ id: secondStatusId }),
+      ]),
+    );
+    expect(failureLog?.effectsApplied.filter((effect) => effect.startsWith('failed:'))).toEqual([
+      `failed:${firstStatusId}`,
+    ]);
+  });
+
   it('reacts to a removed status through the universal combat event', () => {
     const tagId = 'test:status-removed-reaction';
     const tag = reactionTag(tagId, [
