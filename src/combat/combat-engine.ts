@@ -3471,6 +3471,7 @@ function runEffects(
         attacker,
         effect,
         reactiveContext,
+        action,
       );
       if (exchange.applied.length > 0) {
         if (hasTagUsageConstraint(effect)) recordTagEffectUse(defender, effect);
@@ -3993,11 +3994,18 @@ function processDamageReactions(
       typeof effect.value === 'object' &&
       effect.value !== null
     ) {
-      const exchange = applyStatusExchangeReaction(state, attacker, defender, effect, {
-        attacker: attackerContext,
-        defender: actorView(defender, state.actors),
+      const exchange = applyStatusExchangeReaction(
+        state,
+        attacker,
+        defender,
+        effect,
+        {
+          attacker: attackerContext,
+          defender: actorView(defender, state.actors),
+          action,
+        },
         action,
-      });
+      );
       if (exchange.applied.length > 0) {
         entry.effectsApplied.push(...exchange.applied);
         entry.tagInteractions.push(...interactionLogs(exchange.rules));
@@ -4527,10 +4535,17 @@ function applyAttackOutcomeStatusReactions(
       rules.push(...chained.rules);
       rules.push(effect);
     } else if (effect.type === 'status_exchange') {
-      const exchange = applyStatusExchangeReaction(state, owner, counterpart, effect, {
-        ...context,
+      const exchange = applyStatusExchangeReaction(
+        state,
+        owner,
+        counterpart,
+        effect,
+        {
+          ...context,
+          action,
+        },
         action,
-      });
+      );
       if (exchange.applied.length === 0) continue;
       if (hasTagUsageConstraint(effect)) recordTagEffectUse(owner, effect);
       applied.push(...exchange.applied);
@@ -5544,7 +5559,7 @@ function runActionUsedReactions(
   const usedRules: TagEffect[] = [];
   for (const effect of effects) {
     if (effect.type === 'status_exchange') {
-      const exchange = applyStatusExchangeReaction(state, actor, target, effect, context);
+      const exchange = applyStatusExchangeReaction(state, actor, target, effect, context, action);
       if (exchange.applied.length > 0) {
         applied.push(...exchange.applied);
         usedRules.push(...exchange.rules);
@@ -5698,6 +5713,7 @@ function applyStatusExchangeReaction(
   target: CombatActor,
   effect: TagEffect,
   context: Record<string, unknown>,
+  action: CombatAction,
 ): { applied: string[]; rules: TagEffect[] } {
   const exchange = effect.value as {
     consumeStatusId: string;
@@ -5724,8 +5740,19 @@ function applyStatusExchangeReaction(
     return { applied: [], rules: [] };
   }
   const remainingPotency = availablePotency - consumedPotency;
+  let removalReactions: { applied: string[]; rules: TagEffect[] } = { applied: [], rules: [] };
   if (remainingPotency <= 0) {
     removeActorEffects(statusOwner, (candidate) => candidate === consumed);
+    removalReactions = runStatusAppliedReactions(
+      state,
+      statusOwner,
+      actor,
+      action,
+      consumed,
+      'status.removed',
+      actor,
+      { cause: 'consumed', removalOperation: 'status_exchange' },
+    );
   } else {
     consumed.potency = remainingPotency;
     if (consumed.sourcePotencies && consumed.sourcePotencies[actor.id] !== undefined) {
@@ -5734,9 +5761,9 @@ function applyStatusExchangeReaction(
       else delete consumed.sourcePotencies[actor.id];
     }
   }
-  const applied = [`status-consumed:${consumed.id}`];
+  const applied = [`status-consumed:${consumed.id}`, ...removalReactions.applied];
   if (consumed.id === 'core:charge') applied.push('charge-consumed:core:charge');
-  const rules: TagEffect[] = [];
+  const rules: TagEffect[] = [...removalReactions.rules];
   for (const reward of exchange.rewards) {
     const rewardPotency =
       reward.potencyPerConsumed === undefined
@@ -5786,13 +5813,7 @@ function applyStatusExchangeReaction(
       continue;
     }
     applied.push(`${rewardOwner.id}:${status.id}`);
-    const reactions = runStatusAppliedReactions(
-      state,
-      actor,
-      rewardOwner,
-      context.action as CombatAction,
-      status,
-    );
+    const reactions = runStatusAppliedReactions(state, actor, rewardOwner, action, status);
     applied.push(...reactions.applied);
     rules.push(...reactions.rules);
     rules.push(effect);
@@ -5859,7 +5880,7 @@ function runOutgoingStatusReactions(
   const rules: TagEffect[] = [];
   for (const effect of effects) {
     if (effect.type === 'status_exchange') {
-      const exchange = applyStatusExchangeReaction(state, actor, target, effect, context);
+      const exchange = applyStatusExchangeReaction(state, actor, target, effect, context, action);
       if (exchange.applied.length > 0) {
         applied.push(...exchange.applied);
         rules.push(...exchange.rules);

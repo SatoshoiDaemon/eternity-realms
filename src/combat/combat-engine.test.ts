@@ -13722,6 +13722,87 @@ describe('deterministic event combat', () => {
     );
   });
 
+  it('reacts when status_exchange fully consumes a status', () => {
+    const tagId = 'test:status-exchange-removal';
+    const tag = reactionTag(tagId, [
+      reactionRule(
+        `${tagId}:consume-charge`,
+        'attack.outgoing',
+        'status_exchange',
+        {
+          consumeStatusId: 'core:charge',
+          consumeAmount: 1,
+          consumeFrom: 'actor',
+          consumeSource: 'attacker',
+          rewards: [
+            {
+              status: {
+                id: 'test:exchange-reward',
+                category: 'buff',
+                potency: 1,
+                counter: 2,
+              },
+              stack: true,
+            },
+          ],
+        },
+        [],
+      ),
+      reactionRule(
+        `${tagId}:react-to-charge-consumption`,
+        'status.removed',
+        'status_stack',
+        {
+          status: {
+            id: 'test:exchange-charge-reacted',
+            category: 'buff',
+            potency: 1,
+            counter: 2,
+          },
+          potencyPerTrigger: 1,
+          sourcePath: 'actor.id',
+        },
+        [
+          { path: 'status.id', op: 'eq', value: 'core:charge' },
+          { path: 'cause', op: 'eq', value: 'consumed' },
+        ],
+      ),
+    ]);
+    const combatant = actor('a-status-exchange-removal', 'party', {
+      tags: [tagId],
+      effects: [
+        {
+          id: 'core:charge',
+          category: 'buff',
+          potency: 1,
+          counter: 2,
+          sourceActorId: 'a-status-exchange-removal',
+        },
+      ],
+    });
+    const target = actor('z-status-exchange-target', 'enemy', {
+      actions: [],
+      nextEventAt: 10_000,
+    });
+    const result = advanceCombat(
+      createCombatState(
+        'status-exchange-removal',
+        [combatant, target],
+        43,
+        {},
+        loadTagRegistry([...BASE_ENEMY_TAGS, tag]),
+      ),
+      0,
+    );
+
+    expect(result.actors.find(({ id }) => id === combatant.id)?.effects).toContainEqual(
+      expect.objectContaining({ id: 'test:exchange-charge-reacted', potency: 1, counter: 2 }),
+    );
+    expect(result.actors.find(({ id }) => id === combatant.id)?.effects).not.toContainEqual(
+      expect.objectContaining({ id: 'core:charge' }),
+    );
+  });
+
   it('runs status exchanges and counterpart removals on received-damage reactions', () => {
     const tagId = 'test:damage-received-status-operations';
     const tag = reactionTag(tagId, [
