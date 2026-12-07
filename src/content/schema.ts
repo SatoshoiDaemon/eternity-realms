@@ -96,48 +96,121 @@ const appliedEffectSchema = z
       .optional(),
   })
   .passthrough();
-const combatActionSchema = z.object({
-  id,
-  powerId: id.optional(),
-  name: z.string().trim().min(1),
-  description: z.string().trim().min(1).optional(),
-  origin: originSchema.optional(),
-  kind: z.enum([
-    'attack',
-    'magic',
-    'ranged',
-    'area',
-    'heal',
-    'guard',
-    'move',
-    'summon',
-    'support',
-    'intercept',
-    'combo',
-  ]),
-  target: z.enum(['enemy', 'ally', 'self', 'lowest_enemy_hp', 'lowest_ally_hp']),
-  intervalMs: z.number().int().positive().safe(),
-  accuracy: z.number().finite().min(0).max(1),
-  maxUsesPerCombat: z.number().int().positive().safe().optional(),
-  maxUsesPerTarget: z.number().int().positive().safe().optional(),
-  requiredLevel: z.number().int().positive().safe().optional(),
-  requirements: z.array(combatConditionSchema).optional(),
-  inheritBasicAttack: z.boolean().optional(),
-  damage: damageSchema.optional(),
-  healing: z.number().int().nonnegative().safe().optional(),
-  cost: z.object({ resource: id, amount: z.number().int().nonnegative().safe() }).optional(),
-  effects: z.array(appliedEffectSchema).optional(),
-  properties: z.array(z.string()).optional(),
-  removeEffects: z.array(id).optional(),
-  removeEffectCategories: z.array(z.string().trim().min(1)).optional(),
-  movement: z
-    .object({
-      kind: z.enum(['advance', 'retreat', 'push', 'pull', 'burrow', 'emerge', 'teleport']),
-      distance: z.number().finite().nonnegative(),
-    })
-    .optional(),
-  summon: CombatSummonSpecSchema.optional(),
-});
+const combatActionAuthoringFieldSchema = z
+  .object({
+    property: z.enum(['name', 'description', 'damage.amount', 'damage.channel', 'damage.element']),
+    input: z.enum(['text', 'textarea', 'number', 'select']),
+    label: z.string().trim().min(1),
+    defaultValue: z.union([z.string(), z.number().finite()]).optional(),
+    required: z.boolean().default(false),
+    options: z.array(z.object({ value: z.string(), label: z.string().trim().min(1) })).optional(),
+  })
+  .superRefine((field, context) => {
+    const expectedInputs: Record<typeof field.property, string[]> = {
+      name: ['text'],
+      description: ['text', 'textarea'],
+      'damage.amount': ['number'],
+      'damage.channel': ['select'],
+      'damage.element': ['select'],
+    };
+    if (!expectedInputs[field.property].includes(field.input)) {
+      context.addIssue({
+        code: 'custom',
+        message: 'Authored action input does not match property.',
+      });
+    }
+    if (field.input === 'select' && !field.options?.length) {
+      context.addIssue({ code: 'custom', message: 'Authored action selects need options.' });
+    }
+    if (field.input !== 'select' && field.options) {
+      context.addIssue({ code: 'custom', message: 'Only select fields can declare options.' });
+    }
+    if (
+      field.input === 'select' &&
+      typeof field.defaultValue === 'string' &&
+      !field.options?.some(({ value }) => value === field.defaultValue)
+    ) {
+      context.addIssue({
+        code: 'custom',
+        message: 'Authored action default must match an option.',
+      });
+    }
+  });
+const combatActionAuthoringSchema = z
+  .object({
+    extensionKey: id,
+    uniquePerCharacter: z.boolean().default(false),
+    fields: z.array(combatActionAuthoringFieldSchema).min(1),
+  })
+  .superRefine((authoring, context) => {
+    const properties = new Set<string>();
+    authoring.fields.forEach((field, index) => {
+      if (properties.has(field.property)) {
+        context.addIssue({
+          code: 'custom',
+          path: ['fields', index, 'property'],
+          message: 'Authored action properties must be unique.',
+        });
+      }
+      properties.add(field.property);
+    });
+  });
+const combatActionSchema = z
+  .object({
+    id,
+    powerId: id.optional(),
+    name: z.string().trim().min(1),
+    description: z.string().trim().min(1).optional(),
+    authoring: combatActionAuthoringSchema.optional(),
+    origin: originSchema.optional(),
+    kind: z.enum([
+      'attack',
+      'magic',
+      'ranged',
+      'area',
+      'heal',
+      'guard',
+      'move',
+      'summon',
+      'support',
+      'intercept',
+      'combo',
+    ]),
+    target: z.enum(['enemy', 'ally', 'self', 'lowest_enemy_hp', 'lowest_ally_hp']),
+    intervalMs: z.number().int().positive().safe(),
+    accuracy: z.number().finite().min(0).max(1),
+    maxUsesPerCombat: z.number().int().positive().safe().optional(),
+    maxUsesPerTarget: z.number().int().positive().safe().optional(),
+    requiredLevel: z.number().int().positive().safe().optional(),
+    requirements: z.array(combatConditionSchema).optional(),
+    inheritBasicAttack: z.boolean().optional(),
+    damage: damageSchema.optional(),
+    healing: z.number().int().nonnegative().safe().optional(),
+    cost: z.object({ resource: id, amount: z.number().int().nonnegative().safe() }).optional(),
+    effects: z.array(appliedEffectSchema).optional(),
+    properties: z.array(z.string()).optional(),
+    removeEffects: z.array(id).optional(),
+    removeEffectCategories: z.array(z.string().trim().min(1)).optional(),
+    movement: z
+      .object({
+        kind: z.enum(['advance', 'retreat', 'push', 'pull', 'burrow', 'emerge', 'teleport']),
+        distance: z.number().finite().nonnegative(),
+      })
+      .optional(),
+    summon: CombatSummonSpecSchema.optional(),
+  })
+  .superRefine((action, context) => {
+    if (
+      action.authoring?.fields.some(({ property }) => property.startsWith('damage.')) &&
+      !action.damage
+    ) {
+      context.addIssue({
+        code: 'custom',
+        path: ['authoring'],
+        message: 'Damage authoring fields require a damage action.',
+      });
+    }
+  });
 const barsSchema = z.object({
   current: z.number().int().nonnegative().safe(),
   maximum: z.number().int().nonnegative().safe(),

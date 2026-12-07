@@ -1368,6 +1368,85 @@ summary {
   line-height: 1.45;
 }
 
+.authored-racial-actions {
+  display: grid;
+  gap: 0.65rem;
+  padding: 0.8rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.8rem;
+  background: color-mix(in srgb, var(--color-surface) 82%, var(--color-accent) 18%);
+}
+
+.authored-racial-actions .section-heading h2 {
+  margin: 0;
+}
+
+.authored-action-fields {
+  display: grid;
+  min-width: 0;
+  gap: 0.55rem;
+  margin: 0;
+  padding: 0.75rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.7rem;
+  background: color-mix(in srgb, var(--color-surface-raised) 85%, transparent);
+}
+
+.authored-action-fields legend {
+  padding: 0 0.25rem;
+  color: var(--color-accent);
+  font-weight: 700;
+}
+
+.authored-action-fields p {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 0.82rem;
+}
+
+.authored-action-fields > label {
+  display: grid;
+  gap: 0.35rem;
+  color: var(--color-muted);
+  font-size: 0.8rem;
+}
+
+.authored-action-fields input,
+.authored-action-fields textarea {
+  width: 100%;
+  min-height: 2.5rem;
+  padding: 0.6rem 0.7rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.6rem;
+  color: var(--color-text);
+  background: var(--color-surface);
+  font: inherit;
+}
+
+.authored-action-summary h4 {
+  margin: 0 0 0.25rem;
+  color: var(--color-text);
+}
+
+.authored-action-summary dl {
+  display: grid;
+  gap: 0.2rem 0.7rem;
+  margin: 0.5rem 0 0;
+  color: var(--color-muted);
+  font-size: 0.8rem;
+}
+
+.authored-action-summary dl > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem 0.4rem;
+}
+
+.authored-action-summary dd {
+  margin: 0;
+  color: var(--color-text);
+}
+
 .home-grid,
 .character-detail-grid,
 .skill-grid {

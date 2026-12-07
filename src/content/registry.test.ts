@@ -11,6 +11,112 @@ import { loadContentPacks, loadOfficialContent } from './registry';
 import { testPack } from '../test/fixtures';
 
 describe('declarative content registry', () => {
+  it('validates mod-declared authored combat action fields before runtime use', () => {
+    const mutant = loadOfficialContent().races.get('mutant')!;
+    const action = mutant.combatActions!.find(({ id }) => id === 'race:mutant-gene-x')!;
+    expect(RaceSchema.safeParse(mutant).success).toBe(true);
+
+    const malformedField = {
+      ...mutant,
+      combatActions: mutant.combatActions!.map((candidate) =>
+        candidate.id === action.id
+          ? {
+              ...candidate,
+              authoring: {
+                ...candidate.authoring!,
+                fields: candidate.authoring!.fields.map((field, index) =>
+                  index === 0 ? { ...field, input: 'number' } : field,
+                ),
+              },
+            }
+          : candidate,
+      ),
+    };
+    expect(RaceSchema.safeParse(malformedField).success).toBe(false);
+
+    const selectWithoutOptions = {
+      ...mutant,
+      combatActions: mutant.combatActions!.map((candidate) =>
+        candidate.id === action.id
+          ? {
+              ...candidate,
+              authoring: {
+                ...candidate.authoring!,
+                fields: candidate.authoring!.fields.map((field) =>
+                  field.property === 'damage.channel' ? { ...field, options: undefined } : field,
+                ),
+              },
+            }
+          : candidate,
+      ),
+    };
+    expect(RaceSchema.safeParse(selectWithoutOptions).success).toBe(false);
+
+    const optionsOnTextField = {
+      ...mutant,
+      combatActions: mutant.combatActions!.map((candidate) =>
+        candidate.id === action.id
+          ? {
+              ...candidate,
+              authoring: {
+                ...candidate.authoring!,
+                fields: candidate.authoring!.fields.map((field) =>
+                  field.property === 'name'
+                    ? { ...field, options: [{ value: 'name', label: 'Name' }] }
+                    : field,
+                ),
+              },
+            }
+          : candidate,
+      ),
+    };
+    expect(RaceSchema.safeParse(optionsOnTextField).success).toBe(false);
+
+    const invalidSelectDefault = {
+      ...mutant,
+      combatActions: mutant.combatActions!.map((candidate) =>
+        candidate.id === action.id
+          ? {
+              ...candidate,
+              authoring: {
+                ...candidate.authoring!,
+                fields: candidate.authoring!.fields.map((field) =>
+                  field.property === 'damage.channel'
+                    ? { ...field, defaultValue: 'unknown-channel' }
+                    : field,
+                ),
+              },
+            }
+          : candidate,
+      ),
+    };
+    expect(RaceSchema.safeParse(invalidSelectDefault).success).toBe(false);
+
+    const damageWithoutTemplate = {
+      ...mutant,
+      combatActions: mutant.combatActions!.map((candidate) =>
+        candidate.id === action.id ? { ...candidate, damage: undefined } : candidate,
+      ),
+    };
+    expect(RaceSchema.safeParse(damageWithoutTemplate).success).toBe(false);
+
+    const duplicateProperty = {
+      ...mutant,
+      combatActions: mutant.combatActions!.map((candidate) =>
+        candidate.id === action.id
+          ? {
+              ...candidate,
+              authoring: {
+                ...candidate.authoring!,
+                fields: [...candidate.authoring!.fields, candidate.authoring!.fields[0]!],
+              },
+            }
+          : candidate,
+      ),
+    };
+    expect(RaceSchema.safeParse(duplicateProperty).success).toBe(false);
+  });
+
   it('validates declared values and defaults for racial behavioral preferences', () => {
     const demon = loadOfficialContent().races.get('demon')!;
     const preferences = demon.racialMechanics!.combatPreferences;

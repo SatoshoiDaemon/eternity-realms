@@ -63,6 +63,23 @@ describe('versioned save files', () => {
     });
   });
 
+  it('round-trips the player-authored unique Gene X through existing saves', () => {
+    const state = createTestState();
+    state.character!.raceId = 'mutant';
+    state.character!.extensions.mutantGeneX = {
+      name: 'Lança Vulcânica',
+      description: 'Projeta uma lança de fogo.',
+      'damage.amount': 730,
+      'damage.channel': 'magical',
+      'damage.element': 'fire',
+    };
+
+    const parsed = parseSaveFile(createSaveFile(state, metadata));
+    expect(parsed.gameState.character?.extensions.mutantGeneX).toEqual(
+      state.character!.extensions.mutantGeneX,
+    );
+  });
+
   it('round-trips queued racial consequences for the next combat', () => {
     const state = createTestState();
     state.character!.raceId = 'angel';

@@ -52,6 +52,69 @@ const targetDummy = (id = 'z-dummy', damage?: CombatAction): CombatActor => ({
 });
 
 describe('shared character combat contract', () => {
+  it('builds a per-character, player-authored and non-copyable Gene X action', () => {
+    const race = content.races.get('mutant')!;
+    const mutant = {
+      ...character(),
+      id: 'mutant-unique-gene-x',
+      raceId: 'mutant',
+      extensions: {
+        mutantGeneX: {
+          name: 'Lança Vulcânica',
+          description: 'Projeta uma lança de fogo que atravessa o campo.',
+          'damage.amount': 730,
+          'damage.channel': 'magical',
+          'damage.element': 'fire',
+        },
+      },
+    };
+    const actor = createCharacterCombatActor(mutant, content.items, defaults, [], race);
+    const geneX = actor.actions.find((action) => action.properties?.includes('gene-x'))!;
+
+    expect(geneX).toMatchObject({
+      id: 'race:mutant-gene-x:mutant-unique-gene-x',
+      name: 'Lança Vulcânica',
+      description: 'Projeta uma lança de fogo que atravessa o campo.',
+      damage: { amount: 730, channel: 'magical', element: 'fire' },
+      properties: expect.arrayContaining(['gene-x', 'non-copyable']),
+      origin: { id: 'race:mutant-gene-x:mutant-unique-gene-x' },
+    });
+    expect(actor.actionPriority).toContain(geneX.id);
+    expect(actor.policy.rules.find(({ priority }) => priority === 50)?.actionId).toBe(geneX.id);
+
+    const target = { ...targetDummy('mutant-gene-x-target'), nextEventAt: 10_000 };
+    const battle = advanceCombat(
+      createCombatState(
+        'mutant-gene-x-authored-hit',
+        [actor, target],
+        991,
+        {},
+        [...content.enemyTags.values()],
+        [...content.effects.values()] as unknown as CombatStatusDefinition[],
+      ),
+      0,
+    );
+    const authoredHit = battle.log.find(({ actionId }) => actionId === geneX.id);
+    expect(authoredHit).toMatchObject({
+      actorId: actor.id,
+      targetId: target.id,
+      hit: true,
+      hpChange: { before: 10_000, after: expect.any(Number) },
+    });
+    expect(authoredHit!.hpChange!.after).toBeLessThan(10_000);
+
+    const secondActor = createCharacterCombatActor(
+      { ...mutant, id: 'mutant-another-gene-x' },
+      content.items,
+      defaults,
+      [],
+      race,
+    );
+    expect(
+      secondActor.actions.find((action) => action.properties?.includes('gene-x'))?.id,
+    ).not.toBe(geneX.id);
+  });
+
   it('executes Kong Golden Elixir charges and its automatic four-charge blessing', () => {
     const race = content.races.get('kong')!;
     const actor = createCharacterCombatActor(

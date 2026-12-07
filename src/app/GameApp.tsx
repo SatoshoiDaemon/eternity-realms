@@ -60,6 +60,13 @@ import { loadControlledCombatants } from '../domain/controlled-entities';
 import { getPersistentCombatEffects } from '../domain/persistent-combat-effects';
 import { getPendingCombatStartEffects } from '../domain/racial-moral-consequences';
 import { combatStatusDuration, combatStatusPotency } from './combat-status-format';
+import {
+  areCombatActionAuthoringDraftsValid,
+  createCombatActionAuthoringExtensions,
+  getAuthoredCombatActionFieldValue,
+  getCombatActionAuthoringDraftValue,
+  type CombatActionAuthoringDrafts,
+} from '../domain/combat-action-authoring';
 import { grantSacrificialWish, isCharacterProgressionLocked } from '../domain/sacrificial-wishes';
 import { createRacialTalent } from '../domain/racial-talents';
 import { createFeralProfile } from '../domain/feral-profile';
@@ -401,6 +408,8 @@ export function GameApp({
   const [state, setState] = useState<GameState | null>(null);
   const [name, setName] = useState('');
   const [selectedRaceId, setSelectedRaceId] = useState('');
+  const [combatActionAuthoringDrafts, setCombatActionAuthoringDrafts] =
+    useState<CombatActionAuthoringDrafts>({});
   const [activityId, setActivityId] = useState('');
   const [durationMinutes, setDurationMinutes] = useState('30');
   const [durationDrafts, setDurationDrafts] = useState<Record<string, string>>({});
@@ -441,6 +450,9 @@ export function GameApp({
     left.name.localeCompare(right.name, 'pt-BR'),
   );
   const selectedRace = activeContent.races.get(selectedRaceId) ?? selectableRaces[0];
+  const selectedRaceAuthoringActions = (selectedRace?.combatActions ?? []).filter(
+    (action) => action.authoring,
+  );
 
   const persistProfileState = useCallback(
     (next: GameState) => {
@@ -841,11 +853,16 @@ export function GameApp({
           name: characterName.trim() || 'Aventureiro',
           raceId,
           classId,
+          extensions: createCombatActionAuthoringExtensions(
+            selectedRaceAuthoringActions,
+            combatActionAuthoringDrafts,
+          ),
         });
         const next: GameState = { ...createInitialGameState(), revision: base.revision, character };
         return next;
       });
       setName('');
+      setCombatActionAuthoringDrafts({});
       setTab('home');
       setSettingsOpen(false);
     } catch {
@@ -1420,6 +1437,70 @@ export function GameApp({
               <p className="empty-state">{t('app.create.race.empty')}</p>
             )}
           </section>
+          {!!selectedRaceAuthoringActions.length && (
+            <section className="authored-racial-actions" aria-label="Habilidades autorais">
+              <div className="section-heading">
+                <div>
+                  <p className="eyebrow">Criação do personagem</p>
+                  <h2>Habilidades autorais</h2>
+                </div>
+              </div>
+              {selectedRaceAuthoringActions.map((action) => (
+                <fieldset className="authored-action-fields" key={action.id}>
+                  <legend>{action.name}</legend>
+                  {action.description && <p>{action.description}</p>}
+                  {action.authoring!.fields.map((field) => {
+                    const value = getCombatActionAuthoringDraftValue(
+                      action,
+                      field.property,
+                      combatActionAuthoringDrafts,
+                    );
+                    const updateValue = (nextValue: string) =>
+                      setCombatActionAuthoringDrafts((current) => ({
+                        ...current,
+                        [action.id]: { ...current[action.id], [field.property]: nextValue },
+                      }));
+                    if (field.input === 'select') {
+                      return (
+                        <GameSelect
+                          id={`authoring-${action.id}-${field.property}`}
+                          key={field.property}
+                          label={field.label}
+                          value={value}
+                          options={field.options!}
+                          onChange={updateValue}
+                        />
+                      );
+                    }
+                    return (
+                      <label key={field.property}>
+                        {field.label}
+                        {field.input === 'textarea' ? (
+                          <textarea
+                            aria-label={field.label}
+                            rows={2}
+                            required={field.required}
+                            value={value}
+                            onChange={(event) => updateValue(event.currentTarget.value)}
+                          />
+                        ) : (
+                          <input
+                            aria-label={field.label}
+                            type={field.input === 'number' ? 'number' : 'text'}
+                            min={field.input === 'number' ? 0 : undefined}
+                            step={field.input === 'number' ? 1 : undefined}
+                            required={field.required}
+                            value={value}
+                            onChange={(event) => updateValue(event.currentTarget.value)}
+                          />
+                        )}
+                      </label>
+                    );
+                  })}
+                </fieldset>
+              ))}
+            </section>
+          )}
           <label htmlFor="character-name">{t('app.create.name')}</label>
           <input
             id="character-name"
@@ -1432,7 +1513,14 @@ export function GameApp({
           <button
             className="primary-button"
             onClick={() => void createCharacterAction()}
-            disabled={!selectedRace || activeContent.classes.size === 0}
+            disabled={
+              !selectedRace ||
+              activeContent.classes.size === 0 ||
+              !areCombatActionAuthoringDraftsValid(
+                selectedRaceAuthoringActions,
+                combatActionAuthoringDrafts,
+              )
+            }
             type="button"
           >
             {t('app.create.submit')}
@@ -2072,6 +2160,7 @@ export function GameApp({
     const persistentCombatEffects = getPersistentCombatEffects(character);
     const pendingCombatStartEffects = getPendingCombatStartEffects(character);
     const activeRacialActions = activeRace?.combatActions ?? [];
+    const authoredRacialActions = activeRacialActions.filter(({ authoring }) => authoring);
     const racialActionPriority = activeRace
       ? getRacialCombatActionPriority(character, activeRace)
       : [];
@@ -2533,6 +2622,52 @@ export function GameApp({
                         </li>
                       ))}
                     </ul>
+                  </div>
+                )}
+                {!!authoredRacialActions.length && (
+                  <div className="racial-trait-group">
+                    <h3>Habilidades autorais</h3>
+                    {authoredRacialActions.map((action) => {
+                      const fields = action.authoring!.fields;
+                      const authoredName = getAuthoredCombatActionFieldValue(
+                        character,
+                        action,
+                        'name',
+                      );
+                      const authoredDescription = getAuthoredCombatActionFieldValue(
+                        character,
+                        action,
+                        'description',
+                      );
+                      return (
+                        <article className="authored-action-summary" key={action.id}>
+                          <h4>{String(authoredName ?? action.name)}</h4>
+                          {typeof authoredDescription === 'string' && <p>{authoredDescription}</p>}
+                          <dl>
+                            {fields
+                              .filter(
+                                ({ property }) => property !== 'name' && property !== 'description',
+                              )
+                              .map((field) => {
+                                const value = getAuthoredCombatActionFieldValue(
+                                  character,
+                                  action,
+                                  field.property,
+                                );
+                                const optionLabel = field.options?.find(
+                                  (option) => option.value === String(value),
+                                )?.label;
+                                return (
+                                  <div key={field.property}>
+                                    <dt>{field.label}</dt>
+                                    <dd>{optionLabel ?? String(value ?? '')}</dd>
+                                  </div>
+                                );
+                              })}
+                          </dl>
+                        </article>
+                      );
+                    })}
                   </div>
                 )}
                 {racialLanguageCapabilities && (

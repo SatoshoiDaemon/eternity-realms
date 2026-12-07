@@ -21,6 +21,7 @@ import { getProdigyBenefits } from '../domain/prodigies';
 import { getRacialNeedPenalties, getRacialNeedStatusEffects } from '../domain/racial-needs';
 import { getRacialTalentBonuses } from '../domain/racial-talents';
 import { getRacialCombatActionPriority } from '../domain/racial-action-priority';
+import { resolveAuthoredCombatAction } from '../domain/combat-action-authoring';
 import { getPersistentCombatEffects } from '../domain/persistent-combat-effects';
 import { getPendingCombatStartEffects } from '../domain/racial-moral-consequences';
 import { isCharacterDead } from '../domain/sacrificial-wishes';
@@ -331,15 +332,31 @@ export function createCharacterCombatActor(
     racialMechanics?.weaponProperties ?? [],
     racialMechanics?.basicAttackProperties ?? [],
   );
+  const racialActionEntries = (race?.combatActions ?? []).map((template) => ({
+    template,
+    action: resolveAuthoredCombatAction(character, template),
+  }));
+  const availableRacialActionEntries = racialActionEntries.filter(
+    ({ template }) =>
+      !suppressedRacialPowers.has(template.id) &&
+      !suppressedRacialPowers.has(template.powerId ?? ''),
+  );
+  const runtimeActionIdByTemplateId = new Map(
+    racialActionEntries.map(({ template, action }) => [template.id, action.id]),
+  );
+  const racialActionIds = new Set(availableRacialActionEntries.map(({ action }) => action.id));
+  const racialPriority = race
+    ? getRacialCombatActionPriority(character, {
+        id: race.id,
+        combatActions: availableRacialActionEntries.map(({ template }) => template),
+      }).map((id) => runtimeActionIdByTemplateId.get(id)!)
+    : [];
   const actions = [
     ...energyActions,
     basicAttack,
     ...additionalActions,
     ...feralAnimalAction,
-    ...(race?.combatActions ?? []).filter(
-      (action) =>
-        !suppressedRacialPowers.has(action.id) && !suppressedRacialPowers.has(action.powerId ?? ''),
-    ),
+    ...availableRacialActionEntries.map(({ action }) => action),
   ].map((action) => {
     const withBasicAttack = action.inheritBasicAttack
       ? {
@@ -506,8 +523,6 @@ export function createCharacterCombatActor(
       energy[resource] = (energy[resource] ?? 0) + amount;
     }
   }
-  const racialActionIds = new Set((race?.combatActions ?? []).map(({ id }) => id));
-  const racialPriority = race ? getRacialCombatActionPriority(character, race) : [];
   let nextRacialPriorityIndex = 0;
   const actionPriority = actions.map((action) =>
     racialActionIds.has(action.id)
@@ -615,6 +630,7 @@ export function createCharacterCombatActor(
       id: race?.combatPolicy?.id ?? 'base:player-priorities',
       rules: (race?.combatPolicy?.rules ?? []).map((rule) => ({
         ...rule,
+        actionId: runtimeActionIdByTemplateId.get(rule.actionId) ?? rule.actionId,
         conditions: rule.conditions?.map((condition) => ({ ...condition })),
       })),
     },

@@ -304,6 +304,19 @@ export interface CombatAction {
   name: string;
   /** Player-facing explanation of an automatic/content-defined action. */
   description?: string;
+  /** Declarative player-authored fields saved under Character.extensions. */
+  authoring?: {
+    extensionKey: string;
+    uniquePerCharacter?: boolean;
+    fields: Array<{
+      property: 'name' | 'description' | 'damage.amount' | 'damage.channel' | 'damage.element';
+      input: 'text' | 'textarea' | 'number' | 'select';
+      label: string;
+      defaultValue?: string | number;
+      required?: boolean;
+      options?: Array<{ value: string; label: string }>;
+    }>;
+  };
   origin?: CombatOrigin;
   kind: CombatActionKind;
   target: 'enemy' | 'ally' | 'self' | 'lowest_enemy_hp' | 'lowest_ally_hp';

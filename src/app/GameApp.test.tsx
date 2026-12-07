@@ -244,6 +244,111 @@ describe('Eternity Realms navigation and play flow', () => {
     expect(repository.state?.character).toMatchObject({ name: 'Ferro', raceId: 'dwarf' });
   });
 
+  it('authors the Mutant Gene X in character creation and saves its declared properties', async () => {
+    const { repository } = await mountApp();
+    const raceChoices = await screen.findByRole('group', { name: 'Raças disponíveis' });
+    fireEvent.click(within(raceChoices).getByRole('button', { name: 'Selecionar raça: Mutante' }));
+
+    const createButton = screen.getByRole('button', { name: 'Criar personagem' });
+    fireEvent.change(screen.getByLabelText('Nome da habilidade'), { target: { value: '' } });
+    expect(createButton).toBeDisabled();
+    fireEvent.change(screen.getByLabelText('Nome da habilidade'), {
+      target: { value: 'Lança Vulcânica' },
+    });
+    fireEvent.change(screen.getByLabelText('Descrição da habilidade'), {
+      target: { value: 'Projeta uma lança de fogo que atravessa o campo.' },
+    });
+    fireEvent.change(screen.getByLabelText('Dano base'), { target: { value: '730' } });
+    fireEvent.click(screen.getByRole('combobox', { name: 'Canal de dano: Físico' }));
+    fireEvent.click(screen.getByRole('option', { name: 'Mágico' }));
+    fireEvent.click(screen.getByRole('combobox', { name: 'Afinidade elemental: Sem elemento' }));
+    fireEvent.click(screen.getByRole('option', { name: 'Fogo' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Criar personagem' }));
+    await screen.findByRole('heading', { name: 'Aventureiro' });
+
+    expect(repository.state?.character).toMatchObject({
+      raceId: 'mutant',
+      extensions: {
+        mutantGeneX: {
+          name: 'Lança Vulcânica',
+          description: 'Projeta uma lança de fogo que atravessa o campo.',
+          'damage.amount': 730,
+          'damage.channel': 'magical',
+          'damage.element': 'fire',
+        },
+      },
+    });
+    tab('Personagem');
+    expect(await screen.findByRole('heading', { name: 'Lança Vulcânica' })).toBeInTheDocument();
+    expect(screen.getByText('Dano base')).toBeInTheDocument();
+    expect(screen.getByText('Mágico')).toBeInTheDocument();
+    expect(screen.getByText('Fogo')).toBeInTheDocument();
+  });
+
+  it('shows mod-authored actions with template fallbacks in the racial character sheet', async () => {
+    const content = loadOfficialContent();
+    const authoredAction: NonNullable<RaceDefinition['combatActions']>[number] = {
+      id: 'mod:authored-attack',
+      name: 'Forma Autoral',
+      kind: 'attack',
+      target: 'enemy',
+      intervalMs: 1_000,
+      accuracy: 1,
+      damage: {
+        amount: 10,
+        channel: 'physical',
+        properties: [],
+        origin: { kind: 'mod', id: 'mod:authored-attack' },
+      },
+      authoring: {
+        extensionKey: 'modAuthoredAction',
+        uniquePerCharacter: false,
+        fields: [
+          {
+            property: 'damage.amount',
+            input: 'number',
+            label: 'Dano autoral',
+            required: false,
+          },
+        ],
+      },
+    };
+    const modRace = {
+      ...content.races.get('human')!,
+      id: 'mod:authoring-race',
+      name: 'Raça Autoral',
+      combatActions: [authoredAction],
+    };
+    content.races.set(modRace.id, modRace);
+    const state = gameWithCharacter();
+    state.character!.raceId = modRace.id;
+    const { repository } = await mountApp({ state, content });
+    tab('Personagem');
+
+    expect(await screen.findByRole('heading', { name: 'Forma Autoral' })).toBeInTheDocument();
+    const damageRow = screen.getByText('Dano autoral').closest('div');
+    expect(damageRow?.querySelector('dd')?.textContent).toBe('');
+    expect(repository.state?.character?.raceId).toBe(modRace.id);
+  });
+
+  it('renders the character sheet when a saved race has no current content actions', async () => {
+    const content = loadOfficialContent();
+    const raceWithoutActions = {
+      ...content.races.get('human')!,
+      id: 'mod:empty-action-race',
+      name: 'Raça sem ações',
+      combatActions: undefined,
+    };
+    content.races.set(raceWithoutActions.id, raceWithoutActions);
+    const state = gameWithCharacter();
+    state.character!.raceId = raceWithoutActions.id;
+    await mountApp({ state, content });
+    tab('Personagem');
+
+    expect(await screen.findByRole('heading', { name: 'Raça sem ações' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Habilidades autorais' })).not.toBeInTheDocument();
+  });
+
   it('does not allow character creation when the active content has no race', async () => {
     const content = loadOfficialContent();
     content.races.clear();
