@@ -184,19 +184,6 @@ function cloneActor(actor: CombatActor): CombatActor {
   };
 }
 
-function removeStatusByRule(
-  actor: CombatActor,
-  statusId: string,
-  source?: AppliedCombatEffect['source'],
-): AppliedCombatEffect[] {
-  return removeActorEffects(
-    actor,
-    (effect) =>
-      effect.id === statusId &&
-      (!source || (effect.source?.kind === source.kind && effect.source.id === source.id)),
-  );
-}
-
 function normalizeInitialStatusEffects(
   actor: CombatActor,
   statusRegistry: CombatStatusDefinition[],
@@ -868,8 +855,16 @@ export function createCombatState(
           statusId: string;
           source?: AppliedCombatEffect['source'];
         };
-        const removed = removeStatusByRule(actor, value.statusId, value.source);
-        if (removed.length) {
+        const startAction: CombatAction = {
+          id: 'system:combat-start',
+          name: 'Início do combate',
+          kind: 'support',
+          target: 'self',
+          intervalMs: 0,
+          accuracy: 100,
+        };
+        const removal = applyStatusRemoveReaction(state, actor, actor, entry, startAction);
+        if (removal.applied.length) {
           createLog(state, {
             timeMs: 0,
             kind: 'action_skipped',
@@ -881,16 +876,14 @@ export function createCombatState(
             damageInitial: 0,
             damageFinal: 0,
             modifiers: [],
-            tagInteractions: [
-              {
-                tagId: entry.tagId,
-                ruleId: entry.ruleId,
-                interactionId: entry.interactionId,
-                reason: 'status removido no início do combate',
-              },
-            ],
+            tagInteractions: removal.rules.map((rule) => ({
+              tagId: rule.tagId,
+              ruleId: rule.ruleId,
+              interactionId: rule.interactionId,
+              reason: 'status removido no início do combate',
+            })),
             resourceChanges: [],
-            effectsApplied: removed.map(({ id }) => `status-removed:${id}`),
+            effectsApplied: removal.applied,
             killed: false,
             message: `${value.statusId} foi removido de ${actor.name} no início do combate.`,
           });
@@ -2694,6 +2687,14 @@ function applyEnvironmentalEffects(state: CombatState, actor: CombatActor): stri
     state.tagRegistry,
   );
   const applied: string[] = [];
+  const environmentAction: CombatAction = {
+    id: 'system:environment-tick',
+    name: 'Efeito ambiental',
+    kind: 'support',
+    target: 'self',
+    intervalMs: 0,
+    accuracy: 100,
+  };
   const healingBlocked = environmentEffectsBlockHealing(effects);
   if (
     actor.regenerationPerAction &&
@@ -2748,16 +2749,8 @@ function applyEnvironmentalEffects(state: CombatState, actor: CombatActor): stri
       typeof effect.value === 'object' &&
       effect.value !== null
     ) {
-      const value = effect.value as {
-        target?: 'owner' | 'counterpart';
-        statusId: string;
-        source?: AppliedCombatEffect['source'];
-      };
-      applied.push(
-        ...removeStatusByRule(actor, value.statusId, value.source).map(
-          ({ id }) => `status-removed:${actor.id}:${id}`,
-        ),
-      );
+      const removal = applyStatusRemoveReaction(state, actor, actor, effect, environmentAction);
+      applied.push(...removal.applied);
       continue;
     }
     if (
@@ -3763,17 +3756,11 @@ function runStatusAppliedReactions(
       continue;
     }
     if (rule.type === 'status_remove') {
-      const value = rule.value as {
-        target: 'owner' | 'counterpart';
-        statusId: string;
-        source?: AppliedCombatEffect['source'];
-      };
-      const recipient = value.target === 'owner' ? owner : counterpart;
-      const removed = removeStatusByRule(recipient, value.statusId, value.source);
-      if (!removed.length) continue;
-      applied.push(...removed.map((effect) => `status-removed:${recipient.id}:${effect.id}`));
+      const removal = applyStatusRemoveReaction(state, owner, counterpart, rule, action);
+      if (!removal.applied.length) continue;
+      applied.push(...removal.applied);
       if (hasTagUsageConstraint(rule)) recordTagEffectUse(owner, rule);
-      used.push(rule);
+      used.push(...removal.rules);
       continue;
     }
     if (rule.type === 'copy_status') {
@@ -5834,7 +5821,10 @@ function applyStatusRemoveReaction(
         (candidate.source?.kind === value.source.kind && candidate.source.id === value.source.id)),
   );
   const reactions = removed.map((status) =>
-    runStatusAppliedReactions(state, statusOwner, owner, action, status, 'status.removed'),
+    runStatusAppliedReactions(state, statusOwner, owner, action, status, 'status.removed', owner, {
+      cause: 'removed',
+      removalOperation: 'status_remove',
+    }),
   );
   return {
     applied: [

@@ -13535,6 +13535,193 @@ describe('deterministic event combat', () => {
     );
   });
 
+  it('reacts when an environmental rule removes a status', () => {
+    const tagId = 'test:environment-status-removal';
+    const tag = reactionTag(tagId, [
+      reactionRule(
+        `${tagId}:remove-marker`,
+        'environment.tick',
+        'status_remove',
+        { target: 'owner', statusId: 'test:environment-marker' },
+        [],
+      ),
+      reactionRule(
+        `${tagId}:gain-charge`,
+        'status.removed',
+        'status_stack',
+        {
+          status: { id: 'core:charge', category: 'buff', potency: 1, counter: 2 },
+          potencyPerTrigger: 1,
+          sourcePath: 'actor.id',
+        },
+        [
+          { path: 'status.id', op: 'eq', value: 'test:environment-marker' },
+          { path: 'cause', op: 'eq', value: 'removed' },
+        ],
+      ),
+    ]);
+    const environmentalActor = actor('a-environment-status-removal', 'party', {
+      tags: [tagId],
+      effects: [
+        {
+          id: 'test:environment-marker',
+          category: 'debuff',
+          potency: 1,
+          counter: 2,
+          sourceActorId: 'z-environment-status-target',
+        },
+      ],
+    });
+    const target = actor('z-environment-status-target', 'enemy', {
+      actions: [],
+      nextEventAt: 10_000,
+    });
+    const result = advanceCombat(
+      createCombatState(
+        'environment-status-removal',
+        [environmentalActor, target],
+        43,
+        {},
+        loadTagRegistry([...BASE_ENEMY_TAGS, tag]),
+      ),
+      0,
+    );
+
+    expect(result.actors.find(({ id }) => id === environmentalActor.id)?.effects).toContainEqual(
+      expect.objectContaining({ id: 'core:charge', potency: 1, counter: 2 }),
+    );
+    expect(
+      result.actors.find(({ id }) => id === environmentalActor.id)?.effects,
+    ).not.toContainEqual(expect.objectContaining({ id: 'test:environment-marker' }));
+  });
+
+  it('reacts to a status removed by a combat-start rule', () => {
+    const tagId = 'test:combat-start-status-removal';
+    const tag = reactionTag(tagId, [
+      reactionRule(
+        `${tagId}:remove-marker`,
+        'combat.start',
+        'status_remove',
+        { target: 'owner', statusId: 'test:combat-start-marker' },
+        [],
+      ),
+      reactionRule(
+        `${tagId}:gain-charge`,
+        'status.removed',
+        'status_stack',
+        {
+          status: { id: 'core:charge', category: 'buff', potency: 1, counter: 2 },
+          potencyPerTrigger: 1,
+          sourcePath: 'actor.id',
+        },
+        [{ path: 'status.id', op: 'eq', value: 'test:combat-start-marker' }],
+      ),
+    ]);
+    const combatant = actor('a-combat-start-status-removal', 'party', {
+      tags: [tagId],
+      effects: [
+        {
+          id: 'test:combat-start-marker',
+          category: 'debuff',
+          potency: 1,
+          counter: 2,
+          sourceActorId: 'a-combat-start-status-removal',
+        },
+      ],
+      actions: [],
+    });
+    const target = actor('z-combat-start-status-target', 'enemy', { actions: [] });
+
+    const result = createCombatState(
+      'combat-start-status-removal',
+      [combatant, target],
+      43,
+      {},
+      loadTagRegistry([...BASE_ENEMY_TAGS, tag]),
+    );
+
+    expect(result.actors.find(({ id }) => id === combatant.id)?.effects).toContainEqual(
+      expect.objectContaining({ id: 'core:charge', potency: 1 }),
+    );
+    expect(result.actors.find(({ id }) => id === combatant.id)?.effects).not.toContainEqual(
+      expect.objectContaining({ id: 'test:combat-start-marker' }),
+    );
+  });
+
+  it('reacts when a status.applied rule removes another status', () => {
+    const tagId = 'test:status-applied-removal-reaction';
+    const tag = reactionTag(tagId, [
+      reactionRule(
+        `${tagId}:apply-trigger`,
+        'action.used',
+        'on_self_effect',
+        { id: 'test:status-applied-trigger', category: 'buff', potency: 1, counter: 1 },
+        [],
+      ),
+      reactionRule(
+        `${tagId}:remove-marker`,
+        'status.applied',
+        'status_remove',
+        { target: 'owner', statusId: 'test:status-applied-marker' },
+        [{ path: 'status.id', op: 'eq', value: 'test:status-applied-trigger' }],
+      ),
+      reactionRule(
+        `${tagId}:gain-charge`,
+        'status.removed',
+        'status_stack',
+        {
+          status: { id: 'core:charge', category: 'buff', potency: 1, counter: 2 },
+          potencyPerTrigger: 1,
+          sourcePath: 'actor.id',
+        },
+        [{ path: 'status.id', op: 'eq', value: 'test:status-applied-marker' }],
+      ),
+    ]);
+    const supportAction: CombatAction = {
+      id: 'test:status-applied-removal-support',
+      name: 'Trigger status reaction',
+      kind: 'support',
+      target: 'self',
+      intervalMs: 1_000,
+      accuracy: 1,
+    };
+    const combatant = actor('a-status-applied-removal', 'party', {
+      tags: [tagId],
+      effects: [
+        {
+          id: 'test:status-applied-marker',
+          category: 'debuff',
+          potency: 1,
+          counter: 2,
+          sourceActorId: 'z-status-applied-target',
+        },
+      ],
+      actions: [supportAction],
+      actionPriority: [supportAction.id],
+    });
+    const target = actor('z-status-applied-target', 'enemy', {
+      actions: [],
+      nextEventAt: 10_000,
+    });
+    const result = advanceCombat(
+      createCombatState(
+        'status-applied-removal-reaction',
+        [combatant, target],
+        43,
+        {},
+        loadTagRegistry([...BASE_ENEMY_TAGS, tag]),
+      ),
+      0,
+    );
+
+    expect(result.actors.find(({ id }) => id === combatant.id)?.effects).toContainEqual(
+      expect.objectContaining({ id: 'core:charge', potency: 1, counter: 2 }),
+    );
+    expect(result.actors.find(({ id }) => id === combatant.id)?.effects).not.toContainEqual(
+      expect.objectContaining({ id: 'test:status-applied-marker' }),
+    );
+  });
+
   it('runs status exchanges and counterpart removals on received-damage reactions', () => {
     const tagId = 'test:damage-received-status-operations';
     const tag = reactionTag(tagId, [

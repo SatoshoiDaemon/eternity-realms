@@ -756,6 +756,6 @@ O jogo ainda não possui diálogos nem ações sociais que usem linguagem. Para 
 ## Decisão executada — evento de combate `status.removed` (07/12/2026)
 
 - Uma remoção bem-sucedida pela operação universal `status_remove` emite `status.removed` para a entidade que perdeu o status. O contexto inclui o efeito removido, a ação que causou a remoção e a entidade que removeu, para que as condições consultem essas informações sem lógica específica por raça.
-- O evento reutiliza o executor de reações de status e o registry universal de tags. Reações podem aplicar operações já suportadas, incluindo `status_stack`; status aplicados por uma reação continuam emitindo `status.applied` normalmente.
+- O evento reutiliza o executor de reações de status e o registry universal de tags. Remoções em ações, `combat.start`, `status.applied` e `environment.tick` convergem para a mesma operação. Reações podem aplicar operações já suportadas, incluindo `status_stack`; status aplicados por uma reação continuam emitindo `status.applied` normalmente.
 - A expiração natural em combate também emite `status.removed`, sem atribuir um combatente como removedor; as condições recebem `cause: expired`. O evento de expiração é registrado junto com os efeitos reativos no log da luta.
 - Esta integração cobre remoções por `status_remove` e expiração natural. Limpezas internas feitas por outros caminhos ainda precisam convergir para o mesmo evento, portanto o suporte geral a `status.removed` permanece parcial.
