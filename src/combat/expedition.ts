@@ -383,16 +383,20 @@ export function simulateExpedition(input: ExpeditionSimulationInput): Expedition
     )) {
       enemyBanishments[banished.speciesId] = banished.banishedUntil!;
     }
+    const controlledEntityIds = new Set(controlledEntities.map(({ id }) => id));
     controlledEntities = loadControlledCombatants(
-      combat.actors.filter((actor) =>
-        actor.effects.some(
-          (effect) =>
-            effect.persistent &&
-            effect.mechanics?.operations.some(
-              (operation) =>
-                operation.trigger === 'on_apply' && operation.operation === 'transform_actor',
-            ),
-        ),
+      combat.actors.filter(
+        (actor) =>
+          actor.side === 'party' &&
+          (controlledEntityIds.has(actor.id) ||
+            actor.effects.some(
+              (effect) =>
+                effect.persistent &&
+                effect.mechanics?.operations.some(
+                  (operation) =>
+                    operation.trigger === 'on_apply' && operation.operation === 'transform_actor',
+                ),
+            )),
       ),
     );
     const playerAfterFight = combat.actors.find((actor) => actor.id === player.id)!;

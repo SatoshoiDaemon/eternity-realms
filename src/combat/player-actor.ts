@@ -377,12 +377,16 @@ export function createCharacterCombatActor(
       }).map((id) => runtimeActionIdByTemplateId.get(id)!)
     : [];
   const actions = [
-    ...energyActions,
-    basicAttack,
-    ...additionalActions,
-    ...feralAnimalAction,
-    ...availableRacialActionEntries.map(({ action }) => action),
-    ...universalCombatActions,
+    ...(racialMechanics?.autonomousActions === false
+      ? []
+      : [
+          ...energyActions,
+          basicAttack,
+          ...additionalActions,
+          ...feralAnimalAction,
+          ...availableRacialActionEntries.map(({ action }) => action),
+          ...universalCombatActions,
+        ]),
   ].map((action) => {
     const withBasicAttack = action.inheritBasicAttack
       ? {

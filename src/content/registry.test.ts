@@ -90,6 +90,34 @@ describe('declarative content registry', () => {
     expect(RaceSchema.safeParse(race).success).toBe(true);
   });
 
+  it('declares Intelligent Weapon carrier selection and non-autonomous actions', () => {
+    const race = loadOfficialContent().races.get('intelligent-weapon')!;
+
+    expect(race.racialMechanics).toMatchObject({
+      autonomousActions: false,
+      combatPreferences: [
+        expect.objectContaining({
+          id: 'carrier',
+          optionsSource: 'enemy-registry',
+          requiredTags: ['base:human'],
+        }),
+      ],
+    });
+    expect(RaceSchema.safeParse(race).success).toBe(true);
+    expect(
+      RaceSchema.safeParse({
+        ...race,
+        racialMechanics: {
+          ...race.racialMechanics,
+          combatPreferences: race.racialMechanics!.combatPreferences.map((preference) => ({
+            ...preference,
+            optionsSource: undefined,
+          })),
+        },
+      }).success,
+    ).toBe(false);
+  });
+
   it('declares the Darkin kill reaction as a form-gated universal rule', () => {
     const darkin = loadOfficialContent().races.get('darkin')!;
     const tag = darkin.combatTag!;

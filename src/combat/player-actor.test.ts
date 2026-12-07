@@ -129,6 +129,19 @@ describe('shared character combat contract', () => {
     expect(silverMaterial.tags).toContain('race:warforged-material-dominant');
   });
 
+  it('does not give an Intelligent Weapon autonomous combat actions', () => {
+    const race = content.races.get('intelligent-weapon')!;
+    const weapon = createCharacterCombatActor(
+      { ...character(), raceId: 'intelligent-weapon' },
+      content.items,
+      defaults,
+      [],
+      race,
+    );
+
+    expect(weapon.actions).toEqual([]);
+  });
+
   it('applies Intelligent Weapon Rigidity to structural debuffs without extending their duration', () => {
     const race = content.races.get('intelligent-weapon')!;
     const weapon = {

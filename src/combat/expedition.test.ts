@@ -876,6 +876,38 @@ describe('expedition combat integration', () => {
     );
   });
 
+  it('keeps a registry-selected racial carrier in the party through an expedition encounter', () => {
+    const carrier: CombatActor = {
+      ...player,
+      id: 'racial-carrier:weapon:carrier:vaeloria',
+      name: 'Soldado da Vanguarda',
+      speciesId: 'core:p4-vaeloria-2',
+      tags: ['base:human'],
+      racialCarrierPreferenceId: 'carrier',
+    };
+    const weapon = { ...player, actions: [], actionPriority: [] };
+    const result = simulateExpedition({
+      sessionId: 'intelligent-weapon-carrier-session',
+      player: weapon,
+      expedition,
+      enemies: [enemy],
+      lootTables,
+      durationMs: 1,
+      seed: 991,
+      controlledEntities: [carrier],
+    });
+
+    expect(result.combats[0]?.actors).toContainEqual(
+      expect.objectContaining({ id: carrier.id, side: 'party', speciesId: carrier.speciesId }),
+    );
+    expect(result.controlledEntities).toContainEqual(
+      expect.objectContaining({ id: carrier.id, racialCarrierPreferenceId: 'carrier' }),
+    );
+    expect(result.combats[0]?.log).toContainEqual(
+      expect.objectContaining({ actorId: carrier.id, actionId: strike.id, hit: true }),
+    );
+  });
+
   it('simulates spawn cadence through the combat engine and creates per-kill loot and XP', () => {
     const result = simulateExpedition({
       sessionId: 'session-1',

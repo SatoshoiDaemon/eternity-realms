@@ -1,6 +1,8 @@
 import type { EffectDefinition, RaceDefinition } from '../content/schema';
 import type { Character } from './types';
 import { getRacialNeedPenalties } from './racial-needs';
+import type { EnemyDefinition } from '../combat/expedition';
+import type { CombatActor } from '../combat/types';
 
 export type RacialForm = NonNullable<RaceDefinition['racialMechanics']>['forms'][number];
 export type RacialCombatPreference = NonNullable<
@@ -13,6 +15,21 @@ export type RacialSummonSizeControl = NonNullable<
 export interface RacialPreferenceOption {
   id: string;
   name: string;
+}
+
+export function getRacialPreferenceOptions(
+  preference: RacialCombatPreference,
+  effects: Iterable<EffectDefinition>,
+  enemies: Iterable<EnemyDefinition> = [],
+): RacialPreferenceOption[] {
+  if (preference.options) return preference.options;
+  if (preference.optionsSource === 'enemy-registry') {
+    return [...enemies]
+      .filter((enemy) => (preference.requiredTags ?? []).every((tag) => enemy.tags.includes(tag)))
+      .sort((left, right) => left.name.localeCompare(right.name, 'pt-BR'))
+      .map(({ id, name }) => ({ id, name }));
+  }
+  return getRacialPreferenceStatusOptions(preference, effects);
 }
 
 export function getRacialPreferenceStatusOptions(
@@ -89,6 +106,54 @@ export function selectRacialPreference(
   if (Object.keys(racialPreferences).length) updated.racialPreferences = racialPreferences;
   else delete updated.racialPreferences;
   return updated;
+}
+
+export function selectRacialPreferenceFromRegistry(
+  character: Character,
+  race: RaceDefinition,
+  preferenceId: string,
+  value: string | undefined,
+  enemies: Iterable<EnemyDefinition>,
+): Character {
+  const preference = race.racialMechanics?.combatPreferences.find(({ id }) => id === preferenceId);
+  if (!preference) throw new Error(`Unknown racial combat preference: ${preferenceId}.`);
+  if (preference.optionsSource !== 'enemy-registry') {
+    throw new Error(`Racial preference ${preferenceId} does not use the enemy registry.`);
+  }
+  const enemyEntries = [...enemies];
+  const values = getRacialPreferenceOptions(preference, [], enemyEntries).map(({ id }) => id);
+  const selected = selectRacialPreference(character, race, preferenceId, value, values);
+  const savedControlled = character.extensions.controlledEntities;
+  const retained = (Array.isArray(savedControlled) ? savedControlled : []).filter((entry) => {
+    if (typeof entry !== 'object' || entry === null || !('racialCarrierPreferenceId' in entry)) {
+      return true;
+    }
+    return entry.racialCarrierPreferenceId !== preference.id;
+  });
+  if (value === undefined) {
+    return {
+      ...selected,
+      extensions: { ...character.extensions, controlledEntities: retained },
+    };
+  }
+  const definition = enemyEntries.find((enemy) => enemy.id === value)!;
+  const carrier: CombatActor = {
+    ...definition,
+    id: `racial-carrier:${character.id}:${preference.id}:${definition.id}`,
+    speciesId: definition.id,
+    side: 'party',
+    state: 'ready',
+    nextEventAt: 0,
+    position: { x: 0, y: 0 },
+    racialCarrierPreferenceId: preference.id,
+  };
+  return {
+    ...selected,
+    extensions: {
+      ...character.extensions,
+      controlledEntities: [...retained, carrier],
+    },
+  };
 }
 
 function savedRacialSummonSizes(character: Character): Record<string, unknown> {

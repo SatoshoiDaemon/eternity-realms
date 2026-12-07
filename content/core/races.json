@@ -8236,9 +8236,10 @@
       "Rigidez dobra a Potência de Frágil, Ruptura e Fragmentação."
     ],
     "source": "Notion: Eternity Realms — Sistemas originais do RP (2026-11-08; atualização de Kitsune/2026-11-08)",
-    "adaptationNotes": "Texto canônico resumido; os efeitos marcados como incompletos ou ambíguos permanecem sem valores inventados. A adaptação mecânica aparece em combatTags e activityBonuses. Ficha da raça exposta no perfil e mecânicas quantitativas implementadas em racialMechanics, combatTag e efeitos universais. Rigidez permite Fragilidade, Ruptura e Fragmentação apesar da imunidade geral a debuffs e dobra a Potência desses três efeitos; a Duração não é alterada porque a ficha não quantifica essa parte.",
+    "adaptationNotes": "A ficha racial apresenta o conteúdo canônico e suas regras executáveis. O portador é escolhido entre humanoides do bestiário e acompanha as expedições como aliado controlado, mantendo ações e política automáticas originais; pode ser trocado entre atividades. autonomousActions=false remove as ações próprias da arma. Rigidez permite Frágil, Ruptura e Fragmentação apesar da imunidade geral a debuffs e dobra a Potência; a Duração não muda porque a ficha não quantifica essa parte. Ferida Etérea, Aprendizado Profundo, sentidos e vínculo avançado continuam pendentes.",
     "combatTags": ["base:construct", "base:ethereal"],
     "racialMechanics": {
+      "autonomousActions": false,
       "features": [
         {
           "id": "advantage-1",
@@ -8264,6 +8265,15 @@
           "id": "disadvantage-2",
           "name": "Desvantagem",
           "description": "Rigidez dobra a Potência de Frágil, Ruptura e Fragmentação."
+        }
+      ],
+      "combatPreferences": [
+        {
+          "id": "carrier",
+          "name": "Portador",
+          "description": "Escolha um combatente humano do bestiário como portador. Ele acompanha suas expedições, luta com seu próprio comportamento automático e pode ser substituído entre atividades.",
+          "optionsSource": "enemy-registry",
+          "requiredTags": ["base:human"]
         }
       ],
       "attributeBonuses": {},

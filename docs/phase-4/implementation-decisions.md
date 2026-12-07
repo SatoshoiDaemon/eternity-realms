@@ -735,3 +735,11 @@ O jogo ainda não possui diálogos nem ações sociais que usem linguagem. Para 
 - A imunidade geral a debuffs teria bloqueado as três exceções de Rigidez. `core:fragile`, `core:rupture` e `core:fragmentation` são explicitamente permitidos e recebem Potência ×2 pelo mesmo contrato racial genérico de imunidade e multiplicador.
 - A duração permanece a indicada pelo efeito aplicado. A ficha fala em Potência e debuff dobrados sem especificar a Duração; por isso a implementação não prolonga o estado.
 - A regra é declarada em `racialMechanics`, passa pelo runtime universal de status e aplica-se igualmente às ações online e às sessões offline.
+
+## Decisão executada — portador da Arma Inteligente no combate idle (07/12/2026)
+
+- O jogo não tem um registry separado de NPCs aliados. Para tornar o vínculo alcançável no modo solo/offline, a preferência racial genérica consulta inimigos do bestiário marcados com `base:human`; os atores selecionados entram no grupo como aliados, preservando políticas e ações próprias. Futuros NPCs humanos podem ser adicionados pelo mesmo registry.
+- A seleção é persistida no mesmo `controlledEntities` usado por outras entidades aliadas e pode ser trocada entre atividades. A escolha não muda em uma sessão já iniciada. Um portador derrotado é removido do roster, e o jogador pode limpar ou refazer a escolha na ficha.
+- `racialMechanics.autonomousActions: false` impede que a arma receba ataque básico, técnicas energéticas, habilidades raciais ou ações de classe. Assim, atacar depende mecanicamente do portador; sem um portador selecionado, a Arma Inteligente permanece sem ação própria.
+- O roster de uma expedição agora retém aliados controlados já existentes, além de aceitar invocações com transformação persistente; a implementação anterior recompunha o roster somente a partir de transformações e descartava aliados persistentes sem esse marcador. O campo opcional `racialCarrierPreferenceId` distingue portadores de outras entidades controladas.
+- A preferência `optionsSource: enemy-registry` e `requiredTags` é reutilizável por outras raças/mods. A configuração racial e o schema declaram a fonte; o núcleo só transforma a definição selecionada em um aliado persistente, sem identificar a raça por ID.

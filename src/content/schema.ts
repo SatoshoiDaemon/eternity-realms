@@ -845,6 +845,7 @@ const racialMechanicsSchema = z.object({
   features: z
     .array(z.object({ id, name: z.string().trim().min(1), description: z.string() }))
     .default([]),
+  autonomousActions: z.boolean().optional(),
   combatPreferences: z
     .array(
       z
@@ -854,14 +855,30 @@ const racialMechanicsSchema = z.object({
           description: z.string(),
           statusTag: id.optional(),
           options: z.array(z.object({ id, name: z.string().trim().min(1) })).optional(),
+          optionsSource: z.enum(['enemy-registry']).optional(),
+          requiredTags: z.array(id).optional(),
           defaultValue: id.optional(),
           lockedAfterSet: z.boolean().optional(),
         })
         .superRefine((preference, context) => {
-          if (preference.options && preference.statusTag) {
+          const sources = [
+            preference.options !== undefined,
+            preference.statusTag !== undefined,
+            preference.optionsSource !== undefined,
+          ].filter(Boolean).length;
+          if (sources > 1) {
             context.addIssue({
               code: 'custom',
-              message: 'A racial preference cannot mix static choices and a status tag.',
+              message: 'A racial preference must use only one choice source.',
+            });
+          }
+          if (
+            preference.requiredTags !== undefined &&
+            preference.optionsSource !== 'enemy-registry'
+          ) {
+            context.addIssue({
+              code: 'custom',
+              message: 'Required tags are valid only for enemy-registry choices.',
             });
           }
           if (

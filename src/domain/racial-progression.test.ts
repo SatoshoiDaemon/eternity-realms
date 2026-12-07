@@ -8,6 +8,7 @@ import {
   getRacialPermanentEffectMilestones,
   getRacialPermanentEffects,
   getAvailableRacialForms,
+  getRacialPreferenceOptions,
   getRacialPreferenceStatusOptions,
   getRacialSummonSize,
   selectRacialAttribute,
@@ -15,6 +16,7 @@ import {
   selectRacialElement,
   selectRacialForm,
   selectRacialPreference,
+  selectRacialPreferenceFromRegistry,
   setRacialSummonSize,
 } from './racial-progression';
 
@@ -66,6 +68,152 @@ describe('racial transformations', () => {
     expect(() => selectRacialForm(hungry, vampire, 'bat')).toThrow(
       'suppressed by an unmet racial need',
     );
+  });
+});
+
+describe('registry-backed racial combat preferences', () => {
+  it('lists matching enemy registry entries and binds the selected NPC as a controlled carrier', () => {
+    const weapon = content.races.get('intelligent-weapon')!;
+    const preference = weapon.racialMechanics!.combatPreferences[0]!;
+    const options = getRacialPreferenceOptions(
+      preference,
+      content.effects.values(),
+      content.enemies.values(),
+    );
+
+    expect(options.map(({ id }) => id)).toEqual(['core:p4-vrakkas-1', 'core:p4-vaeloria-2']);
+    expect(
+      getRacialPreferenceOptions(
+        { ...preference, requiredTags: undefined },
+        [],
+        content.enemies.values(),
+      ),
+    ).toHaveLength(content.enemies.size);
+    expect(
+      getRacialPreferenceOptions(
+        content.races
+          .get('demon')!
+          .racialMechanics!.combatPreferences.find(({ id }) => id === 'favoriteEmotionStatusId')!,
+        content.effects.values(),
+      ),
+    ).toEqual(
+      getRacialPreferenceStatusOptions(
+        content.races
+          .get('demon')!
+          .racialMechanics!.combatPreferences.find(({ id }) => id === 'favoriteEmotionStatusId')!,
+        content.effects.values(),
+      ),
+    );
+    const selected = selectRacialPreferenceFromRegistry(
+      character('intelligent-weapon'),
+      weapon,
+      preference.id,
+      options[1]!.id,
+      content.enemies.values(),
+    );
+    expect(selected.racialPreferences).toEqual({ carrier: 'core:p4-vaeloria-2' });
+    expect(selected.extensions.controlledEntities).toContainEqual(
+      expect.objectContaining({
+        id: 'racial-carrier:racial-form:carrier:core:p4-vaeloria-2',
+        name: 'Soldado da Vanguarda',
+        speciesId: 'core:p4-vaeloria-2',
+        side: 'party',
+        state: 'ready',
+        racialCarrierPreferenceId: 'carrier',
+      }),
+    );
+  });
+
+  it('replaces or clears only the carrier belonging to that preference', () => {
+    const weapon = content.races.get('intelligent-weapon')!;
+    const preference = weapon.racialMechanics!.combatPreferences[0]!;
+    const base = character('intelligent-weapon');
+    const first = selectRacialPreferenceFromRegistry(
+      {
+        ...base,
+        extensions: { ...base.extensions, controlledEntities: [{ id: 'unrelated-entity' }] },
+      },
+      weapon,
+      preference.id,
+      'core:p4-vaeloria-2',
+      content.enemies.values(),
+    );
+    const second = selectRacialPreferenceFromRegistry(
+      first,
+      weapon,
+      preference.id,
+      'core:p4-vrakkas-1',
+      content.enemies.values(),
+    );
+
+    expect(second.racialPreferences).toEqual({ carrier: 'core:p4-vrakkas-1' });
+    expect(second.extensions.controlledEntities).toHaveLength(2);
+    expect(second.extensions.controlledEntities).toContainEqual({ id: 'unrelated-entity' });
+    expect(second.extensions.controlledEntities).toContainEqual(
+      expect.objectContaining({ speciesId: 'core:p4-vrakkas-1' }),
+    );
+    const cleared = selectRacialPreferenceFromRegistry(
+      second,
+      weapon,
+      preference.id,
+      undefined,
+      content.enemies.values(),
+    );
+    expect(cleared).not.toHaveProperty('racialPreferences');
+    expect(cleared.extensions.controlledEntities).toEqual([{ id: 'unrelated-entity' }]);
+    const malformedRoster = {
+      ...base,
+      extensions: { ...base.extensions, controlledEntities: { id: 'not-an-array' } },
+    };
+    expect(
+      selectRacialPreferenceFromRegistry(
+        malformedRoster,
+        weapon,
+        preference.id,
+        'core:p4-vaeloria-2',
+        content.enemies.values(),
+      ).extensions.controlledEntities,
+    ).toHaveLength(1);
+  });
+
+  it('rejects carriers outside the preference tags and another race', () => {
+    const weapon = content.races.get('intelligent-weapon')!;
+    expect(() =>
+      selectRacialPreferenceFromRegistry(
+        character('intelligent-weapon'),
+        weapon,
+        'carrier',
+        'core:quarry-stalker',
+        content.enemies.values(),
+      ),
+    ).toThrow('Unavailable value');
+    expect(() =>
+      selectRacialPreferenceFromRegistry(
+        character('human'),
+        weapon,
+        'carrier',
+        'core:p4-vaeloria-2',
+        content.enemies.values(),
+      ),
+    ).toThrow('must belong to the character race');
+    expect(() =>
+      selectRacialPreferenceFromRegistry(
+        character('demon'),
+        content.races.get('demon')!,
+        'demonObedience',
+        'defy',
+        content.enemies.values(),
+      ),
+    ).toThrow('does not use the enemy registry');
+    expect(() =>
+      selectRacialPreferenceFromRegistry(
+        character('intelligent-weapon'),
+        weapon,
+        'missing-preference',
+        undefined,
+        content.enemies.values(),
+      ),
+    ).toThrow('Unknown racial combat preference');
   });
 });
 

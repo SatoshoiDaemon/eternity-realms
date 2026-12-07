@@ -14,6 +14,7 @@ import { testPack } from '../test/fixtures';
 import { equipConstruction, saveConstruction, unlockNodes } from '../nodes/library';
 import type { NodeGraph } from '../nodes/graph';
 import { selectEnergyPath } from './mana-affinities';
+import { selectRacialPreferenceFromRegistry } from './racial-progression';
 import { buyFromShop } from './economy';
 import { getRacialNeedPenalties, getRacialNeedStatusEffects } from './racial-needs';
 import { createRacialTalent } from './racial-talents';
@@ -1294,6 +1295,94 @@ describe('universal timed session engine', () => {
     expect(completed.character?.extensions.controlledEntities).toEqual([
       expect.objectContaining({ speciesId: 'vampire', side: 'party', state: 'ready' }),
     ]);
+  });
+
+  it('persists an Intelligent Weapon carrier through successive offline expedition sessions', () => {
+    const content = loadOfficialContent();
+    const state = createTestState();
+    state.character!.raceId = 'intelligent-weapon';
+    const weaponRace = content.races.get('intelligent-weapon')!;
+    state.character = selectRacialPreferenceFromRegistry(
+      state.character!,
+      weaponRace,
+      'carrier',
+      'core:p4-vaeloria-2',
+      content.enemies.values(),
+    );
+    const activityId = 'expedition:apexia:quest:1';
+    const activity = {
+      ...content.activities.get(activityId)!,
+      expeditionId: 'test:intelligent-weapon-carrier',
+    };
+    const enemy = {
+      ...content.enemies.get('core:quarry-stalker')!,
+      id: 'test:unarmed-enemy',
+      name: 'Alvo sem combate',
+      tags: [],
+      level: 1,
+      attributes: { vigor: 1, resistance: 0, speed: 1, dexterity: 1, precision: 1, strength: 1 },
+      hp: { current: 1, maximum: 100 },
+      tenacity: { current: 0, maximum: 0 },
+      energy: {},
+      equipment: [],
+      actions: [],
+      effects: [],
+      policy: { id: 'base:idle', rules: [] },
+      actionPriority: [],
+      mitigation: { physical: 0, magical: 0 },
+      position: { x: 1, y: 0 },
+      experience: 0,
+    };
+    const expedition = {
+      ...content.expeditions.get('expedition:apexia:quest:1')!,
+      id: 'test:intelligent-weapon-carrier',
+      name: 'Vínculo da arma',
+      description: 'Expedição reduzida para validar o portador persistente.',
+      activityKind: 'quest' as const,
+      spawnIntervalMs: 1,
+      deathRewardRetention: 1,
+      environment: {},
+      encounters: [{ id: 'unarmed-target', enemyId: enemy.id, weight: 1 }],
+    };
+    const sessionContent = {
+      ...content,
+      activities: new Map(content.activities).set(activityId, activity),
+      expeditions: new Map(content.expeditions).set(expedition.id, expedition),
+      enemies: new Map(content.enemies).set(enemy.id, enemy),
+    };
+    const firstStarted = enqueueSession(
+      state,
+      { id: 'offline-weapon-carrier-first', activityId, durationMs: 1 },
+      sessionContent,
+      0,
+    );
+    const firstCompleted = reconcileSessions(firstStarted, 1, sessionContent);
+    const carrier = (firstCompleted.character?.extensions.controlledEntities as CombatActor[])[0]!;
+
+    expect(firstCompleted.sessions[0]?.status).toBe('completed');
+    expect(firstCompleted.combatRecords?.[0]?.combats[0]?.actors).toContainEqual(
+      expect.objectContaining({ id: carrier.id, speciesId: carrier.speciesId, side: 'party' }),
+    );
+    expect(carrier).toMatchObject({
+      speciesId: 'core:p4-vaeloria-2',
+      racialCarrierPreferenceId: 'carrier',
+      side: 'party',
+      state: 'ready',
+    });
+
+    const secondStarted = enqueueSession(
+      firstCompleted,
+      { id: 'offline-weapon-carrier-second', activityId, durationMs: 1 },
+      sessionContent,
+      1,
+    );
+    const secondCompleted = reconcileSessions(secondStarted, 2, sessionContent);
+    expect(secondCompleted.combatRecords?.[1]?.combats[0]?.actors).toContainEqual(
+      expect.objectContaining({ id: carrier.id, side: 'party' }),
+    );
+    expect(secondCompleted.character?.extensions.controlledEntities).toContainEqual(
+      expect.objectContaining({ id: carrier.id, racialCarrierPreferenceId: 'carrier' }),
+    );
   });
 
   it('persists true-name servitude and its transformed Kitsune through offline sessions', () => {

@@ -1905,6 +1905,26 @@ describe('Eternity Realms navigation and play flow', () => {
     rigidityDescriptions.forEach((description) => expect(description).toBeVisible());
   });
 
+  it('lets an Intelligent Weapon select and persist an NPC carrier', async () => {
+    const state = gameWithCharacter('Ariadne');
+    state.character!.raceId = 'intelligent-weapon';
+    const { repository } = await mountApp({ state, content: loadOfficialContent() });
+    tab('Personagem');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Soldado da Vanguarda' }));
+
+    await waitFor(() => {
+      expect(repository.state?.character?.racialPreferences?.carrier).toBe('core:p4-vaeloria-2');
+      expect(repository.state?.character?.extensions.controlledEntities).toContainEqual(
+        expect.objectContaining({
+          name: 'Soldado da Vanguarda',
+          speciesId: 'core:p4-vaeloria-2',
+          side: 'party',
+        }),
+      );
+    });
+  });
+
   it('shows an active Warforged shutdown and its remaining duration on the character sheet', async () => {
     const state = gameWithCharacter('Aegis');
     state.character!.raceId = 'warforged';

@@ -180,7 +180,10 @@
       "Warforged: perder estritamente mais de 80% do HP máximo em uma luta executa Kernel Panic/Thermal Throttling, pausa encontros seguintes por 12 horas e os retoma se a expedição ainda estiver ativa, persiste o prazo offline e aparece na ficha racial; valores ausentes para dano pesado/carga energética continuam configuráveis e pendentes.",
       "O evento universal combat.kill dispara regras declarativas após eliminações por dano direto, reações, encadeamentos e status periódicos; suporta renovação de Duração e áreas de efeitos, integradas ao motor existente de status e imunidades.",
       "INIMIGO MORRENDO do Darkin executa: durante Destruidor de Mundos, eliminar uma entidade restaura a transformação para sete turnos e aplica Terror 5/1 a inimigos num alcance inicial configurável de 10 unidades.",
-      "A ficha do Darkin explica a renovação de Destruidor de Mundos e o Terror causado pelas eliminações; a matriz distingue essa mecânica funcional das lacunas restantes da raça."
+      "A ficha do Darkin explica a renovação de Destruidor de Mundos e o Terror causado pelas eliminações; a matriz distingue essa mecânica funcional das lacunas restantes da raça.",
+      "Arma Inteligente escolhe um NPC humano do bestiário como portador; ele entra como aliado com as ações automáticas próprias e permanece no roster em combates e sessões offline.",
+      "Preferências raciais podem obter escolhas de um registry com tags obrigatórias; autonomousActions=false impede ações automáticas da raça Arma Inteligente.",
+      "Checkpoint Portador da Arma Inteligente (07/12/2026): 1.576 testes em 77 arquivos; cobertura V8 100% — statements 8.520/8.520, branches 9.488/9.488, functions 1.998/1.998 e lines 7.706/7.706. Typecheck, ESLint, Prettier, 48 testes de registry, changelog, build web, APK Gradle 8.14.3 e lintDebug passaram. APK local 15.726.620 bytes, SHA-256 9ba165c8ef20cf15926402bd4945eeaba85b5305bf6a4a5164f7ae47296fc5bd. A Fase 4.1 continua em andamento."
     ],
     "improved": [
       "Interface adaptada para telas Android e áreas seguras do sistema.",

@@ -43,12 +43,13 @@ import {
   getRacialPermanentEffectMilestones,
   getRacialSummonSize,
   getAvailableRacialForms,
-  getRacialPreferenceStatusOptions,
+  getRacialPreferenceOptions,
   selectRacialAttribute,
   selectRacialAnchorRegion,
   selectRacialElement,
   selectRacialForm,
   selectRacialPreference,
+  selectRacialPreferenceFromRegistry,
   setRacialSummonSize,
 } from '../domain/racial-progression';
 import {
@@ -2173,7 +2174,11 @@ export function GameApp({
     const racialPreferenceOptions = new Map(
       racialCombatPreferences.map((preference) => [
         preference.id,
-        getRacialPreferenceStatusOptions(preference, activeContent.effects.values()),
+        getRacialPreferenceOptions(
+          preference,
+          activeContent.effects.values(),
+          activeContent.enemies.values(),
+        ),
       ]),
     );
     const activeTraversalCapabilities = getCharacterTraversalCapabilities(character, activeContent);
@@ -3178,6 +3183,22 @@ export function GameApp({
                   const options = racialPreferenceOptions.get(preference.id)!;
                   const selected =
                     character.racialPreferences?.[preference.id] ?? preference.defaultValue;
+                  const updatePreference = (current: Character, value: string | undefined) =>
+                    preference.optionsSource === 'enemy-registry'
+                      ? selectRacialPreferenceFromRegistry(
+                          current,
+                          activeRace!,
+                          preference.id,
+                          value,
+                          activeContent.enemies.values(),
+                        )
+                      : selectRacialPreference(
+                          current,
+                          activeRace!,
+                          preference.id,
+                          value,
+                          options.map(({ id }) => id),
+                        );
                   return (
                     <fieldset
                       className="energy-choice-group racial-form-picker"
@@ -3197,13 +3218,7 @@ export function GameApp({
                             aria-pressed={selected === undefined}
                             onClick={() =>
                               void updateCharacterAction((current) =>
-                                selectRacialPreference(
-                                  current,
-                                  activeRace!,
-                                  preference.id,
-                                  undefined,
-                                  options.map(({ id }) => id),
-                                ),
+                                updatePreference(current, undefined),
                               )
                             }
                           >
@@ -3223,15 +3238,12 @@ export function GameApp({
                             aria-pressed={selected === option.id}
                             onClick={() =>
                               void updateCharacterAction((current) =>
-                                selectRacialPreference(
+                                updatePreference(
                                   current,
-                                  activeRace!,
-                                  preference.id,
                                   current.racialPreferences?.[preference.id] === option.id &&
                                     !preference.lockedAfterSet
                                     ? undefined
                                     : option.id,
-                                  options.map(({ id }) => id),
                                 ),
                               )
                             }

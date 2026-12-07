@@ -422,6 +422,8 @@ export interface CombatActor {
   racialForm?: string;
   /** Player-selected values for declarative racial combat preferences. */
   racialPreferences?: Record<string, string>;
+  /** The racial preference that selected this actor as a persistent combat carrier. */
+  racialCarrierPreferenceId?: string;
   /** Character-selected region used by declarative location-bound racial effects. */
   racialAnchorRegionId?: string;
   tags: string[];
