@@ -263,6 +263,8 @@ export interface AppliedCombatEffect {
   damageMultiplier?: number;
   damageChannel?: DamageChannel;
   expiresAt?: number;
+  /** Absolute world-clock expiry for effects that outlive a single combat. */
+  expiresAtWorldTime?: number;
   tickDamage?: {
     amount: number;
     channel: DamageChannel;

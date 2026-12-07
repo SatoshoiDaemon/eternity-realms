@@ -1091,6 +1091,15 @@ describe('declarative content registry', () => {
     expect(official.rewards.get('mining-iron')?.items[0]?.itemId).toBe('iron-ore');
     expect(official.rewards.get('foraging-herbs')?.items[0]?.itemId).toBe('wild-herb');
     expect(official.items.has('iron-ore')).toBe(true);
+    expect(official.items.get('yordle-purple-food')?.consumable).toEqual({
+      effect: 'grant-status',
+      statusId: 'core:blessing',
+      potency: 1,
+      duration: 'until-day-end',
+    });
+    expect(official.activities.get('yordle-bandobosque-forage')?.traversalRequirements).toEqual({
+      allOf: ['bandobosque-portal'],
+    });
     expect(official.skills.has('mining-skill')).toBe(true);
     expect(official.missions.get('first-steps')?.cadence).toBe('main');
     expect(official.missions.get('daily-routine')?.target).toBe(3);
@@ -1244,6 +1253,61 @@ describe('declarative content registry', () => {
     expect(official.glyphs).toHaveLength(4);
     expect(official.sigils).toHaveLength(3);
     expect(official.rules.experiencePerLevel).toBe(80);
+  });
+
+  it('validates consumable status references and requires a status family', () => {
+    const createPack = (statusId: string, extraRecords: unknown[] = []) => ({
+      manifest: {
+        id: `test.consumable-status-${statusId}`,
+        name: 'Consumable status',
+        version: '1.0.0',
+      },
+      records: [
+        {
+          id: 'test:status-food',
+          kind: 'item',
+          name: 'Status food',
+          description: '',
+          stackable: true,
+          consumable: { effect: 'grant-status', statusId, duration: 'until-day-end' },
+        },
+        ...extraRecords,
+      ],
+    });
+
+    expect(() => loadOfficialContent([createPack('test:missing')])).toThrow(
+      'Item "test:status-food" consumable references missing status effect "test:missing".',
+    );
+    expect(() =>
+      loadOfficialContent([
+        createPack('test:not-status', [
+          {
+            id: 'test:not-status',
+            kind: 'effect',
+            name: 'Not a status',
+            description: '',
+            payload: { system: 'other' },
+          },
+        ]),
+      ]),
+    ).toThrow(
+      'Item "test:status-food" consumable references missing status effect "test:not-status".',
+    );
+    expect(() =>
+      loadOfficialContent([
+        createPack('test:familyless-status', [
+          {
+            id: 'test:familyless-status',
+            kind: 'effect',
+            name: 'Familyless status',
+            description: '',
+            payload: { system: 'status-effect' },
+          },
+        ]),
+      ]),
+    ).toThrow(
+      'Item "test:status-food" consumable status "test:familyless-status" has no status family.',
+    );
   });
 
   it('registers Fairy elemental branches and a charge-gated once-per-combat Rupture', () => {

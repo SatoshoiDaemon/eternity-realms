@@ -22,6 +22,65 @@ import { createCharacterCombatActor } from '../combat/player-actor';
 import { consumeItem } from './item-use';
 
 describe('universal timed session engine', () => {
+  it('lets Yordles enter the solo Bandobosque portal activity and collect purple food offline', () => {
+    const content = loadOfficialContent();
+    const initial = createTestState();
+    initial.character!.raceId = 'yordle';
+    const started = enqueueSession(
+      initial,
+      {
+        id: 'yordle-bandobosque-food',
+        activityId: 'yordle-bandobosque-forage',
+        durationMs: 60_000,
+      },
+      content,
+      0,
+    );
+
+    const completed = reconcileSessions(started, 60_000, content);
+
+    expect(completed.sessions[0]).toMatchObject({ status: 'completed' });
+    expect(completed.character?.inventory['yordle-purple-food']).toBe(1);
+    expect(completed.events.some(({ type }) => type === 'activity.completed')).toBe(true);
+  });
+
+  it('reconciles a day-end food status across a long offline expedition', () => {
+    const content = loadOfficialContent();
+    const initial = createTestState();
+    const startsAt = Date.UTC(2026, 11, 7, 23, 59, 50);
+    const expiresAt = Date.UTC(2026, 11, 8);
+    initial.character!.extensions.persistentCombatEffects = [
+      {
+        id: 'core:blessing',
+        category: 'buff',
+        potency: 1,
+        counter: 1,
+        persistent: true,
+        expiresAtWorldTime: expiresAt,
+      },
+      { id: 'core:poison', category: 'dot', potency: 1, counter: 1, persistent: true },
+    ];
+    const started = enqueueSession(
+      initial,
+      {
+        id: 'overnight-status-expedition',
+        activityId: 'expedition:apexia:quest:1',
+        durationMs: 20_000,
+      },
+      content,
+      startsAt,
+    );
+
+    const completed = reconcileSessions(started, startsAt + 20_000, content);
+
+    expect(completed.character?.extensions.persistentCombatEffects).toContainEqual(
+      expect.objectContaining({ id: 'core:poison', persistent: true }),
+    );
+    expect(completed.character?.extensions.persistentCombatEffects).not.toContainEqual(
+      expect.objectContaining({ id: 'core:blessing' }),
+    );
+  });
+
   it('keeps a Ghost solid-passage expedition valid through offline session reconciliation', () => {
     const content = loadOfficialContent();
     const initial = createTestState();
@@ -225,7 +284,7 @@ describe('universal timed session engine', () => {
         content,
         1_000,
       ),
-    ).toThrow('Activity requires one traversal capability: flight or wall-walking.');
+    ).toThrow('Activity requires one traversal capability: Voo or Caminhada em paredes.');
 
     const celestial = {
       ...initial,

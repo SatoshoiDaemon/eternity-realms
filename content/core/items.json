@@ -1638,5 +1638,20 @@
     "stackable": false,
     "properties": ["residence-invitation:apexia:ferros-estate"],
     "source": "Adaptação jogável da Azaração vampírica; o preço inicial e o ponto de venda não são especificados no cânone."
+  },
+  {
+    "id": "yordle-purple-food",
+    "kind": "item",
+    "name": "Comida roxa do Bandobosque",
+    "description": "Alimento mágico encontrado no Bandobosque. Ao consumir, concede Benção 1/1 até o fim do dia UTC.",
+    "stackable": true,
+    "properties": ["yordle-purple-food"],
+    "consumable": {
+      "effect": "grant-status",
+      "statusId": "core:blessing",
+      "potency": 1,
+      "duration": "until-day-end"
+    },
+    "source": "Notion: Eternity Realms — Sistemas originais do RP; adaptação de duração diária alinhada ao relógio de jogo UTC."
   }
 ]

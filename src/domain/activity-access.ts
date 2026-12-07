@@ -72,6 +72,7 @@ export function getTraversalCapabilityLabel(capability: string): string {
     'air-jump': 'Salto aéreo',
     'wall-walking': 'Caminhada em paredes',
     'solid-traversal': 'Passagem por sólidos',
+    'bandobosque-portal': 'Portal para Bandobosque',
   };
   return labels[capability] ?? capability;
 }
@@ -161,11 +162,11 @@ export function getActivityAccessError(
       (capability) => !capabilities.has(capability),
     );
     if (missingAll.length > 0) {
-      return `Activity requires traversal capabilities: ${missingAll.join(', ')}.`;
+      return `Activity requires traversal capabilities: ${missingAll.map(getTraversalCapabilityLabel).join(', ')}.`;
     }
     const anyOf = traversalRequirements.anyOf ?? [];
     if (anyOf.length > 0 && !anyOf.some((capability) => capabilities.has(capability))) {
-      return `Activity requires one traversal capability: ${anyOf.join(' or ')}.`;
+      return `Activity requires one traversal capability: ${anyOf.map(getTraversalCapabilityLabel).join(' or ')}.`;
     }
   }
   return undefined;

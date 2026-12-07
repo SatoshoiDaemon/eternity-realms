@@ -129,6 +129,82 @@ function reactionTag(id: string, modifiers: TagRule[]): EnemyTagDefinition {
 }
 
 describe('deterministic event combat', () => {
+  it('expires world-clock statuses during a combat at their exact deadline', () => {
+    const blessing = {
+      id: 'core:blessing',
+      category: 'buff',
+      potency: 1,
+      counter: 1,
+      persistent: true,
+      expiresAtWorldTime: 1_000,
+    } as unknown as AppliedCombatEffect;
+    const healing: CombatAction = {
+      id: 'test:blessing-heal',
+      name: 'Blessing heal',
+      kind: 'support',
+      target: 'self',
+      intervalMs: 1_000,
+      accuracy: 1,
+      healing: 10,
+    };
+    const content = loadOfficialContent();
+    const initial = createCombatState(
+      'world-clock-status-expiry',
+      [
+        actor('player', 'party', {
+          effects: [blessing],
+          actions: [healing],
+          actionPriority: [healing.id],
+          hp: { current: 50, maximum: 100 },
+        }),
+        actor('enemy', 'enemy', { actions: [] }),
+      ],
+      900,
+      {},
+      undefined,
+      [...content.effects.values()] as unknown as CombatStatusDefinition[],
+      0,
+    );
+
+    const blessedHealing = advanceCombat(initial, 0);
+    const expired = advanceCombat(blessedHealing, 1_000);
+
+    expect(expired.actors[0]?.effects).toEqual([]);
+    expect(blessedHealing.actors[0]?.hp.current).toBe(61);
+    expect(expired.actors[0]?.hp.current).toBe(71);
+    expect(expired.log.some((entry) => entry.message === 'Efeito expirado: core:blessing.')).toBe(
+      true,
+    );
+  });
+
+  it('keeps world-clock statuses when a combat has no world-clock origin', () => {
+    const blessing = {
+      id: 'core:blessing',
+      category: 'buff',
+      potency: 1,
+      counter: 1,
+      persistent: true,
+      expiresAtWorldTime: 1,
+    } as unknown as AppliedCombatEffect;
+    const initial = createCombatState(
+      'world-clock-status-without-origin',
+      [
+        actor('player', 'party', { effects: [blessing] }),
+        actor('enemy', 'enemy', {
+          actions: [{ ...strike, damage: { ...strike.damage!, amount: 1 } }],
+        }),
+      ],
+      901,
+    );
+    initial.worldTimeStartMs = undefined;
+
+    const advanced = advanceCombat(initial, 1_000);
+
+    expect(advanced.actors[0]?.effects).toContainEqual(
+      expect.objectContaining({ id: 'core:blessing' }),
+    );
+  });
+
   it('rejects non-positive and non-finite declared actor heights', () => {
     for (const heightMeters of [0, Number.NaN]) {
       expect(() =>

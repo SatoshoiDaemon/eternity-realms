@@ -458,6 +458,7 @@ describe('Eternity Realms navigation and play flow', () => {
 
   it('shows active persistent combat effects and their tracked sources on the character sheet', async () => {
     const state = gameWithCharacter('Aurelia');
+    const blessingExpiresAt = Date.now() + 60_000;
     state.character!.raceId = 'elf';
     state.character!.extensions.persistentCombatEffects = [
       {
@@ -469,6 +470,14 @@ describe('Eternity Realms navigation and play flow', () => {
         sourcePotencies: { 'core:profane-opponent': 4 },
       },
       { id: 'test:unresolved-combat-effect', category: 'buff', counter: 0, persistent: true },
+      {
+        id: 'core:blessing',
+        category: 'buff',
+        potency: 1,
+        counter: 0,
+        persistent: true,
+        expiresAtWorldTime: blessingExpiresAt,
+      },
     ];
     await mountApp({ state, content: loadOfficialContent() });
     tab('Personagem');
@@ -479,6 +488,9 @@ describe('Eternity Realms navigation and play flow', () => {
     expect(screen.getByText(/core:profane-opponent/)).toBeInTheDocument();
     expect(screen.getByText('test:unresolved-combat-effect').parentElement).toHaveTextContent(
       'Potência 1 · permanente',
+    );
+    expect(screen.getByText('Benção').parentElement).toHaveTextContent(
+      `Potência 1 · até ${new Date(blessingExpiresAt).toISOString()} UTC`,
     );
   });
 
@@ -868,6 +880,31 @@ describe('Eternity Realms navigation and play flow', () => {
       .getByRole('heading', { name: 'Leitura de inscrições celestiais' })
       .closest<HTMLElement>('.activity-card');
     fireEvent.click(within(angelCard!).getByRole('button', { name: 'Adicionar à fila' }));
+    await waitFor(() => expect(repository.state?.queue).toHaveLength(1));
+  });
+
+  it('shows the Bandobosque portal requirement and enables its activity for Yordles', async () => {
+    const content = loadOfficialContent();
+    const human = gameWithCharacter('Bandobosque visitor');
+    await mountApp({ state: human, content });
+    tab('Atividades');
+    const lockedCard = screen
+      .getByRole('heading', { name: 'Bandobosque: coleta de comida roxa' })
+      .closest<HTMLElement>('.activity-card');
+    expect(within(lockedCard!).getByText(/Portal para Bandobosque/)).toBeInTheDocument();
+    expect(within(lockedCard!).getByRole('button', { name: 'Adicionar à fila' })).toBeDisabled();
+
+    cleanup();
+    const yordle = gameWithCharacter('Portal Yordle');
+    yordle.character!.raceId = 'yordle';
+    const { repository } = await mountApp({ state: yordle, content });
+    tab('Atividades');
+    const availableCard = screen
+      .getByRole('heading', { name: 'Bandobosque: coleta de comida roxa' })
+      .closest<HTMLElement>('.activity-card');
+    const queueButton = within(availableCard!).getByRole('button', { name: 'Adicionar à fila' });
+    expect(queueButton).toBeEnabled();
+    fireEvent.click(queueButton);
     await waitFor(() => expect(repository.state?.queue).toHaveLength(1));
   });
 

@@ -5,6 +5,7 @@ import type { ContentCatalog } from '../content/registry';
 import type { ItemDefinition, RaceDefinition } from '../content/schema';
 import { consumeItem, digestOrganicMaterial } from './item-use';
 import { getRacialNeedPenalties } from './racial-needs';
+import { getPersistentCombatEffects } from './persistent-combat-effects';
 
 const content = loadOfficialContent();
 
@@ -82,6 +83,218 @@ describe('consumable items', () => {
       resource: 'mana',
       amount: 10,
     });
+  });
+
+  it('turns Yordle purple food into a persisted Blessing that expires at UTC day end', () => {
+    const state = createTestState();
+    const usedAt = Date.UTC(2026, 11, 7, 10);
+    state.character!.raceId = 'yordle';
+    state.character!.inventory['yordle-purple-food'] = 1;
+
+    const used = consumeItem(state, content, 'yordle-purple-food', 'use:yordle:food', usedAt);
+
+    expect(used.character?.inventory['yordle-purple-food']).toBe(0);
+    expect(used.character?.extensions.persistentCombatEffects).toContainEqual(
+      expect.objectContaining({
+        id: 'core:blessing',
+        category: 'buff',
+        potency: 1,
+        persistent: true,
+        expiresAtWorldTime: Date.UTC(2026, 11, 8),
+        source: { kind: 'item', id: 'yordle-purple-food' },
+      }),
+    );
+    expect(used.events).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ type: 'status.applied', statusId: 'core:blessing' }),
+      ]),
+    );
+    const reopened = JSON.parse(JSON.stringify(used));
+    expect(getPersistentCombatEffects(reopened.character, usedAt)).toContainEqual(
+      expect.objectContaining({
+        id: 'core:blessing',
+        expiresAtWorldTime: Date.UTC(2026, 11, 8),
+      }),
+    );
+  });
+
+  it('keeps the stronger existing status when a weaker consumable status is applied', () => {
+    const state = createTestState();
+    const usedAt = Date.UTC(2026, 11, 7, 10);
+    state.character!.inventory['yordle-purple-food'] = 1;
+    state.character!.extensions.persistentCombatEffects = [
+      { id: 'core:poison', category: 'dot', potency: 1, counter: 1, persistent: true },
+      {
+        id: 'core:blessing',
+        category: 'buff',
+        potency: 3,
+        counter: 1,
+        persistent: true,
+        expiresAtWorldTime: Date.UTC(2026, 11, 9),
+      },
+    ];
+
+    const used = consumeItem(state, content, 'yordle-purple-food', 'use:yordle:stronger', usedAt);
+
+    expect(used.character?.extensions.persistentCombatEffects).toContainEqual(
+      expect.objectContaining({
+        id: 'core:blessing',
+        potency: 3,
+        expiresAtWorldTime: Date.UTC(2026, 11, 9),
+      }),
+    );
+  });
+
+  it('defaults zero status potency to one and replaces an expired saved status', () => {
+    const state = createTestState();
+    const usedAt = Date.UTC(2026, 11, 7, 10);
+    const originalItem = content.items.get('yordle-purple-food')!;
+    const zeroPotencyItem = {
+      ...originalItem,
+      id: 'test:zero-potency-food',
+      consumable: { ...originalItem.consumable!, potency: 0 },
+    } as ItemDefinition;
+    const customContent = {
+      ...content,
+      items: new Map(content.items).set(zeroPotencyItem.id, zeroPotencyItem),
+    };
+    state.character!.inventory[zeroPotencyItem.id] = 1;
+    state.character!.extensions.persistentCombatEffects = [
+      { id: 'core:poison', category: 'dot', potency: 1, counter: 1, persistent: true },
+      {
+        id: 'core:blessing',
+        category: 'buff',
+        potency: 9,
+        counter: 1,
+        persistent: true,
+        expiresAtWorldTime: usedAt,
+      },
+    ];
+
+    const used = consumeItem(
+      state,
+      customContent,
+      zeroPotencyItem.id,
+      'use:yordle:zero-potency',
+      usedAt,
+    );
+
+    expect(getPersistentCombatEffects(used.character!, usedAt)).toContainEqual(
+      expect.objectContaining({
+        id: 'core:blessing',
+        potency: 1,
+        expiresAtWorldTime: Date.UTC(2026, 11, 8),
+      }),
+    );
+    expect(getPersistentCombatEffects(state.character!, usedAt)).toEqual([
+      expect.objectContaining({ id: 'core:poison' }),
+    ]);
+
+    const zeroExistingState = createTestState();
+    zeroExistingState.character!.inventory['yordle-purple-food'] = 1;
+    zeroExistingState.character!.extensions.persistentCombatEffects = [
+      {
+        id: 'core:blessing',
+        category: 'buff',
+        potency: 0,
+        counter: 1,
+        persistent: true,
+        expiresAtWorldTime: Date.UTC(2026, 11, 9),
+      },
+    ];
+    const zeroExisting = consumeItem(
+      zeroExistingState,
+      content,
+      'yordle-purple-food',
+      'use:yordle:existing-zero',
+      usedAt,
+    );
+    expect(zeroExisting.character?.extensions.persistentCombatEffects).toContainEqual(
+      expect.objectContaining({ id: 'core:blessing', potency: 1 }),
+    );
+
+    const nonArrayState = createTestState();
+    nonArrayState.character!.inventory['yordle-purple-food'] = 1;
+    nonArrayState.character!.extensions.persistentCombatEffects = 'legacy payload';
+    const nonArray = consumeItem(
+      nonArrayState,
+      content,
+      'yordle-purple-food',
+      'use:yordle:non-array',
+      usedAt,
+    );
+    expect(nonArray.character?.extensions.persistentCombatEffects).toEqual([
+      expect.objectContaining({ id: 'core:blessing', potency: 1 }),
+    ]);
+
+    const noDeclaredPotencyItem = {
+      ...originalItem,
+      id: 'test:implicit-potency-food',
+      consumable: {
+        effect: 'grant-status' as const,
+        statusId: 'core:blessing',
+        duration: 'until-day-end' as const,
+      },
+    } as ItemDefinition;
+    const noDeclaredPotencyContent = {
+      ...content,
+      items: new Map(content.items).set(noDeclaredPotencyItem.id, noDeclaredPotencyItem),
+    };
+    const noDeclaredPotencyState = createTestState();
+    noDeclaredPotencyState.character!.inventory[noDeclaredPotencyItem.id] = 1;
+    const noDeclaredPotency = consumeItem(
+      noDeclaredPotencyState,
+      noDeclaredPotencyContent,
+      noDeclaredPotencyItem.id,
+      'use:yordle:implicit-potency',
+      usedAt,
+    );
+    expect(noDeclaredPotency.character?.extensions.persistentCombatEffects).toContainEqual(
+      expect.objectContaining({ id: 'core:blessing', potency: 1 }),
+    );
+  });
+
+  it('rejects consumables that refer to missing or non-status effects', () => {
+    const state = createTestState();
+    const originalItem = content.items.get('yordle-purple-food')!;
+    const missingStatusItem = {
+      ...originalItem,
+      id: 'test:missing-status-food',
+      consumable: { ...originalItem.consumable!, statusId: 'test:missing-status' },
+    } as ItemDefinition;
+    const missingStatusContent = {
+      ...content,
+      items: new Map(content.items).set(missingStatusItem.id, missingStatusItem),
+    };
+    state.character!.inventory[missingStatusItem.id] = 1;
+    expect(() =>
+      consumeItem(state, missingStatusContent, missingStatusItem.id, 'use:missing-status', 123),
+    ).toThrow('Unknown status effect: test:missing-status.');
+
+    const wrongSystemStatus = {
+      ...content.effects.get('core:blessing')!,
+      payload: { ...content.effects.get('core:blessing')!.payload, system: 'equipment' },
+    };
+    const wrongSystemContent = {
+      ...content,
+      effects: new Map(content.effects).set('core:blessing', wrongSystemStatus),
+    };
+    state.character!.inventory['yordle-purple-food'] = 1;
+    expect(() =>
+      consumeItem(state, wrongSystemContent, 'yordle-purple-food', 'use:wrong-system', 123),
+    ).toThrow('Consumable references a non-status effect: core:blessing.');
+
+    const familylessStatus = {
+      ...content.effects.get('core:blessing')!,
+      payload: { ...content.effects.get('core:blessing')!.payload, family: '' },
+    };
+    const familylessContent = {
+      ...content,
+      effects: new Map(content.effects).set('core:blessing', familylessStatus),
+    };
+    expect(() =>
+      consumeItem(state, familylessContent, 'yordle-purple-food', 'use:familyless', 123),
+    ).toThrow('Consumable references a non-status effect: core:blessing.');
   });
 
   it('feeds a Vampire, restores suppressed racial powers, and records the need event', () => {

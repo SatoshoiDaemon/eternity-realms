@@ -1,6 +1,6 @@
 {
   "version": "0.1.0",
-  "date": "2026-12-06",
+  "date": "2026-12-07",
   "changes": {
     "added": [
       "Combate simulado, bestiário, forja e editor universal de nós.",
@@ -189,7 +189,9 @@
       "O motor de combate e a interface de política racial permitem que Luz Morrendo escolha automaticamente um único inimigo e aplique Presa 1/99; crescimento temporal, recompensa ao atacar e rastreamento continuam parciais.",
       "A ficha racial e os detalhes de atividades mostram idiomas e requisitos linguísticos; o registry valida as referências e aceita idiomas adicionados por mods.",
       "Atividades declaram alinhamento moral; Furto de bolsos agenda Confusão 15/4 e Terror 15/1 para Anjos, aplicados uma vez no início do próximo combate pela operação universal e visíveis na ficha e nos detalhes da atividade. Testado em sessão, expedição offline, Arena, imunidade e save; checkpoint com 1.409 testes e 100% de cobertura em statements (7.896), branches (8.736), functions (1.871) e lines (7.149). Build web, APK Android com Gradle 8.14.3 e lintDebug passaram; APK local de 15.697.300 bytes (SHA-256 f29eae98ed7e67cb103d0cdd97e7dc354c71b4092d6c2418c0e687b9788fc7ff).",
-      "Preferências raciais declaradas com defaultValue agora orientam o combate automático mesmo quando o jogador ainda não salvou uma escolha; a preferência persistida continua prevalecendo."
+      "Preferências raciais declaradas com defaultValue agora orientam o combate automático mesmo quando o jogador ainda não salvou uma escolha; a preferência persistida continua prevalecendo.",
+      "Atividade solo de portal Yordle permite coletar comida roxa no Bandobosque; consumi-la concede Benção 1/1 até o fim do dia UTC, aplicada pelo motor universal e persistida nas lutas e sessões offline.",
+      "Checkpoint portal/comida Yordle: 1.499 testes em 72 arquivos; 100% V8 — statements 8.175/8.175, branches 9.072/9.072, functions 1.926/1.926 e lines 7.401/7.401 (78 arquivos cobertos e três vazios). Typecheck, ESLint, Prettier, validação de conteúdo/changelog, build web, APK debug Gradle 8.14.3 (assembleDebug) e lintDebug passaram. APK local de 15.712.061 bytes, SHA-256 81d360d7f96572fc01e20117fdebc5e8da8c8a74c2e270403900280b37f752ff. A Fase 4.1 permanece em andamento."
     ],
     "changed": [],
     "fixed": [
@@ -317,6 +319,7 @@
     "Checkpoint Submundo e Pavor (07/12/2026): 1.370 testes em 70 arquivos; cobertura V8 100% — statements 7.766/7.766, branches 8.505/8.505, functions 1.836/1.836 e lines 7.032/7.032. Typecheck, lint, Prettier, registries/changelog, build web, APK Gradle 8.14.3 e lintDebug passaram. APK local de 15.691.297 bytes, SHA-256 eb7f1b9df3931cf4150acaa81197ee447cb95e675d489e7f7c56bc8c8687a20b.",
     "Sangue Maldito do Mutante agora persiste Veneno e Sangramento entre sessões offline, dobra o dano desses status e permite removê-los com Antídoto Hemático comprado por 12 Fragmentos; a cura por consumíveis fora de combate é reduzida pela metade pela Rejeição Celular. Validação local: 1.439 testes, cobertura 100% em statements, branches, functions e lines; typecheck, lint, formato, conteúdo/changelog, build web, APK debug e lintDebug aprovados. APK local 15.701.315 bytes, SHA-256 e02ef7e7483dca61678f0d3d8538b331761dc0f59742716d83bdb87ab9a2b1a6. A Fase 4.1 continua em andamento; Gene X autoral e instabilidade emocional seguem pendentes.",
     "Checkpoint Gene X autoral do Mutante (07/12/2026): 1.450 testes em 72 arquivos; cobertura V8 100% — statements 8.061/8.061, branches 8.900/8.900, functions 1.915/1.915 e lines 7.297/7.297. Typecheck, ESLint, Prettier, conteúdo/changelog, build web, APK debug Gradle 8.14.3 e lintDebug passaram. APK local 15.704.259 bytes, SHA-256 b25c1da533b8638f715344c4a6d13b98ff7c453fb99a9e60e99bd7f0f1d7241b. A Fase 4.1 continua em andamento.",
-    "Checkpoint Instabilidade emocional do Mutante (07/12/2026): 1.452 testes em 72 arquivos; cobertura V8 100% — statements 8.061/8.061, branches 8.900/8.900, functions 1.915/1.915 e lines 7.297/7.297. Typecheck, ESLint, Prettier, conteúdo/changelog, build web, APK debug Gradle 8.14.3 e lintDebug passaram. APK local 15.704.865 bytes, SHA-256 319b490bd7625f285807099b39b435b10b0c77ca666bd884b28074150f21fc09. A Fase 4.1 continua em andamento; demais características raciais e energéticas permanecem em implementação."
+    "Checkpoint Instabilidade emocional do Mutante (07/12/2026): 1.452 testes em 72 arquivos; cobertura V8 100% — statements 8.061/8.061, branches 8.900/8.900, functions 1.915/1.915 e lines 7.297/7.297. Typecheck, ESLint, Prettier, conteúdo/changelog, build web, APK debug Gradle 8.14.3 e lintDebug passaram. APK local 15.704.865 bytes, SHA-256 319b490bd7625f285807099b39b435b10b0c77ca666bd884b28074150f21fc09. A Fase 4.1 continua em andamento; demais características raciais e energéticas permanecem em implementação.",
+    "O consumível declarativo grant-status persiste efeitos com prazo absoluto no relógio do jogo, elimina-os durante combate e reconciliação offline e valida a referência/status no registry."
   ]
 }

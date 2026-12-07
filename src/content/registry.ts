@@ -194,6 +194,22 @@ export function loadContentPacks(inputs: unknown[]): ContentCatalog {
   );
   const nodeIds = new Set(nodes.map(({ id }) => id));
 
+  for (const item of itemRecords.values()) {
+    const consumable = item.consumable;
+    if (consumable?.effect !== 'grant-status') continue;
+    const status = effectRecords.get(consumable.statusId);
+    if (!status || status.payload.system !== 'status-effect') {
+      throw new Error(
+        `Item "${item.id}" consumable references missing status effect "${consumable.statusId}".`,
+      );
+    }
+    if (typeof status.payload.family !== 'string' || !status.payload.family.trim()) {
+      throw new Error(
+        `Item "${item.id}" consumable status "${consumable.statusId}" has no status family.`,
+      );
+    }
+  }
+
   for (const race of races.values()) {
     const sourceActionIds = new Set((race.combatActions ?? []).map(({ id }) => id));
     for (const technique of race.racialMechanics?.derivedTechniques ?? []) {

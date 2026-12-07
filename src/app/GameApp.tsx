@@ -21,6 +21,7 @@ import {
 } from '../domain/model';
 import { isEnergyResourceAvailable } from '../domain/energy-rules';
 import {
+  getActivityAccessError,
   getCharacterTraversalCapabilities,
   getTraversalCapabilityLabel,
 } from '../domain/activity-access';
@@ -1881,6 +1882,10 @@ export function GameApp({
         <section className="activity-grid" aria-label={t('activity.available')}>
           {visibleActivities.map((activity) => {
             const reward = activeContent.rewards.get(activity.rewardId);
+            const traversalAccessError =
+              character && activity.traversalRequirements
+                ? getActivityAccessError(character, activity, activeContent)
+                : undefined;
             const relatedSkills = [...activeContent.skills.values()].filter((skill) =>
               skill.activityIds.includes(activity.id),
             );
@@ -1907,7 +1912,11 @@ export function GameApp({
                     <span key={skill.id}>{skill.name}</span>
                   ))}
                 </div>
-                <small className="muted">{t('activity.requirements')}</small>
+                <small className="muted">
+                  {traversalAccessError
+                    ? `Bloqueada: ${traversalAccessError}`
+                    : t('activity.requirements')}
+                </small>
                 <button
                   className="quiet-button"
                   onClick={() => {
@@ -1920,7 +1929,9 @@ export function GameApp({
                 </button>
                 <button
                   className="quiet-button"
-                  disabled={!character || queuedSessions.length >= 5}
+                  disabled={
+                    !character || queuedSessions.length >= 5 || Boolean(traversalAccessError)
+                  }
                   onClick={() => void addSessionAction(activity.id)}
                   type="button"
                 >
@@ -2157,7 +2168,7 @@ export function GameApp({
     );
     const activeTraversalCapabilities = getCharacterTraversalCapabilities(character, activeContent);
     const racialProgressionLocked = isCharacterProgressionLocked(character);
-    const persistentCombatEffects = getPersistentCombatEffects(character);
+    const persistentCombatEffects = getPersistentCombatEffects(character, clock());
     const pendingCombatStartEffects = getPendingCombatStartEffects(character);
     const activeRacialActions = activeRace?.combatActions ?? [];
     const authoredRacialActions = activeRacialActions.filter(({ authoring }) => authoring);
@@ -2495,7 +2506,10 @@ export function GameApp({
                         return (
                           <li key={effect.id}>
                             <strong>{definition?.name ?? effect.id}</strong>: Potência{' '}
-                            {effect.potency ?? 1} · permanente
+                            {effect.potency ?? 1} ·{' '}
+                            {effect.expiresAtWorldTime === undefined
+                              ? 'permanente'
+                              : `até ${new Date(effect.expiresAtWorldTime).toISOString()} UTC`}
                             {sourceLabels.length > 0 && ` · Fontes: ${sourceLabels.join(', ')}`}
                             {definition?.description && ` — ${definition.description}`}
                           </li>

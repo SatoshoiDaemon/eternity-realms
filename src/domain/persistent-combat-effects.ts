@@ -3,6 +3,7 @@ import type { AppliedCombatEffect } from '../combat/types';
 
 export function getPersistentCombatEffects(
   character: Pick<Character, 'extensions'>,
+  now?: number,
 ): AppliedCombatEffect[] {
   const saved = character.extensions.persistentCombatEffects;
   if (!Array.isArray(saved)) return [];
@@ -11,7 +12,13 @@ export function getPersistentCombatEffects(
       if (typeof effect !== 'object' || effect === null) return false;
       if (!('id' in effect) || typeof effect.id !== 'string') return false;
       if (!('category' in effect) || typeof effect.category !== 'string') return false;
-      return 'persistent' in effect && effect.persistent === true;
+      if (!('persistent' in effect) || effect.persistent !== true) return false;
+      return !(
+        now !== undefined &&
+        'expiresAtWorldTime' in effect &&
+        typeof effect.expiresAtWorldTime === 'number' &&
+        effect.expiresAtWorldTime <= now
+      );
     })
     .map((effect) => ({
       ...effect,

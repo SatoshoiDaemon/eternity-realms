@@ -77,6 +77,7 @@ const appliedEffectSchema = z
     damageMultiplier: z.number().finite().optional(),
     damageChannel: z.enum(['physical', 'magical', 'true']).optional(),
     expiresAt: z.number().finite().optional(),
+    expiresAtWorldTime: z.number().int().nonnegative().safe().optional(),
     tickDamage: z
       .object({
         amount: z.number().finite().nonnegative(),
@@ -985,6 +986,12 @@ export const ItemSchema = z
           amount: z.number().int().positive().safe(),
         }),
         z.object({ effect: z.literal('satisfy-racial-need'), needId: id }),
+        z.object({
+          effect: z.literal('grant-status'),
+          statusId: id,
+          potency: z.number().int().nonnegative().safe().optional(),
+          duration: z.literal('until-day-end'),
+        }),
         z
           .object({ effect: z.literal('remove-statuses'), statusIds: z.array(id).min(1) })
           .refine(({ statusIds }) => new Set(statusIds).size === statusIds.length),

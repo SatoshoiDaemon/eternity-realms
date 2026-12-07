@@ -171,6 +171,7 @@ export type DomainEvent =
   | (EventBase & { type: 'currency.earned'; currency: string; amount: number })
   | (EventBase & { type: 'item.acquired'; itemId: string; quantity: number })
   | (EventBase & { type: 'item.consumed'; itemId: string; quantity: number })
+  | (EventBase & { type: 'status.applied'; statusId: string; sourceItemId: string })
   | (EventBase & { type: 'status.removed'; statusId: string; sourceItemId: string })
   | (EventBase & { type: 'racial.need.satisfied'; needId: string })
   | (EventBase & {

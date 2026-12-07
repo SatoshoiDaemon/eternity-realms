@@ -1191,5 +1191,13 @@
     "description": "Conhecimento e fragmentos coletados ao interpretar registros celestiais.",
     "experience": 45,
     "items": []
+  },
+  {
+    "id": "reward:yordle-bandobosque-forage",
+    "kind": "reward",
+    "name": "Coleta de comida roxa",
+    "description": "Recolhe alimento mágico no Bandobosque por meio de portal Yordle.",
+    "experience": 0,
+    "items": [{ "itemId": "yordle-purple-food", "quantity": 1 }]
   }
 ]

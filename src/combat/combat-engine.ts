@@ -2393,7 +2393,11 @@ function expireEffects(state: CombatState, atMs: number): void {
   for (const actor of state.actors) {
     const expired = removeActorEffects(
       actor,
-      (effect) => effect.expiresAt !== undefined && effect.expiresAt <= atMs,
+      (effect) =>
+        (effect.expiresAt !== undefined && effect.expiresAt <= atMs) ||
+        (effect.expiresAtWorldTime !== undefined &&
+          state.worldTimeStartMs !== undefined &&
+          effect.expiresAtWorldTime <= state.worldTimeStartMs + atMs),
     );
     reconcileStatusDerivedBars(actor);
     for (const effect of expired) {

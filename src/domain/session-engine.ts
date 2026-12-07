@@ -557,7 +557,12 @@ export function reconcileSessions(
             combatHp: simulation.nextPlayer.hp.current,
             controlledEntities: simulation.controlledEntities,
             persistentCombatEffects: simulation.nextPlayer.effects
-              .filter((effect) => effect.persistent)
+              .filter(
+                (effect) =>
+                  effect.persistent &&
+                  (effect.expiresAtWorldTime === undefined ||
+                    effect.expiresAtWorldTime > completedAt),
+              )
               .map((effect) => structuredClone(effect)),
           },
         }

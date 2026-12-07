@@ -7,6 +7,8 @@ import { satisfyRacialNeed } from './racial-needs';
 import { isCharacterDead } from './sacrificial-wishes';
 import { getPersistentCombatEffects } from './persistent-combat-effects';
 
+const WORLD_DAY_MS = 86_400_000;
+
 function validateNow(now: number): void {
   if (!Number.isSafeInteger(now) || now < 0 || !Number.isFinite(new Date(now).getTime())) {
     throw new Error('Item use time must be a valid non-negative epoch timestamp.');
@@ -143,6 +145,62 @@ export function consumeItem(
         sourceItemId: itemId,
       })),
     );
+  } else if (item.consumable.effect === 'grant-status') {
+    const consumable = item.consumable;
+    const status = content.effects.get(consumable.statusId);
+    if (!status) throw new Error(`Unknown status effect: ${consumable.statusId}.`);
+    const family = status.payload.family;
+    if (status.payload.system !== 'status-effect' || typeof family !== 'string' || !family.trim()) {
+      throw new Error(`Consumable references a non-status effect: ${consumable.statusId}.`);
+    }
+    const dayEnd = (Math.floor(now / WORLD_DAY_MS) + 1) * WORLD_DAY_MS;
+    const existing = getPersistentCombatEffects(character, now).find(
+      (effect) => effect.id === consumable.statusId,
+    );
+    const existingPotency = existing?.potency ?? 1;
+    const incomingPotency = consumable.potency ?? 1;
+    const potency = Math.max(
+      1,
+      existingPotency === 0 ? 1 : existingPotency,
+      incomingPotency === 0 ? 1 : incomingPotency,
+    );
+    const existingExpiry = existing?.expiresAtWorldTime;
+    const expiresAtWorldTime =
+      existingExpiry !== undefined && existingExpiry > dayEnd ? existingExpiry : dayEnd;
+    const nextEffect = {
+      ...(existing ?? {}),
+      id: consumable.statusId,
+      category: family,
+      potency,
+      counter: 1,
+      persistent: true,
+      expiresAtWorldTime,
+      source: { kind: 'item' as const, id: itemId },
+    };
+    const savedEffects = character.extensions.persistentCombatEffects;
+    const persistentCombatEffects = Array.isArray(savedEffects) ? [...savedEffects] : [];
+    const existingIndex = persistentCombatEffects.findIndex(
+      (effect) =>
+        typeof effect === 'object' &&
+        effect !== null &&
+        'id' in effect &&
+        effect.id === consumable.statusId &&
+        'persistent' in effect &&
+        effect.persistent === true,
+    );
+    if (existingIndex >= 0) persistentCombatEffects[existingIndex] = nextEffect;
+    else persistentCombatEffects.push(nextEffect);
+    character = {
+      ...character,
+      extensions: { ...character.extensions, persistentCombatEffects },
+    };
+    secondaryEvents.push({
+      id: `${useId}:status.applied:${consumable.statusId}`,
+      type: 'status.applied',
+      occurredAt: now,
+      statusId: consumable.statusId,
+      sourceItemId: itemId,
+    });
   } else {
     const maximum = resourceMaximum(character, item.consumable.resource);
     const current = character.energy.reserves[item.consumable.resource] ?? 0;

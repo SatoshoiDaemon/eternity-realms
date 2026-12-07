@@ -203,10 +203,10 @@ describe('activity and region progression access', () => {
     const airJumpRoute = content.activities.get('expedition:caelum:dungeon:3')!;
 
     expect(getActivityAccessError(ordinary, wallRoute, content)).toBe(
-      'Activity requires one traversal capability: flight or wall-walking.',
+      'Activity requires one traversal capability: Voo or Caminhada em paredes.',
     );
     expect(getActivityAccessError(incomplete, airJumpRoute, content)).toBe(
-      'Activity requires one traversal capability: flight or air-jump.',
+      'Activity requires one traversal capability: Voo or Salto aéreo.',
     );
     expect(getActivityAccessError(celestial, wallRoute, content)).toBeUndefined();
     expect(getActivityAccessError(celestial, airJumpRoute, content)).toBeUndefined();
@@ -234,7 +234,7 @@ describe('activity and region progression access', () => {
     expect(getTraversalCapabilityLabel('solid-traversal')).toBe('Passagem por sólidos');
     expect(getActivityAccessError(ghost, passage, content)).toBeUndefined();
     expect(getActivityAccessError(human, passage, content)).toBe(
-      'Activity requires traversal capabilities: solid-traversal.',
+      'Activity requires traversal capabilities: Passagem por sólidos.',
     );
   });
 
@@ -324,11 +324,11 @@ describe('activity and region progression access', () => {
       },
     };
     expect(getActivityAccessError(base, activity, content)).toBe(
-      'Activity requires traversal capabilities: wall-walking.',
+      'Activity requires traversal capabilities: Caminhada em paredes.',
     );
     expect(getActivityAccessError(celestial, activity, content)).toBeUndefined();
     expect(getActivityAccessError(base, allOfOnly, content)).toBe(
-      'Activity requires traversal capabilities: wall-walking.',
+      'Activity requires traversal capabilities: Caminhada em paredes.',
     );
     expect(getActivityAccessError(celestial, allOfOnly, content)).toBeUndefined();
     expect(
@@ -477,5 +477,18 @@ describe('activity and region progression access', () => {
       'Mana characters cannot train Chi through Aura cultivation.',
     );
     expect(getActivityAccessError(aura, chiTraining, content)).toBeUndefined();
+  });
+
+  it('gates the solo Bandobosque portal forage behind Yordle portal magic', () => {
+    const yordle = { ...createTestState().character!, raceId: 'yordle' };
+    const human = createTestState().character!;
+    const activity = content.activities.get('yordle-bandobosque-forage')!;
+
+    expect(getCharacterTraversalCapabilities(yordle, content)).toContain('bandobosque-portal');
+    expect(getTraversalCapabilityLabel('bandobosque-portal')).toBe('Portal para Bandobosque');
+    expect(getActivityAccessError(yordle, activity, content)).toBeUndefined();
+    expect(getActivityAccessError(human, activity, content)).toBe(
+      'Activity requires traversal capabilities: Portal para Bandobosque.',
+    );
   });
 });

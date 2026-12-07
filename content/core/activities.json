@@ -1830,5 +1830,16 @@
     "activityExperience": 45,
     "fragmentReward": 4,
     "source": "Adaptação jogável da compreensão linguística canônica do Anjo."
+  },
+  {
+    "id": "yordle-bandobosque-forage",
+    "kind": "activity",
+    "name": "Bandobosque: coleta de comida roxa",
+    "description": "Atravesse sozinho um portal Yordle para o Bandobosque e recolha comida roxa. O portal não transporta nem força terceiros a atravessar.",
+    "category": "gathering",
+    "rewardId": "reward:yordle-bandobosque-forage",
+    "traversalRequirements": { "allOf": ["bandobosque-portal"] },
+    "cycleDurationMs": 300000,
+    "source": "Adaptação jogável da magia de portal e da comida roxa da ficha canônica Yordle."
   }
 ]
