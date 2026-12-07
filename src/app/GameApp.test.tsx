@@ -694,6 +694,26 @@ describe('Eternity Realms navigation and play flow', () => {
     expect(within(hierarchy).getByText(/Atordoamento 0\/1 e Frágil 7\/1/)).toBeInTheDocument();
   });
 
+  it('lets Angels configure obedience or defiance toward a celestial superior', async () => {
+    const state = gameWithCharacter('Ari');
+    state.character!.raceId = 'angel';
+    const { repository } = await mountApp({ state, content: loadOfficialContent() });
+    tab('Personagem');
+
+    const hierarchy = screen.getByRole('group', { name: 'Hierarquia celestial' });
+    expect(within(hierarchy).getByRole('button', { name: 'Obedecer' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    fireEvent.click(within(hierarchy).getByRole('button', { name: 'Desobedecer' }));
+    await waitFor(() =>
+      expect(repository.state?.character?.racialPreferences?.angelObedience).toBe('defy'),
+    );
+    expect(
+      within(hierarchy).getByText(/Atordoamento 0\/8 \(máximo global de 5 turnos\) e Frágil 8\/8/),
+    ).toBeInTheDocument();
+  });
+
   it('renders a Demon favorite-emotion preference with no available status choices', async () => {
     const state = gameWithCharacter('Vera');
     state.character!.raceId = 'demon';

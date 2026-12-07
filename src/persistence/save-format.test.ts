@@ -51,11 +51,16 @@ describe('versioned save files', () => {
     state.character!.racialPreferences = {
       favoriteEmotionStatusId: 'core:terror',
       demonObedience: 'defy',
+      angelObedience: 'defy',
     };
 
     expect(
       parseSaveFile(createSaveFile(state, metadata)).gameState.character?.racialPreferences,
-    ).toEqual({ favoriteEmotionStatusId: 'core:terror', demonObedience: 'defy' });
+    ).toEqual({
+      favoriteEmotionStatusId: 'core:terror',
+      demonObedience: 'defy',
+      angelObedience: 'defy',
+    });
   });
 
   it('persists the Equal to Heavens Aura concealment choice', () => {

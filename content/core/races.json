@@ -4730,7 +4730,7 @@
       "desobedecer superior causa Atordoamento e Fragilidade."
     ],
     "source": "Notion: Eternity Realms — Sistemas originais do RP (2026-11-08; atualização de Kitsune/2026-11-08)",
-    "adaptationNotes": "Halo, Genesi e Expurgo estão declarados no combatTag racial e são executados pelos eventos universais. Arma em golpe é identificada pela origem damage.origin.kind=weapon; acerto concede Carga 2/1 e Aumento de Ataque 2/1. Acertos Luz/sagrados podem gastar 8 Carga para aplicar Ruptura 1/1; Potência/Duração não fornecidas na ficha recebem valores iniciais configuráveis de 1. Feito aos Céus bloqueia ações de magia negra/necromancia por propriedades declarativas. Halo provoca com Potência 15 e duração padrão 1, pois a ficha omite a Duração. Expurgo ocorre em acertos de contato físico: contra alvo sem a marca base:malignant, entende-se o dano adicional de 1,5× especialidade como 1,5× sobre o golpe (2,5× total) e aplica Feridas Dolorosas 3/1 e Frágil 3/1; contra conteúdo explicitamente marcado maligno, dobra o dano e esses efeitos (5× total, estados 6/2) e aplica Atordoamento 1/1 e Queimadura 7/3. O contato de Expurgo atravessa a fase de alvos etéreos, mas não revela alvos invisíveis nem ignora outros bloqueios. O Soberano das Cinzas é a instância oficial marcada como maligna. Fantasmas e espíritos etéreos sobreviventes com menos de 90% de HP perdem a forma por 24 horas; Demônios nas mesmas condições são banidos ao Inferno por 48 horas. O relógio usa o horário de início da atividade e permanece salvo entre sessões offline. Executor Divino é adaptado para executar alvos base:malignant que sobrevivam ao dano de Expurgo; a ficha não especifica o critério de qualificação. Idiomas, decisões malignas, hierarquia celestial e demais traços sem gatilhos no jogo permanecem parciais.",
+    "adaptationNotes": "Halo, Genesi e Expurgo estão declarados no combatTag racial e são executados pelos eventos universais. Arma em golpe é identificada pela origem damage.origin.kind=weapon; acerto concede Carga 2/1 e Aumento de Ataque 2/1. Acertos Luz/sagrados podem gastar 8 Carga para aplicar Ruptura 1/1; Potência/Duração não fornecidas na ficha recebem valores iniciais configuráveis de 1. Feito aos Céus bloqueia ações de magia negra/necromancia por propriedades declarativas. Halo provoca com Potência 15 e duração padrão 1, pois a ficha omite a Duração. Expurgo ocorre em acertos de contato físico: contra alvo sem a marca base:malignant, entende-se o dano adicional de 1,5× especialidade como 1,5× sobre o golpe (2,5× total) e aplica Feridas Dolorosas 3/1 e Frágil 3/1; contra conteúdo explicitamente marcado maligno, dobra o dano e esses efeitos (5× total, estados 6/2) e aplica Atordoamento 1/1 e Queimadura 7/3. O contato de Expurgo atravessa a fase de alvos etéreos, mas não revela alvos invisíveis nem ignora outros bloqueios. O Soberano das Cinzas é a instância oficial marcada como maligna. Fantasmas e espíritos etéreos sobreviventes com menos de 90% de HP perdem a forma por 24 horas; Demônios nas mesmas condições são banidos ao Inferno por 48 horas. O relógio usa o horário de início da atividade e permanece salvo entre sessões offline. Executor Divino é adaptado para executar alvos base:malignant que sobrevivam ao dano de Expurgo; a ficha não especifica o critério de qualificação. A hierarquia celestial usa alvo compartilhado com um aliado Anjo de nível superior; a diferença de um nível é adaptação inicial porque o cânone não quantifica superioridade. Desobedecer quando o superior inicia um ataque declara Atordoamento 0/8 e Frágil 8/8; o motor normaliza Potência 0 para 1 e respeita o máximo canônico global de 5 turnos do Atordoamento, enquanto Frágil mantém duração 8. Idiomas e decisões malignas seguem parciais porque o jogo ainda não possui interações linguísticas ou decisões morais configuráveis.",
     "combatTags": ["base:celestial", "base:light_attuned"],
     "combatTag": {
       "id": "race:angel-halo-genesi",
@@ -5120,6 +5120,30 @@
                 "category": "control",
                 "potency": 15,
                 "counter": 1
+              }
+            }
+          }
+        },
+        {
+          "id": "angel-hierarchy-target-focus",
+          "event": "targeting.check",
+          "conditions": [],
+          "interactionId": "race:angel:hierarchy",
+          "potency": 1,
+          "priority": 60,
+          "effect": {
+            "type": "targeting_modifier",
+            "value": {
+              "shareTargetFocus": {
+                "allyTag": "base:celestial",
+                "leader": "highest_level",
+                "minimumLevelDifference": 1,
+                "preferenceId": "angelObedience",
+                "defyValue": "defy",
+                "defianceEffects": [
+                  { "id": "core:stun", "category": "control", "potency": 0, "counter": 8 },
+                  { "id": "core:fragile", "category": "debuff", "potency": 8, "counter": 8 }
+                ]
               }
             }
           }
@@ -5552,6 +5576,10 @@
         {
           "id": "race:angel:expurgo:banishment",
           "counterplay": "Expurgo afasta alvos marcados base:ghost ou base:ethereal, e bane Demônios quando um golpe de contato deixa o alvo vivo com menos de 90% do HP: Fantasmas/espíritos perdem forma por 24 horas e Demônios retornam ao Inferno por 48 horas."
+        },
+        {
+          "id": "race:angel:hierarchy",
+          "counterplay": "Obedecer prioriza o alvo de um Anjo vivo de nível superior; desobedecer ao superior quando ele inicia um ataque aplica Atordoamento 0/8 e Frágil 8/8."
         }
       ],
       "requirements": [],
@@ -5592,7 +5620,19 @@
         {
           "id": "disadvantage-3",
           "name": "Desvantagem",
-          "description": "desobedecer superior causa Atordoamento e Fragilidade."
+          "description": "desobedecer um Anjo de nível superior causa Atordoamento 0/8 (máximo global de 5 turnos) e Frágil 8/8 quando o superior inicia um ataque."
+        }
+      ],
+      "combatPreferences": [
+        {
+          "id": "angelObedience",
+          "name": "Hierarquia celestial",
+          "description": "O Anjo aliado de maior nível, pelo menos 1 nível acima, é o superior. Obedecer acompanha o alvo que ele ataca; desobedecer recebe Atordoamento 0/8 (máximo global de 5 turnos) e Frágil 8/8 quando o superior inicia um ataque.",
+          "defaultValue": "obey",
+          "options": [
+            { "id": "obey", "name": "Obedecer" },
+            { "id": "defy", "name": "Desobedecer" }
+          ]
         }
       ],
       "attributeBonuses": {},

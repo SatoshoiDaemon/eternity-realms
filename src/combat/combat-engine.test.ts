@@ -8005,6 +8005,90 @@ describe('deterministic event combat', () => {
     );
   });
 
+  it('lets an Angel obey a higher-level celestial ally through shared target focus', () => {
+    const content = loadOfficialContent();
+    const race = content.races.get('angel')!;
+    const focusTarget = actor('z-superior-focus', 'enemy', { actions: [] });
+    const ordinaryTarget = actor('a-ordinary-target', 'enemy', { actions: [] });
+    const angelTags = [...(race.combatTags ?? []), race.combatTag!.id];
+    const superior = actor('a-celestial-superior', 'party', {
+      level: 11,
+      tags: angelTags,
+      actions: [],
+      actionPriority: [],
+      lastTargetId: focusTarget.id,
+    });
+    const subordinate = actor('b-celestial-subordinate', 'party', {
+      level: 10,
+      tags: angelTags,
+      actions: [strike],
+      actionPriority: [strike.id],
+    });
+    const result = advanceCombat(
+      createCombatState(
+        'angel-obedience-focus',
+        [superior, subordinate, ordinaryTarget, focusTarget],
+        1_380,
+        {},
+        [...content.enemyTags.values()],
+        [...content.effects.values()],
+      ),
+      0,
+    );
+
+    expect(
+      result.log.find(
+        ({ actorId, actionId }) => actorId === subordinate.id && actionId === strike.id,
+      )?.targetId,
+    ).toBe(focusTarget.id);
+  });
+
+  it('applies Angel defiance statuses with the global stun duration cap', () => {
+    const content = loadOfficialContent();
+    const race = content.races.get('angel')!;
+    const angelTags = [...(race.combatTags ?? []), race.combatTag!.id];
+    const leaderAction = { ...strike, id: 'test:celestial-superior-order' };
+    const superior = actor('a-celestial-superior', 'party', {
+      level: 11,
+      tags: angelTags,
+      actions: [leaderAction],
+      actionPriority: [leaderAction.id],
+    });
+    const subordinate = actor('b-celestial-defiant', 'party', {
+      level: 10,
+      tags: angelTags,
+      racialPreferences: { angelObedience: 'defy' },
+      actions: [strike],
+      actionPriority: [strike.id],
+      nextEventAt: 1_000,
+    });
+    const target = actor('z-command-target', 'enemy', { actions: [] });
+    const result = advanceCombat(
+      createCombatState(
+        'angel-defiance-order',
+        [superior, subordinate, target],
+        1_381,
+        {},
+        [...content.enemyTags.values()],
+        [...content.effects.values()],
+      ),
+      0,
+    );
+    const order = result.log.find(
+      ({ actorId, actionId }) => actorId === superior.id && actionId === leaderAction.id,
+    );
+
+    expect(order?.effectsApplied).toEqual(
+      expect.arrayContaining([`${subordinate.id}:core:stun`, `${subordinate.id}:core:fragile`]),
+    );
+    expect(result.actors.find(({ id }) => id === subordinate.id)?.effects).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: 'core:stun', potency: 1, counter: 5 }),
+        expect.objectContaining({ id: 'core:fragile', potency: 8, counter: 8 }),
+      ]),
+    );
+  });
+
   it('executes Angel Expurgo on physical contact and amplifies its effects against malign targets', () => {
     const content = loadOfficialContent();
     const race = content.races.get('angel')!;
