@@ -4267,7 +4267,18 @@ function processDamageReactions(
         if (payload.cost && costStatus) {
           const remaining = Math.floor(availableCost - payload.cost.amount);
           if (remaining <= 0) {
-            removeActorEffects(attacker, (candidate) => candidate === costStatus);
+            const removed = removeActorEffects(attacker, (candidate) => candidate === costStatus);
+            const reactions = runStatusRemovedReactions(
+              state,
+              attacker,
+              attacker,
+              action,
+              removed,
+              'on_target_effect',
+              'consumed',
+            );
+            entry.effectsApplied.push(...reactions.applied);
+            entry.tagInteractions.push(...interactionLogs(reactions.rules));
           } else {
             costStatus.potency = remaining;
           }

@@ -14321,6 +14321,81 @@ describe('deterministic event combat', () => {
     ).not.toContainEqual(expect.objectContaining({ id: 'test:on-target-cost-reward' }));
   });
 
+  it('reacts when damage-dealt on-target effects consume their final status cost', () => {
+    const tagId = 'test:damage-dealt-on-target-cost-reaction';
+    const rewardId = 'test:damage-dealt-cost-reward';
+    const tag = reactionTag(tagId, [
+      reactionRule(
+        `${tagId}:apply-target-marker`,
+        'damage.dealt',
+        'on_target_effect',
+        {
+          status: {
+            id: 'test:damage-dealt-target-marker',
+            category: 'buff',
+            potency: 1,
+            counter: 2,
+          },
+          cost: { statusId: 'core:charge', amount: 1 },
+        },
+        [],
+      ),
+      reactionRule(
+        `${tagId}:reward-final-cost-removal`,
+        'status.removed',
+        'status_stack',
+        {
+          status: { id: rewardId, category: 'buff', potency: 1, counter: 2 },
+          potencyPerTrigger: 1,
+          sourcePath: 'actor.id',
+        },
+        [
+          { path: 'status.id', op: 'eq', value: 'core:charge' },
+          { path: 'cause', op: 'eq', value: 'consumed' },
+          { path: 'removalOperation', op: 'eq', value: 'on_target_effect' },
+        ],
+      ),
+    ]);
+    const attacker = actor('a-damage-dealt-cost-source', 'party', {
+      tags: [tagId],
+      actions: [strike],
+      actionPriority: [strike.id],
+      effects: [{ id: 'core:charge', category: 'buff', potency: 1, counter: 2 }],
+    });
+    const target = actor('z-damage-dealt-cost-target', 'enemy', {
+      actions: [],
+      nextEventAt: 10_000,
+    });
+    const result = advanceCombat(
+      createCombatState(
+        'damage-dealt-on-target-cost-removal-reaction',
+        [attacker, target],
+        45,
+        {},
+        loadTagRegistry([...BASE_ENEMY_TAGS, tag]),
+      ),
+      0,
+    );
+    const finalAttacker = result.actors.find(({ id }) => id === attacker.id)!;
+    const finalTarget = result.actors.find(({ id }) => id === target.id)!;
+    const attackLog = result.log.find(
+      ({ actorId, actionId }) => actorId === attacker.id && actionId === strike.id,
+    );
+
+    expect(finalTarget.effects).toContainEqual(
+      expect.objectContaining({
+        id: 'test:damage-dealt-target-marker',
+      }),
+    );
+    expect(finalAttacker.effects).not.toContainEqual(
+      expect.objectContaining({ id: 'core:charge' }),
+    );
+    expect(finalAttacker.effects).toContainEqual(expect.objectContaining({ id: rewardId }));
+    expect(attackLog?.effectsApplied).toEqual(
+      expect.arrayContaining([`status-consumed:core:charge`, `${attacker.id}:${rewardId}`]),
+    );
+  });
+
   it('reacts to a status that expires through the universal combat event', () => {
     const tagId = 'test:status-expired-reaction';
     const tag = reactionTag(tagId, [
