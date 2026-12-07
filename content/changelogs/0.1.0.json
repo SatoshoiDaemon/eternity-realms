@@ -153,7 +153,8 @@
       "Aura agora permite criar um Ego autoral com identidade própria e compor efeitos de status; técnicas Ego/Superego executam a composição no combate e ela persiste em saves e sessões offline.",
       "A ficha de Mana agora mostra as sete afinidades, as 18 combinações e as 21 evoluções com requisitos e estado real das técnicas automáticas, incluindo ajustes de Prodígios.",
       "Arena e histórico de expedições agora mostram estados ativos por entidade, com Potência, Duração, origem, persistência e formas raciais; registros antigos sem efeitos continuam legíveis.",
-      "Demônio: Asas de Matéria Escura selecionáveis, revestimento automático de Submundo por 2 Cargas com ataque localizado, Pavor da Sociedade reativo a status/dano/emoções negativas e preferência de emoção favorita persistida com benefícios automáticos; a raça continua parcial."
+      "Demônio: Asas de Matéria Escura selecionáveis, revestimento automático de Submundo por 2 Cargas com ataque localizado, Pavor da Sociedade reativo a status/dano/emoções negativas e preferência de emoção favorita persistida com benefícios automáticos; a raça continua parcial.",
+      "Demônios Nunca Choram: a ficha permite obedecer ou desobedecer. O modo obediente segue o alvo do aliado Demônio pelo menos 50 níveis acima; a desobediência recebe Atordoamento 0/1 e Frágil 7/1 quando o superior inicia um ataque. A preferência persiste e os status respeitam imunidades."
     ],
     "improved": [
       "Interface adaptada para telas Android e áreas seguras do sistema.",

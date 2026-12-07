@@ -676,6 +676,24 @@ describe('Eternity Realms navigation and play flow', () => {
     );
   });
 
+  it('lets Demons configure obedience or defiance toward a much stronger Demon', async () => {
+    const state = gameWithCharacter('Vera');
+    state.character!.raceId = 'demon';
+    const { repository } = await mountApp({ state, content: loadOfficialContent() });
+    tab('Personagem');
+
+    const hierarchy = screen.getByRole('group', { name: 'Hierarquia demoníaca' });
+    expect(within(hierarchy).getByRole('button', { name: 'Obedecer' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    fireEvent.click(within(hierarchy).getByRole('button', { name: 'Desobedecer' }));
+    await waitFor(() =>
+      expect(repository.state?.character?.racialPreferences?.demonObedience).toBe('defy'),
+    );
+    expect(within(hierarchy).getByText(/Atordoamento 0\/1 e Frágil 7\/1/)).toBeInTheDocument();
+  });
+
   it('renders a Demon favorite-emotion preference with no available status choices', async () => {
     const state = gameWithCharacter('Vera');
     state.character!.raceId = 'demon';

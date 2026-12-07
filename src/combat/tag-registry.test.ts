@@ -1065,6 +1065,21 @@ describe('data driven enemy tags', () => {
     expect(
       hiveRule({
         shareTargetFocus: {
+          allyTag: 'base:demonic',
+          leader: 'highest_level',
+          minimumLevelDifference: 50,
+          preferenceId: 'demonObedience',
+          defyValue: 'defy',
+          defianceEffects: [
+            { id: 'core:stun', category: 'control', potency: 0, counter: 1 },
+            { id: 'core:fragile', category: 'debuff', potency: 7, counter: 1 },
+          ],
+        },
+      }),
+    ).toHaveLength(1);
+    expect(
+      hiveRule({
+        shareTargetFocus: {
           allyGroupPath: 'animalSideGroup',
           range: 1,
           leader: 'highest_level',
@@ -1077,6 +1092,27 @@ describe('data driven enemy tags', () => {
       { shareTargetFocus: { allyTag: 'base:gelatinous', range: 1, leader: 'first' } },
       { shareTargetFocus: { allyGroupPath: '', range: 1, leader: 'highest_level' } },
       { shareTargetFocus: { range: 1, leader: 'highest_level' } },
+      {
+        shareTargetFocus: {
+          allyTag: 'base:demonic',
+          leader: 'highest_level',
+          preferenceId: 'demonObedience',
+        },
+      },
+      {
+        shareTargetFocus: {
+          allyTag: 'base:demonic',
+          leader: 'highest_level',
+          minimumLevelDifference: -1,
+        },
+      },
+      {
+        shareTargetFocus: {
+          allyTag: 'base:demonic',
+          leader: 'highest_level',
+          defianceEffects: [{ id: 'core:stun' }],
+        },
+      },
     ]) {
       expect(() => hiveRule(invalid)).toThrow('Invalid enemy tag rule');
     }

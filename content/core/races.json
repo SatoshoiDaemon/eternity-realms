@@ -145,7 +145,7 @@
       "Demônios Nunca Choram: obediência a demônio 50 níveis acima."
     ],
     "source": "Notion: Eternity Realms — Sistemas originais do RP (2026-11-08; atualização de Kitsune/2026-11-08)",
-    "adaptationNotes": "Texto canônico resumido; os efeitos marcados como incompletos ou ambíguos permanecem sem valores inventados. A adaptação mecânica aparece em combatTags, formas selecionáveis e efeitos universais. Ficha da raça exposta no perfil e mecânicas quantitativas implementadas em racialMechanics, combatTag e efeitos universais. Olhar do Akazana ativa automaticamente contra inimigos sem Confusão e Queimadura, como adaptação do combate idle à regra de olhar direto. Asas de Matéria Escura são uma forma selecionável que concede voo para atividades verticais; o cânone descreve asas moldáveis, mas não define a duração do voo. Submundo reveste automaticamente um membro quando há 2 Cargas e nenhum dos benefícios está ativo, aplicando Proteção 2/1 e Aumento de Ataque 2/1 com o custo genérico de Carga. O bônus ofensivo de Submundo só altera ataques básicos declarados com limb-coating; o motor ainda não modela zonas anatômicas para escolher membro e parte atingidos, portanto a Proteção permanece no ator. Pavor da Sociedade concede Benção 3/2 e três Cargas ao aplicar status negativo, ao perder estritamente mais de 10% do HP máximo de um alvo em um golpe e ao observar um status mental negativo em até uma célula Manhattan; alcance e limiar são adaptações configuráveis ao combate idle. A preferência persistida de emoção favorita seleciona um status registrado com a tag mental-negative porque ainda não existe registry separado de emoções; infligir o status escolhido concede Aumento de Ataque 7/1 e Pressa 3/1. Demônios Nunca Choram e outras lacunas raciais continuam pendentes.",
+    "adaptationNotes": "Texto canônico resumido; os efeitos marcados como incompletos ou ambíguos permanecem sem valores inventados. A adaptação mecânica aparece em combatTags, formas selecionáveis e efeitos universais. Ficha da raça exposta no perfil e mecânicas quantitativas implementadas em racialMechanics, combatTag e efeitos universais. Olhar do Akazana ativa automaticamente contra inimigos sem Confusão e Queimadura, como adaptação do combate idle à regra de olhar direto. Asas de Matéria Escura são uma forma selecionável que concede voo para atividades verticais; o cânone descreve asas moldáveis, mas não define a duração do voo. Submundo reveste automaticamente um membro quando há 2 Cargas e nenhum dos benefícios está ativo, aplicando Proteção 2/1 e Aumento de Ataque 2/1 com o custo genérico de Carga. O bônus ofensivo de Submundo só altera ataques básicos declarados com limb-coating; o motor ainda não modela zonas anatômicas para escolher membro e parte atingidos, portanto a Proteção permanece no ator. Pavor da Sociedade concede Benção 3/2 e três Cargas ao aplicar status negativo, ao perder estritamente mais de 10% do HP máximo de um alvo em um golpe e ao observar um status mental negativo em até uma célula Manhattan; alcance e limiar são adaptações configuráveis ao combate idle. A preferência persistida de emoção favorita seleciona um status registrado com a tag mental-negative porque ainda não existe registry separado de emoções; infligir o status escolhido concede Aumento de Ataque 7/1 e Pressa 3/1. Demônios Nunca Choram agora oferece obediência automática ao foco de um aliado Demônio pelo menos 50 níveis acima; a escolha de desobedecer aplica Atordoamento 0/1 e Frágil 7/1 quando o superior inicia um ataque. Outras lacunas raciais continuam pendentes.",
     "combatTags": ["base:demonic"],
     "combatTag": {
       "id": "race:demon-infernal-heart",
@@ -162,7 +162,8 @@
         "action.select",
         "status.applied",
         "status.nearby_applied",
-        "damage.dealt"
+        "damage.dealt",
+        "targeting.check"
       ],
       "modifiers": [
         {
@@ -354,6 +355,30 @@
               { "id": "core:haste", "category": "buff", "potency": 3, "counter": 1 }
             ]
           }
+        },
+        {
+          "id": "demon-hierarchy-target-focus",
+          "event": "targeting.check",
+          "conditions": [],
+          "interactionId": "race:demon:hierarchy",
+          "potency": 1,
+          "priority": 60,
+          "effect": {
+            "type": "targeting_modifier",
+            "value": {
+              "shareTargetFocus": {
+                "allyTag": "base:demonic",
+                "leader": "highest_level",
+                "minimumLevelDifference": 50,
+                "preferenceId": "demonObedience",
+                "defyValue": "defy",
+                "defianceEffects": [
+                  { "id": "core:stun", "category": "control", "potency": 0, "counter": 1 },
+                  { "id": "core:fragile", "category": "debuff", "potency": 7, "counter": 1 }
+                ]
+              }
+            }
+          }
         }
       ],
       "interactions": [
@@ -364,6 +389,10 @@
         {
           "id": "holy-magic",
           "counterplay": "Use dano físico ou elementos que não sejam sagrados."
+        },
+        {
+          "id": "demonic-hierarchy",
+          "counterplay": "Em combate aliado, desobedecer ao foco de um Demônio pelo menos 50 níveis acima aplica Atordoamento e Frágil."
         }
       ],
       "requirements": [],
@@ -409,7 +438,7 @@
         {
           "id": "disadvantage-3",
           "name": "Desvantagem",
-          "description": "Demônios Nunca Choram: obediência a demônio 50 níveis acima."
+          "description": "Demônios Nunca Choram: segue automaticamente o foco de um Demônio aliado pelo menos 50 níveis acima; desobedecer aplica Atordoamento 0/1 e Frágil 7/1."
         }
       ],
       "combatPreferences": [
@@ -418,6 +447,16 @@
           "name": "Emoção favorita",
           "description": "Escolha o status mental negativo que representa sua emoção favorita; ao infligi-lo, recebe Aumento de Ataque 7/1 e Pressa 3/1.",
           "statusTag": "mental-negative"
+        },
+        {
+          "id": "demonObedience",
+          "name": "Hierarquia demoníaca",
+          "description": "O superior é o Demônio aliado de maior nível com pelo menos 50 níveis acima. Obedecer acompanha o alvo que ele ataca; desobedecer recebe Atordoamento 0/1 e Frágil 7/1 quando ele inicia um ataque.",
+          "defaultValue": "obey",
+          "options": [
+            { "id": "obey", "name": "Obedecer" },
+            { "id": "defy", "name": "Desobedecer" }
+          ]
         }
       ],
       "attributeBonuses": {},

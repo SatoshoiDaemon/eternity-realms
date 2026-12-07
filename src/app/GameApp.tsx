@@ -2739,7 +2739,8 @@ export function GameApp({
                 )}
                 {racialCombatPreferences.map((preference) => {
                   const options = racialPreferenceOptions.get(preference.id)!;
-                  const selected = character.racialPreferences?.[preference.id];
+                  const selected =
+                    character.racialPreferences?.[preference.id] ?? preference.defaultValue;
                   return (
                     <fieldset
                       className="energy-choice-group racial-form-picker"
@@ -2748,24 +2749,26 @@ export function GameApp({
                       <legend>{preference.name}</legend>
                       <p className="muted">{preference.description}</p>
                       <div className="category-rail">
-                        <button
-                          className="category-chip"
-                          type="button"
-                          aria-pressed={selected === undefined}
-                          onClick={() =>
-                            void updateCharacterAction((current) =>
-                              selectRacialPreference(
-                                current,
-                                activeRace!,
-                                preference.id,
-                                undefined,
-                                options.map(({ id }) => id),
-                              ),
-                            )
-                          }
-                        >
-                          Nenhuma
-                        </button>
+                        {!preference.options && (
+                          <button
+                            className="category-chip"
+                            type="button"
+                            aria-pressed={selected === undefined}
+                            onClick={() =>
+                              void updateCharacterAction((current) =>
+                                selectRacialPreference(
+                                  current,
+                                  activeRace!,
+                                  preference.id,
+                                  undefined,
+                                  options.map(({ id }) => id),
+                                ),
+                              )
+                            }
+                          >
+                            Nenhuma
+                          </button>
+                        )}
                         {options.map((option) => (
                           <button
                             className="category-chip"

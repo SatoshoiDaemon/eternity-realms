@@ -10,6 +10,37 @@ import { loadContentPacks, loadOfficialContent } from './registry';
 import { testPack } from '../test/fixtures';
 
 describe('declarative content registry', () => {
+  it('validates declared values and defaults for racial behavioral preferences', () => {
+    const demon = loadOfficialContent().races.get('demon')!;
+    const preferences = demon.racialMechanics!.combatPreferences;
+    const obedience = preferences.find(({ id }) => id === 'demonObedience')!;
+    expect(RaceSchema.safeParse(demon).success).toBe(true);
+
+    const invalidDefault = {
+      ...demon,
+      racialMechanics: {
+        ...demon.racialMechanics,
+        combatPreferences: preferences.map((preference) =>
+          preference.id === obedience.id ? { ...preference, defaultValue: 'missing' } : preference,
+        ),
+      },
+    };
+    expect(RaceSchema.safeParse(invalidDefault).success).toBe(false);
+
+    const mixedChoiceModes = {
+      ...demon,
+      racialMechanics: {
+        ...demon.racialMechanics,
+        combatPreferences: preferences.map((preference) =>
+          preference.id === obedience.id
+            ? { ...preference, statusTag: 'mental-negative' }
+            : preference,
+        ),
+      },
+    };
+    expect(RaceSchema.safeParse(mixedChoiceModes).success).toBe(false);
+  });
+
   it('validates source actions and node IDs declared for derived techniques', () => {
     const content = loadOfficialContent();
     const dragonborn = content.races.get('dragonborn')!;

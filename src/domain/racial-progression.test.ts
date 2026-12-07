@@ -126,6 +126,19 @@ describe('racial combat preferences', () => {
     ).toBeGreaterThan(0);
   });
 
+  it('offers declared behavioral options without filtering the status registry', () => {
+    const demon = content.races.get('demon')!;
+    const preference = demon.racialMechanics!.combatPreferences.find(
+      ({ id }) => id === 'demonObedience',
+    )!;
+
+    expect(preference.defaultValue).toBe('obey');
+    expect(getRacialPreferenceStatusOptions(preference, content.effects.values())).toEqual([
+      { id: 'obey', name: 'Obedecer' },
+      { id: 'defy', name: 'Desobedecer' },
+    ]);
+  });
+
   it('stores, replaces, and clears a declared combat preference', () => {
     const demon = content.races.get('demon')!;
     const base = character('demon');
@@ -153,6 +166,16 @@ describe('racial combat preferences', () => {
         [],
       ).racialPreferences,
     ).toEqual({ other: 'x' });
+  });
+
+  it('persists a Demon obedience choice through the generic racial preference operation', () => {
+    const demon = content.races.get('demon')!;
+    const selected = selectRacialPreference(character('demon'), demon, 'demonObedience', 'defy', [
+      'obey',
+      'defy',
+    ]);
+
+    expect(selected.racialPreferences).toEqual({ demonObedience: 'defy' });
   });
 
   it('rejects preferences for another race, undeclared keys, and invalid choices', () => {

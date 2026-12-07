@@ -7,10 +7,16 @@ export type RacialCombatPreference = NonNullable<
   RaceDefinition['racialMechanics']
 >['combatPreferences'][number];
 
+export interface RacialPreferenceOption {
+  id: string;
+  name: string;
+}
+
 export function getRacialPreferenceStatusOptions(
   preference: RacialCombatPreference,
   effects: Iterable<EffectDefinition>,
-): EffectDefinition[] {
+): RacialPreferenceOption[] {
+  if (preference.options) return preference.options;
   return [...effects]
     .filter((effect) => {
       if (effect.payload.system !== 'status-effect') return false;
@@ -25,7 +31,8 @@ export function getRacialPreferenceStatusOptions(
         mechanics.tags.includes(preference.statusTag)
       );
     })
-    .sort((left, right) => left.name.localeCompare(right.name, 'pt-BR'));
+    .sort((left, right) => left.name.localeCompare(right.name, 'pt-BR'))
+    .map(({ id, name }) => ({ id, name }));
 }
 export type RacialAttributeMilestone = NonNullable<
   RaceDefinition['racialMechanics']

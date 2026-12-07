@@ -274,10 +274,38 @@ const sharedTargetFocusSchema = z
   .object({
     allyTag: z.string().trim().min(1).optional(),
     allyGroupPath: z.string().trim().min(1).optional(),
-    range: z.number().finite().nonnegative(),
+    range: z.number().finite().nonnegative().optional(),
     leader: z.literal('highest_level'),
+    minimumLevelDifference: z.number().int().nonnegative().optional(),
+    preferenceId: z.string().trim().min(1).optional(),
+    defyValue: z.string().trim().min(1).optional(),
+    defianceEffects: z
+      .array(
+        z
+          .object({ id: z.string().trim().min(1), category: z.string().trim().min(1) })
+          .passthrough(),
+      )
+      .min(1)
+      .optional(),
   })
-  .refine((value) => value.allyTag !== undefined || value.allyGroupPath !== undefined);
+  .superRefine((value, context) => {
+    if (value.allyTag === undefined && value.allyGroupPath === undefined) {
+      context.addIssue({
+        code: 'custom',
+        message: 'Shared target focus needs an ally tag or group path.',
+      });
+    }
+    const defianceSettings = [value.preferenceId, value.defyValue, value.defianceEffects];
+    if (
+      defianceSettings.some((setting) => setting !== undefined) &&
+      defianceSettings.some((setting) => setting === undefined)
+    ) {
+      context.addIssue({
+        code: 'custom',
+        message: 'Defiance needs a preference ID, a defiant value, and at least one status effect.',
+      });
+    }
+  });
 const allyEmotionSensingSchema = z.object({
   allyTag: z.string().trim().min(1),
   range: z.number().finite().nonnegative(),
@@ -334,7 +362,7 @@ const tagEffectSchema = z
       context.addIssue({
         code: 'custom',
         message:
-          'Shared target focus needs an ally tag or group path, a non-negative range, and a leader rule.',
+          'Shared target focus needs an ally tag or group path and a leader rule; an omitted range is unrestricted.',
       });
     }
     if (

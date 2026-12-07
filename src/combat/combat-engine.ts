@@ -1252,13 +1252,23 @@ function targetFor(
   return interceptor ?? selected;
 }
 
-function getSharedTargetFocusId(
+interface SharedTargetFocusConfiguration {
+  allyTag?: string;
+  allyGroupPath?: string;
+  range?: number;
+  leader?: string;
+  minimumLevelDifference?: number;
+  preferenceId?: string;
+  defyValue?: string;
+  defianceEffects?: AppliedCombatEffect[];
+}
+
+function sharedTargetFocusRule(
   actor: CombatActor,
   actors: CombatActor[],
   tagRegistry: EnemyTagDefinition[] | undefined,
-  eligibleTargetIds: Set<string>,
-): string | undefined {
-  const focusRule = evaluateTagEffects(
+): TagEffect | undefined {
+  return evaluateTagEffects(
     actor.tags,
     'targeting.check',
     { actor: actorView(actor, actors) },
@@ -1272,58 +1282,77 @@ function getSharedTargetFocusId(
       effect.value.shareTargetFocus !== null
     );
   });
-  if (!focusRule || typeof focusRule.value !== 'object' || focusRule.value === null)
-    return undefined;
-  const configuration = (
-    focusRule.value as {
-      shareTargetFocus?: {
-        allyTag?: unknown;
-        allyGroupPath?: unknown;
-        range?: unknown;
-        leader?: unknown;
-      };
-    }
-  ).shareTargetFocus;
+}
+
+function sharedTargetFocusConfiguration(rule: TagEffect): SharedTargetFocusConfiguration {
+  return (rule.value as { shareTargetFocus: SharedTargetFocusConfiguration }).shareTargetFocus;
+}
+
+function getSharedTargetFocusLeader(
+  actor: CombatActor,
+  actors: CombatActor[],
+  configuration: SharedTargetFocusConfiguration,
+  eligibleTargetIds?: Set<string>,
+): CombatActor | undefined {
   if (
-    !configuration ||
-    typeof configuration.range !== 'number' ||
     configuration.leader !== 'highest_level' ||
-    (typeof configuration.allyTag !== 'string' && typeof configuration.allyGroupPath !== 'string')
+    (configuration.allyTag === undefined && configuration.allyGroupPath === undefined)
   ) {
     return undefined;
   }
-  const shareRange = configuration.range;
-  const sharedAllyTag =
-    typeof configuration.allyTag === 'string' ? configuration.allyTag : undefined;
-  const sharedGroupPath =
-    typeof configuration.allyGroupPath === 'string' ? configuration.allyGroupPath : undefined;
-  const sharedGroup = sharedGroupPath
-    ? pathValue(actorView(actor, actors), sharedGroupPath)
+  const sharedGroup = configuration.allyGroupPath
+    ? pathValue(actorView(actor, actors), configuration.allyGroupPath)
     : undefined;
-  if (sharedGroupPath && (typeof sharedGroup !== 'string' || sharedGroup.length === 0)) {
+  if (
+    configuration.allyGroupPath &&
+    (typeof sharedGroup !== 'string' || sharedGroup.length === 0)
+  ) {
     return undefined;
   }
-  const leader = actors
+  const shareRange = configuration.range ?? Number.POSITIVE_INFINITY;
+  const requiredLevel = (actor.level ?? 0) + (configuration.minimumLevelDifference ?? 0);
+  return actors
     .filter((candidate) => {
       const distance =
         Math.abs(candidate.position.x - actor.position.x) +
         Math.abs(candidate.position.y - actor.position.y);
+      const sharesAllyGroup =
+        configuration.allyTag !== undefined
+          ? candidate.tags.includes(configuration.allyTag)
+          : pathValue(actorView(candidate, actors), configuration.allyGroupPath!) === sharedGroup;
       return (
         candidate.id !== actor.id &&
         candidate.side === actor.side &&
         candidate.state === 'alive' &&
-        (sharedAllyTag !== undefined
-          ? candidate.tags.includes(sharedAllyTag)
-          : sharedGroupPath !== undefined &&
-            pathValue(actorView(candidate, actors), sharedGroupPath) === sharedGroup) &&
-        distance <= shareRange
+        sharesAllyGroup &&
+        distance <= shareRange &&
+        (candidate.level ?? 0) >= requiredLevel &&
+        candidate.lastTargetId !== undefined &&
+        (eligibleTargetIds === undefined || eligibleTargetIds.has(candidate.lastTargetId))
       );
     })
     .sort(
       (left, right) => (right.level ?? 0) - (left.level ?? 0) || left.id.localeCompare(right.id),
-    )
-    .find((candidate) => candidate.lastTargetId && eligibleTargetIds.has(candidate.lastTargetId));
-  return leader?.lastTargetId;
+    )[0];
+}
+
+function getSharedTargetFocusId(
+  actor: CombatActor,
+  actors: CombatActor[],
+  tagRegistry: EnemyTagDefinition[] | undefined,
+  eligibleTargetIds: Set<string>,
+): string | undefined {
+  const rule = sharedTargetFocusRule(actor, actors, tagRegistry);
+  if (!rule) return undefined;
+  const configuration = sharedTargetFocusConfiguration(rule);
+  if (
+    configuration.preferenceId &&
+    configuration.defyValue &&
+    actor.racialPreferences?.[configuration.preferenceId] === configuration.defyValue
+  ) {
+    return undefined;
+  }
+  return getSharedTargetFocusLeader(actor, actors, configuration, eligibleTargetIds)?.lastTargetId;
 }
 
 function getAllyEmotionSourceTargetId(
@@ -5392,6 +5421,80 @@ function runActionUsedReactions(
   return { applied, rules: usedRules };
 }
 
+function runSuperiorDefianceReactions(
+  state: CombatState,
+  superior: CombatActor,
+  target: CombatActor,
+  action: CombatAction,
+): { applied: string[]; rules: TagEffect[] } {
+  if (target.side === superior.side) return { applied: [], rules: [] };
+  const rule = sharedTargetFocusRule(superior, state.actors, state.tagRegistry);
+  if (!rule) return { applied: [], rules: [] };
+  const configuration = sharedTargetFocusConfiguration(rule);
+  if (
+    !configuration?.allyTag ||
+    !configuration.preferenceId ||
+    !configuration.defyValue ||
+    !configuration.defianceEffects?.length
+  ) {
+    return { applied: [], rules: [] };
+  }
+  const eligibleTargetIds = new Set(
+    state.actors
+      .filter((candidate) => candidate.state === 'alive' && candidate.side !== superior.side)
+      .map(({ id }) => id),
+  );
+  const followers = state.actors.filter(
+    (candidate) =>
+      candidate.id !== superior.id &&
+      candidate.side === superior.side &&
+      candidate.state === 'alive' &&
+      candidate.tags.includes(configuration.allyTag!) &&
+      candidate.racialPreferences?.[configuration.preferenceId!] === configuration.defyValue &&
+      (superior.level ?? 0) >=
+        (candidate.level ?? 0) + (configuration.minimumLevelDifference ?? 0) &&
+      getSharedTargetFocusLeader(candidate, state.actors, configuration, eligibleTargetIds)?.id ===
+        superior.id,
+  );
+  const applied: string[] = [];
+  const rules: TagEffect[] = [];
+  for (const follower of followers) {
+    let appliedAny = false;
+    for (const configuredEffect of configuration.defianceEffects) {
+      const payload = sourcedStatus(configuredEffect, { kind: 'race', id: rule.tagId });
+      if (
+        statusIsImmune(
+          follower,
+          payload,
+          state.tagRegistry,
+          superior,
+          state.statusRegistry ?? CORE_STATUS_REGISTRY,
+        ) ||
+        !applyStatus(
+          follower,
+          payload,
+          state.nowMs,
+          superior,
+          state.tagRegistry,
+          state.statusRegistry ?? CORE_STATUS_REGISTRY,
+          state.resolvingActorId,
+          1,
+          state,
+        )
+      ) {
+        continue;
+      }
+      appliedAny = true;
+      applied.push(`${follower.id}:${payload.id}`);
+      const reactions = runStatusAppliedReactions(state, superior, follower, action, payload);
+      applied.push(...reactions.applied);
+      rules.push(...reactions.rules);
+    }
+    if (appliedAny) rules.push(rule);
+  }
+  return { applied, rules };
+}
+
 function processAction(state: CombatState, actor: CombatActor): void {
   const environmentalTags = applyEnvironmentalEffects(state, actor);
   const selected = chooseAction(actor, state.actors, state.tagRegistry, state.environment);
@@ -5419,6 +5522,8 @@ function processAction(state: CombatState, actor: CombatActor): void {
   const { action, target } = selected;
   actor.lastTargetId = target.id;
   recordActionUse(actor, target, action);
+  const superiorDefiance = runSuperiorDefianceReactions(state, actor, target, action);
+  environmentalTags.push(...superiorDefiance.applied);
   const resourceChanges: CombatLogEntry['resourceChanges'] = [];
   if (action.cost) {
     const cost = action.cost;
@@ -5479,6 +5584,7 @@ function processAction(state: CombatState, actor: CombatActor): void {
     return;
   }
   const actionUsed = runActionUsedReactions(state, actor, target, action);
+  actionUsed.rules.push(...superiorDefiance.rules);
   environmentalTags.push(...actionUsed.applied);
   if (action.damage) {
     actor.attacksTaken = (actor.attacksTaken ?? 0) + 1;

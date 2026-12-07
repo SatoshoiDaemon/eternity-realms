@@ -2709,6 +2709,363 @@ describe('deterministic event combat', () => {
     );
   });
 
+  it('makes an inferior Demon follow the target of a living allied superior fifty levels above', () => {
+    const content = loadOfficialContent();
+    const race = content.races.get('demon')!;
+    const focusTarget = actor('z-superior-focus', 'enemy', { actions: [] });
+    const ordinaryTarget = actor('a-ordinary-target', 'enemy', { actions: [] });
+    const superior = actor('a-demon-superior', 'party', {
+      level: 70,
+      tags: [...(race.combatTags ?? []), race.combatTag!.id],
+      actions: [],
+      actionPriority: [],
+      lastTargetId: focusTarget.id,
+    });
+    const subordinate = actor('b-demon-subordinate', 'party', {
+      level: 20,
+      tags: [...(race.combatTags ?? []), race.combatTag!.id],
+      actions: [strike],
+      actionPriority: [strike.id],
+    });
+    const result = advanceCombat(
+      createCombatState(
+        'demon-obeys-superior-focus',
+        [superior, subordinate, ordinaryTarget, focusTarget],
+        1_372,
+        {},
+        [...content.enemyTags.values()],
+        [...content.effects.values()],
+      ),
+      0,
+    );
+
+    expect(
+      result.log.find(({ actorId, kind }) => actorId === subordinate.id && kind === 'attack')
+        ?.targetId,
+    ).toBe(focusTarget.id);
+  });
+
+  it.each([49, 50])(
+    'shares the target only when the allied Demon superior is at least %i levels higher',
+    (levelDifference) => {
+      const content = loadOfficialContent();
+      const race = content.races.get('demon')!;
+      const focusTarget = actor('z-superior-focus', 'enemy', { actions: [] });
+      const ordinaryTarget = actor('a-ordinary-target', 'enemy', { actions: [] });
+      const superior = actor('a-demon-superior', 'party', {
+        level: 20 + levelDifference,
+        tags: [...(race.combatTags ?? []), race.combatTag!.id],
+        actions: [],
+        actionPriority: [],
+        lastTargetId: focusTarget.id,
+      });
+      const subordinate = actor('b-demon-subordinate', 'party', {
+        level: 20,
+        tags: [...(race.combatTags ?? []), race.combatTag!.id],
+        actions: [strike],
+        actionPriority: [strike.id],
+      });
+      const result = advanceCombat(
+        createCombatState(
+          `demon-superior-difference-${levelDifference}`,
+          [superior, subordinate, ordinaryTarget, focusTarget],
+          1_373,
+          {},
+          [...content.enemyTags.values()],
+          [...content.effects.values()],
+        ),
+        0,
+      );
+
+      expect(
+        result.log.find(({ actorId, kind }) => actorId === subordinate.id && kind === 'attack')
+          ?.targetId,
+      ).toBe(levelDifference >= 50 ? focusTarget.id : ordinaryTarget.id);
+    },
+  );
+
+  it('resolves an equal-level Demon hierarchy by stable actor ID', () => {
+    const content = loadOfficialContent();
+    const race = content.races.get('demon')!;
+    const firstFocus = actor('a-first-focus', 'enemy', { actions: [] });
+    const secondFocus = actor('b-second-focus', 'enemy', { actions: [] });
+    const firstSuperior = actor('a-demon-superior', 'party', {
+      level: 70,
+      tags: [...(race.combatTags ?? []), race.combatTag!.id],
+      actions: [],
+      actionPriority: [],
+      lastTargetId: firstFocus.id,
+    });
+    const secondSuperior = actor('b-demon-superior', 'party', {
+      level: 70,
+      tags: [...(race.combatTags ?? []), race.combatTag!.id],
+      actions: [],
+      actionPriority: [],
+      lastTargetId: secondFocus.id,
+    });
+    const subordinate = actor('c-demon-subordinate', 'party', {
+      level: 20,
+      tags: [...(race.combatTags ?? []), race.combatTag!.id],
+      actions: [strike],
+      actionPriority: [strike.id],
+    });
+    const result = advanceCombat(
+      createCombatState(
+        'demon-superior-stable-tiebreak',
+        [firstSuperior, secondSuperior, subordinate, firstFocus, secondFocus],
+        1_377,
+        {},
+        [...content.enemyTags.values()],
+        [...content.effects.values()],
+      ),
+      0,
+    );
+
+    expect(
+      result.log.find(({ actorId, kind }) => actorId === subordinate.id && kind === 'attack')
+        ?.targetId,
+    ).toBe(firstFocus.id);
+  });
+
+  it('uses the initial zero-level comparison defaults for declarative hierarchy rules', () => {
+    const content = loadOfficialContent();
+    const race = content.races.get('demon')!;
+    const tagRegistry = [...content.enemyTags.values()].map((tag) =>
+      tag.id !== race.combatTag!.id
+        ? tag
+        : {
+            ...tag,
+            modifiers: tag.modifiers.map((modifier) => {
+              if (modifier.id !== 'demon-hierarchy-target-focus') return modifier;
+              const ruleValue = modifier.effect.value as {
+                shareTargetFocus: Record<string, unknown>;
+              };
+              const configuration = { ...ruleValue.shareTargetFocus };
+              delete configuration.minimumLevelDifference;
+              return {
+                ...modifier,
+                effect: {
+                  ...modifier.effect,
+                  value: { shareTargetFocus: configuration },
+                },
+              };
+            }),
+          },
+    );
+    const leaderAction = { ...strike, id: 'test:demon-default-level-order' };
+    const subordinateAction = { ...strike, id: 'test:demon-default-level-defiance' };
+    const superior = actor('a-demon-superior', 'party', {
+      tags: [...(race.combatTags ?? []), race.combatTag!.id],
+      actions: [leaderAction],
+      actionPriority: [leaderAction.id],
+    });
+    const subordinate = actor('b-demon-no-level', 'party', {
+      tags: [...(race.combatTags ?? []), race.combatTag!.id],
+      racialPreferences: { demonObedience: 'defy' },
+      actions: [subordinateAction],
+      actionPriority: [subordinateAction.id],
+      nextEventAt: 1_000,
+    });
+    const target = actor('z-order-target', 'enemy', { actions: [] });
+    const state = createCombatState(
+      'demon-default-level-comparison',
+      [superior, subordinate, target],
+      1_378,
+      {},
+      tagRegistry,
+    );
+    state.statusRegistry = undefined as unknown as CombatStatusDefinition[];
+    const result = advanceCombat(state, 1_000);
+
+    const order = result.log.find(
+      ({ actorId, actionId }) => actorId === superior.id && actionId === leaderAction.id,
+    );
+    expect(order?.effectsApplied).toEqual(
+      expect.arrayContaining([`${subordinate.id}:core:stun`, `${subordinate.id}:core:fragile`]),
+    );
+    expect(result.log.some(({ actorId, actionId }) => actorId === subordinate.id && actionId)).toBe(
+      false,
+    );
+  });
+
+  it('applies Stun and Fragile to a Demon that defies its superior in automatic combat', () => {
+    const content = loadOfficialContent();
+    const race = content.races.get('demon')!;
+    const leaderAction = { ...strike, id: 'test:demon-superior-order' };
+    const subordinateAction = { ...strike, id: 'test:demon-defiance-attack' };
+    const superior = actor('a-demon-superior', 'party', {
+      level: 70,
+      tags: [...(race.combatTags ?? []), race.combatTag!.id],
+      actions: [leaderAction],
+      actionPriority: [leaderAction.id],
+    });
+    const subordinate = actor('b-demon-defiant', 'party', {
+      level: 20,
+      tags: [...(race.combatTags ?? []), race.combatTag!.id],
+      racialPreferences: { demonObedience: 'defy' },
+      actions: [subordinateAction],
+      actionPriority: [subordinateAction.id],
+      nextEventAt: 1_000,
+    });
+    const target = actor('z-command-target', 'enemy', { actions: [] });
+    const result = advanceCombat(
+      createCombatState(
+        'demon-defies-superior-order',
+        [superior, subordinate, target],
+        1_374,
+        {},
+        [...content.enemyTags.values()],
+        [...content.effects.values()],
+      ),
+      1_000,
+    );
+
+    const order = result.log.find(
+      ({ actorId, actionId }) => actorId === superior.id && actionId === leaderAction.id,
+    );
+    expect(order?.effectsApplied).toEqual(
+      expect.arrayContaining([`${subordinate.id}:core:stun`, `${subordinate.id}:core:fragile`]),
+    );
+    expect(result.log.some(({ actorId, actionId }) => actorId === subordinate.id && actionId)).toBe(
+      false,
+    );
+  });
+
+  it('does not punish a Demon that is less than 50 levels below its superior', () => {
+    const content = loadOfficialContent();
+    const race = content.races.get('demon')!;
+    const leaderAction = { ...strike, id: 'test:demon-order-below-threshold' };
+    const superior = actor('a-demon-superior', 'party', {
+      level: 69,
+      tags: [...(race.combatTags ?? []), race.combatTag!.id],
+      actions: [leaderAction],
+      actionPriority: [leaderAction.id],
+    });
+    const subordinate = actor('b-demon-defiant', 'party', {
+      level: 20,
+      tags: [...(race.combatTags ?? []), race.combatTag!.id],
+      racialPreferences: { demonObedience: 'defy' },
+      actions: [strike],
+      actionPriority: [strike.id],
+      nextEventAt: 1_000,
+    });
+    const target = actor('z-command-target', 'enemy', { actions: [] });
+    const result = advanceCombat(
+      createCombatState(
+        'demon-defiance-below-threshold',
+        [superior, subordinate, target],
+        1_379,
+        {},
+        [...content.enemyTags.values()],
+        [...content.effects.values()],
+      ),
+      0,
+    );
+    const order = result.log.find(
+      ({ actorId, actionId }) => actorId === superior.id && actionId === leaderAction.id,
+    );
+
+    expect(order).toBeDefined();
+    expect(order?.effectsApplied).not.toEqual(
+      expect.arrayContaining([`${subordinate.id}:core:stun`, `${subordinate.id}:core:fragile`]),
+    );
+    expect(result.actors.find(({ id }) => id === subordinate.id)?.effects).not.toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: 'core:stun' }),
+        expect.objectContaining({ id: 'core:fragile' }),
+      ]),
+    );
+  });
+
+  it('does not treat an idle superior as a command for a defiant Demon', () => {
+    const content = loadOfficialContent();
+    const race = content.races.get('demon')!;
+    const focusTarget = actor('z-superior-focus', 'enemy', { actions: [] });
+    const ordinaryTarget = actor('a-ordinary-target', 'enemy', { actions: [] });
+    const superior = actor('a-demon-superior', 'party', {
+      level: 70,
+      tags: [...(race.combatTags ?? []), race.combatTag!.id],
+      actions: [],
+      actionPriority: [],
+      lastTargetId: focusTarget.id,
+    });
+    const subordinate = actor('b-demon-defiant', 'party', {
+      level: 20,
+      tags: [...(race.combatTags ?? []), race.combatTag!.id],
+      racialPreferences: { demonObedience: 'defy' },
+      actions: [strike],
+      actionPriority: [strike.id],
+    });
+    const result = advanceCombat(
+      createCombatState(
+        'demon-defiance-without-order',
+        [superior, subordinate, ordinaryTarget, focusTarget],
+        1_375,
+        {},
+        [...content.enemyTags.values()],
+        [...content.effects.values()],
+      ),
+      0,
+    );
+
+    expect(
+      result.log.find(({ actorId, kind }) => actorId === subordinate.id && kind === 'attack')
+        ?.targetId,
+    ).toBe(ordinaryTarget.id);
+    const resolvedSubordinate = result.actors.find(({ id }) => id === subordinate.id)!;
+    expect(resolvedSubordinate.effects).not.toContainEqual(
+      expect.objectContaining({ id: 'core:stun' }),
+    );
+    expect(resolvedSubordinate.effects).not.toContainEqual(
+      expect.objectContaining({ id: 'core:fragile' }),
+    );
+  });
+
+  it('respects the inferior Demon’s immunity to the disobedience Stun', () => {
+    const content = loadOfficialContent();
+    const race = content.races.get('demon')!;
+    const leaderAction = { ...strike, id: 'test:demon-superior-order' };
+    const subordinateAction = { ...strike, id: 'test:demon-defiance-attack' };
+    const superior = actor('a-demon-superior', 'party', {
+      level: 70,
+      tags: [...(race.combatTags ?? []), race.combatTag!.id],
+      actions: [leaderAction],
+      actionPriority: [leaderAction.id],
+    });
+    const subordinate = actor('b-demon-defiant', 'party', {
+      level: 20,
+      tags: [...(race.combatTags ?? []), race.combatTag!.id],
+      racialPreferences: { demonObedience: 'defy' },
+      statusImmunities: ['core:stun'],
+      actions: [subordinateAction],
+      actionPriority: [subordinateAction.id],
+      nextEventAt: 1_000,
+    });
+    const target = actor('z-command-target', 'enemy', { actions: [] });
+    const result = advanceCombat(
+      createCombatState(
+        'demon-defiance-stun-immunity',
+        [superior, subordinate, target],
+        1_376,
+        {},
+        [...content.enemyTags.values()],
+        [...content.effects.values()],
+      ),
+      1_000,
+    );
+
+    const order = result.log.find(
+      ({ actorId, actionId }) => actorId === superior.id && actionId === leaderAction.id,
+    );
+    expect(order?.effectsApplied).toContain(`${subordinate.id}:core:fragile`);
+    expect(order?.effectsApplied).not.toContain(`${subordinate.id}:core:stun`);
+    expect(
+      result.log.some(
+        ({ actorId, actionId }) => actorId === subordinate.id && actionId === subordinateAction.id,
+      ),
+    ).toBe(true);
+  });
+
   it.each([
     [10, false],
     [11, true],
@@ -3777,6 +4134,87 @@ describe('deterministic event combat', () => {
     );
 
     expect(result.log.find(({ actorId }) => actorId === 'a-no-group')?.targetId).toBe('x-target');
+  });
+
+  it('shares target focus through a declarative ally group path', () => {
+    const tag: EnemyTagDefinition = {
+      id: 'test:shared-focus-group',
+      category: 'behavior',
+      name: 'Shared focus group',
+      description: 'Shares a target with actors that expose the same group path.',
+      origin: 'test',
+      activationConditions: [],
+      eventsObserved: ['targeting.check'],
+      modifiers: [
+        {
+          id: 'shared-focus-group',
+          event: 'targeting.check',
+          conditions: [],
+          interactionId: 'test:shared-focus-group',
+          potency: 1,
+          priority: 1,
+          effect: {
+            type: 'targeting_modifier',
+            value: {
+              shareTargetFocus: {
+                allyGroupPath: 'feralAnimalGroup',
+                range: 1,
+                leader: 'highest_level',
+              },
+            },
+          },
+        },
+      ],
+      interactions: [{ id: 'test:shared-focus-group', counterplay: 'Change the group value.' }],
+      requirements: [],
+      properties: ['test'],
+    };
+    const attack: CombatAction = { ...strike, id: 'test:shared-focus-group-attack' };
+    const actorWithGroup = actor('a-group-member', 'party', {
+      tags: [tag.id],
+      level: 0,
+      feralAnimalGroup: 'gray wolf',
+      actions: [attack],
+      actionPriority: [attack.id],
+      position: { x: 0, y: 0 },
+    });
+    const leader = actor('b-group-leader', 'party', {
+      tags: [tag.id],
+      feralAnimalGroup: 'gray wolf',
+      lastTargetId: 'y-target',
+      actions: [],
+      position: { x: 1, y: 0 },
+    });
+    const secondLeader = actor('c-group-leader', 'party', {
+      tags: [tag.id],
+      feralAnimalGroup: 'gray wolf',
+      lastTargetId: 'z-target',
+      actions: [],
+      position: { x: 1, y: 0 },
+    });
+    const result = advanceCombat(
+      createCombatState(
+        'shared-focus-group-path',
+        [
+          actorWithGroup,
+          leader,
+          secondLeader,
+          actor('x-target', 'enemy', { actions: [] }),
+          actor('y-target', 'enemy', { actions: [] }),
+          actor('z-target', 'enemy', { actions: [] }),
+        ],
+        915,
+        {},
+        [tag],
+      ),
+      0,
+    );
+
+    expect(
+      result.log.find(
+        ({ actorId, actionId }) => actorId === actorWithGroup.id && actionId === attack.id,
+      )?.targetId,
+    ).toBe('y-target');
   });
 
   it.each([

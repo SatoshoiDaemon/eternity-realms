@@ -666,12 +666,32 @@ const racialMechanicsSchema = z.object({
     .default([]),
   combatPreferences: z
     .array(
-      z.object({
-        id,
-        name: z.string().trim().min(1),
-        description: z.string(),
-        statusTag: id.optional(),
-      }),
+      z
+        .object({
+          id,
+          name: z.string().trim().min(1),
+          description: z.string(),
+          statusTag: id.optional(),
+          options: z.array(z.object({ id, name: z.string().trim().min(1) })).optional(),
+          defaultValue: id.optional(),
+        })
+        .superRefine((preference, context) => {
+          if (preference.options && preference.statusTag) {
+            context.addIssue({
+              code: 'custom',
+              message: 'A racial preference cannot mix static choices and a status tag.',
+            });
+          }
+          if (
+            preference.defaultValue &&
+            !preference.options?.some(({ id }) => id === preference.defaultValue)
+          ) {
+            context.addIssue({
+              code: 'custom',
+              message: 'A racial preference default must match one of its declared choices.',
+            });
+          }
+        }),
     )
     .default([]),
   attributeBonuses: z.record(z.string(), z.number().finite()).default({}),
