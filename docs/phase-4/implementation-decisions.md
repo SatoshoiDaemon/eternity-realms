@@ -767,3 +767,5 @@ O jogo ainda não possui diálogos nem ações sociais que usem linguagem. Para 
 - A expiração natural por duração em turnos usa `status.removed` com `cause: expired` e `removalOperation: duration_expired`. A reatividade e os efeitos derivados ficam no mesmo registro de combate da expiração; o contexto também expõe o gatilho `turn_end` ao conteúdo declarativo.
 
 - Custos totalmente pagos por `forced_evasion`, `area_effect` e falha automática de ação usam `status.removed` com `cause: consumed` e operações `forced_evasion`, `area_effect` e `action_failure`. A expiração reativa ao fim de turno e os custos acionados por `environment.tick` mantêm contexto declarativo mesmo sem uma ação de combate, usando uma ação de sistema identificada pelo efeito.
+
+- Status limitados ao combate emitem `status.removed` ao limpar no fim da luta, com `removalOperation: combat_end` e a ação de sistema `system:combat-end`. Status `releaseWhenSourceDead` usam `cause: source_dead`, removem o vínculo e restauram a forma/facção antes de avaliar reações pelas tags restauradas do portador.

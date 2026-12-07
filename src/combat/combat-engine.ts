@@ -4434,12 +4434,24 @@ function triggerDeathBurst(
         effect.sourceActorId === dead.id && effect.mechanics?.releaseWhenSourceDead === true,
     );
     if (released.length === 0) continue;
+    const reactions = runStatusRemovedReactions(
+      state,
+      actor,
+      killer,
+      action,
+      released,
+      'releaseWhenSourceDead',
+      'source_dead',
+    );
     reconcileStatusDerivedBars(actor);
     state.log
       .at(-1)
       ?.effectsApplied.push(
+        ...released.map((effect) => `status-removed:${actor.id}:${effect.id}`),
         ...released.map((effect) => `source-death-released:${actor.id}:${effect.id}`),
+        ...reactions.applied,
       );
+    state.log.at(-1)?.tagInteractions.push(...interactionLogs(reactions.rules));
   }
   const effects = evaluateTagEffects(
     dead.tags,
@@ -6101,7 +6113,7 @@ function runStatusRemovedReactions(
   action: CombatAction,
   removed: AppliedCombatEffect[],
   removalOperation: string,
-  cause: 'removed' | 'consumed' = 'removed',
+  cause: 'removed' | 'consumed' | 'source_dead' = 'removed',
 ): { applied: string[]; rules: TagEffect[] } {
   const reactions = removed.map((status) =>
     runStatusAppliedReactions(
@@ -6781,13 +6793,32 @@ function triggerCombatVictoryReactions(state: CombatState & { winner: CombatSide
 
 function clearCombatOnlyEffects(state: CombatState): void {
   const finalEntry = state.log.at(-1);
+  const combatEndAction: CombatAction = {
+    id: 'system:combat-end',
+    name: 'Fim de combate',
+    kind: 'support',
+    target: 'self',
+    intervalMs: 0,
+    accuracy: 100,
+  };
   for (const actor of state.actors) {
     const removed = removeActorEffects(actor, (effect) => effect.combatOnly === true);
     if (removed.length === 0) continue;
+    const reactions = runStatusRemovedReactions(
+      state,
+      actor,
+      actor,
+      combatEndAction,
+      removed,
+      'combat_end',
+    );
     reconcileStatusDerivedBars(actor);
     finalEntry?.effectsApplied.push(
+      ...removed.map((effect) => `status-removed:${actor.id}:${effect.id}`),
       ...removed.map((effect) => `combat-end-removed:${actor.id}:${effect.id}`),
+      ...reactions.applied,
     );
+    finalEntry?.tagInteractions.push(...interactionLogs(reactions.rules));
   }
 }
 

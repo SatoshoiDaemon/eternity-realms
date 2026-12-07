@@ -3865,8 +3865,27 @@ describe('deterministic event combat', () => {
   it('removes Feral Natural Prey combat-only Fragility when the battle ends', () => {
     const content = loadOfficialContent();
     const race = content.races.get('feral')!;
+    const cleanupTagId = 'test:feral-combat-end-reaction';
+    const rewardId = 'test:feral-combat-end-reward';
+    const cleanupTag = reactionTag(cleanupTagId, [
+      reactionRule(
+        `${cleanupTagId}:reward-removal`,
+        'status.removed',
+        'status_stack',
+        {
+          status: { id: rewardId, category: 'buff', potency: 1, counter: 2 },
+          potencyPerTrigger: 1,
+          sourcePath: 'actor.id',
+        },
+        [
+          { path: 'status.id', op: 'eq', value: 'core:fragile' },
+          { path: 'cause', op: 'eq', value: 'removed' },
+          { path: 'removalOperation', op: 'eq', value: 'combat_end' },
+        ],
+      ),
+    ]);
     const feral = actor('a-feral', 'party', {
-      tags: [race.combatTag!.id, ...(race.combatTags ?? [])],
+      tags: [race.combatTag!.id, ...(race.combatTags ?? []), cleanupTagId],
       hp: { current: 100, maximum: 100 },
       actions: [],
       level: 1,
@@ -3883,6 +3902,7 @@ describe('deterministic event combat', () => {
     const result = advanceCombat(
       createCombatState('feral-natural-prey-combat-end', [feral, attacker], 61, {}, [
         ...content.enemyTags.values(),
+        cleanupTag,
       ]),
       0,
     );
@@ -3894,6 +3914,10 @@ describe('deterministic event combat', () => {
     expect(result.actors.find(({ id }) => id === 'a-feral')?.effects).not.toContainEqual(
       expect.objectContaining({ id: 'core:fragile' }),
     );
+    expect(result.actors.find(({ id }) => id === 'a-feral')?.effects).toContainEqual(
+      expect.objectContaining({ id: rewardId }),
+    );
+    expect(effectsApplied).toContain('a-feral:test:feral-combat-end-reward');
   });
 
   it('recognizes an elemental weakness multiplier as effective damage for Natural Prey', () => {
@@ -21617,6 +21641,25 @@ describe('Nephalem Oni-potency in automatic combat', () => {
   });
 
   it('releases persistent servants immediately when their true-name master dies', () => {
+    const tagId = 'test:released-servant-reaction';
+    const rewardId = 'test:released-servant-reward';
+    const tag = reactionTag(tagId, [
+      reactionRule(
+        `${tagId}:reward-release`,
+        'status.removed',
+        'status_stack',
+        {
+          status: { id: rewardId, category: 'buff', potency: 1, counter: 2 },
+          potencyPerTrigger: 1,
+          sourcePath: 'actor.id',
+        },
+        [
+          { path: 'status.id', op: 'eq', value: 'core:true-name-servitude' },
+          { path: 'cause', op: 'eq', value: 'source_dead' },
+          { path: 'removalOperation', op: 'eq', value: 'releaseWhenSourceDead' },
+        ],
+      ),
+    ]);
     const master = actor('a-master', 'party', {
       hp: { current: 1, maximum: 100 },
       actions: [],
@@ -21625,6 +21668,7 @@ describe('Nephalem Oni-potency in automatic combat', () => {
     });
     const servant = actor('b-servant', 'party', {
       speciesId: 'kitsune',
+      tags: [tagId],
       effects: [
         {
           id: 'core:true-name-servitude',
@@ -21645,7 +21689,7 @@ describe('Nephalem Oni-potency in automatic combat', () => {
               },
             ],
           },
-          actorRestore: { side: 'enemy', speciesId: 'kitsune', tags: [] },
+          actorRestore: { side: 'enemy', speciesId: 'kitsune', tags: [tagId] },
         },
       ],
       actions: [],
@@ -21673,7 +21717,13 @@ describe('Nephalem Oni-potency in automatic combat', () => {
     });
 
     const state = advanceCombat(
-      createCombatState('true-name-master-death', [master, servant, hunter], 1_976),
+      createCombatState(
+        'true-name-master-death',
+        [master, servant, hunter],
+        1_976,
+        {},
+        loadTagRegistry([...BASE_ENEMY_TAGS, tag]),
+      ),
       0,
     );
 
@@ -21685,6 +21735,10 @@ describe('Nephalem Oni-potency in automatic combat', () => {
     expect(state.actors.find(({ id }) => id === servant.id)?.effects).not.toContainEqual(
       expect.objectContaining({ id: 'core:true-name-servitude' }),
     );
+    expect(state.actors.find(({ id }) => id === servant.id)?.effects).toContainEqual(
+      expect.objectContaining({ id: rewardId }),
+    );
+    expect(state.log.at(-1)?.effectsApplied).toContain(`${servant.id}:${rewardId}`);
   });
 
   it('grants attribute-scaled guaranteed evasions when a status is applied', () => {
