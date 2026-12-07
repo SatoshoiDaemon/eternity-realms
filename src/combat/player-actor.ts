@@ -667,6 +667,9 @@ export function createCharacterCombatActor(
     soulAnchorAvailable: implantModifiers.soulAnchorAvailable,
     revivalCharges: racialMechanics?.revivalCharges ?? 0,
     revivalThresholdRatio: racialMechanics?.revivalThresholdRatio ?? 0,
+    revivalExhaustionEffects: racialMechanics?.revivalExhaustionEffects?.map((effect) => ({
+      ...effect,
+    })),
     state: 'ready',
     nextEventAt: 0,
   };

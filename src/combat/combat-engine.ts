@@ -3087,6 +3087,37 @@ function applyDamage(
         racialRevivalEffects.push(effect.id);
       }
     }
+    if (defender.revivalCharges === 0) {
+      for (const effect of defender.revivalExhaustionEffects ?? []) {
+        const status = sourcedStatus(effect, { kind: 'race', id: defender.speciesId });
+        if (
+          statusIsImmune(
+            defender,
+            status,
+            state.tagRegistry,
+            attacker,
+            state.statusRegistry ?? CORE_STATUS_REGISTRY,
+          )
+        ) {
+          continue;
+        }
+        if (
+          applyStatus(
+            defender,
+            status,
+            state.nowMs,
+            attacker,
+            state.tagRegistry,
+            state.statusRegistry ?? CORE_STATUS_REGISTRY,
+            state.resolvingActorId,
+            1,
+            state,
+          )
+        ) {
+          racialRevivalEffects.push(effect.id);
+        }
+      }
+    }
   }
   defender.lastDamageChannel = damage.channel;
   return {

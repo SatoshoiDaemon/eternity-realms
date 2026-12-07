@@ -174,6 +174,7 @@
       "Dano verdadeiro agora ignora modificadores defensivos de status, imunidades de dano declaradas por tags, mitigação e redução universal.",
       "Status iniciados com Potência ou Duração zero contam como 1; aplicações duplicadas só substituem a instância atual com Potência estritamente maior.",
       "Corações Demoníacos agora aplicam Escudo 10/1 e Proteção 4/1 após impedir uma morte acima do limiar de HP.",
+      "Coração Quebrado do Demônio agora aplica Feridas Dolorosas 5/1 e Frágil 5/1 ao gastar a última carga, respeitando imunidades e encerrando os estados ao fim da luta.",
       "Restrição Celestial reduz para 20% a Potência e a Duração de status aplicados diretamente por ações de Mana/Aura.",
       "Potência e Duração fracionárias de status são arredondadas para baixo; os campos omitidos e valores zero assumem 1, exceto a Duração 0 mantida por persistência declarativa.",
       "Ticks de dano no instante exato da expiração do status agora resolvem antes da remoção, garantindo a duração completa de efeitos como Queimadura 99/99.",
@@ -285,6 +286,7 @@
     "Desarme agora respeita exceções de ataque especial declaradas nas propriedades da ação e do dano.",
     "O lint Android mantém windowLightNavigationBar em resources API 27+ e preserva compatibilidade com minSdk 24.",
     "Auditoria de dependências corrigida: atualizações transitivas e tar 8.0.2 para o Capacitor CLI deixam npm audit sem vulnerabilidades.",
-    "O schema de conteúdo preserva condições alternativas e referências de cooldown nas regras de tag, evitando que o parsing descarte partes das mecânicas declarativas."
+    "O schema de conteúdo preserva condições alternativas e referências de cooldown nas regras de tag, evitando que o parsing descarte partes das mecânicas declarativas.",
+    "Checkpoint Coração Quebrado (07/12/2026): 1.351 testes e 100% de statements, branches, functions e lines; typecheck, lint, formatação, conteúdo, build web, APK Gradle 8.14.3 e lintDebug validados. APK local de 15.688.360 bytes, SHA-256 d00f0cb5dab1acd15694645a25a86940b2b2103e8c123b4a771b6e054167d9b7."
   ]
 }

@@ -674,6 +674,7 @@ const racialMechanicsSchema = z.object({
   regenerationPerAction: z.number().int().nonnegative().safe().default(0),
   revivalCharges: z.number().int().nonnegative().safe().default(0),
   revivalThresholdRatio: z.number().finite().min(0).max(1).default(0),
+  revivalExhaustionEffects: z.array(appliedEffectSchema).optional(),
   statusImmunities: z.array(id).default([]),
   statusPersistenceIds: z.array(id).default([]),
   statusImmunityCategories: z.array(id).default([]),

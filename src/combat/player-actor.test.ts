@@ -873,6 +873,24 @@ describe('shared character combat contract', () => {
     expect(demon).toMatchObject({
       revivalCharges: 7,
       revivalThresholdRatio: 0.5,
+      revivalExhaustionEffects: [
+        expect.objectContaining({
+          id: 'core:painful-wounds',
+          category: 'debuff',
+          potency: 5,
+          counter: 1,
+          persistent: true,
+          combatOnly: true,
+        }),
+        expect.objectContaining({
+          id: 'core:fragile',
+          category: 'debuff',
+          potency: 5,
+          counter: 1,
+          persistent: true,
+          combatOnly: true,
+        }),
+      ],
       actions: expect.arrayContaining([
         expect.objectContaining({
           id: 'race:demon-hellblaze',

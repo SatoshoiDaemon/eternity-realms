@@ -287,6 +287,24 @@
       "regenerationPerAction": 0,
       "revivalCharges": 7,
       "revivalThresholdRatio": 0.5,
+      "revivalExhaustionEffects": [
+        {
+          "id": "core:painful-wounds",
+          "category": "debuff",
+          "potency": 5,
+          "counter": 1,
+          "persistent": true,
+          "combatOnly": true
+        },
+        {
+          "id": "core:fragile",
+          "category": "debuff",
+          "potency": 5,
+          "counter": 1,
+          "persistent": true,
+          "combatOnly": true
+        }
+      ],
       "statusImmunities": [],
       "statusImmunityCategories": [],
       "statusImmunityExemptions": [],

@@ -4109,6 +4109,247 @@ describe('deterministic event combat', () => {
     });
   });
 
+  it('applies declarative exhaustion statuses after the final racial revival charge', () => {
+    const content = loadOfficialContent();
+    const lethal: CombatAction = {
+      ...strike,
+      damage: { ...strike.damage!, amount: 100 },
+    };
+    const exhaustionEffects: AppliedCombatEffect[] = [
+      {
+        id: 'core:painful-wounds',
+        category: 'debuff',
+        potency: 5,
+        counter: 1,
+        persistent: true,
+        combatOnly: true,
+      },
+      {
+        id: 'core:fragile',
+        category: 'debuff',
+        potency: 5,
+        counter: 1,
+        persistent: true,
+        combatOnly: true,
+      },
+    ];
+    const hearts = Object.assign(
+      actor('hearts', 'enemy', {
+        hp: { current: 60, maximum: 100 },
+        revivalCharges: 1,
+        revivalThresholdRatio: 0.5,
+        actions: [],
+      }),
+      { revivalExhaustionEffects: exhaustionEffects },
+    );
+    const state = createCombatState(
+      'final-racial-revival-exhaustion',
+      [actor('killer', 'party', { actions: [lethal], actionPriority: [lethal.id] }), hearts],
+      44,
+      {},
+      [...content.enemyTags.values()],
+      [...content.effects.values()],
+    );
+    delete state.statusRegistry;
+
+    const revived = advanceCombat(state, 0);
+    const finalHearts = revived.actors.find(({ id }) => id === 'hearts')!;
+    expect(finalHearts).toMatchObject({
+      hp: { current: 1, maximum: 100 },
+      revivalCharges: 0,
+      state: 'alive',
+      effects: expect.arrayContaining([
+        expect.objectContaining({
+          id: 'core:painful-wounds',
+          potency: 5,
+          persistent: true,
+          combatOnly: true,
+          counter: 0,
+        }),
+        expect.objectContaining({
+          id: 'core:fragile',
+          potency: 5,
+          persistent: true,
+          combatOnly: true,
+          counter: 0,
+        }),
+      ]),
+    });
+    expect(revived.log.find(({ actorId }) => actorId === 'killer')?.effectsApplied).toEqual(
+      expect.arrayContaining(['core:painful-wounds', 'core:fragile']),
+    );
+
+    const finished = advanceCombat(revived, 10_000);
+    expect(finished.winner).toBe('party');
+    const finishedEffects = finished.actors.find(({ id }) => id === 'hearts')?.effects;
+    expect(finishedEffects).not.toEqual(
+      expect.arrayContaining([expect.objectContaining({ id: 'core:painful-wounds' })]),
+    );
+    expect(finishedEffects).not.toEqual(
+      expect.arrayContaining([expect.objectContaining({ id: 'core:fragile' })]),
+    );
+  });
+
+  it('honors status immunity while applying racial revival exhaustion effects', () => {
+    const content = loadOfficialContent();
+    const lethal: CombatAction = {
+      ...strike,
+      damage: { ...strike.damage!, amount: 100 },
+    };
+    const hearts = Object.assign(
+      actor('immune-hearts', 'enemy', {
+        hp: { current: 60, maximum: 100 },
+        revivalCharges: 1,
+        revivalThresholdRatio: 0.5,
+        statusImmunities: ['core:fragile'],
+        actions: [],
+      }),
+      {
+        revivalExhaustionEffects: [
+          {
+            id: 'core:painful-wounds',
+            category: 'debuff',
+            potency: 5,
+            counter: 1,
+            persistent: true,
+            combatOnly: true,
+          },
+          {
+            id: 'core:fragile',
+            category: 'debuff',
+            potency: 5,
+            counter: 1,
+            persistent: true,
+            combatOnly: true,
+          },
+        ] satisfies AppliedCombatEffect[],
+      },
+    );
+    const result = advanceCombat(
+      createCombatState(
+        'racial-revival-exhaustion-immunity',
+        [actor('killer', 'party', { actions: [lethal], actionPriority: [lethal.id] }), hearts],
+        45,
+        {},
+        [...content.enemyTags.values()],
+        [...content.effects.values()],
+      ),
+      0,
+    );
+
+    expect(result.actors.find(({ id }) => id === 'immune-hearts')?.effects).toEqual(
+      expect.arrayContaining([expect.objectContaining({ id: 'core:painful-wounds', potency: 5 })]),
+    );
+    expect(result.actors.find(({ id }) => id === 'immune-hearts')?.effects).not.toEqual(
+      expect.arrayContaining([expect.objectContaining({ id: 'core:fragile' })]),
+    );
+  });
+
+  it('preserves a stronger existing exhaustion status from another source', () => {
+    const content = loadOfficialContent();
+    const lethal: CombatAction = {
+      ...strike,
+      damage: { ...strike.damage!, amount: 100 },
+    };
+    const hearts = Object.assign(
+      actor('stronger-hearts', 'enemy', {
+        hp: { current: 60, maximum: 100 },
+        revivalCharges: 1,
+        revivalThresholdRatio: 0.5,
+        effects: [
+          {
+            id: 'core:fragile',
+            category: 'debuff',
+            potency: 6,
+            counter: 3,
+            source: { kind: 'item', id: 'item:stronger-fragile' },
+          },
+        ],
+        actions: [],
+      }),
+      {
+        revivalExhaustionEffects: [
+          {
+            id: 'core:fragile',
+            category: 'debuff',
+            potency: 5,
+            counter: 1,
+            persistent: true,
+            combatOnly: true,
+          },
+        ] satisfies AppliedCombatEffect[],
+      },
+    );
+    const result = advanceCombat(
+      createCombatState(
+        'racial-revival-exhaustion-preserves-potency',
+        [actor('killer', 'party', { actions: [lethal], actionPriority: [lethal.id] }), hearts],
+        47,
+        {},
+        [...content.enemyTags.values()],
+        [...content.effects.values()],
+      ),
+      0,
+    );
+
+    expect(result.actors.find(({ id }) => id === 'stronger-hearts')?.effects).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: 'core:fragile',
+          potency: 6,
+          source: { kind: 'item', id: 'item:stronger-fragile' },
+        }),
+      ]),
+    );
+    expect(result.log.find(({ actorId }) => actorId === 'killer')?.effectsApplied).not.toContain(
+      'core:fragile',
+    );
+  });
+
+  it('waits for the final racial revival charge before applying exhaustion effects', () => {
+    const content = loadOfficialContent();
+    const lethal: CombatAction = {
+      ...strike,
+      damage: { ...strike.damage!, amount: 100 },
+    };
+    const hearts = Object.assign(
+      actor('hearts', 'enemy', {
+        hp: { current: 60, maximum: 100 },
+        revivalCharges: 2,
+        revivalThresholdRatio: 0.5,
+        actions: [],
+      }),
+      {
+        revivalExhaustionEffects: [
+          {
+            id: 'core:painful-wounds',
+            category: 'debuff',
+            potency: 5,
+            counter: 1,
+            persistent: true,
+            combatOnly: true,
+          },
+        ] satisfies AppliedCombatEffect[],
+      },
+    );
+    const result = advanceCombat(
+      createCombatState(
+        'racial-revival-exhaustion-before-final-heart',
+        [actor('killer', 'party', { actions: [lethal], actionPriority: [lethal.id] }), hearts],
+        46,
+        {},
+        [...content.enemyTags.values()],
+        [...content.effects.values()],
+      ),
+      0,
+    );
+
+    expect(result.actors.find(({ id }) => id === 'hearts')).toMatchObject({
+      revivalCharges: 1,
+      effects: expect.not.arrayContaining([expect.objectContaining({ id: 'core:painful-wounds' })]),
+    });
+  });
+
   it.each([
     {
       label: 'racial revival charge',

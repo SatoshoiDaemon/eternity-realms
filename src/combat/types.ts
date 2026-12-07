@@ -467,6 +467,8 @@ export interface CombatActor {
   revivalCharges?: number;
   /** A lethal hit only spends a charge while HP is above this fraction. */
   revivalThresholdRatio?: number;
+  /** Declarative statuses applied when a racial revival spends the final charge. */
+  revivalExhaustionEffects?: AppliedCombatEffect[];
   /** World-clock expiry for a target removed from future encounters by banishment. */
   banishedAt?: number;
   banishedUntil?: number;
