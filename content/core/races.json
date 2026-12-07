@@ -9082,7 +9082,7 @@
       "Fogo causa dano dobrado."
     ],
     "source": "Notion: Eternity Realms — Sistemas originais do RP (2026-11-08; atualização de Kitsune/2026-11-08)",
-    "adaptationNotes": "Texto canônico resumido; os efeitos marcados como incompletos ou ambíguos permanecem sem valores inventados. A adaptação mecânica aparece em combatTags e activityBonuses. Ficha da raça exposta no perfil e mecânicas quantitativas implementadas em racialMechanics, combatTag e efeitos universais. Veneno e Sangramento persistem e causam dano dobrado por regras universais; Fogo causa dano dobrado; custos de recursos são dobrados exceto em ações Gene X.",
+    "adaptationNotes": "Texto canônico resumido; os efeitos marcados como incompletos ou ambíguos permanecem sem valores inventados. A adaptação mecânica aparece em combatTags e activityBonuses. Ficha da raça exposta no perfil e mecânicas quantitativas implementadas em racialMechanics, combatTag e efeitos universais. Sangue Alquímico reage a ferimentos de corte ou Sangramento: gera Carga 2/1 e Pressa cumulativa 1/1 por Carga, até Pressa 5/1. A preferência racial seleciona o gasto automático de uma Carga em Proteção 4/2, Aumento de Ataque 9/2 ou Benção 5/2; o custo de uma Carga por ativação é uma adaptação inicial configurável, pois a ficha não quantifica o gasto. O Mutante também tem regeneração base já configurada; Veneno e Sangramento persistem e causam dano dobrado, Fogo causa dano dobrado e custos são dobrados fora de Gene X. Metabolismo Adaptativo, Gene X personalizado, sangue ácido e demais propriedades continuam parciais.",
     "combatTags": ["base:adaptive", "base:regenerative", "base:volatile"],
     "racialMechanics": {
       "features": [
@@ -9132,6 +9132,19 @@
       "repeatStatusCategories": ["debuff"],
       "forbiddenEquipmentProperties": [],
       "forms": [],
+      "combatPreferences": [
+        {
+          "id": "mutantChargeUse",
+          "name": "Gasto de Carga do Sangue Alquímico",
+          "description": "Escolha o benefício que o Mutante tenta ativar automaticamente quando tiver Carga disponível.",
+          "defaultValue": "attack-increase",
+          "options": [
+            { "id": "protection", "name": "Proteção 4/2" },
+            { "id": "attack-increase", "name": "Aumento de Ataque 9/2" },
+            { "id": "blessing", "name": "Benção 5/2" }
+          ]
+        }
+      ],
       "repeatStatusPotencyMultiplier": 0.5,
       "repeatStatusDurationMultiplier": 0.5,
       "statusPersistenceIds": ["core:poison", "core:bleeding"],
@@ -9202,6 +9215,86 @@
             "type": "damage_multiplier",
             "value": 2
           }
+        },
+        {
+          "id": "mutant-blood-charge-on-wound",
+          "event": "damage.received",
+          "conditions": [],
+          "anyConditions": [
+            { "path": "damage.subtype", "op": "eq", "value": "cutting" },
+            { "path": "defender.effects", "op": "includes_id", "value": "core:bleeding" }
+          ],
+          "interactionId": "race:mutant:blood-charge",
+          "potency": 1,
+          "priority": 31,
+          "effect": {
+            "type": "status_stack",
+            "value": {
+              "status": { "id": "core:charge", "category": "buff", "potency": 2, "counter": 1 },
+              "potencyPerTrigger": 2,
+              "sourcePath": "defender.id"
+            }
+          }
+        },
+        {
+          "id": "mutant-blood-haste-on-wound",
+          "event": "damage.received",
+          "conditions": [],
+          "anyConditions": [
+            { "path": "damage.subtype", "op": "eq", "value": "cutting" },
+            { "path": "defender.effects", "op": "includes_id", "value": "core:bleeding" }
+          ],
+          "interactionId": "race:mutant:blood-haste",
+          "potency": 1,
+          "priority": 32,
+          "effect": {
+            "type": "status_stack",
+            "value": {
+              "status": { "id": "core:haste", "category": "buff", "potency": 1, "counter": 1 },
+              "potencyPerTrigger": 2,
+              "maximumPotencyPerSource": 5,
+              "sourcePath": "defender.id"
+            }
+          }
+        },
+        {
+          "id": "mutant-blood-charge-on-applied-bleeding",
+          "event": "status.incoming",
+          "conditions": [
+            { "path": "status.id", "op": "eq", "value": "core:bleeding" },
+            { "path": "action.damage.amount", "op": "not_truthy" }
+          ],
+          "interactionId": "race:mutant:blood-charge",
+          "potency": 1,
+          "priority": 31,
+          "effect": {
+            "type": "status_stack",
+            "value": {
+              "status": { "id": "core:charge", "category": "buff", "potency": 2, "counter": 1 },
+              "potencyPerTrigger": 2,
+              "sourcePath": "actor.id"
+            }
+          }
+        },
+        {
+          "id": "mutant-blood-haste-on-applied-bleeding",
+          "event": "status.incoming",
+          "conditions": [
+            { "path": "status.id", "op": "eq", "value": "core:bleeding" },
+            { "path": "action.damage.amount", "op": "not_truthy" }
+          ],
+          "interactionId": "race:mutant:blood-haste",
+          "potency": 1,
+          "priority": 32,
+          "effect": {
+            "type": "status_stack",
+            "value": {
+              "status": { "id": "core:haste", "category": "buff", "potency": 1, "counter": 1 },
+              "potencyPerTrigger": 2,
+              "maximumPotencyPerSource": 5,
+              "sourcePath": "actor.id"
+            }
+          }
         }
       ],
       "interactions": [
@@ -9235,6 +9328,68 @@
             "id": "mutant-gene-x"
           }
         }
+      },
+      {
+        "id": "race:mutant-blood-protection",
+        "name": "Sangue Alquímico: Proteção",
+        "description": "Gasta uma Carga para aplicar Proteção 4/2.",
+        "origin": { "kind": "race", "id": "mutant" },
+        "kind": "support",
+        "target": "self",
+        "intervalMs": 1000,
+        "accuracy": 1,
+        "properties": ["racial", "requires-charge"],
+        "requirements": [
+          {
+            "path": "actor.racialPreferences.mutantChargeUse",
+            "operator": "eq",
+            "value": "protection"
+          },
+          { "path": "actor.effects.core:charge.potency", "operator": "gte", "value": 1 }
+        ],
+        "effects": [{ "id": "core:protection", "category": "buff", "potency": 4, "counter": 2 }]
+      },
+      {
+        "id": "race:mutant-blood-attack-increase",
+        "name": "Sangue Alquímico: Aumento de Ataque",
+        "description": "Gasta uma Carga para aplicar Aumento de Ataque 9/2.",
+        "origin": { "kind": "race", "id": "mutant" },
+        "kind": "support",
+        "target": "self",
+        "intervalMs": 1000,
+        "accuracy": 1,
+        "properties": ["racial", "requires-charge"],
+        "requirements": [
+          {
+            "path": "actor.racialPreferences.mutantChargeUse",
+            "operator": "eq",
+            "value": "attack-increase"
+          },
+          { "path": "actor.effects.core:charge.potency", "operator": "gte", "value": 1 }
+        ],
+        "effects": [
+          { "id": "core:attack-increase", "category": "buff", "potency": 9, "counter": 2 }
+        ]
+      },
+      {
+        "id": "race:mutant-blood-blessing",
+        "name": "Sangue Alquímico: Benção",
+        "description": "Gasta uma Carga para aplicar Benção 5/2.",
+        "origin": { "kind": "race", "id": "mutant" },
+        "kind": "support",
+        "target": "self",
+        "intervalMs": 1000,
+        "accuracy": 1,
+        "properties": ["racial", "requires-charge"],
+        "requirements": [
+          {
+            "path": "actor.racialPreferences.mutantChargeUse",
+            "operator": "eq",
+            "value": "blessing"
+          },
+          { "path": "actor.effects.core:charge.potency", "operator": "gte", "value": 1 }
+        ],
+        "effects": [{ "id": "core:blessing", "category": "buff", "potency": 5, "counter": 2 }]
       }
     ],
     "combatPolicy": {
@@ -9243,6 +9398,18 @@
         {
           "actionId": "race:mutant-gene-x",
           "priority": 50
+        },
+        {
+          "actionId": "race:mutant-blood-protection",
+          "priority": 110
+        },
+        {
+          "actionId": "race:mutant-blood-attack-increase",
+          "priority": 110
+        },
+        {
+          "actionId": "race:mutant-blood-blessing",
+          "priority": 110
         }
       ]
     }

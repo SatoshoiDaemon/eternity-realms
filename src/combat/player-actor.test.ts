@@ -145,6 +145,193 @@ describe('shared character combat contract', () => {
     );
   });
 
+  it('turns repeated cutting wounds into two Cargas and capped Haste per hit for a Mutant', () => {
+    const race = content.races.get('mutant')!;
+    const mutant = {
+      ...createCharacterCombatActor(
+        { ...character(), id: 'mutant-blood-alchemy', raceId: 'mutant' },
+        content.items,
+        defaults,
+        [],
+        race,
+      ),
+      nextEventAt: 10_000,
+    };
+    const cuttingStrike: CombatAction = {
+      id: 'test:mutant-cutting-wound',
+      name: 'Cutting wound',
+      kind: 'attack',
+      target: 'enemy',
+      intervalMs: 1_000,
+      accuracy: 1,
+      damage: {
+        amount: 1,
+        channel: 'physical',
+        subtype: 'cutting',
+        properties: [],
+        origin: { kind: 'ability', id: 'test:mutant-cutting-wound' },
+      },
+    };
+    const attacker = { ...targetDummy('mutant-wounder', cuttingStrike), nextEventAt: 0 };
+    const state = advanceCombat(
+      createCombatState(
+        'mutant-cutting-blood-alchemy',
+        [mutant, attacker],
+        818,
+        {},
+        [...content.enemyTags.values()],
+        [...content.effects.values()] as unknown as CombatStatusDefinition[],
+      ),
+      2_000,
+    );
+    const wounded = state.actors.find(({ id }) => id === mutant.id)!;
+
+    expect(wounded.effects).toContainEqual(
+      expect.objectContaining({ id: 'core:charge', potency: 6 }),
+    );
+    expect(wounded.effects).toContainEqual(
+      expect.objectContaining({ id: 'core:haste', potency: 5 }),
+    );
+  });
+
+  it('grants Mutant blood alchemy from a newly applied Bleeding status', () => {
+    const race = content.races.get('mutant')!;
+    const mutant = {
+      ...createCharacterCombatActor(
+        { ...character(), id: 'mutant-bleeding-alchemy', raceId: 'mutant' },
+        content.items,
+        defaults,
+        [],
+        race,
+      ),
+      nextEventAt: 1,
+    };
+    const bleedingStrike: CombatAction = {
+      id: 'test:mutant-bleeding-wound',
+      name: 'Bleeding wound',
+      kind: 'attack',
+      target: 'enemy',
+      intervalMs: 1_000,
+      accuracy: 1,
+      damage: {
+        amount: 1,
+        channel: 'physical',
+        subtype: 'piercing',
+        properties: [],
+        origin: { kind: 'ability', id: 'test:mutant-bleeding-wound' },
+      },
+      effects: [{ id: 'core:bleeding', category: 'dot', potency: 1, counter: 3 }],
+    };
+    const attacker = { ...targetDummy('mutant-bleeder', bleedingStrike), nextEventAt: 0 };
+    const state = advanceCombat(
+      createCombatState(
+        'mutant-bleeding-blood-alchemy',
+        [mutant, attacker],
+        819,
+        {},
+        [...content.enemyTags.values()],
+        [...content.effects.values()] as unknown as CombatStatusDefinition[],
+      ),
+      0,
+    );
+    const wounded = state.actors.find(({ id }) => id === mutant.id)!;
+
+    expect(wounded.effects).toContainEqual(expect.objectContaining({ id: 'core:bleeding' }));
+    expect(wounded.effects).toContainEqual(
+      expect.objectContaining({ id: 'core:charge', potency: 2 }),
+    );
+    expect(wounded.effects).toContainEqual(
+      expect.objectContaining({ id: 'core:haste', potency: 2 }),
+    );
+  });
+
+  it('does not grant Mutant blood alchemy from a non-cutting hit without Bleeding', () => {
+    const race = content.races.get('mutant')!;
+    const mutant = {
+      ...createCharacterCombatActor(
+        { ...character(), id: 'mutant-clean-hit', raceId: 'mutant' },
+        content.items,
+        defaults,
+        [],
+        race,
+      ),
+      nextEventAt: 1,
+    };
+    const ordinaryStrike: CombatAction = {
+      id: 'test:mutant-ordinary-wound',
+      name: 'Ordinary wound',
+      kind: 'attack',
+      target: 'enemy',
+      intervalMs: 1_000,
+      accuracy: 1,
+      damage: {
+        amount: 1,
+        channel: 'physical',
+        subtype: 'piercing',
+        properties: [],
+        origin: { kind: 'ability', id: 'test:mutant-ordinary-wound' },
+      },
+    };
+    const attacker = { ...targetDummy('mutant-ordinary-hitter', ordinaryStrike), nextEventAt: 0 };
+    const state = advanceCombat(
+      createCombatState(
+        'mutant-nontriggering-hit',
+        [mutant, attacker],
+        820,
+        {},
+        [...content.enemyTags.values()],
+        [...content.effects.values()] as unknown as CombatStatusDefinition[],
+      ),
+      0,
+    );
+    const wounded = state.actors.find(({ id }) => id === mutant.id)!;
+
+    expect(wounded.effects).not.toContainEqual(expect.objectContaining({ id: 'core:charge' }));
+    expect(wounded.effects).not.toContainEqual(expect.objectContaining({ id: 'core:haste' }));
+  });
+
+  it.each([
+    ['protection', 'core:protection', 4, 'race:mutant-blood-protection'],
+    ['attack-increase', 'core:attack-increase', 9, 'race:mutant-blood-attack-increase'],
+    ['blessing', 'core:blessing', 5, 'race:mutant-blood-blessing'],
+  ] as const)(
+    'lets a Mutant spend one Carga automatically for the configured %s benefit',
+    (preference, effectId, potency, actionId) => {
+      const race = content.races.get('mutant')!;
+      const mutant = {
+        ...createCharacterCombatActor(
+          {
+            ...character(),
+            id: `mutant-charge-${preference}`,
+            raceId: 'mutant',
+            racialPreferences: { mutantChargeUse: preference },
+          },
+          content.items,
+          defaults,
+          [],
+          race,
+        ),
+        effects: [{ id: 'core:charge', category: 'buff', potency: 1, counter: 1 }],
+      };
+      const target = { ...targetDummy(`mutant-charge-target-${preference}`), nextEventAt: 10_000 };
+      const state = advanceCombat(
+        createCombatState(
+          `mutant-charge-spend-${preference}`,
+          [mutant, target],
+          821,
+          {},
+          [...content.enemyTags.values()],
+          [...content.effects.values()] as unknown as CombatStatusDefinition[],
+        ),
+        0,
+      );
+      const resolved = state.actors.find(({ id }) => id === mutant.id)!;
+      expect(resolved.effects).toContainEqual(expect.objectContaining({ id: effectId, potency }));
+      expect(resolved.effects).not.toContainEqual(expect.objectContaining({ id: 'core:charge' }));
+      expect(state.log.some(({ actionId: loggedAction }) => loggedAction === actionId)).toBe(true);
+    },
+  );
+
   it('applies an authored racial talent attribute bonus to the combat actor', () => {
     const human = content.races.get('human')!;
     const talented = createRacialTalent(character(), human, content, {
