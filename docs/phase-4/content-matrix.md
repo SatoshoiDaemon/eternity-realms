@@ -1552,3 +1552,21 @@ A ficha diz que o fogo-fátuo “ganha seis turnos”; a ação declara Duraçã
 #### Validação técnica — Fogo-fátuo da Sétima Cauda
 
 Passaram 1.506 testes em 72 arquivos. Cobertura V8: 100% — statements 8.175/8.175, branches 9.072/9.072, functions 1.926/1.926 e lines 7.401/7.401 (78 arquivos cobertos e três vazios ignorados). Typecheck, ESLint, Prettier, validação de conteúdo (39 testes) e changelog, build web, `assembleDebug` e `lintDebug` passaram com Gradle 8.14.3. APK local: 15.713.895 bytes, SHA-256 `b202524c95ab75712b474386135a3b5cb4f3c942afd458bf7c9dae5585f284c9`. O build web mantém os avisos existentes de `crypto` externalizado pelo `jeep-sqlite` e bundle principal acima de 500 kB; Gradle mantém o aviso `flatDir`. [Workflow Android aprovado](https://github.com/SatoshoiDaemon/eternity-realms/actions/runs/47819455739); [APK debug](https://github.com/SatoshoiDaemon/eternity-realms/actions/runs/47819455739/artifacts/16059519056), 10.672.891 bytes compactados, SHA-256 `87dded289d9df673b852d00efc1744b4491b355cbccec4ea7781b7bd9f01df0c`, disponível até 21/12/2026.
+
+### Fase 4.1 — Esfera da Nona Cauda do Kitsune (07/12/2026)
+
+| Dimensão    | Estado observado neste checkpoint                                                                                                                                                                                                         |
+| ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Documentado | No nível 800, a Nona Cauda cria uma esfera flutuante que altera tamanho e pode ser imbuída com qualquer elemento escolhido.                                                                                                               |
+| Registrado  | `race:kitsune-kurama-sphere` é uma ação `summon`; `summonSizeControls` vincula o campo de altura ao ID da ação, e a ação leva a propriedade universal `racial-element`.                                                                   |
+| Mecânica    | A esfera invocada tem 100 HP iniciais, 35 de dano mágico por ataque e altura padrão de 1 m. Seu dano segue o elemento racial selecionado. Há no máximo uma esfera ativa; após a derrota pode ser invocada novamente.                      |
+| Interface   | A ficha racial permite configurar qualquer altura finita positiva sem teto. O painel de estados mostra altura de atores de combate invocados, inclusive sem status ativos.                                                                |
+| Obtenível   | Atingir nível 800 desbloqueia invocação automática em combate. Elemento e altura configurados no perfil são carregados no ator da esfera; a ação e seus ataques usam a simulação normal.                                                  |
+| Validado    | 1.515 testes em 72 arquivos; cobertura V8 100% em statements, branches, functions e lines. Testes cobrem invocação, elemento, altura persistida, combate autônomo, controle sem requisito de nível, duplicação, interface e renderização. |
+| Pendente    | Teleporte global por máscaras, servidão pelo nome verdadeiro e outros traços Kitsune permanecem pendentes; Kitsune e Fase 4.1 continuam parciais.                                                                                         |
+
+A esfera reaproveita a operação universal de invocação do combate. O valor inicial de 100 HP permite que o objeto seja atingido e removido; não é um máximo e pode ser alterado em conteúdo. A altura da ficha aceita qualquer valor positivo, sem teto global.
+
+#### Validação técnica — Esfera da Nona Cauda
+
+Typecheck, ESLint, Prettier, validação de conteúdo (39 testes), changelog, build web, `assembleDebug` e `lintDebug` passaram com Gradle 8.14.3. Cobertura V8: 100% — statements 8.216/8.216, branches 9.129/9.129, functions 1.940/1.940 e lines 7.435/7.435; 78 arquivos cobertos e três vazios ignorados. APK local: 15.715.333 bytes; SHA-256 `36f0ad87cc06b81eb1dfa6a3e89f26e8f58c88c909849849d5d3d82366d64c55`. O build web mantém os avisos existentes de `crypto` externalizado pelo `jeep-sqlite` e bundle principal acima de 500 kB; Gradle mantém o aviso `flatDir`. A Fase 4.1 continua em andamento.

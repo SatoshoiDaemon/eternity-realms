@@ -35,11 +35,13 @@ import {
   type AuraEgoManifestationInput,
 } from '../domain/energy-progression';
 import { claimProdigy, getProdigyBenefits, type ProdigyArchetype } from '../domain/prodigies';
+import { getSkillAndTechniqueRequirementMultiplier } from '../domain/character-requirements';
 import { describeNextAuraRealmBenefits } from './aura-progress';
 import { ManaProgression } from './ManaProgression';
 import {
   getRacialAttributeChoices,
   getRacialPermanentEffectMilestones,
+  getRacialSummonSize,
   getAvailableRacialForms,
   getRacialPreferenceStatusOptions,
   selectRacialAttribute,
@@ -47,6 +49,7 @@ import {
   selectRacialElement,
   selectRacialForm,
   selectRacialPreference,
+  setRacialSummonSize,
 } from '../domain/racial-progression';
 import {
   getRacialNeedMissedIntervals,
@@ -2168,6 +2171,17 @@ export function GameApp({
     );
     const activeTraversalCapabilities = getCharacterTraversalCapabilities(character, activeContent);
     const racialProgressionLocked = isCharacterProgressionLocked(character);
+    const racialRequirementMultiplier = getSkillAndTechniqueRequirementMultiplier(
+      character,
+      activeContent.systems,
+      activeContent.energies.get('energy:unaffiliated'),
+    );
+    const racialElementChoiceRequiredLevel =
+      activeRace?.racialMechanics?.elementChoiceRequiredLevel === undefined
+        ? undefined
+        : Math.floor(
+            activeRace.racialMechanics.elementChoiceRequiredLevel * racialRequirementMultiplier,
+          );
     const persistentCombatEffects = getPersistentCombatEffects(character, clock());
     const pendingCombatStartEffects = getPendingCombatStartEffects(character);
     const activeRacialActions = activeRace?.combatActions ?? [];
@@ -2612,6 +2626,56 @@ export function GameApp({
                     {activeRace.racialMechanics.forbiddenEquipmentProperties.join(', ')}.
                   </p>
                 )}
+                {!!activeRace?.racialMechanics?.summonSizeControls.length && (
+                  <div className="racial-trait-group">
+                    <h3>Entidades invocadas</h3>
+                    {activeRace.racialMechanics.summonSizeControls.map((control) => {
+                      const action = activeRace.combatActions?.find(
+                        ({ id }) => id === control.actionId,
+                      );
+                      const requiredLevel =
+                        action?.requiredLevel === undefined
+                          ? undefined
+                          : Math.floor(action.requiredLevel * racialRequirementMultiplier);
+                      const unlocked =
+                        requiredLevel === undefined || character.level >= requiredLevel;
+                      return (
+                        <fieldset
+                          className="energy-choice-group racial-form-picker"
+                          key={control.id}
+                        >
+                          <legend>{control.label}</legend>
+                          <p className="muted">
+                            A esfera acompanha o combate e ataca automaticamente com o elemento
+                            escolhido. Tamanho configurável em metros; requer valor maior que zero.
+                            {!unlocked && action?.requiredLevel !== undefined
+                              ? ` Desbloqueia no nível ${requiredLevel}.`
+                              : ''}
+                          </p>
+                          <label className="energy-stat-row">
+                            <span>Altura (m)</span>
+                            <input
+                              aria-label={control.label}
+                              type="number"
+                              step="any"
+                              value={getRacialSummonSize(character, activeRace, control.id)}
+                              disabled={!unlocked}
+                              onChange={(event) => {
+                                const value = event.currentTarget.valueAsNumber;
+                                if (!Number.isFinite(value) || value <= 0) return;
+                                void runSafely(() =>
+                                  updateCharacterAction((current) =>
+                                    setRacialSummonSize(current, activeRace, control.id, value),
+                                  ),
+                                );
+                              }}
+                            />
+                          </label>
+                        </fieldset>
+                      );
+                    })}
+                  </div>
+                )}
                 {activeRace?.racialMechanics?.heightScaling && activeRace && (
                   <RacialHeightPanel
                     key={`${activeRace.id}:${String(character.extensions[activeRace.racialMechanics.heightScaling.extensionKey] ?? activeRace.racialMechanics.heightScaling.defaultMeters)}`}
@@ -2846,8 +2910,12 @@ export function GameApp({
                               {statusRequirement
                                 ? `exige ${requirementAmount} ${requirementResource}; `
                                 : ''}
-                              {action.requiredLevel && character.level < action.requiredLevel
-                                ? `desbloqueia no nível ${action.requiredLevel}`
+                              {action.requiredLevel &&
+                              character.level <
+                                Math.floor(action.requiredLevel * racialRequirementMultiplier)
+                                ? `desbloqueia no nível ${Math.floor(
+                                    action.requiredLevel * racialRequirementMultiplier,
+                                  )}`
                                 : 'disponível no combate automático'}
                             </div>
                             <div className="racial-action-priority-controls">
@@ -3071,8 +3139,8 @@ export function GameApp({
                     <legend>Elemento racial</legend>
                     <p className="muted">
                       O elemento selecionado participa das interações elementais em combate.
-                      {activeRace?.racialMechanics?.elementChoiceRequiredLevel
-                        ? ` Desbloqueia no nível ${activeRace.racialMechanics.elementChoiceRequiredLevel}.`
+                      {racialElementChoiceRequiredLevel
+                        ? ` Desbloqueia no nível ${racialElementChoiceRequiredLevel}.`
                         : ''}
                     </p>
                     <div className="category-rail">
@@ -3083,8 +3151,8 @@ export function GameApp({
                           key={choice.id}
                           aria-pressed={character.racialElement === choice.id}
                           disabled={
-                            activeRace?.racialMechanics?.elementChoiceRequiredLevel !== undefined &&
-                            character.level < activeRace.racialMechanics.elementChoiceRequiredLevel
+                            racialElementChoiceRequiredLevel !== undefined &&
+                            character.level < racialElementChoiceRequiredLevel
                           }
                           onClick={() =>
                             void updateCharacterAction((current) =>
@@ -3092,6 +3160,7 @@ export function GameApp({
                                 current,
                                 activeRace!,
                                 current.racialElement === choice.id ? undefined : choice.id,
+                                racialElementChoiceRequiredLevel,
                               ),
                             )
                           }

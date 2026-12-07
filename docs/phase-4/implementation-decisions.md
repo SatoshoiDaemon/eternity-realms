@@ -677,3 +677,10 @@ O jogo ainda não possui diálogos nem ações sociais que usem linguagem. Para 
 - Kage marca Kitsunes como enganadores por conteúdo, sem ramo por raça no motor. A tag genérica pode ser reutilizada por NPCs, novas raças e mods com condições semelhantes.
 - A duração ×2 é uma configuração inicial por a ficha não quantificar a suscetibilidade. A ficha Yordle explica o efeito e a ficha Kitsune descreve Kage como fonte de engano. Nenhum dado adicional é necessário no save: o status e sua duração seguem a persistência existente.
 - A Potência ×2 de debuffs/controle continua no campo declarativo `statusCategoryPotencyMultipliers`; a tag `race:yordle-capture` continua removendo Carga por `status.incoming`. Assim não se acumula duas vezes o mesmo modificador.
+
+## Decisão executada — Esfera da Nona Cauda do Kitsune (07/12/2026)
+
+- A ficha canônica descreve uma esfera flutuante que altera tamanho e pode receber qualquer elemento escolhido, sem números de HP, dano ou tamanho. A ação de nível 800 agora a invoca como entidade de combate automática; a invocação preserva os 35 de dano mágico e a cadência de 1 segundo já declarados pela técnica.
+- A esfera usa 100 HP iniciais e altura padrão de 1 metro, ambos configuráveis no registry. O campo declarativo `summonSizeControls` associa um controle à ação por ID; a ficha salva qualquer altura finita maior que zero sem teto artificial e a projeção de combate aplica a altura ao ator invocado.
+- O elemento racial escolhido é aplicado ao dano da esfera. Uma condição universal de disponibilidade evita mais de uma esfera ativa por Kitsune, mas permite invocá-la novamente se for derrotada. O painel de status de combate inclui atores com altura, mesmo sem status ou transformação.
+- A mesma configuração por ação e a aplicação de `racial-element` a dano de invocações podem ser reutilizadas por outras raças e mods. A simulação segue o motor normal de combate, então a esfera, seus ataques e a altura são reproduzidos por expedições online e offline.

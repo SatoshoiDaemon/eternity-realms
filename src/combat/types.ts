@@ -501,6 +501,7 @@ export interface CombatActor {
   revealed?: boolean;
   summonCount?: number;
   summonedBy?: string;
+  summonedByActionId?: string;
   /** Flat HP restored on each resolved actor turn by a persistent regeneration source. */
   regenerationPerAction?: number;
   /** The soul anchor can prevent one lethal event; its use permanently breaks it. */

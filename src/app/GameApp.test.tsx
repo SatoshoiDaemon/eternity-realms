@@ -689,8 +689,12 @@ describe('Eternity Realms navigation and play flow', () => {
       name: 'Hiperforça de Aria',
       effect: { type: 'attribute_bonus', attributeId: 'physical:strength', amount: 20 },
     });
-    expect(screen.getByRole('button', { name: /Talento nível 1 · escolhido/ })).toBeDisabled();
-    expect(screen.getByText(/Bônus ativo physical:strength: \+20/)).toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: /Talento nível 1 · escolhido/ })).toBeDisabled(),
+    );
+    await waitFor(() =>
+      expect(screen.getByText(/Bônus ativo physical:strength: \+20/)).toBeInTheDocument(),
+    );
 
     fireEvent.click(screen.getByRole('button', { name: 'Talento nível 200' }));
     fireEvent.change(screen.getByLabelText('Nome do talento'), {
@@ -1375,6 +1379,7 @@ describe('Eternity Realms navigation and play flow', () => {
       'desbloqueia no nível 800',
     );
     expect(screen.getByRole('button', { name: 'Fogo' })).toBeDisabled();
+    expect(screen.getByRole('spinbutton', { name: 'Tamanho da Esfera Elemental' })).toBeDisabled();
 
     cleanup();
     const unlocked = gameWithCharacter('Kitsune ascendente');
@@ -1383,8 +1388,61 @@ describe('Eternity Realms navigation and play flow', () => {
     const { repository } = await mountApp({ state: unlocked, content: loadOfficialContent() });
     tab('Personagem');
     expect(screen.getByRole('button', { name: 'Fogo' })).toBeEnabled();
+    const sphereHeight = screen.getByRole('spinbutton', {
+      name: 'Tamanho da Esfera Elemental',
+    });
+    expect(sphereHeight).toBeEnabled();
+    fireEvent.change(sphereHeight, { target: { value: '' } });
+    expect(repository.state?.character?.extensions.racialSummonSizes).toBeUndefined();
+    fireEvent.change(sphereHeight, { target: { value: '0' } });
+    expect(repository.state?.character?.extensions.racialSummonSizes).toBeUndefined();
+    fireEvent.change(sphereHeight, { target: { value: '4.5' } });
     fireEvent.click(screen.getByRole('button', { name: 'Água' }));
-    await waitFor(() => expect(repository.state?.character?.racialElement).toBe('water'));
+    await waitFor(() => {
+      expect(repository.state?.character?.racialElement).toBe('water');
+      expect(repository.state?.character?.extensions.racialSummonSizes).toEqual({
+        'kitsune:kurama-sphere-size': 4.5,
+      });
+    });
+
+    cleanup();
+    const prodigy = gameWithCharacter('Kitsune prodígio');
+    prodigy.character!.raceId = 'kitsune';
+    prodigy.character!.level = 400;
+    prodigy.character!.prodigy = { archetype: 'intellectual', unlockedAtLevel: 20 };
+    const { repository: prodigyRepository } = await mountApp({
+      state: prodigy,
+      content: loadOfficialContent(),
+    });
+    tab('Personagem');
+    expect(screen.getByRole('button', { name: 'Água' })).toBeEnabled();
+    expect(screen.getByRole('spinbutton', { name: 'Tamanho da Esfera Elemental' })).toBeEnabled();
+    expect(screen.getByText(/Esfera Elemental da Nona Cauda/).closest('li')).toHaveTextContent(
+      'disponível no combate automático',
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Água' }));
+    await waitFor(() => expect(prodigyRepository.state?.character?.racialElement).toBe('water'));
+  });
+
+  it('keeps a racial summon size control available when its action has no level gate', async () => {
+    const state = gameWithCharacter('Kitsune without level gate');
+    state.character!.raceId = 'kitsune';
+    state.character!.level = 1;
+    const content = loadOfficialContent();
+    const race = content.races.get('kitsune')!;
+    content.races.set('kitsune', {
+      ...race,
+      combatActions: race.combatActions?.map((action) => {
+        if (action.id !== 'race:kitsune-kurama-sphere') return action;
+        const unlockedAction = { ...action };
+        delete unlockedAction.requiredLevel;
+        return unlockedAction;
+      }),
+    });
+    await mountApp({ state, content });
+    tab('Personagem');
+
+    expect(screen.getByRole('spinbutton', { name: 'Tamanho da Esfera Elemental' })).toBeEnabled();
   });
 
   it('shows the Fairy spell family and persists its selected element on the character sheet', async () => {

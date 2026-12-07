@@ -1157,6 +1157,9 @@ function actorView(actor: CombatActor, actors: CombatActor[]): Record<string, un
     summonCount: actors.filter(
       (candidate) => candidate.summonedBy === actor.id && candidate.state === 'alive',
     ).length,
+    activeSummonActionIds: actors
+      .filter((candidate) => candidate.summonedBy === actor.id && candidate.state === 'alive')
+      .flatMap((candidate) => (candidate.summonedByActionId ? [candidate.summonedByActionId] : [])),
     actionsTaken: actor.actionsTaken ?? 0,
     revealed: actor.revealed ?? false,
     movementState: actor.movementState,
@@ -5919,6 +5922,7 @@ function processAction(state: CombatState, actor: CombatActor): void {
       state: 'alive',
       nextEventAt: state.nowMs,
       summonedBy: actor.id,
+      summonedByActionId: action.id,
     };
     state.actors.push(summoned);
     entry = {

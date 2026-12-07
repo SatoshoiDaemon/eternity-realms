@@ -9,11 +9,13 @@ import {
   getRacialPermanentEffects,
   getAvailableRacialForms,
   getRacialPreferenceStatusOptions,
+  getRacialSummonSize,
   selectRacialAttribute,
   selectRacialAnchorRegion,
   selectRacialElement,
   selectRacialForm,
   selectRacialPreference,
+  setRacialSummonSize,
 } from './racial-progression';
 
 const content = loadOfficialContent();
@@ -67,6 +69,85 @@ describe('racial transformations', () => {
   });
 });
 
+describe('racial summon customization', () => {
+  const kitsune = content.races.get('kitsune')!;
+  const control = kitsune.racialMechanics!.summonSizeControls[0]!;
+
+  it('uses the configured default and saves an unrestricted positive height', () => {
+    const start = character('kitsune', 800);
+    expect(getRacialSummonSize(start, kitsune, control.id)).toBe(1);
+    const resized = setRacialSummonSize(start, kitsune, control.id, 4.5);
+
+    expect(resized.extensions.racialSummonSizes).toEqual({ [control.id]: 4.5 });
+    expect(getRacialSummonSize(resized, kitsune, control.id)).toBe(4.5);
+  });
+
+  it('falls back safely for another race and malformed saved sizes', () => {
+    expect(getRacialSummonSize(character('human'), kitsune, control.id)).toBe(1);
+    for (const savedSizes of [null, ['broken'], 3]) {
+      const malformedContainer = {
+        ...character('kitsune'),
+        extensions: { racialSummonSizes: savedSizes },
+      };
+      expect(getRacialSummonSize(malformedContainer, kitsune, control.id)).toBe(1);
+    }
+    for (const saved of [0, Number.NaN, 'large']) {
+      const malformed = {
+        ...character('kitsune'),
+        extensions: { racialSummonSizes: { [control.id]: saved } },
+      };
+      expect(getRacialSummonSize(malformed, kitsune, control.id)).toBe(1);
+    }
+    expect(() => getRacialSummonSize(character('kitsune'), kitsune, 'unknown')).toThrow(
+      'Unknown racial summon size control',
+    );
+  });
+
+  it('rejects another race, undeclared controls, non-summon actions, and invalid sizes', () => {
+    const start = character('kitsune', 800);
+    expect(() => setRacialSummonSize(character('human'), kitsune, control.id, 1)).toThrow(
+      'own race',
+    );
+    expect(() => setRacialSummonSize(start, kitsune, 'unknown', 1)).toThrow(
+      'Unknown racial summon size control',
+    );
+    for (const height of [0, Number.NaN, Number.POSITIVE_INFINITY]) {
+      expect(() => setRacialSummonSize(start, kitsune, control.id, height)).toThrow(
+        'finite positive number',
+      );
+    }
+    const invalidActionRace = {
+      ...kitsune,
+      racialMechanics: {
+        ...kitsune.racialMechanics!,
+        summonSizeControls: [{ ...control, actionId: 'race:kitsune:missing' }],
+      },
+    };
+    expect(() => setRacialSummonSize(start, invalidActionRace, control.id, 1)).toThrow(
+      'requires a summon action',
+    );
+    const attackActionRace = {
+      ...kitsune,
+      racialMechanics: {
+        ...kitsune.racialMechanics!,
+        summonSizeControls: [{ ...control, actionId: 'race:kitsune-kage-teleport' }],
+      },
+    };
+    expect(() => setRacialSummonSize(start, attackActionRace, control.id, 1)).toThrow(
+      'requires a summon action',
+    );
+    const summonWithoutSpecRace = {
+      ...kitsune,
+      combatActions: kitsune.combatActions!.map((action) =>
+        action.id === control.actionId ? { ...action, summon: undefined } : action,
+      ),
+    };
+    expect(() => setRacialSummonSize(start, summonWithoutSpecRace, control.id, 1)).toThrow(
+      'requires a summon action',
+    );
+  });
+});
+
 describe('racial elemental identity', () => {
   it('selects one documented element for elemental races and clears it', () => {
     const elemental = content.races.get('elemental')!;
@@ -88,6 +169,19 @@ describe('racial elemental identity', () => {
     );
     expect(selectRacialElement(character('kitsune', 800), gatedRace, 'fire').racialElement).toBe(
       'fire',
+    );
+  });
+
+  it('honors a reduced effective unlock level when a Prodigy modifies requirements', () => {
+    const kitsune = content.races.get('kitsune')!;
+    const prodigy = {
+      ...character('kitsune', 400),
+      prodigy: { archetype: 'intellectual' as const, unlockedAtLevel: 20 },
+    };
+
+    expect(selectRacialElement(prodigy, kitsune, 'water', 400).racialElement).toBe('water');
+    expect(() => selectRacialElement({ ...prodigy, level: 399 }, kitsune, 'water', 400)).toThrow(
+      'requires level 400',
     );
   });
 });

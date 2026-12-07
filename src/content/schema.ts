@@ -721,6 +721,12 @@ const racialFormSchema = z.object({
   traversalCapabilities: z.array(id).default([]),
   effects: z.array(appliedEffectSchema).default([]),
 });
+const racialSummonSizeControlSchema = z.object({
+  id,
+  actionId: id,
+  label: z.string().trim().min(1),
+  defaultHeightMeters: z.number().finite().positive(),
+});
 const racialAttributeMilestoneSchema = z.object({
   id,
   everyLevels: z.number().int().positive().safe(),
@@ -828,6 +834,7 @@ const racialMechanicsSchema = z.object({
         }),
     )
     .default([]),
+  summonSizeControls: z.array(racialSummonSizeControlSchema).default([]),
   attributeBonuses: z.record(z.string(), z.number().finite()).default({}),
   attributeMultipliers: z.record(z.string(), z.number().finite().nonnegative()).default({}),
   mitigation: z

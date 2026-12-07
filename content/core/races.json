@@ -10615,21 +10615,51 @@
           "kind": "race",
           "id": "kitsune"
         },
-        "kind": "magic",
-        "target": "enemy",
+        "kind": "summon",
+        "target": "self",
         "intervalMs": 1000,
         "accuracy": 1,
         "requiredLevel": 800,
-        "properties": ["racial", "energy", "elemental", "racial-element"],
-        "damage": {
-          "amount": 35,
-          "channel": "magical",
-          "element": "fire",
-          "properties": ["energy", "elemental"],
-          "origin": {
-            "kind": "race",
-            "id": "race:kitsune-kurama-sphere"
+        "requirements": [
+          {
+            "path": "actor.activeSummonActionIds",
+            "operator": "not_includes",
+            "value": "race:kitsune-kurama-sphere"
           }
+        ],
+        "properties": ["racial", "energy", "elemental", "racial-element"],
+        "summon": {
+          "id": "kitsune:kurama-ninth-tail-sphere",
+          "name": "Esfera Elemental da Nona Cauda",
+          "speciesId": "kitsune:kurama-sphere",
+          "tags": ["base:arcane"],
+          "attributes": {
+            "vigor": 20,
+            "resistance": 0,
+            "speed": 10,
+            "dexterity": 10,
+            "precision": 10,
+            "strength": 10
+          },
+          "hp": { "current": 100, "maximum": 100 },
+          "tenacity": { "current": 0, "maximum": 0 },
+          "massKg": 1,
+          "energy": {},
+          "damage": {
+            "amount": 35,
+            "channel": "magical",
+            "element": "fire",
+            "properties": ["energy", "elemental"],
+            "origin": {
+              "kind": "race",
+              "id": "race:kitsune-kurama-sphere"
+            }
+          },
+          "intervalMs": 1000,
+          "accuracy": 1,
+          "mitigation": { "physical": 0, "magical": 0 },
+          "positionOffset": { "x": 0, "y": 0 },
+          "heightMeters": 1
         }
       }
     ],
@@ -10782,6 +10812,14 @@
         }
       ],
       "elementChoiceRequiredLevel": 800,
+      "summonSizeControls": [
+        {
+          "id": "kitsune:kurama-sphere-size",
+          "actionId": "race:kitsune-kurama-sphere",
+          "label": "Tamanho da Esfera Elemental",
+          "defaultHeightMeters": 1
+        }
+      ],
       "elementChoices": [
         {
           "id": "fire",

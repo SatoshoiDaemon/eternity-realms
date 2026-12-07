@@ -26,6 +26,7 @@ import { getPersistentCombatEffects } from '../domain/persistent-combat-effects'
 import { getPendingCombatStartEffects } from '../domain/racial-moral-consequences';
 import { isCharacterDead } from '../domain/sacrificial-wishes';
 import {
+  getRacialSummonSize,
   getRacialAttributeMultipliers,
   getRacialPermanentEffects,
 } from '../domain/racial-progression';
@@ -401,30 +402,60 @@ export function createCharacterCombatActor(
     const withRequirements =
       requiredLevel === undefined ? withBasicAttack : { ...withBasicAttack, requiredLevel };
     const withRacialElement =
-      withRequirements.properties?.includes('racial-element') && withRequirements.damage
+      withRequirements.properties?.includes('racial-element') && character.racialElement
         ? {
             ...withRequirements,
-            damage: {
-              ...withRequirements.damage,
-              element: character.racialElement ?? withRequirements.damage.element,
-            },
+            ...(withRequirements.damage
+              ? {
+                  damage: {
+                    ...withRequirements.damage,
+                    element: character.racialElement,
+                  },
+                }
+              : {}),
+            ...(withRequirements.summon
+              ? {
+                  summon: {
+                    ...withRequirements.summon,
+                    damage: {
+                      ...withRequirements.summon.damage,
+                      element: character.racialElement,
+                    },
+                  },
+                }
+              : {}),
           }
         : withRequirements;
-    const withPrimaryAffinity = withRacialElement.damage?.includePrimaryAffinity
+    const summonSizeControl = race?.racialMechanics?.summonSizeControls.find(
+      ({ actionId }) => actionId === withRacialElement.id,
+    );
+    const withRacialSummonSize =
+      withRacialElement.summon && race && summonSizeControl
+        ? {
+            ...withRacialElement,
+            summon: {
+              ...withRacialElement.summon,
+              heightMeters: getRacialSummonSize(character, race, summonSizeControl.id),
+            },
+          }
+        : withRacialElement;
+    const withPrimaryAffinity = withRacialSummonSize.damage?.includePrimaryAffinity
       ? {
-          ...withRacialElement,
+          ...withRacialSummonSize,
           damage: {
-            ...withRacialElement.damage,
+            ...withRacialSummonSize.damage,
             elements: [
               ...new Set([
-                ...(withRacialElement.damage.elements ?? []),
-                ...(withRacialElement.damage.element ? [withRacialElement.damage.element] : []),
+                ...(withRacialSummonSize.damage.elements ?? []),
+                ...(withRacialSummonSize.damage.element
+                  ? [withRacialSummonSize.damage.element]
+                  : []),
                 ...(primaryAffinityElement ? [primaryAffinityElement] : []),
               ]),
             ],
           },
         }
-      : withRacialElement;
+      : withRacialSummonSize;
     const damageBonus = getManaSpiritDamageBonus(
       character,
       withPrimaryAffinity.damage?.channel,

@@ -1978,6 +1978,154 @@ describe('shared character combat contract', () => {
     ).not.toContainEqual(expect.objectContaining({ id: 'core:charge' }));
   });
 
+  it('summons the ninth-tail sphere with its selected element and configured size', () => {
+    const kitsune = createCharacterCombatActor(
+      {
+        ...character(),
+        id: 'kitsune-sphere-size',
+        raceId: 'kitsune',
+        level: 800,
+        racialElement: 'water',
+        extensions: {
+          ...character().extensions,
+          racialSummonSizes: { 'kitsune:kurama-sphere-size': 4.5 },
+        },
+      },
+      content.items,
+      defaults,
+      [],
+      content.races.get('kitsune'),
+    );
+    const sphere = kitsune.actions.find(({ id }) => id === 'race:kitsune-kurama-sphere');
+
+    expect(sphere).toMatchObject({
+      kind: 'summon',
+      target: 'self',
+      summon: {
+        name: 'Esfera Elemental da Nona Cauda',
+        heightMeters: 4.5,
+        damage: { element: 'water', amount: 35 },
+      },
+    });
+  });
+
+  it('runs the configurable sphere as an automatic fighter in combat', () => {
+    const kitsune = createCharacterCombatActor(
+      {
+        ...character(),
+        id: 'kitsune-sphere-combat',
+        raceId: 'kitsune',
+        level: 800,
+        racialElement: 'water',
+        extensions: {
+          ...character().extensions,
+          racialSummonSizes: { 'kitsune:kurama-sphere-size': 4.5 },
+        },
+      },
+      content.items,
+      defaults,
+      [],
+      content.races.get('kitsune'),
+    );
+    const sphereAction = kitsune.actions.find(({ id }) => id === 'race:kitsune-kurama-sphere')!;
+    const initial = createCombatState(
+      'kitsune-sphere-automatic-combat',
+      [{ ...kitsune, actions: [sphereAction], actionPriority: [sphereAction.id] }, targetDummy()],
+      918,
+      {},
+      [...content.enemyTags.values()],
+    );
+
+    const result = advanceCombat(initial, 2_000);
+    const sphere = result.actors.find(({ speciesId }) => speciesId === 'kitsune:kurama-sphere');
+
+    expect(sphere).toMatchObject({
+      name: 'Esfera Elemental da Nona Cauda',
+      heightMeters: 4.5,
+      summonedBy: kitsune.id,
+      actions: [expect.objectContaining({ damage: expect.objectContaining({ element: 'water' }) })],
+    });
+    expect(result.log.some(({ kind }) => kind === 'summon')).toBe(true);
+    expect(result.log.some(({ actorId }) => actorId === sphere?.id)).toBe(true);
+    expect(result.actors.find(({ id }) => id === 'z-dummy')?.hp.current).toBeLessThan(10_000);
+  });
+
+  it('keeps one sphere per action without blocking a different summoned ally', () => {
+    const kitsune = createCharacterCombatActor(
+      { ...character(), id: 'kitsune-sphere-uniqueness', raceId: 'kitsune', level: 800 },
+      content.items,
+      defaults,
+      [],
+      content.races.get('kitsune'),
+    );
+    const sphereAction = kitsune.actions.find(({ id }) => id === 'race:kitsune-kurama-sphere')!;
+    const unrelatedSummon: CombatActor = {
+      ...targetDummy('party:unrelated-summon'),
+      name: 'Other summon',
+      side: 'party',
+      speciesId: 'mod:other-summon',
+      actions: [],
+      actionPriority: [],
+      summonedBy: kitsune.id,
+      summonedByActionId: 'mod:other-summon-action',
+    };
+    const legacySummon: CombatActor = {
+      ...targetDummy('party:legacy-summon'),
+      name: 'Legacy summon without action id',
+      side: 'party',
+      speciesId: 'mod:legacy-summon',
+      actions: [],
+      actionPriority: [],
+      summonedBy: kitsune.id,
+    };
+    const unrelatedState = createCombatState(
+      'kitsune-sphere-with-other-summon',
+      [
+        { ...kitsune, actions: [sphereAction], actionPriority: [sphereAction.id] },
+        unrelatedSummon,
+        legacySummon,
+        targetDummy(),
+      ],
+      919,
+      {},
+      [...content.enemyTags.values()],
+    );
+    const withOtherSummon = advanceCombat(unrelatedState, 0);
+
+    expect(withOtherSummon.log.some(({ kind }) => kind === 'summon')).toBe(true);
+    expect(
+      withOtherSummon.actors.filter(({ speciesId }) => speciesId === 'kitsune:kurama-sphere'),
+    ).toHaveLength(1);
+
+    const activeSphere: CombatActor = {
+      ...targetDummy('party:existing-sphere'),
+      name: 'Existing sphere',
+      side: 'party',
+      speciesId: 'kitsune:kurama-sphere',
+      actions: [],
+      actionPriority: [],
+      summonedBy: kitsune.id,
+      summonedByActionId: sphereAction.id,
+    };
+    const existingSphereState = createCombatState(
+      'kitsune-sphere-already-active',
+      [
+        { ...kitsune, actions: [sphereAction], actionPriority: [sphereAction.id] },
+        activeSphere,
+        targetDummy(),
+      ],
+      920,
+      {},
+      [...content.enemyTags.values()],
+    );
+    const withExistingSphere = advanceCombat(existingSphereState, 0);
+
+    expect(withExistingSphere.log.some(({ kind }) => kind === 'summon')).toBe(false);
+    expect(
+      withExistingSphere.actors.filter(({ speciesId }) => speciesId === 'kitsune:kurama-sphere'),
+    ).toHaveLength(1);
+  });
+
   it('reacts to mental states and metal contact, and unlocks Kurama effects by level', () => {
     const kitsuneRace = content.races.get('kitsune')!;
     const kitsune = {

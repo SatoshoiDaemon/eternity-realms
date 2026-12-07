@@ -6,6 +6,9 @@ export type RacialForm = NonNullable<RaceDefinition['racialMechanics']>['forms']
 export type RacialCombatPreference = NonNullable<
   RaceDefinition['racialMechanics']
 >['combatPreferences'][number];
+export type RacialSummonSizeControl = NonNullable<
+  RaceDefinition['racialMechanics']
+>['summonSizeControls'][number];
 
 export interface RacialPreferenceOption {
   id: string;
@@ -82,6 +85,57 @@ export function selectRacialPreference(
   if (Object.keys(racialPreferences).length) updated.racialPreferences = racialPreferences;
   else delete updated.racialPreferences;
   return updated;
+}
+
+function savedRacialSummonSizes(character: Character): Record<string, unknown> {
+  const saved = character.extensions.racialSummonSizes;
+  return typeof saved === 'object' && saved !== null && !Array.isArray(saved)
+    ? (saved as Record<string, unknown>)
+    : {};
+}
+
+export function getRacialSummonSize(
+  character: Character,
+  race: RaceDefinition,
+  controlId: string,
+): number {
+  const control = race.racialMechanics?.summonSizeControls.find(({ id }) => id === controlId);
+  if (!control) throw new Error(`Unknown racial summon size control: ${controlId}.`);
+  if (race.id !== character.raceId) return control.defaultHeightMeters;
+  const saved = savedRacialSummonSizes(character)[control.id];
+  return typeof saved === 'number' && Number.isFinite(saved) && saved > 0
+    ? saved
+    : control.defaultHeightMeters;
+}
+
+export function setRacialSummonSize(
+  character: Character,
+  race: RaceDefinition,
+  controlId: string,
+  heightMeters: number,
+): Character {
+  if (race.id !== character.raceId) {
+    throw new Error('A character can only resize summons declared by their own race.');
+  }
+  const control = race.racialMechanics?.summonSizeControls.find(({ id }) => id === controlId);
+  if (!control) throw new Error(`Unknown racial summon size control: ${controlId}.`);
+  const action = race.combatActions?.find(({ id }) => id === control.actionId);
+  if (action?.kind !== 'summon' || !action.summon) {
+    throw new Error(`Racial summon size control ${controlId} requires a summon action.`);
+  }
+  if (!Number.isFinite(heightMeters) || heightMeters <= 0) {
+    throw new Error('Racial summon height must be a finite positive number.');
+  }
+  return {
+    ...character,
+    extensions: {
+      ...character.extensions,
+      racialSummonSizes: {
+        ...savedRacialSummonSizes(character),
+        [control.id]: heightMeters,
+      },
+    },
+  };
 }
 
 export function getRacialPermanentEffectMilestones(
@@ -232,13 +286,17 @@ export function selectRacialElement(
   character: Character,
   race: RaceDefinition,
   elementId: string | undefined,
+  effectiveRequiredLevel = race.racialMechanics?.elementChoiceRequiredLevel,
 ): Character {
   if (race.id !== character.raceId) {
     throw new Error('A character can only select elements registered for their own race.');
   }
-  const requiredLevel = race.racialMechanics?.elementChoiceRequiredLevel;
-  if (elementId !== undefined && requiredLevel !== undefined && character.level < requiredLevel) {
-    throw new Error(`Racial element choice requires level ${requiredLevel}.`);
+  if (
+    elementId !== undefined &&
+    effectiveRequiredLevel !== undefined &&
+    character.level < effectiveRequiredLevel
+  ) {
+    throw new Error(`Racial element choice requires level ${effectiveRequiredLevel}.`);
   }
   if (elementId === undefined) {
     const updated = { ...character };

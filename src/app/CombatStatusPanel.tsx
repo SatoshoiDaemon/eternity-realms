@@ -11,7 +11,10 @@ interface CombatStatusPanelProps {
 export function CombatStatusPanel({ combat, effectDefinitions }: CombatStatusPanelProps) {
   const actorsById = new Map(combat.actors.map((actor) => [actor.id, actor]));
   const visibleActors = combat.actors.filter(
-    (actor) => (actor.effects?.length ?? 0) > 0 || actor.racialForm !== undefined,
+    (actor) =>
+      (actor.effects?.length ?? 0) > 0 ||
+      actor.racialForm !== undefined ||
+      actor.heightMeters !== undefined,
   );
 
   return (
@@ -29,6 +32,11 @@ export function CombatStatusPanel({ combat, effectDefinitions }: CombatStatusPan
                 {actor.racialForm !== undefined && (
                   <p className="combat-status-form">
                     {t('combat.status.form')}: {actor.racialForm}
+                  </p>
+                )}
+                {actor.heightMeters !== undefined && (
+                  <p className="combat-status-form">
+                    Altura: {actor.heightMeters.toLocaleString('pt-BR')} m
                   </p>
                 )}
                 {effects.length === 0 ? (

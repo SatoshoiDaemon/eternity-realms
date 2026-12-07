@@ -26,6 +26,29 @@ function combat(actors: CombatActor[]): CombatState {
 }
 
 describe('CombatStatusPanel', () => {
+  it('shows a summoned entity whose configurable size is its only active property', () => {
+    render(
+      <CombatStatusPanel
+        combat={combat([
+          actor({
+            id: 'party:hero:summon:sphere:1',
+            name: 'Esfera Elemental da Nona Cauda',
+            speciesId: 'kitsune:kurama-sphere',
+            side: 'party',
+            summonedBy: 'party:hero',
+            heightMeters: 4.5,
+          }),
+        ])}
+        effectDefinitions={content.effects}
+      />,
+    );
+
+    expect(
+      screen.getByRole('heading', { name: 'Esfera Elemental da Nona Cauda' }),
+    ).toBeInTheDocument();
+    expect(screen.getByText('Altura: 4,5 m')).toBeInTheDocument();
+  });
+
   it('shows normalized potency, remaining duration, source, and active racial form', () => {
     render(
       <CombatStatusPanel
