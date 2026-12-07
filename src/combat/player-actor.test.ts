@@ -295,7 +295,7 @@ describe('shared character combat contract', () => {
     ['attack-increase', 'core:attack-increase', 9, 'race:mutant-blood-attack-increase'],
     ['blessing', 'core:blessing', 5, 'race:mutant-blood-blessing'],
   ] as const)(
-    'lets a Mutant spend one Carga automatically for the configured %s benefit',
+    'lets a Mutant spend two Cargas automatically for the configured %s benefit after Volátil',
     (preference, effectId, potency, actionId) => {
       const race = content.races.get('mutant')!;
       const mutant = {
@@ -311,7 +311,7 @@ describe('shared character combat contract', () => {
           [],
           race,
         ),
-        effects: [{ id: 'core:charge', category: 'buff', potency: 1, counter: 1 }],
+        effects: [{ id: 'core:charge', category: 'buff', potency: 2, counter: 1 }],
       };
       const target = { ...targetDummy(`mutant-charge-target-${preference}`), nextEventAt: 10_000 };
       const state = advanceCombat(
@@ -331,6 +331,313 @@ describe('shared character combat contract', () => {
       expect(state.log.some(({ actionId: loggedAction }) => loggedAction === actionId)).toBe(true);
     },
   );
+
+  it('does not let a Mutant use a one-Carga skill when Volátil doubles its cost', () => {
+    const race = content.races.get('mutant')!;
+    const mutant = {
+      ...createCharacterCombatActor(
+        {
+          ...character(),
+          id: 'mutant-one-charge-blocked',
+          raceId: 'mutant',
+          racialPreferences: { mutantChargeUse: 'protection' },
+        },
+        content.items,
+        defaults,
+        [],
+        race,
+      ),
+      effects: [{ id: 'core:charge', category: 'buff', potency: 1, counter: 99 }],
+    };
+    const target = { ...targetDummy('mutant-one-charge-target'), nextEventAt: 10_000 };
+    const state = advanceCombat(
+      createCombatState(
+        'mutant-one-charge-blocked',
+        [mutant, target],
+        827,
+        {},
+        [...content.enemyTags.values()],
+        [...content.effects.values()] as unknown as CombatStatusDefinition[],
+      ),
+      0,
+    );
+    const resolved = state.actors.find(({ id }) => id === mutant.id)!;
+
+    expect(resolved.effects).toContainEqual(
+      expect.objectContaining({ id: 'core:charge', potency: 1 }),
+    );
+    expect(resolved.effects).not.toContainEqual(expect.objectContaining({ id: 'core:protection' }));
+    expect(state.log.some(({ actionId }) => actionId === 'race:mutant-blood-protection')).toBe(
+      false,
+    );
+  });
+
+  it('doubles the Mana cost of non-Gene-X Mutant skills', () => {
+    const race = content.races.get('mutant')!;
+    const mutant = createCharacterCombatActor(
+      { ...character(), id: 'mutant-volatile-mana', raceId: 'mutant' },
+      content.items,
+      defaults,
+      [],
+      race,
+    );
+    const manaStrike: CombatAction = {
+      id: 'test:mutant-costly-magic',
+      name: 'Costly racial technique',
+      kind: 'magic',
+      target: 'enemy',
+      intervalMs: 1_000,
+      accuracy: 1,
+      properties: ['racial'],
+      cost: { resource: 'mana', amount: 2 },
+      damage: {
+        amount: 1,
+        channel: 'magical',
+        properties: [],
+        origin: { kind: 'ability', id: 'test:mutant-costly-magic' },
+      },
+    };
+    mutant.actions = [manaStrike];
+    mutant.actionPriority = [manaStrike.id];
+    mutant.energy = { mana: 4 };
+    const target = { ...targetDummy('mutant-costly-target'), nextEventAt: 10_000 };
+    const state = advanceCombat(
+      createCombatState(
+        'mutant-volatile-mana',
+        [mutant, target],
+        828,
+        {},
+        [...content.enemyTags.values()],
+        [...content.effects.values()] as unknown as CombatStatusDefinition[],
+      ),
+      0,
+    );
+
+    expect(state.log.find((entry) => entry.actorId === mutant.id)?.resourceChanges).toContainEqual({
+      actorId: mutant.id,
+      resource: 'mana',
+      before: 4,
+      after: 0,
+    });
+  });
+
+  it('returns acid blood damage as Fragile and Painful Wounds after a physical hit', () => {
+    const race = content.races.get('mutant')!;
+    const mutant = {
+      ...createCharacterCombatActor(
+        { ...character(), id: 'mutant-acid-blood', raceId: 'mutant' },
+        content.items,
+        defaults,
+        [],
+        race,
+      ),
+      nextEventAt: 10_000,
+    };
+    const physicalStrike: CombatAction = {
+      id: 'test:mutant-acid-contact',
+      name: 'Physical contact',
+      kind: 'attack',
+      target: 'enemy',
+      intervalMs: 1_000,
+      accuracy: 1,
+      damage: {
+        amount: 1,
+        channel: 'physical',
+        subtype: 'crushing',
+        properties: [],
+        origin: { kind: 'ability', id: 'test:mutant-acid-contact' },
+      },
+    };
+    const attacker = { ...targetDummy('mutant-acid-attacker', physicalStrike), nextEventAt: 0 };
+    const state = advanceCombat(
+      createCombatState(
+        'mutant-acid-blood',
+        [mutant, attacker],
+        822,
+        {},
+        [...content.enemyTags.values()],
+        [...content.effects.values()] as unknown as CombatStatusDefinition[],
+      ),
+      0,
+    );
+    const hurtful = state.actors.find(({ id }) => id === attacker.id)!;
+
+    expect(hurtful.effects).toContainEqual(
+      expect.objectContaining({ id: 'core:fragile', potency: 3, counter: 1 }),
+    );
+    expect(hurtful.effects).toContainEqual(
+      expect.objectContaining({ id: 'core:painful-wounds', potency: 4, counter: 1 }),
+    );
+  });
+
+  it.each([
+    ['core:burn', 'dot'],
+    ['core:stun', 'control'],
+    ['core:fragile', 'debuff'],
+  ] as const)(
+    'halves repeat %s Potency and Duration for Mutant adaptive metabolism',
+    (statusId, category) => {
+      const race = content.races.get('mutant')!;
+      const mutant = {
+        ...createCharacterCombatActor(
+          { ...character(), id: `mutant-repeat-${statusId}`, raceId: 'mutant' },
+          content.items,
+          defaults,
+          [],
+          race,
+        ),
+        nextEventAt: 10_000,
+        statusApplicationCounts: { [statusId]: 1 },
+      };
+      const statusStrike: CombatAction = {
+        id: `test:mutant-repeat-${statusId}`,
+        name: 'Repeated negative status',
+        kind: 'attack',
+        target: 'enemy',
+        intervalMs: 1_000,
+        accuracy: 1,
+        damage: {
+          amount: 1,
+          channel: 'physical',
+          subtype: 'crushing',
+          properties: [],
+          origin: { kind: 'ability', id: `test:mutant-repeat-${statusId}` },
+        },
+        effects: [{ id: statusId, category, potency: 4, counter: 4 }],
+      };
+      const attacker = {
+        ...targetDummy(`mutant-repeat-attacker-${statusId}`, statusStrike),
+        nextEventAt: 0,
+      };
+      const state = advanceCombat(
+        createCombatState(
+          `mutant-repeat-status:${statusId}`,
+          [mutant, attacker],
+          823,
+          {},
+          [...content.enemyTags.values()],
+          [...content.effects.values()] as unknown as CombatStatusDefinition[],
+        ),
+        0,
+      );
+
+      expect(state.actors.find(({ id }) => id === mutant.id)?.effects).toContainEqual(
+        expect.objectContaining({ id: statusId, potency: 2, counter: 2 }),
+      );
+    },
+  );
+
+  it('reacts to an evaded physical attack with Haste 4/2', () => {
+    const race = content.races.get('mutant')!;
+    const mutant = createCharacterCombatActor(
+      { ...character(), id: 'mutant-evasion-response', raceId: 'mutant' },
+      content.items,
+      { accuracy: 1, intervalMs: 1_000 },
+      [],
+      race,
+    );
+    const evading = {
+      ...targetDummy('mutant-evading-target'),
+      nextEventAt: 10_000,
+      guarantees: { hits: 0, semiHits: 0, evasions: 1 },
+    };
+    const state = advanceCombat(
+      createCombatState(
+        'mutant-evasion-response',
+        [mutant, evading],
+        824,
+        {},
+        [...content.enemyTags.values()],
+        [...content.effects.values()] as unknown as CombatStatusDefinition[],
+      ),
+      0,
+    );
+
+    expect(state.log.find((entry) => entry.actorId === mutant.id)?.evaded).toBe(true);
+    expect(state.actors.find(({ id }) => id === mutant.id)?.effects).toContainEqual(
+      expect.objectContaining({ id: 'core:haste', potency: 4, counter: 2 }),
+    );
+  });
+
+  it('gains Attack Increase 5/2 when a Mutant blocks an incoming attack', () => {
+    const race = content.races.get('mutant')!;
+    const mutant = {
+      ...createCharacterCombatActor(
+        { ...character(), id: 'mutant-block-response', raceId: 'mutant' },
+        content.items,
+        defaults,
+        [],
+        race,
+      ),
+      tags: [
+        ...createCharacterCombatActor(
+          { ...character(), id: 'mutant-block-response', raceId: 'mutant' },
+          content.items,
+          defaults,
+          [],
+          race,
+        ).tags,
+        'base:invisible',
+      ],
+      nextEventAt: 10_000,
+    };
+    const attackerStrike: CombatAction = {
+      id: 'test:mutant-blocked-attack',
+      name: 'Blocked attack',
+      kind: 'attack',
+      target: 'enemy',
+      intervalMs: 1_000,
+      accuracy: 1,
+      damage: {
+        amount: 1,
+        channel: 'physical',
+        subtype: 'crushing',
+        properties: [],
+        origin: { kind: 'ability', id: 'test:mutant-blocked-attack' },
+      },
+    };
+    const attacker = { ...targetDummy('mutant-block-attacker', attackerStrike), nextEventAt: 0 };
+    const state = advanceCombat(
+      createCombatState(
+        'mutant-block-response',
+        [attacker, mutant],
+        825,
+        {},
+        [...content.enemyTags.values()],
+        [...content.effects.values()] as unknown as CombatStatusDefinition[],
+      ),
+      0,
+    );
+
+    expect(state.log.find((entry) => entry.actorId === attacker.id)?.blocked).toBe(true);
+    expect(state.actors.find(({ id }) => id === mutant.id)?.effects).toContainEqual(
+      expect.objectContaining({ id: 'core:attack-increase', potency: 5, counter: 2 }),
+    );
+  });
+
+  it('combines the base regenerative trait with the Mutant three-point regeneration', () => {
+    const race = content.races.get('mutant')!;
+    const mutant = {
+      ...createCharacterCombatActor(
+        { ...character(), id: 'mutant-regeneration', raceId: 'mutant' },
+        content.items,
+        defaults,
+        [],
+        race,
+      ),
+      hp: { current: 10, maximum: 30 },
+    };
+    const target = { ...targetDummy(), nextEventAt: 10_000 };
+    const state = advanceCombat(
+      createCombatState('mutant-regeneration', [mutant, target], 826, {}, [
+        ...content.enemyTags.values(),
+      ]),
+      0,
+    );
+
+    expect(mutant.regenerationPerAction).toBe(2);
+    expect(state.actors.find(({ id }) => id === mutant.id)?.hp.current).toBe(13);
+  });
 
   it('applies an authored racial talent attribute bonus to the combat actor', () => {
     const human = content.races.get('human')!;

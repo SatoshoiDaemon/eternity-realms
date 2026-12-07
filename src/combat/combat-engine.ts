@@ -396,7 +396,9 @@ function actionBlockedByStatus(actor: CombatActor, action: CombatAction): boolea
     properties.some(
       (property) =>
         property.startsWith('requires-') &&
-        !actor.effects.some((effect) => statusGrantCost(effect, property) !== undefined),
+        !actor.effects.some(
+          (effect) => statusGrantCost(effect, property, action, actor) !== undefined,
+        ),
     )
   ) {
     return true;
@@ -500,7 +502,7 @@ function consumeGrantedStatusProperties(actor: CombatActor, action: CombatAction
           (effect.mechanics?.actionRules?.consumePotencyForProperties?.[left] ?? 1),
       )[0];
     if (!property) continue;
-    const amount = statusGrantCost(effect, property);
+    const amount = statusGrantCost(effect, property, action, actor);
     if (amount === undefined) continue;
     effect.potency = (effect.potency ?? 1) - amount;
     consumed.push(effect.id);
@@ -511,9 +513,18 @@ function consumeGrantedStatusProperties(actor: CombatActor, action: CombatAction
   return consumed;
 }
 
-function statusGrantCost(effect: AppliedCombatEffect, property: string): number | undefined {
+function statusGrantCost(
+  effect: AppliedCombatEffect,
+  property: string,
+  action: CombatAction,
+  actor: CombatActor,
+): number | undefined {
   if (!effect.mechanics?.actionRules?.grantsForProperties?.includes(property)) return undefined;
-  const cost = effect.mechanics.actionRules.consumePotencyForProperties?.[property] ?? 1;
+  const declaredCost = effect.mechanics.actionRules.consumePotencyForProperties?.[property] ?? 1;
+  const racialMultiplier = actionProperties(action).includes('gene-x')
+    ? 1
+    : (actor.resourceCostMultiplier ?? 1);
+  const cost = Math.floor(declaredCost * racialMultiplier);
   return (effect.potency ?? 1) >= cost ? cost : undefined;
 }
 
@@ -4321,6 +4332,34 @@ function runCounterattack(
   if (entry.killed) triggerDeathBurst(state, attacker);
 }
 
+function applyAttackOutcomeStatusReactions(
+  state: CombatState,
+  owner: CombatActor,
+  event: 'attack.evaded' | 'attack.blocked',
+  context: Record<string, unknown>,
+  action: CombatAction,
+): { applied: string[]; rules: TagEffect[] } {
+  const effects = onlyAvailableTagEffects(
+    owner,
+    evaluateTagEffects(owner.tags, event, context, state.tagRegistry),
+  );
+  const applied: string[] = [];
+  const rules: TagEffect[] = [];
+  for (const effect of effects) {
+    if (effect.type !== 'status_stack') continue;
+    const configuration = effect.value as StatusStackConfiguration;
+    if (!applyStatusStackReaction(state, owner, owner, effect, context)) continue;
+    if (hasTagUsageConstraint(effect)) recordTagEffectUse(owner, effect);
+    applied.push(`${owner.id}:${configuration.status.id}`);
+    const status = owner.effects.find(({ id }) => id === configuration.status.id)!;
+    const chained = runStatusAppliedReactions(state, owner, owner, action, status);
+    applied.push(...chained.applied);
+    rules.push(...chained.rules);
+    rules.push(effect);
+  }
+  return { applied, rules };
+}
+
 function moveBetween(
   mover: CombatActor,
   anchor: CombatActor,
@@ -5653,12 +5692,32 @@ function processAction(state: CombatState, actor: CombatActor): void {
       }
       if (targetEntry.killed) triggerDeathBurst(state, targetActor);
       if (targetEntry.evaded || targetEntry.blocked) {
-        runCounterattack(
+        const outcomeEvent = targetEntry.blocked ? 'attack.blocked' : 'attack.evaded';
+        const outcomeOwner = targetEntry.blocked ? targetActor : actor;
+        const outcomeOwnerView = actorView(outcomeOwner, state.actors);
+        const outcomeReactions = applyAttackOutcomeStatusReactions(
           state,
-          targetActor,
-          actor,
-          targetEntry.blocked ? 'attack.blocked' : 'attack.evaded',
+          outcomeOwner,
+          outcomeEvent,
+          {
+            actor: outcomeOwnerView,
+            source: outcomeOwnerView,
+            attacker: actorView(actor, state.actors),
+            defender: actorView(targetActor, state.actors),
+            target: targetEntry.blocked
+              ? actorView(actor, state.actors)
+              : actorView(targetActor, state.actors),
+            action: damagingAction,
+            attack: {
+              channel: damagingAction.damage.channel,
+              properties: actionProperties(damagingAction),
+            },
+          },
+          damagingAction,
         );
+        actionLog.effectsApplied.push(...outcomeReactions.applied);
+        actionLog.tagInteractions.push(...interactionLogs(outcomeReactions.rules));
+        runCounterattack(state, targetActor, actor, outcomeEvent);
       }
       firstEntry ??= targetEntry;
     }

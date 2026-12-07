@@ -1866,6 +1866,49 @@ describe('deterministic event combat', () => {
     });
   });
 
+  it('keeps Gene X status costs at their declared value despite racial cost multipliers', () => {
+    const costlyGeneX: CombatAction = {
+      ...strike,
+      id: 'test:gene-x-charge-cost',
+      properties: ['gene-x', 'requires-charge-2'],
+    };
+    const result = advanceCombat(
+      createCombatState(
+        'gene-x-charge-cost-override',
+        [
+          actor('a-mutant', 'party', {
+            actions: [costlyGeneX],
+            actionPriority: [costlyGeneX.id],
+            resourceCostMultiplier: 2,
+            effects: [
+              {
+                id: 'core:charge',
+                category: 'buff',
+                potency: 2,
+                counter: 1,
+                mechanics: {
+                  operations: [],
+                  actionRules: {
+                    grantsForProperties: ['requires-charge-2'],
+                    consumePotencyForProperties: { 'requires-charge-2': 2 },
+                  },
+                },
+              },
+            ],
+          }),
+          actor('z-target', 'enemy', { actions: [] }),
+        ],
+        39,
+      ),
+      0,
+    );
+
+    expect(result.log.find((entry) => entry.actorId === 'a-mutant')?.actionId).toBe(costlyGeneX.id);
+    expect(result.actors.find(({ id }) => id === 'a-mutant')?.effects).not.toContainEqual(
+      expect.objectContaining({ id: 'core:charge' }),
+    );
+  });
+
   it('records constrained support reactions after healing and applies their status once', () => {
     const tag = loadTagRegistry([
       {
@@ -12828,6 +12871,111 @@ describe('deterministic event combat', () => {
       state: 'dead',
       actionsTaken: 1,
     });
+  });
+
+  it.each([
+    ['attack.evaded', 'attacker', 'core:haste'],
+    ['attack.blocked', 'defender', 'core:attack-increase'],
+  ] as const)(
+    'applies declared status reactions when an attack is %s',
+    (event, owner, statusId) => {
+      const tagId = `test:${event}-status`;
+      const tag = reactionTag(tagId, [
+        reactionRule(
+          `${tagId}:rule`,
+          event,
+          'status_stack',
+          {
+            status: { id: statusId, category: 'buff', potency: 1, counter: 2 },
+            potencyPerTrigger: 4,
+            maximumPotency: 4,
+            sourcePath: 'actor.id',
+          },
+          [],
+          1,
+        ),
+        reactionRule(`${tagId}:other-event-effect`, event, 'counterattack', true, []),
+      ]);
+      const attacker = actor('a-attacker', 'party', {
+        tags: owner === 'attacker' ? [tagId] : [],
+        actions: [strike],
+        actionPriority: [strike.id],
+      });
+      const defender = actor('z-defender', 'enemy', {
+        tags: [
+          ...(event === 'attack.blocked' ? ['base:invisible'] : []),
+          ...(owner === 'defender' ? [tagId] : []),
+        ],
+        guarantees: { hits: 0, semiHits: 0, evasions: event === 'attack.evaded' ? 1 : 0 },
+        actions: [],
+        nextEventAt: 10_000,
+      });
+      const state = advanceCombat(
+        createCombatState(
+          `attack-outcome-status:${event}`,
+          [attacker, defender],
+          7,
+          {},
+          loadTagRegistry([...BASE_ENEMY_TAGS, tag]),
+        ),
+        0,
+      );
+      const ownerId = owner === 'attacker' ? attacker.id : defender.id;
+
+      expect(
+        state.log.find((entry) => entry.actorId === attacker.id)?.[
+          event === 'attack.evaded' ? 'evaded' : 'blocked'
+        ],
+      ).toBe(true);
+      expect(state.actors.find(({ id }) => id === ownerId)?.effects).toContainEqual(
+        expect.objectContaining({ id: statusId, potency: 4, counter: 2 }),
+      );
+    },
+  );
+
+  it('keeps attack-outcome reactions behind the normal status-immunity check', () => {
+    const tagId = 'test:attack-outcome-immunity';
+    const tag = reactionTag(tagId, [
+      reactionRule(
+        `${tagId}:rule`,
+        'attack.evaded',
+        'status_stack',
+        {
+          status: { id: 'core:haste', category: 'buff', potency: 1, counter: 2 },
+          potencyPerTrigger: 4,
+          maximumPotency: 4,
+          sourcePath: 'actor.id',
+        },
+        [],
+        1,
+      ),
+    ]);
+    const attacker = actor('a-immune-attacker', 'party', {
+      tags: [tagId],
+      statusImmunities: ['core:haste'],
+      actions: [strike],
+      actionPriority: [strike.id],
+    });
+    const defender = actor('z-evader', 'enemy', {
+      guarantees: { hits: 0, semiHits: 0, evasions: 1 },
+      actions: [],
+      nextEventAt: 10_000,
+    });
+    const state = advanceCombat(
+      createCombatState(
+        'attack-outcome-immunity',
+        [attacker, defender],
+        8,
+        {},
+        loadTagRegistry([...BASE_ENEMY_TAGS, tag]),
+      ),
+      0,
+    );
+
+    expect(state.actors.find(({ id }) => id === attacker.id)?.effects).not.toContainEqual(
+      expect.objectContaining({ id: 'core:haste' }),
+    );
+    expect(state.actors.find(({ id }) => id === attacker.id)?.tagUseCounts).toBeUndefined();
   });
 
   it('runs a declared counterattack and consumes a forced-failure effect when it triggers', () => {

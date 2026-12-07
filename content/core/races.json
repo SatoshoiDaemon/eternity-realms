@@ -9082,8 +9082,8 @@
       "Fogo causa dano dobrado."
     ],
     "source": "Notion: Eternity Realms — Sistemas originais do RP (2026-11-08; atualização de Kitsune/2026-11-08)",
-    "adaptationNotes": "Texto canônico resumido; os efeitos marcados como incompletos ou ambíguos permanecem sem valores inventados. A adaptação mecânica aparece em combatTags e activityBonuses. Ficha da raça exposta no perfil e mecânicas quantitativas implementadas em racialMechanics, combatTag e efeitos universais. Sangue Alquímico reage a ferimentos de corte ou Sangramento: gera Carga 2/1 e Pressa cumulativa 1/1 por Carga, até Pressa 5/1. A preferência racial seleciona o gasto automático de uma Carga em Proteção 4/2, Aumento de Ataque 9/2 ou Benção 5/2; o custo de uma Carga por ativação é uma adaptação inicial configurável, pois a ficha não quantifica o gasto. O Mutante também tem regeneração base já configurada; Veneno e Sangramento persistem e causam dano dobrado, Fogo causa dano dobrado e custos são dobrados fora de Gene X. Metabolismo Adaptativo, Gene X personalizado, sangue ácido e demais propriedades continuam parciais.",
-    "combatTags": ["base:adaptive", "base:regenerative", "base:volatile"],
+    "adaptationNotes": "As mecânicas são declaradas em racialMechanics, combatTag e eventos reutilizáveis. Corte ou Sangramento concede Carga 2/1 e Pressa 1/1 por Carga até Pressa 5/1. Uma preferência racial escolhe Proteção 4/2, Aumento de Ataque 9/2 ou Benção 5/2. O custo base escolhido é uma Carga por ativação, configurável porque a ficha não quantifica o gasto; Volátil dobra esse custo, então o Mutante consome duas Cargas na prática. O Metabolismo Adaptativo reduz à metade Potência e Duração de aplicações repetidas nas categorias negativas dot, control e debuff; após o primeiro ataque do Mutante, receber outro golpe concede Proteção 4/2; um ataque físico evadido concede Pressa 4/2 ao atacante e um ataque bloqueado concede Aumento de Ataque 5/2 ao defensor. Contato físico com o Mutante aplica Frágil 3/1 e Feridas Dolorosas 4/1 ao agressor. A regeneração total é +3 por turno de ator: +2 em racialMechanics e +1 pelo traço regenerativo universal. Veneno e Sangramento persistem e causam dano dobrado; Fogo causa dano dobrado e custos de recursos são dobrados fora de Gene X. Gene X autoral, tratamento após combate e cicatrização lenta fora de combate permanecem parciais.",
+    "combatTags": ["base:regenerative"],
     "racialMechanics": {
       "features": [
         {
@@ -9129,14 +9129,14 @@
       "statusDurationMultipliers": {},
       "statusCategoryPotencyMultipliers": {},
       "statusCategoryDurationMultipliers": {},
-      "repeatStatusCategories": ["debuff"],
+      "repeatStatusCategories": ["control", "debuff", "dot"],
       "forbiddenEquipmentProperties": [],
       "forms": [],
       "combatPreferences": [
         {
           "id": "mutantChargeUse",
           "name": "Gasto de Carga do Sangue Alquímico",
-          "description": "Escolha o benefício que o Mutante tenta ativar automaticamente quando tiver Carga disponível.",
+          "description": "Escolha o benefício automático. O custo base de 1 Carga é dobrado por Volátil, então são necessárias 2 Cargas.",
           "defaultValue": "attack-increase",
           "options": [
             { "id": "protection", "name": "Proteção 4/2" },
@@ -9154,13 +9154,22 @@
       "id": "race:mutant-volatile-metabolism",
       "name": "Sangue Maldito e Volátil",
       "category": "behavior",
-      "description": "Veneno e Sangramento causam dano dobrado e persistem; dano de Fogo também dobra. Custos são dobrados fora de Gene X.",
+      "description": "Veneno e Sangramento persistem e causam dano dobrado; Fogo dobra o dano. Sangue ácido pune contato físico, e o Metabolismo Adaptativo responde a golpes, evasões, bloqueios e efeitos negativos repetidos. Custos são dobrados fora de Gene X.",
       "origin": "Notion: Sistemas originais do RP — Mutantes",
       "activationConditions": [
         "dano recebido de Veneno, Sangramento ou Fogo",
-        "consumo de recurso"
+        "consumo de recurso",
+        "contato físico ou ferimento",
+        "ataque evadido ou bloqueado",
+        "aplicação negativa repetida"
       ],
-      "eventsObserved": ["damage.incoming", "resource.consume"],
+      "eventsObserved": [
+        "damage.incoming",
+        "resource.consume",
+        "damage.received",
+        "attack.evaded",
+        "attack.blocked"
+      ],
       "modifiers": [
         {
           "id": "mutant-double-poison",
@@ -9295,12 +9304,114 @@
               "sourcePath": "actor.id"
             }
           }
+        },
+        {
+          "id": "mutant-adaptive-protection-on-recurrent-hit",
+          "event": "damage.received",
+          "conditions": [{ "path": "defender.attacksTaken", "op": "gte", "value": 1 }],
+          "interactionId": "race:mutant:adaptive-protection",
+          "potency": 1,
+          "priority": 40,
+          "effect": {
+            "type": "on_self_effect",
+            "value": {
+              "id": "core:protection",
+              "category": "buff",
+              "potency": 4,
+              "counter": 2
+            }
+          }
+        },
+        {
+          "id": "mutant-acid-blood-fragile",
+          "event": "damage.received",
+          "conditions": [{ "path": "action.damage.channel", "op": "eq", "value": "physical" }],
+          "interactionId": "race:mutant:acid-blood-fragile",
+          "potency": 1,
+          "priority": 41,
+          "effect": {
+            "type": "on_hit_effect",
+            "value": {
+              "id": "core:fragile",
+              "category": "debuff",
+              "potency": 3,
+              "counter": 1
+            }
+          }
+        },
+        {
+          "id": "mutant-acid-blood-painful-wounds",
+          "event": "damage.received",
+          "conditions": [{ "path": "action.damage.channel", "op": "eq", "value": "physical" }],
+          "interactionId": "race:mutant:acid-blood-painful-wounds",
+          "potency": 1,
+          "priority": 42,
+          "effect": {
+            "type": "on_hit_effect",
+            "value": {
+              "id": "core:painful-wounds",
+              "category": "debuff",
+              "potency": 4,
+              "counter": 1
+            }
+          }
+        },
+        {
+          "id": "mutant-haste-after-evaded-attack",
+          "event": "attack.evaded",
+          "conditions": [{ "path": "action.damage.channel", "op": "eq", "value": "physical" }],
+          "interactionId": "race:mutant:evasion-adaptation",
+          "potency": 1,
+          "priority": 43,
+          "effect": {
+            "type": "status_stack",
+            "value": {
+              "status": { "id": "core:haste", "category": "buff", "potency": 1, "counter": 2 },
+              "potencyPerTrigger": 4,
+              "maximumPotency": 4,
+              "sourcePath": "actor.id"
+            }
+          }
+        },
+        {
+          "id": "mutant-attack-increase-after-blocked-attack",
+          "event": "attack.blocked",
+          "conditions": [],
+          "interactionId": "race:mutant:defense-adaptation",
+          "potency": 1,
+          "priority": 44,
+          "effect": {
+            "type": "status_stack",
+            "value": {
+              "status": {
+                "id": "core:attack-increase",
+                "category": "buff",
+                "potency": 1,
+                "counter": 2
+              },
+              "potencyPerTrigger": 5,
+              "maximumPotency": 5,
+              "sourcePath": "actor.id"
+            }
+          }
         }
       ],
       "interactions": [
         {
           "id": "volatility",
           "counterplay": "Evite Fogo, Veneno e Sangramento; Gene X ignora o custo dobrado."
+        },
+        {
+          "id": "acid-blood-fragile",
+          "counterplay": "Evite o contato físico com sangue ácido."
+        },
+        {
+          "id": "acid-blood-painful-wounds",
+          "counterplay": "Evite o contato físico com sangue ácido."
+        },
+        {
+          "id": "adaptive-metabolism",
+          "counterplay": "Aplicações negativas repetidas perdem metade da Potência e Duração; evadir ou bloquear também provoca respostas temporárias."
         }
       ],
       "requirements": [],
@@ -9332,7 +9443,7 @@
       {
         "id": "race:mutant-blood-protection",
         "name": "Sangue Alquímico: Proteção",
-        "description": "Gasta uma Carga para aplicar Proteção 4/2.",
+        "description": "Volátil dobra o custo base de 1 para 2 Cargas e aplica Proteção 4/2.",
         "origin": { "kind": "race", "id": "mutant" },
         "kind": "support",
         "target": "self",
@@ -9352,7 +9463,7 @@
       {
         "id": "race:mutant-blood-attack-increase",
         "name": "Sangue Alquímico: Aumento de Ataque",
-        "description": "Gasta uma Carga para aplicar Aumento de Ataque 9/2.",
+        "description": "Volátil dobra o custo base de 1 para 2 Cargas e aplica Aumento de Ataque 9/2.",
         "origin": { "kind": "race", "id": "mutant" },
         "kind": "support",
         "target": "self",
@@ -9374,7 +9485,7 @@
       {
         "id": "race:mutant-blood-blessing",
         "name": "Sangue Alquímico: Benção",
-        "description": "Gasta uma Carga para aplicar Benção 5/2.",
+        "description": "Volátil dobra o custo base de 1 para 2 Cargas e aplica Benção 5/2.",
         "origin": { "kind": "race", "id": "mutant" },
         "kind": "support",
         "target": "self",
