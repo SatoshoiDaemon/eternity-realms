@@ -1214,7 +1214,7 @@ Travessia por sólidos agora usa a capacidade racial declarativa `solid-traversa
 | Validado             | 1.454 testes em 72 arquivos; 100% V8 (8.061 statements, 8.900 branches, 1.915 functions, 7.297 lines). Typecheck, ESLint, Prettier, registry/changelog, build web, APK Android e `lintDebug` passaram localmente.           |
 | Pendente             | Nenhum dos traços da ficha canônica consultada permanece pendente para o Fantasma; a Fase 4.1 segue aberta para os demais sistemas.                                                                                         |
 
-APK local: 15.705.425 bytes; SHA-256 `268ec4b616c2d671fb315ee421a7dea290b58f2912da26bedb0ed8e281dee799`. A aprovação do workflow e o artefato remoto serão adicionados após o push.
+APK local: 15.705.425 bytes; SHA-256 `268ec4b616c2d671fb315ee421a7dea290b58f2912da26bedb0ed8e281dee799`. [Workflow Android aprovado](https://github.com/SatoshoiDaemon/eternity-realms/actions/runs/47772578034); [APK debug publicado](https://github.com/SatoshoiDaemon/eternity-realms/actions/runs/47772578034/artifacts/16038298400), 10.662.549 bytes compactados, disponível até 21/12/2026.
 
 ### Fase 4.1 — convite residencial do Vampiro (06/12/2026)
 
