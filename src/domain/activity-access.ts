@@ -78,7 +78,10 @@ export function getTraversalCapabilityLabel(capability: string): string {
 export function getActivityAccessError(
   character: Character,
   activity: ActivityDefinition,
-  content: Pick<ContentCatalog, 'regions' | 'systems' | 'energies' | 'races' | 'expeditions'>,
+  content: Pick<
+    ContentCatalog,
+    'regions' | 'systems' | 'energies' | 'races' | 'expeditions' | 'languages'
+  >,
 ): string | undefined {
   if (isCharacterDead(character)) {
     return 'A dead character cannot start or continue activities.';
@@ -120,6 +123,23 @@ export function getActivityAccessError(
     ) {
       return `Region ${region.name} is locked.`;
     }
+  }
+  const languageCapabilities = content.races.get(character.raceId)?.racialMechanics
+    ?.languageCapabilities;
+  for (const languageId of activity.languageRequirements?.understands ?? []) {
+    if (
+      languageCapabilities?.understandsAll ||
+      languageCapabilities?.understands.includes(languageId)
+    ) {
+      continue;
+    }
+    const languageName = content.languages.get(languageId)?.name ?? languageId;
+    return `Activity requires understanding ${languageName}.`;
+  }
+  for (const languageId of activity.languageRequirements?.speaks ?? []) {
+    if (languageCapabilities?.speaks.includes(languageId)) continue;
+    const languageName = content.languages.get(languageId)?.name ?? languageId;
+    return `Activity requires speaking ${languageName}.`;
   }
   const residentialAccess = activity.expeditionId
     ? content.expeditions.get(activity.expeditionId)?.residentialAccess

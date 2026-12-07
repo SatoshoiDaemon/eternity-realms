@@ -1797,5 +1797,22 @@
     "expeditionId": "core:p4-apexia-residence-1",
     "regionId": "apexia",
     "requiredLevel": 1
+  },
+  {
+    "id": "read-celestial-inscriptions",
+    "kind": "activity",
+    "name": "Leitura de inscrições celestiais",
+    "description": "Estude inscrições encontradas nas trilhas de Caelum e interprete seus registros. A leitura exige compreender o idioma Celestial.",
+    "category": "study",
+    "rewardId": "reward:read-celestial-inscriptions",
+    "regionId": "caelum",
+    "requiredLevel": 15,
+    "languageRequirements": {
+      "understands": ["language:celestial"]
+    },
+    "cycleDurationMs": 300000,
+    "activityExperience": 45,
+    "fragmentReward": 4,
+    "source": "Adaptação jogável da compreensão linguística canônica do Anjo."
   }
 ]

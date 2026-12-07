@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { loadOfficialContent } from '../content/registry';
-import type { ActivityDefinition, ExpeditionDefinition, RegionDefinition } from '../content/schema';
+import type {
+  ActivityDefinition,
+  ExpeditionDefinition,
+  RaceDefinition,
+  RegionDefinition,
+} from '../content/schema';
 import { createTestState } from '../test/fixtures';
 import {
   getActivityAccessError,
@@ -89,6 +94,86 @@ describe('activity and region progression access', () => {
         },
         adamantite,
         content,
+      ),
+    ).toBeUndefined();
+  });
+
+  it('gates activities on spoken and understood languages granted by racial capabilities', () => {
+    const base = createTestState().character!;
+    const activity = {
+      id: 'read-celestial-inscription',
+      name: 'Read celestial inscription',
+      description: '',
+      rewardId: 'test:reward',
+      category: 'study',
+      languageRequirements: { understands: ['language:celestial'] },
+    } as unknown as ActivityDefinition;
+    const angel = { ...base, raceId: 'angel' };
+    const human = { ...base, raceId: 'human' };
+    const speakingActivity = {
+      ...activity,
+      languageRequirements: { speaks: ['language:celestial'] },
+    } as ActivityDefinition;
+
+    expect(getActivityAccessError(angel, activity, content)).toBeUndefined();
+    expect(getActivityAccessError(human, activity, content)).toBe(
+      'Activity requires understanding Celestial.',
+    );
+    expect(getActivityAccessError(angel, speakingActivity, content)).toBeUndefined();
+    expect(getActivityAccessError(human, speakingActivity, content)).toBe(
+      'Activity requires speaking Celestial.',
+    );
+    const unknownLanguageActivity = {
+      ...activity,
+      languageRequirements: {
+        understands: ['language:unknown'],
+        speaks: ['language:unknown'],
+      },
+    } as ActivityDefinition;
+    const noLanguages = { ...content, languages: new Map() };
+    expect(getActivityAccessError(human, unknownLanguageActivity, noLanguages)).toBe(
+      'Activity requires understanding language:unknown.',
+    );
+    expect(
+      getActivityAccessError(
+        human,
+        { ...activity, languageRequirements: { speaks: ['language:unknown'] } },
+        noLanguages,
+      ),
+    ).toBe('Activity requires speaking language:unknown.');
+
+    const humanRace = content.races.get('human')!;
+    const linguistRace: RaceDefinition = {
+      ...humanRace,
+      id: 'test-linguist',
+      racialMechanics: {
+        ...humanRace.racialMechanics!,
+        languageCapabilities: {
+          understandsAll: false,
+          understands: ['language:mod-tongue'],
+          speaks: ['language:mod-tongue'],
+        },
+      },
+    };
+    const modContent = {
+      ...content,
+      races: new Map(content.races).set(linguistRace.id, linguistRace),
+      languages: new Map(content.languages).set('language:mod-tongue', {
+        id: 'language:mod-tongue',
+        kind: 'language' as const,
+        name: 'Mod Tongue',
+        description: '',
+      }),
+    };
+
+    expect(
+      getActivityAccessError(
+        { ...base, raceId: 'test-linguist' },
+        {
+          ...activity,
+          languageRequirements: { understands: ['language:mod-tongue'] },
+        },
+        modContent,
       ),
     ).toBeUndefined();
   });

@@ -1724,6 +1724,32 @@ export function GameApp({
           <section className="panel">
             <h2>{t('activity.requirementsHeading')}</h2>
             <p>{t('activity.requirements')}</p>
+            {selectedActivity.languageRequirements && (
+              <ul>
+                {!!selectedActivity.languageRequirements.understands?.length && (
+                  <li>
+                    Compreensão:{' '}
+                    {selectedActivity.languageRequirements.understands
+                      .map(
+                        (languageId) => activeContent.languages.get(languageId)?.name ?? languageId,
+                      )
+                      .join(', ')}
+                    .
+                  </li>
+                )}
+                {!!selectedActivity.languageRequirements.speaks?.length && (
+                  <li>
+                    Fala:{' '}
+                    {selectedActivity.languageRequirements.speaks
+                      .map(
+                        (languageId) => activeContent.languages.get(languageId)?.name ?? languageId,
+                      )
+                      .join(', ')}
+                    .
+                  </li>
+                )}
+              </ul>
+            )}
           </section>
           {activityPlanner([selectedActivity])}
           {renderActivityQueue()}
@@ -2020,6 +2046,7 @@ export function GameApp({
       `energy:${character.energy.affinity}`,
     );
     const activeRace = activeContent.races.get(character.raceId);
+    const racialLanguageCapabilities = activeRace?.racialMechanics?.languageCapabilities;
     const racialCombatPreferences = activeRace?.racialMechanics?.combatPreferences ?? [];
     const racialPreferenceOptions = new Map(
       racialCombatPreferences.map((preference) => [
@@ -2446,6 +2473,37 @@ export function GameApp({
                         </li>
                       ))}
                     </ul>
+                  </div>
+                )}
+                {racialLanguageCapabilities && (
+                  <div className="racial-trait-group">
+                    <h3>Idiomas raciais</h3>
+                    {racialLanguageCapabilities.understandsAll ? (
+                      <p>Compreende todas as línguas.</p>
+                    ) : (
+                      <p>
+                        Compreende:{' '}
+                        {racialLanguageCapabilities.understands
+                          .map(
+                            (languageId) =>
+                              activeContent.languages.get(languageId)?.name ?? languageId,
+                          )
+                          .join(', ') || 'nenhum idioma racial listado'}
+                        .
+                      </p>
+                    )}
+                    {!!racialLanguageCapabilities.speaks.length && (
+                      <p>
+                        Fala:{' '}
+                        {racialLanguageCapabilities.speaks
+                          .map(
+                            (languageId) =>
+                              activeContent.languages.get(languageId)?.name ?? languageId,
+                          )
+                          .join(', ')}
+                        .
+                      </p>
+                    )}
                   </div>
                 )}
                 {activeRace?.racialMechanics?.sacrificialWishes && activeRace && (

@@ -21,6 +21,32 @@ import { getSacrificialWishEffects, grantSacrificialWish } from './sacrificial-w
 import { createCharacterCombatActor } from '../combat/player-actor';
 
 describe('universal timed session engine', () => {
+  it('completes Celestial inscription study for an Angel through offline reconciliation', () => {
+    const content = loadOfficialContent();
+    const initial = createTestState();
+    initial.character!.raceId = 'angel';
+    initial.character!.level = 100;
+    const started = enqueueSession(
+      initial,
+      {
+        id: 'celestial-inscription-study',
+        activityId: 'read-celestial-inscriptions',
+        durationMs: 300_000,
+      },
+      content,
+      0,
+    );
+
+    const completed = reconcileSessions(started, 300_000, content);
+
+    expect(completed.sessions[0]).toMatchObject({
+      status: 'completed',
+      activityId: 'read-celestial-inscriptions',
+    });
+    expect(completed.events.map((event) => event.type)).toContain('activity.completed');
+    expect((completed.character?.extensions.wallet as Record<string, number>).fragments).toBe(4);
+  });
+
   it('blocks uninvited vampires from the Apexia residence and accepts the purchasable invitation', () => {
     const content = loadOfficialContent();
     const activityId = 'expedition:apexia:residence:1';

@@ -155,7 +155,8 @@
       "Arena e histórico de expedições agora mostram estados ativos por entidade, com Potência, Duração, origem, persistência e formas raciais; registros antigos sem efeitos continuam legíveis.",
       "Demônio: Asas de Matéria Escura selecionáveis, revestimento automático de Submundo por 2 Cargas com ataque localizado, Pavor da Sociedade reativo a status/dano/emoções negativas e preferência de emoção favorita persistida com benefícios automáticos; a raça continua parcial.",
       "Demônios Nunca Choram: a ficha permite obedecer ou desobedecer. O modo obediente segue o alvo do aliado Demônio pelo menos 50 níveis acima; a desobediência recebe Atordoamento 0/1 e Frágil 7/1 quando o superior inicia um ataque. A preferência persiste e os status respeitam imunidades.",
-      "Hierarquia celestial dos Anjos executa obediência por foco compartilhado e desobediência reativa com Atordoamento 0/8 e Frágil 8/8; o motor normaliza Potência 0 para 1 e aplica o máximo global de 5 turnos ao Atordoamento. A preferência persiste e aparece na ficha racial."
+      "Hierarquia celestial dos Anjos executa obediência por foco compartilhado e desobediência reativa com Atordoamento 0/8 e Frágil 8/8; o motor normaliza Potência 0 para 1 e aplica o máximo global de 5 turnos ao Atordoamento. A preferência persiste e aparece na ficha racial.",
+      "Idiomas agora são registros extensíveis: capacidades raciais de compreensão/fala alteram o acesso a atividades; Anjos compreendem todos os idiomas e falam Celestial, podendo estudar inscrições em Caelum com recompensas persistidas offline."
     ],
     "improved": [
       "Interface adaptada para telas Android e áreas seguras do sistema.",
@@ -170,7 +171,8 @@
       "O reino Igual aos Céus acumula a reserva externa de Aura a 10 pontos por minuto após atingir 100.000 Chi; o ganho persiste entre sessões offline e aparece na ficha energética.",
       "A operação universal `status_dependency` aceita `recoveryExcludedStatusIds`; a recuperação Dragonborn limpa os debuffs elegíveis sem remover o backlash persistente da Garra Elemental.",
       "Besta executa Casca Vazia por tags universais: buffs externos recebidos/concedidos duram metade; oito status com a tag mental-negative têm Potência e Duração dobradas ao atingir a Besta. O classificador está no catálogo de status, é compartilhado pela regra da Fada e pode ser reutilizado por mods.",
-      "O motor de combate e a interface de política racial permitem que Luz Morrendo escolha automaticamente um único inimigo e aplique Presa 1/99; crescimento temporal, recompensa ao atacar e rastreamento continuam parciais."
+      "O motor de combate e a interface de política racial permitem que Luz Morrendo escolha automaticamente um único inimigo e aplique Presa 1/99; crescimento temporal, recompensa ao atacar e rastreamento continuam parciais.",
+      "A ficha racial e os detalhes de atividades mostram idiomas e requisitos linguísticos; o registry valida as referências e aceita idiomas adicionados por mods."
     ],
     "changed": [],
     "fixed": [
@@ -282,7 +284,8 @@
       "A atividade residencial do Solar do Clã Ferros aplica a regra canônica de convite a Vampiros; o convite fica disponível na Loja de Fragmentos e o acesso por tags é reutilizável por conteúdo de mods.",
       "A afinidade elemental inata Sangue agora aparece nos atores Vampiros e é usada pelo Chicote de Sangue automático, que causa dano elemental e aplica Sangramento a inimigos não feridos.",
       "O dano de 1% do HP máximo e Sangramento 1/2 são valores iniciais configuráveis para o Chicote, pois a ficha não quantifica essa técnica no combate idle. A ausência de reflexos/fotografias e outras lacunas raciais permanecem.",
-      "Checkpoint Afinidade de Sangue validado localmente: 1.324 testes em 67 arquivos; cobertura V8 100% — statements 7.513/7.513, branches 8.207/8.207, functions 1.753/1.753 e lines 6.808/6.808. Typecheck, ESLint, Prettier, validação de registries/changelog, build web, APK debug Gradle 8.14.3 e lintDebug passaram. APK local de 15.684.545 bytes, SHA-256 484355313ef4e99ca137e998e97d661bd22fdc481ff013be6dd73d713d8439be. CI passou (run 47708136550); Android passou (run 47708132506) e publicou o APK debug (artifact 16011708722)."
+      "Checkpoint Afinidade de Sangue validado localmente: 1.324 testes em 67 arquivos; cobertura V8 100% — statements 7.513/7.513, branches 8.207/8.207, functions 1.753/1.753 e lines 6.808/6.808. Typecheck, ESLint, Prettier, validação de registries/changelog, build web, APK debug Gradle 8.14.3 e lintDebug passaram. APK local de 15.684.545 bytes, SHA-256 484355313ef4e99ca137e998e97d661bd22fdc481ff013be6dd73d713d8439be. CI passou (run 47708136550); Android passou (run 47708132506) e publicou o APK debug (artifact 16011708722).",
+      "Checkpoint idiomas raciais (07/12/2026): 1.393 testes em 70 arquivos; cobertura V8 100% — statements 7.843/7.843, branches 8.616/8.616, functions 1.852/1.852 e lines 7.103/7.103. Typecheck, ESLint, Prettier, registries/changelog, build web, APK debug com Gradle 8.14.3 e lintDebug passaram. APK local 15.694.899 bytes; SHA-256 7e2252c22c049db90925e2b5e9ee20c8b28e585140d695a6f023d059fef34fc9."
     ]
   },
   "fixed": [

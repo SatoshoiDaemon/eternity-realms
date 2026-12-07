@@ -578,6 +578,9 @@ export const SystemSchema = z
     entries: z.array(z.record(z.string(), z.unknown())),
   })
   .passthrough();
+export const LanguageSchema = z
+  .object({ ...baseRecord, kind: z.literal('language') })
+  .passthrough();
 
 const racialCombatTagSchema = EnemyTagRecordSchema.omit({ kind: true });
 const racialFormSchema = z.object({
@@ -655,6 +658,13 @@ const racialHeightScalingSchema = z
     }
   });
 const racialMechanicsSchema = z.object({
+  languageCapabilities: z
+    .object({
+      understandsAll: z.boolean().default(false),
+      understands: z.array(id).default([]),
+      speaks: z.array(id).default([]),
+    })
+    .optional(),
   organicDigestion: z
     .object({
       itemProperty: z.string().trim().min(1),
@@ -863,6 +873,21 @@ export const ActivitySchema = z
     expeditionId: id.optional(),
     regionId: id.optional(),
     skillId: id.optional(),
+    languageRequirements: z
+      .object({
+        understands: z.array(id).min(1).optional(),
+        speaks: z.array(id).min(1).optional(),
+      })
+      .superRefine((requirements, context) => {
+        if (!requirements.understands?.length && !requirements.speaks?.length) {
+          context.addIssue({
+            code: 'custom',
+            message:
+              'Language requirements must specify at least one understanding or speaking requirement.',
+          });
+        }
+      })
+      .optional(),
     requiredLevel: z.number().int().positive().safe().optional(),
     requiredSkillLevel: z.number().int().positive().safe().optional(),
     traversalRequirements: z
@@ -1250,6 +1275,7 @@ export const MissionSchema = z
 
 export const ContentRecordSchema = z.discriminatedUnion('kind', [
   RaceSchema,
+  LanguageSchema,
   ClassSchema,
   ItemSchema,
   ActivitySchema,
@@ -1306,6 +1332,7 @@ export type RegionDefinition = z.infer<typeof RegionSchema>;
 export type ShopDefinition = z.infer<typeof ShopSchema>;
 export type EnergyDefinition = z.infer<typeof EnergySchema>;
 export type SystemDefinition = z.infer<typeof SystemSchema>;
+export type LanguageDefinition = z.infer<typeof LanguageSchema>;
 export type ClassDefinition = z.infer<typeof ClassSchema>;
 export type ItemDefinition = z.infer<typeof ItemSchema>;
 export type ActivityDefinition = z.infer<typeof ActivitySchema>;

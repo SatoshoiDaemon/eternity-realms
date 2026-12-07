@@ -701,6 +701,8 @@ describe('Eternity Realms navigation and play flow', () => {
     tab('Personagem');
 
     const hierarchy = screen.getByRole('group', { name: 'Hierarquia celestial' });
+    expect(screen.getByText('Compreende todas as línguas.')).toBeInTheDocument();
+    expect(screen.getByText('Fala: Celestial.')).toBeInTheDocument();
     expect(within(hierarchy).getByRole('button', { name: 'Obedecer' })).toHaveAttribute(
       'aria-pressed',
       'true',
@@ -712,6 +714,95 @@ describe('Eternity Realms navigation and play flow', () => {
     expect(
       within(hierarchy).getByText(/Atordoamento 0\/8 \(máximo global de 5 turnos\) e Frágil 8\/8/),
     ).toBeInTheDocument();
+  });
+
+  it('uses the Angel language trait to unlock Celestial inscription study', async () => {
+    const content = loadOfficialContent();
+    const humanState = gameWithCharacter('Lys');
+    humanState.character!.level = 100;
+    await mountApp({ state: humanState, content });
+    tab('Atividades');
+    const humanCard = screen
+      .getByRole('heading', { name: 'Leitura de inscrições celestiais' })
+      .closest<HTMLElement>('.activity-card');
+    fireEvent.click(within(humanCard!).getByRole('button', { name: 'Ver detalhes' }));
+    expect(screen.getByText('Compreensão: Celestial.')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Adicionar sessão' }));
+    await waitFor(() =>
+      expect(screen.getByText('Activity requires understanding Celestial.')).toBeInTheDocument(),
+    );
+
+    cleanup();
+    const angelState = gameWithCharacter('Ari');
+    angelState.character!.raceId = 'angel';
+    angelState.character!.level = 100;
+    const { repository } = await mountApp({ state: angelState, content });
+    tab('Atividades');
+    const angelCard = screen
+      .getByRole('heading', { name: 'Leitura de inscrições celestiais' })
+      .closest<HTMLElement>('.activity-card');
+    fireEvent.click(within(angelCard!).getByRole('button', { name: 'Adicionar à fila' }));
+    await waitFor(() => expect(repository.state?.queue).toHaveLength(1));
+  });
+
+  it('shows explicit racial languages, unknown language IDs, and empty language lists', async () => {
+    const content = loadOfficialContent();
+    const human = content.races.get('human')!;
+    const state = gameWithCharacter('Lex');
+    const customRace: RaceDefinition = {
+      ...human,
+      racialMechanics: {
+        ...human.racialMechanics!,
+        languageCapabilities: {
+          understandsAll: false,
+          understands: ['language:celestial', 'language:unknown'],
+          speaks: ['language:unknown'],
+        },
+      },
+    };
+    content.races.set(human.id, customRace);
+    await mountApp({ state, content });
+    tab('Personagem');
+
+    expect(screen.getByText('Compreende: Celestial, language:unknown.')).toBeInTheDocument();
+    expect(screen.getByText('Fala: language:unknown.')).toBeInTheDocument();
+
+    cleanup();
+    const emptyContent = loadOfficialContent();
+    const emptyHuman = emptyContent.races.get('human')!;
+    emptyContent.races.set('human', {
+      ...emptyHuman,
+      racialMechanics: {
+        ...emptyHuman.racialMechanics!,
+        languageCapabilities: { understandsAll: false, understands: [], speaks: [] },
+      },
+    });
+    await mountApp({ state, content: emptyContent });
+    tab('Personagem');
+    expect(screen.getByText('Compreende: nenhum idioma racial listado.')).toBeInTheDocument();
+    expect(screen.queryByText(/^Fala:/)).toBeNull();
+  });
+
+  it('shows spoken language requirements by name and stable ID', async () => {
+    const content = loadOfficialContent();
+    const study = content.activities.get('read-celestial-inscriptions')!;
+    content.activities.set(study.id, {
+      ...study,
+      languageRequirements: {
+        understands: ['language:celestial', 'language:missing'],
+        speaks: ['language:celestial', 'language:missing'],
+      },
+    });
+    const state = gameWithCharacter('Lex');
+    state.character!.level = 100;
+    await mountApp({ state, content });
+    tab('Atividades');
+    const card = screen
+      .getByRole('heading', { name: 'Leitura de inscrições celestiais' })
+      .closest<HTMLElement>('.activity-card');
+    fireEvent.click(within(card!).getByRole('button', { name: 'Ver detalhes' }));
+    expect(screen.getByText('Compreensão: Celestial, language:missing.')).toBeInTheDocument();
+    expect(screen.getByText('Fala: Celestial, language:missing.')).toBeInTheDocument();
   });
 
   it('renders a Demon favorite-emotion preference with no available status choices', async () => {

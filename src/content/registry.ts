@@ -19,6 +19,7 @@ import regionsContent from '../../content/core/regions.json';
 import shopsContent from '../../content/core/shops.json';
 import energiesContent from '../../content/core/energies.json';
 import systemsContent from '../../content/core/systems.json';
+import languagesContent from '../../content/core/languages.json';
 import {
   ContentPackSchema,
   type ActivityDefinition,
@@ -40,6 +41,7 @@ import {
   type ShopDefinition,
   type EnergyDefinition,
   type SystemDefinition,
+  type LanguageDefinition,
 } from './schema';
 import { BASE_ENEMY_TAGS, loadTagRegistry, type EnemyTagDefinition } from '../combat/tag-registry';
 import {
@@ -69,6 +71,7 @@ export interface ContentCatalog {
   shops: Map<string, ShopDefinition>;
   energies: Map<string, EnergyDefinition>;
   systems: Map<string, SystemDefinition>;
+  languages: Map<string, LanguageDefinition>;
   nodes: NodeDefinition[];
   glyphs: GlyphDefinition[];
   sigils: SigilDefinition[];
@@ -140,6 +143,7 @@ export function loadContentPacks(inputs: unknown[]): ContentCatalog {
   const shops = indexOfKind(records, 'shop');
   const energies = indexOfKind(records, 'energy');
   const systems = indexOfKind(records, 'system');
+  const languages = indexOfKind(records, 'language');
   const suppliedTags = records.filter(
     (record): record is EnemyTagRecord => record.kind === 'enemy_tag',
   );
@@ -218,6 +222,25 @@ export function loadContentPacks(inputs: unknown[]): ContentCatalog {
       throw new Error(
         `Activity "${activity.id}" references missing expedition "${activity.expeditionId}".`,
       );
+    }
+    for (const languageId of [
+      ...(activity.languageRequirements?.understands ?? []),
+      ...(activity.languageRequirements?.speaks ?? []),
+    ]) {
+      if (!languages.has(languageId)) {
+        throw new Error(`Activity "${activity.id}" references missing language "${languageId}".`);
+      }
+    }
+  }
+  for (const race of races.values()) {
+    const capabilities = race.racialMechanics?.languageCapabilities;
+    for (const languageId of [
+      ...(capabilities?.understands ?? []),
+      ...(capabilities?.speaks ?? []),
+    ]) {
+      if (!languages.has(languageId)) {
+        throw new Error(`Race "${race.id}" references missing language "${languageId}".`);
+      }
     }
   }
   for (const enemy of enemies.values()) {
@@ -424,6 +447,7 @@ export function loadContentPacks(inputs: unknown[]): ContentCatalog {
     shops,
     energies,
     systems,
+    languages,
     nodes,
     glyphs,
     sigils,
@@ -453,6 +477,7 @@ export function loadOfficialContent(additionalPacks: unknown[] = []): ContentCat
         ...shopsContent,
         ...energiesContent,
         ...systemsContent,
+        ...languagesContent,
       ],
       rules,
     },

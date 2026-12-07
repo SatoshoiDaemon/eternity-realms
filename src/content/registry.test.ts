@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   ContentRecordSchema,
+  ActivitySchema,
   EffectSchema,
   RaceSchema,
   ShopSchema,
@@ -595,6 +596,111 @@ describe('declarative content registry', () => {
       properties: ['dragonborn-tiara'],
     });
     expect(offer).toMatchObject({ itemId: tiara.id, currency: 'fragments', stock: -1 });
+  });
+
+  it('registers language definitions for racial capabilities and activity requirements', () => {
+    const official = loadOfficialContent() as ReturnType<typeof loadOfficialContent> & {
+      languages?: Map<string, { name: string }>;
+    };
+    const angel = official.races.get('angel');
+    const study = official.activities.get('read-celestial-inscriptions');
+
+    expect(official.languages?.get('language:celestial')?.name).toBe('Celestial');
+    expect(angel?.racialMechanics?.languageCapabilities).toEqual({
+      understandsAll: true,
+      understands: [],
+      speaks: ['language:celestial'],
+    });
+    expect(study?.languageRequirements).toEqual({ understands: ['language:celestial'] });
+    expect(
+      ActivitySchema.safeParse({
+        id: 'activity:empty-language-requirement',
+        kind: 'activity',
+        name: 'Empty language requirement',
+        description: '',
+        rewardId: 'reward:test',
+        category: 'study',
+        languageRequirements: {},
+      }).success,
+    ).toBe(false);
+
+    const modPack = {
+      manifest: { id: 'test.language-pack', name: 'Language pack', version: '1.0.0' },
+      records: [
+        {
+          id: 'language:mod-tongue',
+          kind: 'language',
+          name: 'Mod Tongue',
+          description: 'A language contributed by a content pack.',
+        },
+        {
+          id: 'race:mod-linguist',
+          kind: 'race',
+          name: 'Mod Linguist',
+          description: '',
+          racialMechanics: {
+            languageCapabilities: {
+              understands: ['language:mod-tongue'],
+              speaks: ['language:mod-tongue'],
+            },
+          },
+        },
+      ],
+    };
+    const extended = loadOfficialContent([modPack]) as ReturnType<typeof loadOfficialContent> & {
+      languages?: Map<string, { name: string }>;
+    };
+
+    expect(extended.languages?.get('language:mod-tongue')?.name).toBe('Mod Tongue');
+    expect(
+      extended.races.get('race:mod-linguist')?.racialMechanics?.languageCapabilities,
+    ).toMatchObject({
+      speaks: ['language:mod-tongue'],
+    });
+
+    expect(() =>
+      loadOfficialContent([
+        {
+          manifest: { id: 'test.missing-language', name: 'Missing language', version: '1.0.0' },
+          records: [
+            {
+              id: 'activity:missing-language',
+              kind: 'activity',
+              name: 'Missing language',
+              description: '',
+              rewardId: 'expedition-entry',
+              category: 'study',
+              languageRequirements: { understands: ['language:missing'] },
+            },
+          ],
+        },
+      ]),
+    ).toThrow(
+      'Activity "activity:missing-language" references missing language "language:missing".',
+    );
+
+    expect(() =>
+      loadOfficialContent([
+        {
+          manifest: {
+            id: 'test.missing-racial-language',
+            name: 'Missing language',
+            version: '1.0.0',
+          },
+          records: [
+            {
+              id: 'race:missing-linguist',
+              kind: 'race',
+              name: 'Missing Linguist',
+              description: '',
+              racialMechanics: {
+                languageCapabilities: { speaks: ['language:missing'] },
+              },
+            },
+          ],
+        },
+      ]),
+    ).toThrow('Race "race:missing-linguist" references missing language "language:missing".');
   });
 
   it('loads official content through the same validation pipeline as external packs', () => {

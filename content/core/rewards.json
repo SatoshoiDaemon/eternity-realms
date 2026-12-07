@@ -1183,5 +1183,13 @@
     "description": "A recompensa de combate é calculada por encontros e loot; o resultado base não concede itens duplicados.",
     "experience": 0,
     "items": []
+  },
+  {
+    "id": "reward:read-celestial-inscriptions",
+    "kind": "reward",
+    "name": "Recompensa: inscrições celestiais",
+    "description": "Conhecimento e fragmentos coletados ao interpretar registros celestiais.",
+    "experience": 45,
+    "items": []
   }
 ]
