@@ -185,7 +185,8 @@
       "Notificações de sessão deixam de abrir repetidamente a tela de alarmes exatos do Android.",
       "A falha temporária ao abrir o SQLite oferece nova tentativa sem expor erros técnicos na tela.",
       "Mótsognir dos Anões agora aplica Fragmentação 7/3 nos golpes pesados após o primeiro, conforme a ficha canônica; o teste integrado verifica a ordem dos status.",
-      "Corrigida a adaptação de Corpo Lento do Anão: Pressa/Aumento de Velocidade são rejeitados, buffs compostos mantêm os demais benefícios sem o modificador de Velocidade, e Passo Preciso respeita os quatro estágios canônicos."
+      "Corrigida a adaptação de Corpo Lento do Anão: Pressa/Aumento de Velocidade são rejeitados, buffs compostos mantêm os demais benefícios sem o modificador de Velocidade, e Passo Preciso respeita os quatro estágios canônicos.",
+      "Checkpoint Submundo e Pavor (07/12/2026): CI aprovado no run 47727645537; Android aprovado no run 47727645547 e APK debug publicado no artefato 16020870023 (10.648.513 bytes compactados; SHA-256 e0aa1bbc69c6d216f1087e06f6a35a3f99534f06e28294629e8bb283b812865b; disponível até 21/12/2026)."
     ],
     "removed": [],
     "technical": [
