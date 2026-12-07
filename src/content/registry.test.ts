@@ -598,6 +598,20 @@ describe('declarative content registry', () => {
     expect(offer).toMatchObject({ itemId: tiara.id, currency: 'fragments', stock: -1 });
   });
 
+  it('makes Mutant post-combat treatment consumable and obtainable', () => {
+    const content = loadOfficialContent();
+    const treatment = content.items.get('mutant-postcombat-treatment');
+    const offer = content.shops
+      .get('shop:fragments')!
+      .entries.find(({ itemId }) => itemId === treatment?.id);
+
+    expect(treatment?.consumable).toEqual({
+      effect: 'remove-statuses',
+      statusIds: ['core:poison', 'core:bleeding'],
+    });
+    expect(offer).toMatchObject({ itemId: treatment?.id, currency: 'fragments', price: 12 });
+  });
+
   it('registers language definitions for racial capabilities and activity requirements', () => {
     const official = loadOfficialContent() as ReturnType<typeof loadOfficialContent> & {
       languages?: Map<string, { name: string }>;

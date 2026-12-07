@@ -190,6 +190,13 @@
         "sellPrice": 0
       },
       {
+        "itemId": "mutant-postcombat-treatment",
+        "currency": "fragments",
+        "price": 12,
+        "stock": -1,
+        "sellPrice": 0
+      },
+      {
         "itemId": "human-meat",
         "currency": "fragments",
         "price": 30,

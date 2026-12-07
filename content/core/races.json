@@ -9079,10 +9079,10 @@
     "disadvantages": [
       "Sangue Maldito duplica dano de Sangramento e Veneno e impede decaimento natural",
       "Volátil dobra custos",
-      "Fogo causa dano dobrado."
+      "Fogo causa dano dobrado e a Rejeição Celular reduz a cicatrização fora de combate."
     ],
     "source": "Notion: Eternity Realms — Sistemas originais do RP (2026-11-08; atualização de Kitsune/2026-11-08)",
-    "adaptationNotes": "As mecânicas são declaradas em racialMechanics, combatTag e eventos reutilizáveis. Corte ou Sangramento concede Carga 2/1 e Pressa 1/1 por Carga até Pressa 5/1. Uma preferência racial escolhe Proteção 4/2, Aumento de Ataque 9/2 ou Benção 5/2. O custo base escolhido é uma Carga por ativação, configurável porque a ficha não quantifica o gasto; Volátil dobra esse custo, então o Mutante consome duas Cargas na prática. O Metabolismo Adaptativo reduz à metade Potência e Duração de aplicações repetidas nas categorias negativas dot, control e debuff; após o primeiro ataque do Mutante, receber outro golpe concede Proteção 4/2; um ataque físico evadido concede Pressa 4/2 ao atacante e um ataque bloqueado concede Aumento de Ataque 5/2 ao defensor. Contato físico com o Mutante aplica Frágil 3/1 e Feridas Dolorosas 4/1 ao agressor. A regeneração total é +3 por turno de ator: +2 em racialMechanics e +1 pelo traço regenerativo universal. Veneno e Sangramento persistem e causam dano dobrado; Fogo causa dano dobrado e custos de recursos são dobrados fora de Gene X. Gene X autoral, tratamento após combate e cicatrização lenta fora de combate permanecem parciais.",
+    "adaptationNotes": "As mecânicas são declaradas em racialMechanics, combatTag e eventos reutilizáveis. Corte ou Sangramento concede Carga 2/1 e Pressa 1/1 por Carga até Pressa 5/1. Uma preferência racial escolhe Proteção 4/2, Aumento de Ataque 9/2 ou Benção 5/2. O custo base escolhido é uma Carga por ativação, configurável porque a ficha não quantifica o gasto; Volátil dobra esse custo, então o Mutante consome duas Cargas na prática. O Metabolismo Adaptativo reduz à metade Potência e Duração de aplicações repetidas nas categorias negativas dot, control e debuff; após o primeiro ataque do Mutante, receber outro golpe concede Proteção 4/2; um ataque físico evadido concede Pressa 4/2 ao atacante e um ataque bloqueado concede Aumento de Ataque 5/2 ao defensor. Contato físico com o Mutante aplica Frágil 3/1 e Feridas Dolorosas 4/1 ao agressor. A regeneração total é +3 por turno de ator: +2 em racialMechanics e +1 pelo traço regenerativo universal. Veneno e Sangramento persistem até tratamento e causam dano dobrado; o Antídoto Hemático da Loja de Fragmentos remove os dois status persistentes. Fogo causa dano dobrado, custos de recursos são dobrados fora de Gene X e a Rejeição Celular reduz pela metade a cura recebida por consumíveis fora de combate (valor inicial configurável para cicatrização lenta). Gene X autoral e instabilidade emocional permanecem parciais.",
     "combatTags": ["base:regenerative"],
     "racialMechanics": {
       "features": [
@@ -9100,6 +9100,11 @@
           "id": "advantage-3",
           "name": "Vantagem",
           "description": "Gene X é uma habilidade exclusiva do personagem."
+        },
+        {
+          "id": "cell-rejection",
+          "name": "Rejeição Celular",
+          "description": "Fogo causa dano dobrado; a cura recebida por consumíveis fora de combate é reduzida pela metade."
         },
         {
           "id": "disadvantage-1",
@@ -9148,7 +9153,8 @@
       "repeatStatusPotencyMultiplier": 0.5,
       "repeatStatusDurationMultiplier": 0.5,
       "statusPersistenceIds": ["core:poison", "core:bleeding"],
-      "resourceCostMultiplier": 2
+      "resourceCostMultiplier": 2,
+      "outOfCombatHealingMultiplier": 0.5
     },
     "combatTag": {
       "id": "race:mutant-volatile-metabolism",

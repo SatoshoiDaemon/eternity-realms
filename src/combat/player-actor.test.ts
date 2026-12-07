@@ -372,6 +372,58 @@ describe('shared character combat contract', () => {
     );
   });
 
+  it('keeps Mutant poison and bleeding active through combat and doubles Poison damage', () => {
+    const race = content.races.get('mutant')!;
+    const mutant = {
+      ...createCharacterCombatActor(
+        { ...character(), id: 'mutant-cursed-blood', raceId: 'mutant' },
+        content.items,
+        defaults,
+        [],
+        race,
+      ),
+      hp: { current: 1_000, maximum: 1_000 },
+      effects: [
+        { id: 'core:poison', category: 'dot', potency: 2, counter: 3 },
+        { id: 'core:bleeding', category: 'dot', potency: 2, counter: 3 },
+      ],
+      actions: [],
+      actionPriority: [],
+    };
+    const opponent = { ...targetDummy('mutant-cursed-opponent'), actions: [], nextEventAt: 10_000 };
+    const initial = createCombatState(
+      'mutant-cursed-blood',
+      [mutant, opponent],
+      820,
+      {},
+      [...content.enemyTags.values()],
+      [...content.effects.values()] as unknown as CombatStatusDefinition[],
+    );
+    const normalized = initial.actors.find(({ id }) => id === mutant.id)!;
+    const result = advanceCombat(initial, 1_000);
+    const resolved = result.actors.find(({ id }) => id === mutant.id)!;
+
+    expect(normalized.effects).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: 'core:poison', persistent: true, counter: 0 }),
+        expect.objectContaining({ id: 'core:bleeding', persistent: true, counter: 0 }),
+      ]),
+    );
+    expect(result.log).toContainEqual(
+      expect.objectContaining({
+        actorId: mutant.id,
+        actionId: 'status:core:poison',
+        damageFinal: 40,
+      }),
+    );
+    expect(resolved.effects).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: 'core:poison', potency: 2, persistent: true, counter: 0 }),
+        expect.objectContaining({ id: 'core:bleeding', potency: 2, persistent: true, counter: 0 }),
+      ]),
+    );
+  });
+
   it('doubles the Mana cost of non-Gene-X Mutant skills', () => {
     const race = content.races.get('mutant')!;
     const mutant = createCharacterCombatActor(

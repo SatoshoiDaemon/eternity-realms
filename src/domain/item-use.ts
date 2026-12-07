@@ -5,6 +5,7 @@ import { getSkillEffectBonus } from './skill-effects';
 import { isEnergyResourceAvailable } from './energy-rules';
 import { satisfyRacialNeed } from './racial-needs';
 import { isCharacterDead } from './sacrificial-wishes';
+import { getPersistentCombatEffects } from './persistent-combat-effects';
 
 function validateNow(now: number): void {
   if (!Number.isSafeInteger(now) || now < 0 || !Number.isFinite(new Date(now).getTime())) {
@@ -81,7 +82,11 @@ export function consumeItem(
     }
     if (current >= maximum) throw new Error('Character has no missing HP.');
     const restored = Math.min(
-      Math.floor(item.consumable.amount * positiveEffectMultiplier),
+      Math.floor(
+        item.consumable.amount *
+          positiveEffectMultiplier *
+          (content.races.get(character.raceId)?.racialMechanics?.outOfCombatHealingMultiplier ?? 1),
+      ),
       maximum - current,
     );
     const total = current + restored;
@@ -106,6 +111,38 @@ export function consumeItem(
       occurredAt: now,
       needId: item.consumable.needId,
     });
+  } else if (item.consumable.effect === 'remove-statuses') {
+    const { statusIds } = item.consumable;
+    const removableIds = new Set(
+      getPersistentCombatEffects(character)
+        .filter(({ id }) => statusIds.includes(id))
+        .map(({ id }) => id),
+    );
+    if (!removableIds.size) throw new Error('No matching persistent status to remove.');
+    const savedEffects = character.extensions.persistentCombatEffects;
+    // A nonempty set came from getPersistentCombatEffects above, which only reads arrays.
+    const persistentCombatEffects = (savedEffects as unknown[]).filter((effect) => {
+      if (typeof effect !== 'object' || effect === null || !('id' in effect)) return true;
+      return !(
+        'persistent' in effect &&
+        effect.persistent === true &&
+        typeof effect.id === 'string' &&
+        removableIds.has(effect.id)
+      );
+    });
+    character = {
+      ...character,
+      extensions: { ...character.extensions, persistentCombatEffects },
+    };
+    secondaryEvents.push(
+      ...[...removableIds].map((statusId) => ({
+        id: `${useId}:status.removed:${statusId}`,
+        type: 'status.removed' as const,
+        occurredAt: now,
+        statusId,
+        sourceItemId: itemId,
+      })),
+    );
   } else {
     const maximum = resourceMaximum(character, item.consumable.resource);
     const current = character.energy.reserves[item.consumable.resource] ?? 0;

@@ -838,6 +838,18 @@
     }
   },
   {
+    "id": "mutant-postcombat-treatment",
+    "kind": "item",
+    "name": "Antídoto Hemático",
+    "description": "Tratamento pós-combate para Sangue Maldito: remove Veneno e Sangramento persistentes.",
+    "stackable": true,
+    "source": "Adaptação jogável da ficha canônica do Mutante (Fase 4.1)",
+    "consumable": {
+      "effect": "remove-statuses",
+      "statusIds": ["core:poison", "core:bleeding"]
+    }
+  },
+  {
     "id": "mana-potion",
     "kind": "item",
     "name": "Poção de mana",

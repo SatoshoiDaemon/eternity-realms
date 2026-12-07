@@ -3455,6 +3455,9 @@ export function GameApp({
                     !activeRace?.racialMechanics?.needs.some(
                       (need) => need.id === consumable.needId && need.itemId === itemId,
                     );
+                  const statusTreatmentUnavailable =
+                    consumable?.effect === 'remove-statuses' &&
+                    !persistentCombatEffects.some(({ id }) => consumable.statusIds.includes(id));
                   return (
                     <li key={itemId}>
                       <span>
@@ -3467,7 +3470,7 @@ export function GameApp({
                           className="quiet-button"
                           type="button"
                           aria-label={`Usar ${item?.name ?? itemId}`}
-                          disabled={quantity < 1 || needUnavailable}
+                          disabled={quantity < 1 || needUnavailable || statusTreatmentUnavailable}
                           onClick={() => consumeItemAction(itemId)}
                         >
                           Usar

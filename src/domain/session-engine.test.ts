@@ -19,6 +19,7 @@ import { getRacialNeedPenalties, getRacialNeedStatusEffects } from './racial-nee
 import { createRacialTalent } from './racial-talents';
 import { getSacrificialWishEffects, grantSacrificialWish } from './sacrificial-wishes';
 import { createCharacterCombatActor } from '../combat/player-actor';
+import { consumeItem } from './item-use';
 
 describe('universal timed session engine', () => {
   it('completes Celestial inscription study for an Angel through offline reconciliation', () => {
@@ -321,6 +322,93 @@ describe('universal timed session engine', () => {
         sourcePotencies: { [profaneEnemy.id]: 2 },
       }),
     );
+  });
+
+  it('persists Mutant Blood Curse through an offline expedition and treats it afterward', () => {
+    const content = loadOfficialContent();
+    const activityId = 'expedition:apexia:quest:1';
+    const activity = content.activities.get(activityId)!;
+    const sourceExpedition = content.expeditions.get(activity.expeditionId!)!;
+    const sourceEnemy = content.enemies.values().next().value!;
+    const attack = {
+      id: 'test:mutant-poison-session-attack',
+      name: 'Toxic strike',
+      kind: 'attack' as const,
+      target: 'enemy' as const,
+      intervalMs: 1_000,
+      accuracy: 1,
+      damage: {
+        amount: 1,
+        channel: 'physical' as const,
+        properties: [],
+        origin: { kind: 'ability' as const, id: 'test:mutant-poison-session-attack' },
+      },
+      effects: [{ id: 'core:poison', category: 'dot', potency: 2, counter: 4 }],
+    };
+    const enemy = {
+      ...sourceEnemy,
+      id: 'test:mutant-poison-session-enemy',
+      name: 'Mutant poison test enemy',
+      tags: ['base:human'],
+      attributes: { ...sourceEnemy.attributes, vigor: 1_000_000, resistance: 0, speed: 10 },
+      hp: { current: 1_000_000, maximum: 1_000_000 },
+      tenacity: { current: 0, maximum: 0 },
+      actions: [attack],
+      actionPriority: [attack.id],
+      lootTableId: undefined,
+    };
+    const expedition = {
+      ...sourceExpedition,
+      id: 'test:mutant-poison-session-expedition',
+      spawnIntervalMs: 60_000,
+      encounters: [{ id: 'mutant-poison-enemy', enemyId: enemy.id, weight: 1 }],
+    };
+    const sessionContent = {
+      ...content,
+      activities: new Map(content.activities).set(activityId, {
+        ...activity,
+        expeditionId: expedition.id,
+      }),
+      expeditions: new Map(content.expeditions).set(expedition.id, expedition),
+      enemies: new Map(content.enemies).set(enemy.id, enemy),
+    };
+    const initial = createTestState();
+    initial.character!.raceId = 'mutant';
+    initial.character!.inventory['mutant-postcombat-treatment'] = 1;
+    initial.character!.attributes.physical = {
+      vigor: 100,
+      resistance: 0,
+      speed: 1,
+      dexterity: 1,
+      precision: 1,
+      strength: 1,
+    };
+    const started = enqueueSession(
+      initial,
+      { id: 'mutant-poison-offline', activityId, durationMs: 2_000 },
+      sessionContent,
+      0,
+    );
+    const completed = reconcileSessions(started, 2_000, sessionContent);
+    const persistent = completed.character!.extensions.persistentCombatEffects as Array<{
+      id: string;
+      persistent?: boolean;
+      potency?: number;
+    }>;
+
+    expect(completed.sessions[0]?.status).toBe('completed');
+    expect(persistent).toContainEqual(
+      expect.objectContaining({ id: 'core:poison', persistent: true, potency: 2 }),
+    );
+    const treated = consumeItem(
+      completed,
+      content,
+      'mutant-postcombat-treatment',
+      'mutant:offline-treatment',
+      2_001,
+    );
+    expect(treated.character?.extensions.persistentCombatEffects).toEqual([]);
+    expect(treated.events.map(({ type }) => type)).toContain('status.removed');
   });
 
   it('earns and persists Nephalem conviction through an offline expedition victory', () => {

@@ -3482,6 +3482,46 @@ describe('Eternity Realms navigation and play flow', () => {
     expect(repository.state?.events.map((event) => event.type)).toContain('item.consumed');
   });
 
+  it('treats persistent Mutant poison and bleeding from inventory', async () => {
+    const state = gameWithCharacter('Mutant patient');
+    state.character!.raceId = 'mutant';
+    state.character!.inventory['mutant-postcombat-treatment'] = 1;
+    state.character!.extensions.persistentCombatEffects = [
+      { id: 'core:poison', category: 'dot', potency: 3, counter: 0, persistent: true },
+      { id: 'core:bleeding', category: 'dot', potency: 2, counter: 0, persistent: true },
+      { id: 'core:fragile', category: 'debuff', potency: 1, counter: 2, persistent: true },
+    ];
+    const { repository } = await mountApp({ state, clock: () => 1_000 });
+    tab('Personagem');
+    expect(screen.getByText('Rejeição Celular:')).toBeInTheDocument();
+    expect(
+      screen.getByText(/cura recebida por consumíveis fora de combate é reduzida pela metade/),
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('tab', { name: 'Inventário' }));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Usar Antídoto Hemático' }));
+
+    await waitFor(() =>
+      expect(repository.state?.character?.inventory['mutant-postcombat-treatment']).toBe(0),
+    );
+    expect(repository.state?.character?.extensions.persistentCombatEffects).toEqual([
+      expect.objectContaining({ id: 'core:fragile', potency: 1 }),
+    ]);
+    expect(repository.state?.events.map(({ type }) => type)).toContain('status.removed');
+  });
+
+  it('disables post-combat treatment when no curable persistent status is active', async () => {
+    const state = gameWithCharacter('Healthy Mutant');
+    state.character!.raceId = 'mutant';
+    state.character!.inventory['mutant-postcombat-treatment'] = 1;
+    const { repository } = await mountApp({ state, clock: () => 1_000 });
+    tab('Personagem');
+    fireEvent.click(screen.getByRole('tab', { name: 'Inventário' }));
+
+    expect(screen.getByRole('button', { name: 'Usar Antídoto Hemático' })).toBeDisabled();
+    expect(repository.state?.character?.inventory['mutant-postcombat-treatment']).toBe(1);
+  });
+
   it('installs an owned alchemical implant from the character screen', async () => {
     const state = gameWithCharacter('Implanter');
     state.character!.inventory['alchemical-implant-01'] = 1;

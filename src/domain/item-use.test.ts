@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { loadOfficialContent } from '../content/registry';
 import { createTestState } from '../test/fixtures';
 import type { ContentCatalog } from '../content/registry';
-import type { ItemDefinition } from '../content/schema';
+import type { ItemDefinition, RaceDefinition } from '../content/schema';
 import { consumeItem, digestOrganicMaterial } from './item-use';
 import { getRacialNeedPenalties } from './racial-needs';
 
@@ -34,6 +34,40 @@ describe('consumable items', () => {
     expect(consumeItem(reopened, content, 'healing-potion', 'use:healing:1', 456)).toEqual(
       reopened,
     );
+  });
+
+  it('applies Mutant slow healing to out-of-combat healing consumables', () => {
+    const state = createTestState();
+    state.character!.raceId = 'mutant';
+    state.character!.attributes.physical.vigor = 40;
+    state.character!.extensions.combatHp = 100;
+    state.character!.inventory['healing-potion'] = 1;
+
+    const used = consumeItem(state, content, 'healing-potion', 'use:mutant:slow-healing', 123);
+
+    expect(used.character?.extensions.combatHp).toBe(125);
+  });
+
+  it('uses normal healing when a modded race leaves Rejeição Celular unspecified', () => {
+    const state = createTestState();
+    const raceId = 'mod:unspecified-healing';
+    const human = content.races.get('human')!;
+    const customRace = structuredClone(human) as unknown as RaceDefinition;
+    customRace.id = raceId;
+    delete (customRace.racialMechanics as unknown as Record<string, unknown>)
+      .outOfCombatHealingMultiplier;
+    const customContent = {
+      ...content,
+      races: new Map(content.races).set(raceId, customRace),
+    };
+    state.character!.raceId = raceId;
+    state.character!.attributes.physical.vigor = 40;
+    state.character!.extensions.combatHp = 100;
+    state.character!.inventory['healing-potion'] = 1;
+
+    const used = consumeItem(state, customContent, 'healing-potion', 'use:mod:healing-rate', 123);
+
+    expect(used.character?.extensions.combatHp).toBe(150);
   });
 
   it('restores Mana within the reserve derived from the Mana attribute', () => {
@@ -75,6 +109,59 @@ describe('consumable items', () => {
         expect.objectContaining({ type: 'racial.need.satisfied', needId: 'blood' }),
       ]),
     );
+  });
+
+  it('lets a Mutant treat persistent poison and bleeding after combat', () => {
+    const state = createTestState();
+    state.character!.raceId = 'mutant';
+    state.character!.inventory['mutant-postcombat-treatment'] = 1;
+    state.character!.extensions.persistentCombatEffects = [
+      { id: 'core:poison', category: 'dot', potency: 3, counter: 0, persistent: true },
+      { id: 'core:bleeding', category: 'dot', potency: 2, counter: 0, persistent: true },
+      { id: 'core:fragile', category: 'debuff', potency: 1, counter: 2, persistent: true },
+      null,
+      'legacy status payload',
+      {},
+    ];
+
+    const treated = consumeItem(
+      state,
+      content,
+      'mutant-postcombat-treatment',
+      'use:mutant:treatment',
+      456,
+    );
+
+    expect(treated.character?.inventory['mutant-postcombat-treatment']).toBe(0);
+    expect(treated.character?.extensions.persistentCombatEffects).toEqual([
+      expect.objectContaining({ id: 'core:fragile', potency: 1 }),
+      null,
+      'legacy status payload',
+      {},
+    ]);
+    expect(treated.events).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ type: 'status.removed', statusId: 'core:poison' }),
+        expect.objectContaining({ type: 'status.removed', statusId: 'core:bleeding' }),
+      ]),
+    );
+    const reopened = JSON.parse(JSON.stringify(treated));
+    expect(
+      consumeItem(reopened, content, 'mutant-postcombat-treatment', 'use:mutant:treatment', 789),
+    ).toEqual(reopened);
+  });
+
+  it('does not consume post-combat treatment if no configured persistent status is active', () => {
+    const state = createTestState();
+    state.character!.inventory['mutant-postcombat-treatment'] = 1;
+    state.character!.extensions.persistentCombatEffects = [
+      { id: 'core:fragile', category: 'debuff', potency: 1, counter: 2, persistent: true },
+    ];
+
+    expect(() =>
+      consumeItem(state, content, 'mutant-postcombat-treatment', 'use:mutant:no-condition', 456),
+    ).toThrow('No matching persistent status to remove.');
+    expect(state.character?.inventory['mutant-postcombat-treatment']).toBe(1);
   });
 
   it('does not let another race consume blood as a racial need', () => {

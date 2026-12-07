@@ -737,6 +737,7 @@ const racialMechanicsSchema = z.object({
   repeatStatusDurationMultiplier: z.number().finite().positive().optional(),
   resourceCostMultiplier: z.number().finite().positive().default(1),
   elementalCostMultipliers: z.record(z.string(), z.number().finite().positive()).default({}),
+  outOfCombatHealingMultiplier: z.number().finite().positive().default(1),
   blockRegeneration: z.boolean().default(false),
   forbiddenTrainingAttributes: z.array(id).default([]),
   forbiddenEquipmentProperties: z.array(z.string().trim().min(1)).default([]),
@@ -867,6 +868,9 @@ export const ItemSchema = z
           amount: z.number().int().positive().safe(),
         }),
         z.object({ effect: z.literal('satisfy-racial-need'), needId: id }),
+        z
+          .object({ effect: z.literal('remove-statuses'), statusIds: z.array(id).min(1) })
+          .refine(({ statusIds }) => new Set(statusIds).size === statusIds.length),
       ])
       .optional(),
   })
