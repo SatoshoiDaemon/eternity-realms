@@ -13422,6 +13422,68 @@ describe('deterministic event combat', () => {
     );
   });
 
+  it('reacts when a turn-based status expires at turn end', () => {
+    const tagId = 'test:turn-expiring-status-reaction';
+    const statusId = 'test:turn-expiring-trigger';
+    const rewardId = 'test:turn-expiring-reward';
+    const tag = reactionTag(tagId, [
+      reactionRule(
+        `${tagId}:reward-expiry`,
+        'status.removed',
+        'status_stack',
+        {
+          status: { id: rewardId, category: 'buff', potency: 1, counter: 2 },
+          potencyPerTrigger: 1,
+          sourcePath: 'actor.id',
+        },
+        [
+          { path: 'status.id', op: 'eq', value: statusId },
+          { path: 'cause', op: 'eq', value: 'expired' },
+          { path: 'removalOperation', op: 'eq', value: 'duration_expired' },
+        ],
+      ),
+    ]);
+    const action = { ...strike, id: 'test:turn-expiry-action' };
+    const holder = actor('a-turn-expiring-holder', 'party', {
+      tags: [tagId],
+      actions: [action],
+      actionPriority: [action.id],
+      effects: [
+        {
+          id: statusId,
+          category: 'buff',
+          potency: 1,
+          counter: 1,
+          mechanics: { durationUnit: 'turns', operations: [] },
+        },
+      ],
+    });
+    const target = actor('z-turn-expiring-target', 'enemy', {
+      actions: [],
+      nextEventAt: 10_000,
+    });
+    const result = advanceCombat(
+      createCombatState(
+        'turn-expiring-status-reaction',
+        [holder, target],
+        50,
+        {},
+        loadTagRegistry([...BASE_ENEMY_TAGS, tag]),
+      ),
+      0,
+    );
+    const finalHolder = result.actors.find(({ id }) => id === holder.id)!;
+
+    expect(finalHolder.effects).not.toContainEqual(expect.objectContaining({ id: statusId }));
+    expect(finalHolder.effects).toContainEqual(expect.objectContaining({ id: rewardId }));
+    expect(result.log).toContainEqual(
+      expect.objectContaining({
+        actorId: holder.id,
+        effectsApplied: expect.arrayContaining([`${holder.id}:${rewardId}`]),
+      }),
+    );
+  });
+
   it('reacts to a removed status through the universal combat event', () => {
     const tagId = 'test:status-removed-reaction';
     const tag = reactionTag(tagId, [
@@ -13554,6 +13616,215 @@ describe('deterministic event combat', () => {
       ).toContain(`${holder.id}:${rewardId}`);
     },
   );
+
+  it('reacts when an action consumes the status granting its required property', () => {
+    const tagId = 'test:action-property-cost-removal';
+    const statusId = 'test:action-property-charge';
+    const rewardId = 'test:action-property-cost-reward';
+    const tag = reactionTag(tagId, [
+      reactionRule(
+        `${tagId}:reward-removal`,
+        'status.removed',
+        'status_stack',
+        {
+          status: { id: rewardId, category: 'buff', potency: 1, counter: 2 },
+          potencyPerTrigger: 1,
+          sourcePath: 'actor.id',
+        },
+        [
+          { path: 'status.id', op: 'eq', value: statusId },
+          { path: 'cause', op: 'eq', value: 'consumed' },
+          { path: 'removalOperation', op: 'eq', value: 'action_granted_property' },
+        ],
+      ),
+    ]);
+    const action: CombatAction = {
+      ...strike,
+      id: 'test:requires-action-property-charge',
+      properties: ['requires-action-property-charge'],
+    };
+    const carrier = actor('a-action-property-cost-source', 'party', {
+      tags: [tagId],
+      actions: [action],
+      actionPriority: [action.id],
+      effects: [
+        {
+          id: statusId,
+          category: 'buff',
+          potency: 1,
+          counter: 2,
+          mechanics: {
+            operations: [],
+            actionRules: { grantsForProperties: ['requires-action-property-charge'] },
+          },
+        },
+      ],
+    });
+    const target = actor('z-action-property-cost-target', 'enemy', { actions: [] });
+    const result = advanceCombat(
+      createCombatState(
+        'action-property-cost-removal',
+        [carrier, target],
+        47,
+        {},
+        loadTagRegistry([...BASE_ENEMY_TAGS, tag]),
+      ),
+      0,
+    );
+
+    expect(result.actors.find(({ id }) => id === carrier.id)?.effects).not.toContainEqual(
+      expect.objectContaining({ id: statusId }),
+    );
+    expect(result.actors.find(({ id }) => id === carrier.id)?.effects).toContainEqual(
+      expect.objectContaining({ id: rewardId, potency: 1 }),
+    );
+    expect(
+      result.log.find(
+        ({ actorId, actionId, effectsApplied }) =>
+          actorId === carrier.id &&
+          actionId === action.id &&
+          effectsApplied.includes(`${carrier.id}:${rewardId}`),
+      ),
+    ).toBeDefined();
+  });
+
+  it('reacts when consumeOnAttack removes its status after an attack', () => {
+    const tagId = 'test:consume-on-attack-removal';
+    const statusId = 'test:consume-on-attack-trigger';
+    const rewardId = 'test:consume-on-attack-reward';
+    const tag = reactionTag(tagId, [
+      reactionRule(
+        `${tagId}:reward-removal`,
+        'status.removed',
+        'status_stack',
+        {
+          status: { id: rewardId, category: 'buff', potency: 1, counter: 2 },
+          potencyPerTrigger: 1,
+          sourcePath: 'actor.id',
+        },
+        [
+          { path: 'status.id', op: 'eq', value: statusId },
+          { path: 'cause', op: 'eq', value: 'consumed' },
+          { path: 'removalOperation', op: 'eq', value: 'consumeOnAttack' },
+        ],
+      ),
+    ]);
+    const action = { ...strike, id: 'test:consume-on-attack' };
+    const carrier = actor('a-consume-on-attack-source', 'party', {
+      tags: [tagId],
+      actions: [action],
+      actionPriority: [action.id],
+      effects: [
+        {
+          id: statusId,
+          category: 'buff',
+          potency: 1,
+          counter: 2,
+          mechanics: { operations: [], actionRules: { consumeOnAttack: true } },
+        },
+      ],
+    });
+    const target = actor('z-consume-on-attack-target', 'enemy', { actions: [] });
+    const result = advanceCombat(
+      createCombatState(
+        'consume-on-attack-removal',
+        [carrier, target],
+        48,
+        {},
+        loadTagRegistry([...BASE_ENEMY_TAGS, tag]),
+      ),
+      0,
+    );
+
+    expect(result.actors.find(({ id }) => id === carrier.id)?.effects).not.toContainEqual(
+      expect.objectContaining({ id: statusId }),
+    );
+    expect(result.actors.find(({ id }) => id === carrier.id)?.effects).toContainEqual(
+      expect.objectContaining({ id: rewardId, potency: 1 }),
+    );
+    expect(
+      result.log.find(({ actorId, actionId }) => actorId === carrier.id && actionId === action.id)
+        ?.effectsApplied,
+    ).toContain(`${carrier.id}:${rewardId}`);
+  });
+
+  it('does not consume a later attack status already removed by a removal reaction', () => {
+    const tagId = 'test:consume-on-attack-removal-chain';
+    const firstStatusId = 'test:consume-on-attack-first';
+    const secondStatusId = 'test:consume-on-attack-second';
+    const rewardId = 'test:consume-on-attack-chain-reward';
+    const tag = reactionTag(tagId, [
+      reactionRule(
+        `${tagId}:remove-second-status`,
+        'status.removed',
+        'status_remove',
+        { target: 'owner', statusId: secondStatusId },
+        [
+          { path: 'status.id', op: 'eq', value: firstStatusId },
+          { path: 'cause', op: 'eq', value: 'consumed' },
+          { path: 'removalOperation', op: 'eq', value: 'consumeOnAttack' },
+        ],
+      ),
+      reactionRule(
+        `${tagId}:reward-second-removal`,
+        'status.removed',
+        'status_stack',
+        {
+          status: { id: rewardId, category: 'buff', potency: 1, counter: 2 },
+          potencyPerTrigger: 1,
+          sourcePath: 'actor.id',
+        },
+        [
+          { path: 'status.id', op: 'eq', value: secondStatusId },
+          { path: 'removalOperation', op: 'eq', value: 'status_remove' },
+        ],
+      ),
+    ]);
+    const action = { ...strike, id: 'test:consume-on-attack-chain' };
+    const carrier = actor('a-consume-on-attack-chain-source', 'party', {
+      tags: [tagId],
+      actions: [action],
+      actionPriority: [action.id],
+      effects: [firstStatusId, secondStatusId].map((id) => ({
+        id,
+        category: 'buff',
+        potency: 1,
+        counter: 2,
+        mechanics: { operations: [], actionRules: { consumeOnAttack: true } },
+      })),
+    });
+    const target = actor('z-consume-on-attack-chain-target', 'enemy', { actions: [] });
+    const result = advanceCombat(
+      createCombatState(
+        'consume-on-attack-removal-chain',
+        [carrier, target],
+        49,
+        {},
+        loadTagRegistry([...BASE_ENEMY_TAGS, tag]),
+      ),
+      0,
+    );
+    const finalCarrier = result.actors.find(({ id }) => id === carrier.id)!;
+    const attackLog = result.log.find(
+      ({ actorId, actionId }) => actorId === carrier.id && actionId === action.id,
+    );
+
+    expect(finalCarrier.effects).not.toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: firstStatusId }),
+        expect.objectContaining({ id: secondStatusId }),
+      ]),
+    );
+    expect(finalCarrier.effects).toContainEqual(expect.objectContaining({ id: rewardId }));
+    expect(attackLog?.effectsApplied).toEqual(
+      expect.arrayContaining([
+        `consumed:${firstStatusId}`,
+        `status-removed:${carrier.id}:${secondStatusId}`,
+        `${carrier.id}:${rewardId}`,
+      ]),
+    );
+    expect(attackLog?.effectsApplied).not.toContain(`consumed:${secondStatusId}`);
+  });
 
   it('reacts when an on-target effect consumes its final status cost', () => {
     const tagId = 'test:on-target-cost-removal-reaction';
@@ -14755,6 +15026,100 @@ describe('deterministic event combat', () => {
     );
     expect(result.actors.find(({ id }) => id === 'z-defender')?.effects).toEqual([]);
   });
+
+  it.each([false, true])(
+    'reacts when a counterattack consumes its granted property (forced failure: %s)',
+    (forceFailure) => {
+      const tagId = `test:counterattack-property-cost-${forceFailure ? 'failure' : 'normal'}`;
+      const statusId = 'test:counterattack-property-charge';
+      const rewardId = 'test:counterattack-property-reward';
+      const tag = reactionTag(tagId, [
+        reactionRule(`${tagId}:counter`, 'attack.evaded', 'counterattack', true, []),
+        reactionRule(
+          `${tagId}:reward-removal`,
+          'status.removed',
+          'status_stack',
+          {
+            status: { id: rewardId, category: 'buff', potency: 1, counter: 2 },
+            potencyPerTrigger: 1,
+            sourcePath: 'actor.id',
+          },
+          [
+            { path: 'status.id', op: 'eq', value: statusId },
+            { path: 'cause', op: 'eq', value: 'consumed' },
+            { path: 'removalOperation', op: 'eq', value: 'action_granted_property' },
+          ],
+        ),
+      ]);
+      const counterAction: CombatAction = {
+        ...strike,
+        id: 'test:counterattack-with-property-cost',
+        properties: ['requires-counterattack-charge'],
+      };
+      const counterEffects: AppliedCombatEffect[] = [
+        {
+          id: statusId,
+          category: 'buff',
+          potency: 1,
+          counter: 2,
+          mechanics: {
+            operations: [],
+            actionRules: { grantsForProperties: ['requires-counterattack-charge'] },
+          },
+        },
+        ...(forceFailure
+          ? [
+              {
+                id: 'test:counterattack-forced-failure',
+                category: 'control',
+                potency: 1,
+                counter: 2,
+                mechanics: { operations: [], actionRules: { failActions: true } },
+              },
+            ]
+          : []),
+      ];
+      const result = advanceCombat(
+        createCombatState(
+          `counterattack-property-cost:${forceFailure}`,
+          [
+            actor('a-counterattack-property-source', 'party'),
+            actor('z-counterattack-property-holder', 'enemy', {
+              tags: [tagId],
+              actions: [counterAction],
+              actionPriority: [counterAction.id],
+              effects: counterEffects,
+              guarantees: { hits: 0, semiHits: 0, evasions: 1 },
+              nextEventAt: 1_000,
+            }),
+          ],
+          149,
+          {},
+          loadTagRegistry([...BASE_ENEMY_TAGS, tag]),
+        ),
+        0,
+      );
+      const counterattackLog = result.log.find(
+        ({ actorId, actionId }) =>
+          actorId === 'z-counterattack-property-holder' && actionId === counterAction.id,
+      );
+
+      expect(
+        result.actors.find(({ id }) => id === 'z-counterattack-property-holder')?.effects,
+      ).not.toContainEqual(expect.objectContaining({ id: statusId }));
+      expect(
+        result.actors.find(({ id }) => id === 'z-counterattack-property-holder')?.effects,
+      ).toContainEqual(expect.objectContaining({ id: rewardId, potency: 1 }));
+      expect(counterattackLog?.effectsApplied).toEqual(
+        expect.arrayContaining([
+          `charge-consumed:${statusId}`,
+          'z-counterattack-property-holder:test:counterattack-property-reward',
+          ...(forceFailure ? ['failed:test:counterattack-forced-failure'] : []),
+        ]),
+      );
+      expect(counterattackLog?.kind).toBe(forceFailure ? 'action_skipped' : 'attack');
+    },
+  );
 
   it('respects minimum use history and action-count cooldowns on racial reactions', () => {
     const cooldownTag = {

@@ -477,8 +477,14 @@ function hasTagUsageConstraint(effect: TagEffect): boolean {
   );
 }
 
-function consumeGrantedStatusProperties(actor: CombatActor, action: CombatAction): string[] {
+function consumeGrantedStatusProperties(
+  state: CombatState,
+  actor: CombatActor,
+  action: CombatAction,
+): { consumed: string[]; applied: string[]; rules: TagEffect[] } {
   const consumed: string[] = [];
+  const applied: string[] = [];
+  const rules: TagEffect[] = [];
   const properties = actionProperties(action);
   for (const effect of [...actor.effects]) {
     const grants = effect.mechanics?.actionRules?.grantsForProperties ?? [];
@@ -495,10 +501,21 @@ function consumeGrantedStatusProperties(actor: CombatActor, action: CombatAction
     effect.potency = (effect.potency ?? 1) - amount;
     consumed.push(effect.id);
     if (effect.potency <= 0) {
-      removeActorEffects(actor, (candidate) => candidate.id === effect.id);
+      const removed = removeActorEffects(actor, (candidate) => candidate.id === effect.id);
+      const reactions = runStatusRemovedReactions(
+        state,
+        actor,
+        actor,
+        action,
+        removed.map((status) => ({ ...status, potency: Math.max(1, amount) })),
+        'action_granted_property',
+        'consumed',
+      );
+      applied.push(...reactions.applied);
+      rules.push(...reactions.rules);
     }
   }
-  return consumed;
+  return { consumed, applied, rules };
 }
 
 function statusGrantCost(
@@ -516,14 +533,32 @@ function statusGrantCost(
   return (effect.potency ?? 1) >= cost ? cost : undefined;
 }
 
-function consumeAttackStatuses(actor: CombatActor): string[] {
+function consumeAttackStatuses(
+  state: CombatState,
+  actor: CombatActor,
+  action: CombatAction,
+): { consumed: string[]; applied: string[]; rules: TagEffect[] } {
   const consumed: string[] = [];
+  const applied: string[] = [];
+  const rules: TagEffect[] = [];
   for (const effect of [...actor.effects]) {
     if (!effect.mechanics?.actionRules?.consumeOnAttack) continue;
-    consumed.push(effect.id);
-    removeActorEffects(actor, (candidate) => candidate.id === effect.id);
+    const removed = removeActorEffects(actor, (candidate) => candidate === effect);
+    if (removed.length === 0) continue;
+    consumed.push(...removed.map(({ id }) => id));
+    const reactions = runStatusRemovedReactions(
+      state,
+      actor,
+      actor,
+      action,
+      removed,
+      'consumeOnAttack',
+      'consumed',
+    );
+    applied.push(...reactions.applied);
+    rules.push(...reactions.rules);
   }
-  return consumed;
+  return { consumed, applied, rules };
 }
 
 function awardActionMastery(actor: CombatActor, action: CombatAction): void {
@@ -4479,7 +4514,7 @@ function runCounterattack(
       (defender.energy[cost.resource] ?? 0) - effectiveResourceCost(defender, action, cost);
   }
   awardActionMastery(defender, action);
-  consumeGrantedStatusProperties(defender, action);
+  const grantedPropertyCosts = consumeGrantedStatusProperties(state, defender, action);
   processStatusMechanics(state, defender, 'action_start', action);
   if (defender.state !== 'alive') return;
   const forcedFailure = defender.effects.find((effect) => {
@@ -4507,9 +4542,13 @@ function runCounterattack(
       damageInitial: action.damage.amount,
       damageFinal: 0,
       modifiers: [],
-      tagInteractions: interactionLogs(triggers),
+      tagInteractions: interactionLogs([...triggers, ...grantedPropertyCosts.rules]),
       resourceChanges: [],
-      effectsApplied: [`failed:${forcedFailure.id}`],
+      effectsApplied: [
+        ...grantedPropertyCosts.consumed.map((id) => `charge-consumed:${id}`),
+        ...grantedPropertyCosts.applied,
+        `failed:${forcedFailure.id}`,
+      ],
       killed: false,
       message: `${defender.name} falha no contra-ataque contra ${attacker.name}.`,
     });
@@ -4533,6 +4572,11 @@ function runCounterattack(
           message: `${defender.name} contra-ataca, mas não acerta.`,
         };
   entry.tagInteractions.push(...interactionLogs(triggers));
+  entry.tagInteractions.push(...interactionLogs(grantedPropertyCosts.rules));
+  entry.effectsApplied.push(
+    ...grantedPropertyCosts.consumed.map((id) => `charge-consumed:${id}`),
+    ...grantedPropertyCosts.applied,
+  );
   entry.message = `${defender.name} contra-ataca ${attacker.name}: ${entry.message}`;
   createLog(state, {
     ...entry,
@@ -4800,6 +4844,7 @@ function processStatusMechanics(
   const reactToRemovedStatuses = (
     removed: AppliedCombatEffect[],
     removalOperation: string,
+    cause = 'status_mechanic',
   ): { applied: string[]; rules: TagEffect[] } => {
     const applied: string[] = [];
     const rules: TagEffect[] = [];
@@ -4812,7 +4857,7 @@ function processStatusMechanics(
         status,
         'status.removed',
         target,
-        { cause: 'status_mechanic', removalOperation, trigger },
+        { cause, removalOperation, trigger },
       );
       applied.push(...reactions.applied);
       rules.push(...reactions.rules);
@@ -5375,7 +5420,8 @@ function processStatusMechanics(
     if (trigger === 'turn_end') effect.elapsedTurns = (effect.elapsedTurns ?? 0) + 1;
     if (effect.potency !== undefined && effect.potency <= 0) effect.counter = 0;
     if (!effect.persistent && (effect.counter ?? 1) <= 0) {
-      removeActorEffects(target, (candidate) => candidate.id === effect.id);
+      const removed = removeActorEffects(target, (candidate) => candidate === effect);
+      const reactions = reactToRemovedStatuses(removed, 'duration_expired', 'expired');
       createLog(state, {
         timeMs: state.nowMs,
         kind: 'action_skipped',
@@ -5386,9 +5432,12 @@ function processStatusMechanics(
         damageInitial: 0,
         damageFinal: 0,
         modifiers: [],
-        tagInteractions: [],
+        tagInteractions: interactionLogs(reactions.rules),
         resourceChanges: [],
-        effectsApplied: [],
+        effectsApplied: [
+          ...removed.map(({ id }) => `status-removed:${target.id}:${id}`),
+          ...reactions.applied,
+        ],
         killed: false,
         message: `Efeito expirado: ${effect.id}.`,
       });
@@ -5998,6 +6047,7 @@ function runStatusRemovedReactions(
   action: CombatAction,
   removed: AppliedCombatEffect[],
   removalOperation: string,
+  cause: 'removed' | 'consumed' = 'removed',
 ): { applied: string[]; rules: TagEffect[] } {
   const reactions = removed.map((status) =>
     runStatusAppliedReactions(
@@ -6009,7 +6059,7 @@ function runStatusRemovedReactions(
       'status.removed',
       remover,
       {
-        cause: 'removed',
+        cause,
         removalOperation,
       },
     ),
@@ -6192,10 +6242,10 @@ function processAction(state: CombatState, actor: CombatActor): void {
     resourceChanges.push({ actorId: actor.id, resource: cost.resource, before, after });
   }
   awardActionMastery(actor, action);
+  const grantedPropertyCosts = consumeGrantedStatusProperties(state, actor, action);
   environmentalTags.push(
-    ...consumeGrantedStatusProperties(actor, action).map(
-      (effectId) => `charge-consumed:${effectId}`,
-    ),
+    ...grantedPropertyCosts.consumed.map((effectId) => `charge-consumed:${effectId}`),
+    ...grantedPropertyCosts.applied,
   );
   processStatusMechanics(state, actor, 'action_start', action);
   if (actor.state !== 'alive') {
@@ -6229,7 +6279,7 @@ function processAction(state: CombatState, actor: CombatActor): void {
       damageInitial: action.damage?.amount ?? 0,
       damageFinal: 0,
       modifiers: [],
-      tagInteractions: [],
+      tagInteractions: interactionLogs(grantedPropertyCosts.rules),
       resourceChanges,
       effectsApplied: [
         ...environmentalTags,
@@ -6244,6 +6294,7 @@ function processAction(state: CombatState, actor: CombatActor): void {
   }
   const actionUsed = runActionUsedReactions(state, actor, target, action);
   actionUsed.rules.push(...superiorDefiance.rules);
+  actionUsed.rules.push(...grantedPropertyCosts.rules);
   environmentalTags.push(...actionUsed.applied);
   if (action.damage) {
     actor.attacksTaken = (actor.attacksTaken ?? 0) + 1;
@@ -6363,12 +6414,16 @@ function processAction(state: CombatState, actor: CombatActor): void {
       }
       firstEntry ??= targetEntry;
     }
-    const consumedStatuses = consumeAttackStatuses(actor);
-    if (consumedStatuses.length) {
+    const consumedStatuses = consumeAttackStatuses(state, actor, action);
+    if (consumedStatuses.consumed.length || consumedStatuses.applied.length) {
       const actionLog = [...state.log]
         .reverse()
         .find((entry) => entry.actorId === actor.id && entry.actionId === action.id);
-      actionLog?.effectsApplied.push(...consumedStatuses.map((effectId) => `consumed:${effectId}`));
+      actionLog?.effectsApplied.push(
+        ...consumedStatuses.consumed.map((effectId) => `consumed:${effectId}`),
+        ...consumedStatuses.applied,
+      );
+      actionLog?.tagInteractions.push(...interactionLogs(consumedStatuses.rules));
     }
     actor.actionsTaken = (actor.actionsTaken ?? 0) + 1;
     scheduleNext(state, actor, action);
