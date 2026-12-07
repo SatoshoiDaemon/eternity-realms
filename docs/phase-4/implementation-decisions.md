@@ -721,3 +721,11 @@ O jogo ainda não possui diálogos nem ações sociais que usem linguagem. Para 
 - Cada eliminação restaura a Duração para sete turnos. A área aplica Terror 5/1 a inimigos vivos no alcance. A renovação preserva a Duração no turno da eliminação, e a área segue o pipeline comum de imunidades e duplicidade de efeitos.
 - A seleção da forma já existe na ficha e fica disponível no nível 1 porque a ficha não declara requisito. Potência 70/7, corpo/hospedeiro, limites da arma e efeitos anti-vida continuam sem implementação até uma adaptação específica preservar o texto canônico.
 - `combat.kill`, `status_duration_refresh` e `area_effect` são operações/eventos declarativos sem condicionais de raça no motor. Outras raças e mods podem reutilizar o mesmo gatilho.
+
+## Decisão executada — Material Dominante do Warforged (07/12/2026)
+
+- O material inicial é uma preferência racial persistida no personagem, com Ferro como valor de compatibilidade para novos e antigos saves. A escolha só pode ser definida uma vez na ficha; mudar o projeto por manutenção ou reconstrução exige o fluxo de reparo que permanece pendente.
+- Prata usa `base:cursed` como critério de alvo, aplica multiplicador de dano ×1,5 e, depois de causar dano, tenta aplicar Feridas Dolorosas 7/3 ao alvo. A operação universal mantém imunidades, prioridade e deduplicação.
+- Ouro aplica ×1,25 aos ataques mágicos. Como “conjura mais rápido” não informa valor, a configuração inicial reduz o intervalo de ação mágica para ×0,9; o valor está em JSON e pode ser revisado sem alterar o motor.
+- Ferro e Bronze não recebem propriedades quantitativas por ausência de regras canônicas. O perfil descreve os materiais sem prometer bônus inexistentes.
+- `action.schedule` recebe a ação preparada no contexto de avaliação para que regras por tipo/canal possam ser declaradas e reutilizadas por outras raças, itens e mods. A regra de velocidade permanece sujeita aos mesmos eventos de agendamento offline e online.

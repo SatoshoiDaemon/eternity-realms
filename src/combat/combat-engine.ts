@@ -2437,7 +2437,7 @@ function scheduleNext(
   const scheduleEffects = evaluateTagEffects(
     actor.tags,
     'action.schedule',
-    { actor: actorView(actor, state.actors), environment: state.environment },
+    { actor: actorView(actor, state.actors), action, environment: state.environment },
     state.tagRegistry,
   );
   const speedMultiplier = scheduleEffects

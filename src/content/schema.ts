@@ -855,6 +855,7 @@ const racialMechanicsSchema = z.object({
           statusTag: id.optional(),
           options: z.array(z.object({ id, name: z.string().trim().min(1) })).optional(),
           defaultValue: id.optional(),
+          lockedAfterSet: z.boolean().optional(),
         })
         .superRefine((preference, context) => {
           if (preference.options && preference.statusTag) {

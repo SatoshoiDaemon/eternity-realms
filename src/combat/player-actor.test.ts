@@ -103,6 +103,32 @@ describe('shared character combat contract', () => {
     expect(selectedYordle.racialPreferences?.yordleDreamRule).toBe('time-dilation');
   });
 
+  it('projects the selected Warforged material into combat preferences', () => {
+    const warforged = content.races.get('warforged')!;
+    const defaultMaterial = createCharacterCombatActor(
+      { ...character(), raceId: 'warforged' },
+      content.items,
+      defaults,
+      [],
+      warforged,
+    );
+    const silverMaterial = createCharacterCombatActor(
+      {
+        ...character(),
+        raceId: 'warforged',
+        racialPreferences: { material: 'silver' },
+      },
+      content.items,
+      defaults,
+      [],
+      warforged,
+    );
+
+    expect(defaultMaterial.racialPreferences?.material).toBe('iron');
+    expect(silverMaterial.racialPreferences?.material).toBe('silver');
+    expect(silverMaterial.tags).toContain('race:warforged-material-dominant');
+  });
+
   it('defaults authored racial actions to race provenance without overriding an explicit source', () => {
     const yordle = content.races.get('yordle')!;
     const sourceAction = yordle.combatActions![0]!;
@@ -1303,6 +1329,8 @@ describe('shared character combat contract', () => {
         'warforged-status-resistances',
         [targetDummy('a-attacker', incoming), warforged],
         3,
+        {},
+        [...content.enemyTags.values()],
       ),
       0,
     );
@@ -1368,6 +1396,8 @@ describe('shared character combat contract', () => {
           { ...warforged, nextEventAt: 10_000 },
         ],
         5,
+        {},
+        [...content.enemyTags.values()],
       ),
       0,
     );

@@ -6231,15 +6231,105 @@
     "lore": "Construto mecânico criado pelos Anões, sem biologia orgânica.",
     "advantages": [
       "Corpo mecânico resiste a efeitos biológicos e não precisa de funções orgânicas",
-      "crescimento de atributos físicos ocorre em marcos próprios de nível."
+      "crescimento de atributos físicos ocorre em marcos próprios de nível.",
+      "O material corporal escolhido define as interações de Prata ou Ouro."
     ],
     "disadvantages": [
       "Não realiza treinamento normal nem regenera como organismo",
       "depende de manutenção e reparo."
     ],
     "source": "Notion: Eternity Realms — Sistemas originais do RP (2026-11-08; atualização de Kitsune/2026-11-08)",
-    "adaptationNotes": "O Warforged rejeita Veneno, Sangramento, Atordoamento e estados da categoria doença, não regenera organicamente e não pode treinar atributos físicos em sessões comuns. A cada 200 níveis até 1000, o jogador escolhe um atributo físico que recebe +25% cumulativos; a cada 100 níveis até 500 recebe +1 Proteção permanente. Os marcos e bônus iniciais são adaptações configuráveis. Provocar, Confusão e Terror recebidos têm Potência e Duração ×2; Queimadura tem Potência ×1,5 e Duração ×2 para representar dano 50% maior por tick. Kernel Panic/Thermal Throttling desliga o Warforged por 12 horas ao perder estritamente mais de 80% do HP máximo em uma única luta. A ficha também cita dano pesado e carga energética alta, sem limiares quantificados; esses gatilhos aguardam valores canônicos configuráveis. Manutenção e propriedades de material ainda precisam de integração própria.",
+    "adaptationNotes": "O Warforged rejeita Veneno, Sangramento, Atordoamento e estados da categoria doença, não regenera organicamente e não pode treinar atributos físicos em sessões comuns. A cada 200 níveis até 1000, o jogador escolhe um atributo físico que recebe +25% cumulativos; a cada 100 níveis até 500 recebe +1 Proteção permanente. Os marcos e bônus iniciais são adaptações configuráveis. Provocar, Confusão e Terror recebidos têm Potência e Duração ×2; Queimadura tem Potência ×1,5 e Duração ×2 para representar dano 50% maior por tick. Kernel Panic/Thermal Throttling desliga o Warforged por 12 horas ao perder estritamente mais de 80% do HP máximo em uma única luta. Dano pesado e carga energética alta continuam sem limiares canônicos. Material inicial é uma preferência racial salva uma vez: Prata recebe +50% contra amaldiçoados e aplica Feridas Dolorosas 7/3; Ouro causa +25% de dano mágico e conjurações mágicas são 10% mais rápidas como adaptação inicial configurável; Ferro e Bronze não recebem propriedades quantitativas ausentes da ficha. Reprojeto, minério avançado e manutenção alquímica seguem pendentes.",
     "combatTags": ["base:construct", "base:metallic"],
+    "combatTag": {
+      "id": "race:warforged-material-dominant",
+      "category": "anatomy",
+      "name": "Material Dominante",
+      "description": "O material do projeto define interações de combate; Prata fere amaldiçoados e Ouro melhora magia e conjuração.",
+      "origin": "Notion: Eternity Realms — Sistemas originais do RP (2026-11-08)",
+      "activationConditions": ["Escolher o material corporal do Warforged"],
+      "eventsObserved": ["attack.outgoing", "damage.dealt", "action.schedule"],
+      "modifiers": [
+        {
+          "id": "warforged-silver-cursed-damage",
+          "event": "attack.outgoing",
+          "conditions": [
+            { "path": "attacker.racialPreferences.material", "op": "eq", "value": "silver" },
+            { "path": "defender.tags", "op": "includes", "value": "base:cursed" }
+          ],
+          "interactionId": "race:warforged:silver-cursed-damage",
+          "potency": 1,
+          "priority": 0,
+          "effect": { "type": "damage_multiplier", "value": 1.5 }
+        },
+        {
+          "id": "warforged-silver-cursed-wounds",
+          "event": "damage.dealt",
+          "conditions": [
+            { "path": "attacker.racialPreferences.material", "op": "eq", "value": "silver" },
+            { "path": "defender.tags", "op": "includes", "value": "base:cursed" }
+          ],
+          "interactionId": "race:warforged:silver-cursed-wounds",
+          "potency": 7,
+          "priority": 0,
+          "effect": {
+            "type": "on_target_effect",
+            "value": {
+              "status": {
+                "id": "core:painful-wounds",
+                "category": "debuff",
+                "potency": 7,
+                "counter": 3
+              }
+            }
+          }
+        },
+        {
+          "id": "warforged-gold-magic-damage",
+          "event": "attack.outgoing",
+          "conditions": [
+            { "path": "attacker.racialPreferences.material", "op": "eq", "value": "gold" },
+            { "path": "damage.channel", "op": "eq", "value": "magical" }
+          ],
+          "interactionId": "race:warforged:gold-magic-damage",
+          "potency": 1,
+          "priority": 0,
+          "effect": { "type": "damage_multiplier", "value": 1.25 }
+        },
+        {
+          "id": "warforged-gold-conjuration-speed",
+          "event": "action.schedule",
+          "conditions": [
+            { "path": "actor.racialPreferences.material", "op": "eq", "value": "gold" },
+            { "path": "action.damage.channel", "op": "eq", "value": "magical" }
+          ],
+          "interactionId": "race:warforged:gold-conjuration-speed",
+          "potency": 1,
+          "priority": 0,
+          "effect": { "type": "action_interval_multiplier", "value": 0.9 }
+        }
+      ],
+      "interactions": [
+        {
+          "id": "race:warforged:silver-cursed-damage",
+          "counterplay": "Evite confrontar um Warforged de Prata quando amaldiçoado."
+        },
+        {
+          "id": "race:warforged:silver-cursed-wounds",
+          "counterplay": "Feridas Dolorosas pode ser removida pelas operações de status usuais."
+        },
+        {
+          "id": "race:warforged:gold-magic-damage",
+          "counterplay": "Mitigue ou evite ataques mágicos de um Warforged de Ouro."
+        },
+        {
+          "id": "race:warforged:gold-conjuration-speed",
+          "counterplay": "Interromper a conjuração evita a ação acelerada."
+        }
+      ],
+      "requirements": [],
+      "properties": ["racial", "material", "construction"]
+    },
     "racialMechanics": {
       "features": [
         {
@@ -6251,6 +6341,11 @@
           "id": "advantage-2",
           "name": "Vantagem",
           "description": "crescimento de atributos físicos ocorre em marcos próprios de nível."
+        },
+        {
+          "id": "advantage-3",
+          "name": "Material Dominante",
+          "description": "Prata fere seres amaldiçoados; Ouro aprimora dano e velocidade de conjuração."
         },
         {
           "id": "disadvantage-1",
@@ -6265,6 +6360,21 @@
       ],
       "attributeBonuses": {},
       "attributeMultipliers": {},
+      "combatPreferences": [
+        {
+          "id": "material",
+          "name": "Material dominante",
+          "description": "Escolha uma vez o material inicial do projeto corporal. Prata: +50% de dano contra amaldiçoados e Feridas Dolorosas 7/3. Ouro: +25% de dano mágico e conjurações mágicas 10% mais rápidas. Ferro e Bronze não têm modificador numérico documentado.",
+          "options": [
+            { "id": "silver", "name": "Prata" },
+            { "id": "iron", "name": "Ferro" },
+            { "id": "bronze", "name": "Bronze" },
+            { "id": "gold", "name": "Ouro" }
+          ],
+          "defaultValue": "iron",
+          "lockedAfterSet": true
+        }
+      ],
       "mitigation": {},
       "damageReduction": 0,
       "regenerationPerAction": 0,

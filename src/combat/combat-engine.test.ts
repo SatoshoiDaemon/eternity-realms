@@ -20402,4 +20402,62 @@ describe('Yordle Polymorph in automatic combat', () => {
       expect.objectContaining({ id: 'core:terror', potency: 5, counter: 1 }),
     );
   });
+
+  it('applies Warforged Silver and Gold material properties to combat', () => {
+    const content = loadOfficialContent();
+    const materialTag = content.enemyTags.get('race:warforged-material-dominant')!;
+    const run = (material: string, channel: 'physical' | 'magical', cursed = false) => {
+      const action: CombatAction = {
+        ...strike,
+        id: `test:warforged-${material}-${channel}`,
+        intervalMs: 1_000,
+        damage: {
+          ...strike.damage!,
+          amount: 20,
+          channel,
+          origin: { kind: 'race', id: `test:warforged-${material}-${channel}` },
+        },
+      };
+      const attacker = actor('a-warforged', 'party', {
+        tags: [materialTag.id],
+        racialPreferences: { material },
+        actions: [action],
+        actionPriority: [action.id],
+      });
+      const target = actor('z-target', 'enemy', {
+        tags: cursed ? ['base:cursed'] : [],
+        hp: { current: 1_000, maximum: 1_000 },
+        actions: [],
+        nextEventAt: 1_000_000,
+      });
+      const state = advanceCombat(
+        createCombatState(
+          `warforged-${material}-${channel}`,
+          [attacker, target],
+          831,
+          {},
+          [...content.enemyTags.values()],
+          [...content.effects.values()] as unknown as CombatStatusDefinition[],
+        ),
+        0,
+      );
+      return {
+        actor: state.actors.find(({ id }) => id === attacker.id)!,
+        target: state.actors.find(({ id }) => id === target.id)!,
+        attack: state.log.find(({ targetId }) => targetId === target.id)!,
+      };
+    };
+
+    const silver = run('silver', 'physical', true);
+    expect(silver.attack.damageFinal).toBe(30);
+    expect(silver.target.effects).toContainEqual(
+      expect.objectContaining({ id: 'core:painful-wounds', potency: 7, counter: 3 }),
+    );
+
+    const gold = run('gold', 'magical');
+    const iron = run('iron', 'magical');
+    expect(gold.attack.damageFinal).toBe(25);
+    expect(iron.attack.damageFinal).toBe(20);
+    expect(gold.actor.nextEventAt).toBeLessThan(iron.actor.nextEventAt);
+  });
 });

@@ -1874,6 +1874,23 @@ describe('Eternity Realms navigation and play flow', () => {
     });
   });
 
+  it('lets a Warforged choose and lock its initial body material', async () => {
+    const state = gameWithCharacter('Cog');
+    state.character!.raceId = 'warforged';
+    const { repository } = await mountApp({ state, content: loadOfficialContent() });
+    tab('Personagem');
+
+    const silver = screen.getByRole('button', { name: 'Prata' });
+    fireEvent.click(silver);
+
+    await waitFor(() =>
+      expect(repository.state?.character?.racialPreferences?.material).toBe('silver'),
+    );
+    expect(screen.getByText('Esta escolha fica fixa após ser salva.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Ouro' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Prata' })).toBeEnabled();
+  });
+
   it('shows an active Warforged shutdown and its remaining duration on the character sheet', async () => {
     const state = gameWithCharacter('Aegis');
     state.character!.raceId = 'warforged';

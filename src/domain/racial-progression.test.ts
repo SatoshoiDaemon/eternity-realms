@@ -272,6 +272,29 @@ describe('racial combat preferences', () => {
     expect(selected.racialPreferences).toEqual({ demonObedience: 'defy' });
   });
 
+  it('locks a Warforged material after its initial project choice', () => {
+    const warforged = content.races.get('warforged')!;
+    const options = ['silver', 'iron', 'bronze', 'gold'];
+    const selected = selectRacialPreference(
+      character('warforged'),
+      warforged,
+      'material',
+      'silver',
+      options,
+    );
+
+    expect(selected.racialPreferences).toEqual({ material: 'silver' });
+    expect(selectRacialPreference(selected, warforged, 'material', 'silver', options)).toEqual(
+      selected,
+    );
+    expect(() => selectRacialPreference(selected, warforged, 'material', 'gold', options)).toThrow(
+      'is locked after selection',
+    );
+    expect(() =>
+      selectRacialPreference(selected, warforged, 'material', undefined, options),
+    ).toThrow('is locked after selection');
+  });
+
   it('rejects preferences for another race, undeclared keys, and invalid choices', () => {
     const demon = content.races.get('demon')!;
     expect(() =>

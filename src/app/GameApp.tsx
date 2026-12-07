@@ -3185,6 +3185,10 @@ export function GameApp({
                     >
                       <legend>{preference.name}</legend>
                       <p className="muted">{preference.description}</p>
+                      {preference.lockedAfterSet &&
+                        character.racialPreferences?.[preference.id] !== undefined && (
+                          <p className="muted">Esta escolha fica fixa após ser salva.</p>
+                        )}
                       <div className="category-rail">
                         {!preference.options && (
                           <button
@@ -3211,6 +3215,11 @@ export function GameApp({
                             className="category-chip"
                             type="button"
                             key={option.id}
+                            disabled={
+                              preference.lockedAfterSet === true &&
+                              character.racialPreferences?.[preference.id] !== undefined &&
+                              character.racialPreferences[preference.id] !== option.id
+                            }
                             aria-pressed={selected === option.id}
                             onClick={() =>
                               void updateCharacterAction((current) =>
@@ -3218,7 +3227,8 @@ export function GameApp({
                                   current,
                                   activeRace!,
                                   preference.id,
-                                  current.racialPreferences?.[preference.id] === option.id
+                                  current.racialPreferences?.[preference.id] === option.id &&
+                                    !preference.lockedAfterSet
                                     ? undefined
                                     : option.id,
                                   options.map(({ id }) => id),

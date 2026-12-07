@@ -78,6 +78,10 @@ export function selectRacialPreference(
   if (value !== undefined && !availableValues.includes(value)) {
     throw new Error(`Unavailable value for racial combat preference: ${value}.`);
   }
+  const savedValue = character.racialPreferences?.[preference.id];
+  if (preference.lockedAfterSet && savedValue !== undefined && value !== savedValue) {
+    throw new Error(`Racial combat preference ${preference.id} is locked after selection.`);
+  }
   const racialPreferences = { ...(character.racialPreferences ?? {}) };
   if (value === undefined) delete racialPreferences[preference.id];
   else racialPreferences[preference.id] = value;

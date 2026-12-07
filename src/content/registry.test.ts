@@ -46,6 +46,33 @@ describe('declarative content registry', () => {
     ).toBe(false);
   });
 
+  it('declares a one-time Warforged material preference with reusable combat effects', () => {
+    const warforged = loadOfficialContent().races.get('warforged')!;
+
+    expect(warforged.racialMechanics?.combatPreferences).toContainEqual(
+      expect.objectContaining({
+        id: 'material',
+        defaultValue: 'iron',
+        lockedAfterSet: true,
+        options: [
+          { id: 'silver', name: 'Prata' },
+          { id: 'iron', name: 'Ferro' },
+          { id: 'bronze', name: 'Bronze' },
+          { id: 'gold', name: 'Ouro' },
+        ],
+      }),
+    );
+    expect(warforged.combatTag?.modifiers.map(({ id }) => id)).toEqual(
+      expect.arrayContaining([
+        'warforged-silver-cursed-damage',
+        'warforged-silver-cursed-wounds',
+        'warforged-gold-magic-damage',
+        'warforged-gold-conjuration-speed',
+      ]),
+    );
+    expect(RaceSchema.safeParse(warforged).success).toBe(true);
+  });
+
   it('declares the Darkin kill reaction as a form-gated universal rule', () => {
     const darkin = loadOfficialContent().races.get('darkin')!;
     const tag = darkin.combatTag!;
