@@ -2408,6 +2408,24 @@ function expireEffects(state: CombatState, atMs: number): void {
     );
     reconcileStatusDerivedBars(actor);
     for (const effect of expired) {
+      const expirationAction: CombatAction = {
+        id: `system:status-expiration:${effect.id}`,
+        name: `Expiração de ${effect.id}`,
+        kind: 'support',
+        target: 'self',
+        intervalMs: 0,
+        accuracy: 100,
+      };
+      const reactions = runStatusAppliedReactions(
+        state,
+        actor,
+        actor,
+        expirationAction,
+        effect,
+        'status.removed',
+        null,
+        { cause: 'expired' },
+      );
       createLog(state, {
         timeMs: atMs,
         kind: 'action_skipped',
@@ -2418,9 +2436,14 @@ function expireEffects(state: CombatState, atMs: number): void {
         damageInitial: 0,
         damageFinal: 0,
         modifiers: [],
-        tagInteractions: [],
+        tagInteractions: reactions.rules.map((rule) => ({
+          tagId: rule.tagId,
+          ruleId: rule.ruleId,
+          interactionId: rule.interactionId,
+          reason: 'reação ao status expirado',
+        })),
         resourceChanges: [],
-        effectsApplied: [],
+        effectsApplied: reactions.applied,
         killed: false,
         message: `Efeito expirado: ${effect.id}.`,
       });
@@ -3464,7 +3487,7 @@ function runEffects(
       continue;
     }
     if (effect.type === 'status_remove') {
-      const removal = applyStatusRemoveReaction(defender, attacker, effect);
+      const removal = applyStatusRemoveReaction(state, defender, attacker, effect, action);
       if (removal.applied.length > 0) {
         if (hasTagUsageConstraint(effect)) recordTagEffectUse(defender, effect);
         applied.push(...removal.applied);
@@ -3640,33 +3663,57 @@ function runStatusAppliedReactions(
   target: CombatActor,
   action: CombatAction,
   status: AppliedCombatEffect,
+  event: 'status.applied' | 'status.removed' = 'status.applied',
+  remover: CombatActor | null = target,
+  eventDetails: Record<string, unknown> = {},
 ): { applied: string[]; rules: TagEffect[] } {
   const mechanics = resolveStatusMechanics(status, state.statusRegistry ?? CORE_STATUS_REGISTRY);
   const observedStatus = mechanics ? { ...status, mechanics } : status;
-  const context = {
-    actor: source,
-    source,
-    attacker: source,
-    target,
-    defender: target,
-    action,
-    status: observedStatus,
-  };
-  const rules = [
-    ...onlyAvailableTagEffects(
-      source,
-      evaluateTagEffects(source.tags, 'status.applied', context, state.tagRegistry),
-    ).map((rule) => ({ rule, owner: source, counterpart: target, statusHolder: target })),
-    ...onlyAvailableTagEffects(
-      target,
-      evaluateTagEffects(
-        target.tags,
-        'status.incoming',
-        { ...context, actor: target, source, attacker: source },
-        state.tagRegistry,
-      ),
-    ).map((rule) => ({ rule, owner: target, counterpart: source, statusHolder: target })),
-  ];
+  const removalSource = remover ?? undefined;
+  const context =
+    event === 'status.removed'
+      ? {
+          actor: source,
+          source: removalSource,
+          attacker: removalSource,
+          target: source,
+          defender: source,
+          statusHolder: source,
+          remover: removalSource,
+          action,
+          status: observedStatus,
+          ...eventDetails,
+        }
+      : {
+          actor: source,
+          source,
+          attacker: source,
+          target,
+          defender: target,
+          action,
+          status: observedStatus,
+        };
+  const rules =
+    event === 'status.removed'
+      ? onlyAvailableTagEffects(
+          source,
+          evaluateTagEffects(source.tags, event, context, state.tagRegistry),
+        ).map((rule) => ({ rule, owner: source, counterpart: target, statusHolder: source }))
+      : [
+          ...onlyAvailableTagEffects(
+            source,
+            evaluateTagEffects(source.tags, 'status.applied', context, state.tagRegistry),
+          ).map((rule) => ({ rule, owner: source, counterpart: target, statusHolder: target })),
+          ...onlyAvailableTagEffects(
+            target,
+            evaluateTagEffects(
+              target.tags,
+              'status.incoming',
+              { ...context, actor: target, source, attacker: source },
+              state.tagRegistry,
+            ),
+          ).map((rule) => ({ rule, owner: target, counterpart: source, statusHolder: target })),
+        ];
   const applied: string[] = [];
   const used: TagEffect[] = [];
   for (const { rule, owner, counterpart, statusHolder } of rules) {
@@ -4502,7 +4549,7 @@ function applyAttackOutcomeStatusReactions(
       applied.push(...exchange.applied);
       rules.push(...exchange.rules);
     } else if (effect.type === 'status_remove') {
-      const removal = applyStatusRemoveReaction(owner, counterpart, effect);
+      const removal = applyStatusRemoveReaction(state, owner, counterpart, effect, action);
       if (removal.applied.length === 0) continue;
       if (hasTagUsageConstraint(effect)) recordTagEffectUse(owner, effect);
       applied.push(...removal.applied);
@@ -5519,7 +5566,7 @@ function runActionUsedReactions(
       continue;
     }
     if (effect.type === 'status_remove') {
-      const removal = applyStatusRemoveReaction(actor, target, effect);
+      const removal = applyStatusRemoveReaction(state, actor, target, effect, action);
       if (removal.applied.length > 0) {
         applied.push(...removal.applied);
         if (hasTagUsageConstraint(effect)) recordTagEffectUse(actor, effect);
@@ -5767,9 +5814,11 @@ function applyStatusExchangeReaction(
 }
 
 function applyStatusRemoveReaction(
+  state: CombatState,
   owner: CombatActor,
   counterpart: CombatActor,
   effect: TagEffect,
+  action: CombatAction,
 ): { applied: string[]; rules: TagEffect[] } {
   const value = effect.value as {
     target: 'owner' | 'counterpart';
@@ -5784,9 +5833,15 @@ function applyStatusRemoveReaction(
       (!value.source ||
         (candidate.source?.kind === value.source.kind && candidate.source.id === value.source.id)),
   );
+  const reactions = removed.map((status) =>
+    runStatusAppliedReactions(state, statusOwner, owner, action, status, 'status.removed'),
+  );
   return {
-    applied: removed.map(({ id }) => `status-removed:${statusOwner.id}:${id}`),
-    rules: removed.length > 0 ? [effect] : [],
+    applied: [
+      ...removed.map(({ id }) => `status-removed:${statusOwner.id}:${id}`),
+      ...reactions.flatMap(({ applied }) => applied),
+    ],
+    rules: removed.length > 0 ? [effect, ...reactions.flatMap(({ rules }) => rules)] : [],
   };
 }
 
@@ -5822,7 +5877,7 @@ function runOutgoingStatusReactions(
       }
       continue;
     }
-    const removal = applyStatusRemoveReaction(actor, target, effect);
+    const removal = applyStatusRemoveReaction(state, actor, target, effect, action);
     if (removal.applied.length > 0) {
       applied.push(...removal.applied);
       if (hasTagUsageConstraint(effect)) recordTagEffectUse(actor, effect);

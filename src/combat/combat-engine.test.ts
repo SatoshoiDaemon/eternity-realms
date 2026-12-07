@@ -13422,6 +13422,119 @@ describe('deterministic event combat', () => {
     );
   });
 
+  it('reacts to a removed status through the universal combat event', () => {
+    const tagId = 'test:status-removed-reaction';
+    const tag = reactionTag(tagId, [
+      reactionRule(
+        `${tagId}:remove-marker`,
+        'action.used',
+        'status_remove',
+        { target: 'owner', statusId: 'test:removed-trigger' },
+        [],
+      ),
+      reactionRule(
+        `${tagId}:gain-charge`,
+        'status.removed',
+        'status_stack',
+        {
+          status: { id: 'core:charge', category: 'buff', potency: 1, counter: 2 },
+          potencyPerTrigger: 1,
+          sourcePath: 'actor.id',
+        },
+        [{ path: 'status.id', op: 'eq', value: 'test:removed-trigger' }],
+      ),
+    ]);
+    const carrier = actor('a-status-removal-reactor', 'party', {
+      tags: [tagId],
+      effects: [
+        {
+          id: 'test:removed-trigger',
+          category: 'racial',
+          potency: 1,
+          counter: 1,
+          sourceActorId: 'a-status-removal-reactor',
+        },
+      ],
+    });
+    const target = actor('z-status-removal-target', 'enemy', {
+      actions: [],
+      nextEventAt: 10_000,
+    });
+    const result = advanceCombat(
+      createCombatState(
+        'status-removed-reaction',
+        [carrier, target],
+        43,
+        {},
+        loadTagRegistry([...BASE_ENEMY_TAGS, tag]),
+      ),
+      0,
+    );
+
+    expect(result.actors.find(({ id }) => id === carrier.id)?.effects).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: 'core:charge', potency: 1, counter: 2 }),
+      ]),
+    );
+    expect(result.actors.find(({ id }) => id === carrier.id)?.effects).not.toContainEqual(
+      expect.objectContaining({ id: 'test:removed-trigger' }),
+    );
+  });
+
+  it('reacts to a status that expires through the universal combat event', () => {
+    const tagId = 'test:status-expired-reaction';
+    const tag = reactionTag(tagId, [
+      reactionRule(
+        `${tagId}:gain-charge`,
+        'status.removed',
+        'status_stack',
+        {
+          status: { id: 'core:charge', category: 'buff', potency: 1, counter: 2 },
+          potencyPerTrigger: 1,
+          sourcePath: 'actor.id',
+        },
+        [
+          { path: 'status.id', op: 'eq', value: 'test:expiring-trigger' },
+          { path: 'cause', op: 'eq', value: 'expired' },
+        ],
+      ),
+    ]);
+    const expiring = actor('a-status-expiry-reactor', 'party', {
+      tags: [tagId],
+      effects: [
+        {
+          id: 'test:expiring-trigger',
+          category: 'racial',
+          potency: 1,
+          counter: 1,
+          expiresAt: 1_000,
+          sourceActorId: 'a-status-expiry-reactor',
+        },
+      ],
+    });
+    const target = actor('z-status-expiry-target', 'enemy', {
+      actions: [],
+      nextEventAt: 10_000,
+    });
+    const result = advanceCombat(
+      createCombatState(
+        'status-expired-reaction',
+        [expiring, target],
+        43,
+        {},
+        loadTagRegistry([...BASE_ENEMY_TAGS, tag]),
+      ),
+      1_000,
+    );
+
+    expect(result.actors.find(({ id }) => id === expiring.id)?.effects).toContainEqual(
+      expect.objectContaining({ id: 'core:charge', potency: 1, counter: 1 }),
+    );
+    expect(result.actors.find(({ id }) => id === expiring.id)?.effects).not.toContainEqual(
+      expect.objectContaining({ id: 'test:expiring-trigger' }),
+    );
+  });
+
   it('runs status exchanges and counterpart removals on received-damage reactions', () => {
     const tagId = 'test:damage-received-status-operations';
     const tag = reactionTag(tagId, [

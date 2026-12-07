@@ -752,3 +752,10 @@ O jogo ainda não possui diálogos nem ações sociais que usem linguagem. Para 
 - `actorTags` é uma extensão opcional e genérica das preferências raciais. O registry do portador recebe a tag da arma a partir dos dados raciais e o núcleo processa eventos universais, sem uma condição pelo ID `intelligent-weapon`.
 - Carga e sequência de falhas usam `combatOnly:true`, então desaparecem ao encerrar a luta; saves antigos continuam válidos sem esses status opcionais. A reconciliação offline usa o mesmo motor de combate e as mesmas regras declarativas.
 - `status_exchange` pode consumir potência parcial ou total, entregar recompensas a ator/alvo, respeitar imunidades e disparar reações de status aplicados. `status_remove` remove um estado por ID e, opcionalmente, origem. As operações são compartilhadas em eventos de ação, dano e resultado de ataque, preservando a migração gradual do efeito legado `damage.dealt`.
+
+## Decisão executada — evento de combate `status.removed` (07/12/2026)
+
+- Uma remoção bem-sucedida pela operação universal `status_remove` emite `status.removed` para a entidade que perdeu o status. O contexto inclui o efeito removido, a ação que causou a remoção e a entidade que removeu, para que as condições consultem essas informações sem lógica específica por raça.
+- O evento reutiliza o executor de reações de status e o registry universal de tags. Reações podem aplicar operações já suportadas, incluindo `status_stack`; status aplicados por uma reação continuam emitindo `status.applied` normalmente.
+- A expiração natural em combate também emite `status.removed`, sem atribuir um combatente como removedor; as condições recebem `cause: expired`. O evento de expiração é registrado junto com os efeitos reativos no log da luta.
+- Esta integração cobre remoções por `status_remove` e expiração natural. Limpezas internas feitas por outros caminhos ainda precisam convergir para o mesmo evento, portanto o suporte geral a `status.removed` permanece parcial.
