@@ -1655,4 +1655,4 @@ O alcance é configurado como 10 unidades de distância Manhattan do tabuleiro, 
 
 #### Validação técnica — INIMIGO MORRENDO
 
-APK debug local gerado com Gradle 8.14.3; o workflow de Android será registrado após publicar este commit. A Fase 4.1 continua em andamento.
+APK debug local gerado com Gradle 8.14.3. O workflow Android [47870079071](https://github.com/SatoshoiDaemon/eternity-realms/actions/runs/47870079071) passou; o [artefato APK](https://github.com/SatoshoiDaemon/eternity-realms/actions/runs/47870079071/artifacts/16082991963) tem 10.681.397 bytes, digest SHA-256 `c54f622b4daa78d18423c3874ef8f46be15e1694743d0bbd2e67afd8c9acf5d0` e expira em 21/12/2026. A Fase 4.1 continua em andamento.
