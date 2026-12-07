@@ -177,7 +177,10 @@
       "Yordle executa teleporte curto individual, voo, caminhada em paredes e Atordoamento por ataques de força massiva; distância e frequência do teleporte são configuráveis.",
       "Inocência Obrigatória Yordle preserva pelo menos 50% do HP máximo do alvo; ataques comuns podem matar agressores que feriram o grupo, enquanto ações raciais continuam não letais.",
       "A Maldição do Nome Verdadeiro é jogável: registrar um nome aprendido habilita a ação automática, Sora aparece na expedição de Apexia, torna-se aliada ao ser reconhecida e é libertada quando seu mestre morre; a ficha racial e as sessões offline preservam a mecânica.",
-      "Warforged: perder estritamente mais de 80% do HP máximo em uma luta executa Kernel Panic/Thermal Throttling, pausa encontros seguintes por 12 horas e os retoma se a expedição ainda estiver ativa, persiste o prazo offline e aparece na ficha racial; valores ausentes para dano pesado/carga energética continuam configuráveis e pendentes."
+      "Warforged: perder estritamente mais de 80% do HP máximo em uma luta executa Kernel Panic/Thermal Throttling, pausa encontros seguintes por 12 horas e os retoma se a expedição ainda estiver ativa, persiste o prazo offline e aparece na ficha racial; valores ausentes para dano pesado/carga energética continuam configuráveis e pendentes.",
+      "O evento universal combat.kill dispara regras declarativas após eliminações por dano direto, reações, encadeamentos e status periódicos; suporta renovação de Duração e áreas de efeitos, integradas ao motor existente de status e imunidades.",
+      "INIMIGO MORRENDO do Darkin executa: durante Destruidor de Mundos, eliminar uma entidade restaura a transformação para sete turnos e aplica Terror 5/1 a inimigos num alcance inicial configurável de 10 unidades.",
+      "A ficha do Darkin explica a renovação de Destruidor de Mundos e o Terror causado pelas eliminações; a matriz distingue essa mecânica funcional das lacunas restantes da raça."
     ],
     "improved": [
       "Interface adaptada para telas Android e áreas seguras do sistema.",

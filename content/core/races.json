@@ -11561,8 +11561,61 @@
       "arma Darkin deve ser principal."
     ],
     "source": "Notion: Eternity Realms — Sistemas originais do RP (2026-11-08; atualização de Kitsune/2026-11-08)",
-    "adaptationNotes": "Texto canônico resumido; os efeitos marcados como incompletos ou ambíguos permanecem sem valores inventados. A adaptação mecânica aparece em combatTags e activityBonuses. Ficha da raça exposta no perfil e mecânicas quantitativas implementadas em racialMechanics, combatTag e efeitos universais.",
+    "adaptationNotes": "Texto canônico resumido; os efeitos marcados como incompletos ou ambíguos permanecem sem valores inventados. A adaptação mecânica aparece em combatTags e activityBonuses. Ficha da raça exposta no perfil e mecânicas quantitativas implementadas em racialMechanics, combatTag e efeitos universais. Enquanto a forma Destruidor de Mundos está ativa, cada eliminação restaura sua duração para sete turnos e aplica Terror 5/1 a inimigos num raio inicial configurável de 10 unidades; a ficha não define distância nem unidade de combate.",
     "combatTags": ["base:undead", "base:vampiric"],
+    "combatTag": {
+      "id": "race:darkin-world-destroyer",
+      "category": "behavior",
+      "name": "INIMIGO MORRENDO",
+      "description": "Durante a forma Destruidor de Mundos, eliminar uma entidade restaura a duração da transformação e aterroriza inimigos próximos.",
+      "origin": "Notion: Eternity Realms — Sistemas originais do RP — Darkins (2026-11-08)",
+      "activationConditions": ["o Darkin elimina uma entidade durante Destruidor de Mundos"],
+      "eventsObserved": ["combat.kill"],
+      "modifiers": [
+        {
+          "id": "darkin-world-destroyer-refresh-on-kill",
+          "event": "combat.kill",
+          "conditions": [{ "path": "actor.racialForm", "op": "eq", "value": "world-destroyer" }],
+          "interactionId": "race:darkin:world-destroyer-refresh",
+          "potency": 1,
+          "priority": 100,
+          "effect": {
+            "type": "status_duration_refresh",
+            "value": { "statusId": "core:darkin-world-destroyer-form", "counter": 7 }
+          }
+        },
+        {
+          "id": "darkin-world-destroyer-fear-on-kill",
+          "event": "combat.kill",
+          "conditions": [{ "path": "actor.racialForm", "op": "eq", "value": "world-destroyer" }],
+          "interactionId": "race:darkin:world-destroyer-fear",
+          "potency": 5,
+          "priority": 90,
+          "effect": {
+            "type": "area_effect",
+            "value": {
+              "range": 10,
+              "scope": "opposing_side",
+              "statuses": [
+                { "id": "core:terror", "category": "control", "potency": 5, "counter": 1 }
+              ]
+            }
+          }
+        }
+      ],
+      "interactions": [
+        {
+          "id": "race:darkin:world-destroyer-refresh",
+          "counterplay": "A transformação não se prolonga se o Darkin não eliminar uma entidade durante sua duração."
+        },
+        {
+          "id": "race:darkin:world-destroyer-fear",
+          "counterplay": "Evite eliminações próximas durante a forma Destruidor de Mundos ou aplique imunidade a Terror."
+        }
+      ],
+      "requirements": [],
+      "properties": ["racial", "transformation", "area-control"]
+    },
     "combatStartEffects": [
       {
         "id": "core:confusion",
@@ -11592,7 +11645,7 @@
         {
           "id": "advantage-4",
           "name": "Vantagem",
-          "description": "O Destruidor de Mundos transforma por sete turnos."
+          "description": "Destruidor de Mundos concede +50% aos atributos físicos por sete turnos; eliminações restauram a duração e aplicam Terror 5/1 aos inimigos próximos."
         },
         {
           "id": "disadvantage-1",

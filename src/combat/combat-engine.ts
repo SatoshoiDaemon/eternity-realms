@@ -4265,13 +4265,70 @@ function processDamageReactions(
         targetId: target.id,
         actionId: chainedAction.id,
       });
-      if (chained.killed) triggerDeathBurst(state, target);
+      if (chained.killed) triggerDeathBurst(state, target, attacker, chainedAction);
     }
     recordTagEffectUse(defender, effect);
   }
 }
 
-function triggerDeathBurst(state: CombatState, dead: CombatActor): void {
+function triggerCombatKillReactions(
+  state: CombatState,
+  killer: CombatActor,
+  dead: CombatActor,
+  action?: CombatAction,
+): void {
+  if (killer.state !== 'alive') return;
+  const context = {
+    actor: actorView(killer, state.actors),
+    source: actorView(killer, state.actors),
+    target: actorView(dead, state.actors),
+    defeated: dead,
+    action,
+    environment: state.environment,
+  };
+  const effects = onlyAvailableTagEffects(
+    killer,
+    evaluateTagEffects(killer.tags, 'combat.kill', context, state.tagRegistry),
+  );
+  for (const effect of effects) {
+    if (effect.type === 'status_duration_refresh' && typeof effect.value === 'object') {
+      const refresh = effect.value as { statusId?: unknown; counter?: unknown };
+      if (typeof refresh.statusId !== 'string' || typeof refresh.counter !== 'number') continue;
+      const active = killer.effects.find(({ id }) => id === refresh.statusId);
+      if (!active || active.persistent) continue;
+      const mechanics = resolveStatusMechanics(
+        active,
+        state.statusRegistry ?? CORE_STATUS_REGISTRY,
+      );
+      const duration = Math.min(
+        mechanics?.maxDuration ?? MAX_STATUS_VALUE,
+        Math.max(1, Math.floor(refresh.counter)),
+      );
+      active.counter = Math.max(active.counter ?? 1, duration);
+      if (mechanics?.durationUnit !== 'turns' && active.expiresAt !== undefined) {
+        active.expiresAt = Math.max(active.expiresAt, state.nowMs + duration * 1_000);
+      }
+      active.skipTurnAtActionCount = (killer.actionsTaken ?? 0) + 1;
+      state.log.at(-1)?.effectsApplied.push(`duration-refreshed:${active.id}`);
+      state.log.at(-1)?.tagInteractions.push(...interactionLogs([effect]));
+      if (hasTagUsageConstraint(effect)) recordTagEffectUse(killer, effect);
+    } else if (effect.type === 'area_effect') {
+      const applied = applyAreaEffect(state, killer, effect, action);
+      if (applied.length === 0) continue;
+      state.log.at(-1)?.effectsApplied.push(...applied);
+      state.log.at(-1)?.tagInteractions.push(...interactionLogs([effect]));
+      if (hasTagUsageConstraint(effect)) recordTagEffectUse(killer, effect);
+    }
+  }
+}
+
+function triggerDeathBurst(
+  state: CombatState,
+  dead: CombatActor,
+  killer: CombatActor,
+  action: CombatAction,
+): void {
+  triggerCombatKillReactions(state, killer, dead, action);
   for (const actor of state.actors) {
     const released = removeActorEffects(
       actor,
@@ -4341,7 +4398,7 @@ function triggerDeathBurst(state: CombatState, dead: CombatActor): void {
         targetId: target.id,
         actionId: action.id,
       });
-      if (result.killed) triggerDeathBurst(state, target);
+      if (result.killed) triggerDeathBurst(state, target, dead, action);
     }
   }
 }
@@ -4442,7 +4499,7 @@ function runCounterattack(
     targetId: attacker.id,
     actionId: action.id,
   });
-  if (entry.killed) triggerDeathBurst(state, attacker);
+  if (entry.killed) triggerDeathBurst(state, attacker, defender, action);
 }
 
 function applyAttackOutcomeStatusReactions(
@@ -4650,7 +4707,7 @@ function processStatusTicks(state: CombatState, atMs: number): void {
         actionId: action.id,
         message: `${effect.id} causa ${result.damageFinal} de dano a ${target.name}.`,
       });
-      if (result.killed) triggerDeathBurst(state, target);
+      if (result.killed) triggerDeathBurst(state, target, source, action);
       const current = target.effects.find((candidate) => candidate.id === effect.id)!;
       current.nextTickAt = effect.nextTickAt! + effect.tickIntervalMs;
       if (result.killed) break;
@@ -4939,7 +4996,7 @@ function processStatusMechanics(
           actionId: statusAction.id,
           message: `${effect.id} causa ${result.damageFinal} de dano a ${target.name}.`,
         });
-        if (result.killed) triggerDeathBurst(state, target);
+        if (result.killed) triggerDeathBurst(state, target, source, statusAction);
       } else if (operation.operation === 'resource_drain') {
         const changes: CombatLogEntry['resourceChanges'] = [];
         for (const [resource, before] of Object.entries(target.energy)) {
@@ -5822,7 +5879,7 @@ function processAction(state: CombatState, actor: CombatActor): void {
           actionLog,
         );
       }
-      if (targetEntry.killed) triggerDeathBurst(state, targetActor);
+      if (targetEntry.killed) triggerDeathBurst(state, targetActor, actor, action);
       if (targetEntry.evaded || targetEntry.blocked) {
         const outcomeEvent = targetEntry.blocked ? 'attack.blocked' : 'attack.evaded';
         const outcomeOwner = targetEntry.blocked ? targetActor : actor;

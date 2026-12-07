@@ -46,6 +46,40 @@ describe('declarative content registry', () => {
     ).toBe(false);
   });
 
+  it('declares the Darkin kill reaction as a form-gated universal rule', () => {
+    const darkin = loadOfficialContent().races.get('darkin')!;
+    const tag = darkin.combatTag!;
+
+    expect(tag).toMatchObject({
+      id: 'race:darkin-world-destroyer',
+      eventsObserved: ['combat.kill'],
+      modifiers: [
+        expect.objectContaining({
+          id: 'darkin-world-destroyer-refresh-on-kill',
+          event: 'combat.kill',
+          conditions: [{ path: 'actor.racialForm', op: 'eq', value: 'world-destroyer' }],
+          effect: {
+            type: 'status_duration_refresh',
+            value: { statusId: 'core:darkin-world-destroyer-form', counter: 7 },
+          },
+        }),
+        expect.objectContaining({
+          id: 'darkin-world-destroyer-fear-on-kill',
+          event: 'combat.kill',
+          effect: {
+            type: 'area_effect',
+            value: expect.objectContaining({
+              range: 10,
+              scope: 'opposing_side',
+              statuses: [{ id: 'core:terror', category: 'control', potency: 5, counter: 1 }],
+            }),
+          },
+        }),
+      ],
+    });
+    expect(RaceSchema.safeParse(darkin).success).toBe(true);
+  });
+
   it('ships a discoverable Kitsune true name on an encounter players can enter', () => {
     const content = loadOfficialContent();
     const kitsune = content.enemies.get('core:p4-kitsune-sora');

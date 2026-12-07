@@ -713,3 +713,11 @@ O jogo ainda não possui diálogos nem ações sociais que usem linguagem. Para 
 - O prazo absoluto começa no fim da luta, usando o relógio do mundo. A expedição avança sem encontros durante a janela e retoma se ainda houver duração depois das 12 horas; o prazo é salvo na extensão declarada pela raça, bloqueia atividades novas e cancela uma sessão enfileirada que começaria durante a inatividade.
 - Dano pesado e carga energética alta também aparecem como causas canônicas, mas não têm quantificação. A implementação não inventa limiares para eles; continuam explicitamente pendentes e poderão ser declarados no mesmo contrato genérico quando houver valores configuráveis.
 - O contrato em `racialMechanics.combatShutdown` é reutilizável por raças e mods, e a ficha mostra rótulo, motivo, horário de retorno e tempo restante. O save adiciona somente um prazo absoluto opcional, preservando compatibilidade com personagens antigos.
+
+## Decisão executada — INIMIGO MORRENDO do Darkin (07/12/2026)
+
+- A ficha canônica renova Destruidor de Mundos em cada eliminação e aterroriza entidades em “10 m”, mas a grade de combate não define metros por unidade. O conteúdo configura alcance Manhattan de 10 unidades como valor inicial; o alcance continua em JSON.
+- O evento reutilizável `combat.kill` dispara depois de uma morte causada por dano direto, reação, encadeamento ou status periódico. Regras desse evento aceitam renovação declarativa de status e áreas de efeitos; o Darkin exige que `racialForm` seja `world-destroyer`.
+- Cada eliminação restaura a Duração para sete turnos. A área aplica Terror 5/1 a inimigos vivos no alcance. A renovação preserva a Duração no turno da eliminação, e a área segue o pipeline comum de imunidades e duplicidade de efeitos.
+- A seleção da forma já existe na ficha e fica disponível no nível 1 porque a ficha não declara requisito. Potência 70/7, corpo/hospedeiro, limites da arma e efeitos anti-vida continuam sem implementação até uma adaptação específica preservar o texto canônico.
+- `combat.kill`, `status_duration_refresh` e `area_effect` são operações/eventos declarativos sem condicionais de raça no motor. Outras raças e mods podem reutilizar o mesmo gatilho.

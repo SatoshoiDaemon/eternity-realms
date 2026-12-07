@@ -777,14 +777,26 @@ const tagRuleSchema = z
       });
     }
     if (
-      rule.effect.type === 'area_effect' &&
-      rule.event !== 'environment.tick' &&
-      rule.event !== 'action.used' &&
-      rule.event !== 'damage.received'
+      rule.event === 'combat.kill' &&
+      rule.effect.type !== 'status_duration_refresh' &&
+      rule.effect.type !== 'area_effect'
     ) {
       context.addIssue({
         code: 'custom',
-        message: 'Area effects must run on environment.tick, action.used, or damage.received.',
+        message: 'Combat-kill reactions must refresh a status or apply a reusable area effect.',
+      });
+    }
+    if (
+      rule.effect.type === 'area_effect' &&
+      rule.event !== 'environment.tick' &&
+      rule.event !== 'action.used' &&
+      rule.event !== 'damage.received' &&
+      rule.event !== 'combat.kill'
+    ) {
+      context.addIssue({
+        code: 'custom',
+        message:
+          'Area effects must run on environment.tick, action.used, damage.received, or combat.kill.',
       });
     }
     if (rule.effect.type === 'nonlethal_target' && rule.event !== 'attack.outgoing') {

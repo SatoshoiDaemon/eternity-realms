@@ -20114,4 +20114,292 @@ describe('Yordle Polymorph in automatic combat', () => {
       retainsCharge: false,
     });
   });
+
+  it('runs declarative combat.kill effects for the killer after a lethal hit', () => {
+    const content = loadOfficialContent();
+    const killRules = reactionTag('race:test-kill-reactor', [
+      reactionRule(
+        'race:test-kill-reactor:refresh',
+        'combat.kill',
+        'status_duration_refresh',
+        { statusId: 'test:kill-form', counter: 7 },
+        [],
+      ),
+      reactionRule(
+        'race:test-kill-reactor:fear',
+        'combat.kill',
+        'area_effect',
+        {
+          range: 3,
+          scope: 'opposing_side',
+          statuses: [{ id: 'core:terror', category: 'control', potency: 5, counter: 1 }],
+        },
+        [],
+      ),
+    ]);
+    const killer = actor('a-killer', 'party', {
+      tags: [killRules.id],
+      actions: [
+        {
+          ...strike,
+          id: 'test:kill',
+          damage: {
+            ...strike.damage!,
+            amount: 100,
+            origin: { kind: 'race', id: 'test:kill' },
+          },
+        },
+      ],
+      actionPriority: ['test:kill'],
+      effects: [{ id: 'test:kill-form', category: 'transformation', potency: 1, counter: 1 }],
+    });
+    const prey = actor('z-prey', 'enemy', {
+      hp: { current: 1, maximum: 100 },
+      actions: [],
+      nextEventAt: 1_000,
+    });
+    const nearbyEnemy = actor('zz-nearby', 'enemy', {
+      hp: { current: 100, maximum: 100 },
+      actions: [],
+      position: { x: 2, y: 0 },
+      nextEventAt: 1_000,
+    });
+
+    const result = advanceCombat(
+      createCombatState(
+        'combat-kill-reactor',
+        [killer, prey, nearbyEnemy],
+        828,
+        {},
+        [...content.enemyTags.values(), killRules],
+        [...content.effects.values()] as unknown as CombatStatusDefinition[],
+      ),
+      0,
+    );
+
+    expect(result.log.some(({ targetId, killed }) => targetId === prey.id && killed)).toBe(true);
+    expect(result.actors.find(({ id }) => id === killer.id)?.effects).toContainEqual(
+      expect.objectContaining({ id: 'test:kill-form', counter: 7 }),
+    );
+    expect(result.actors.find(({ id }) => id === nearbyEnemy.id)?.effects).toContainEqual(
+      expect.objectContaining({ id: 'core:terror', potency: 5, counter: 1 }),
+    );
+  });
+
+  it('skips invalid, absent, and persistent refresh targets while extending expiring statuses', () => {
+    const content = loadOfficialContent();
+    const refreshRules = reactionTag('race:test-kill-refresh-guards', [
+      reactionRule(
+        'test:kill-invalid-refresh',
+        'combat.kill',
+        'status_duration_refresh',
+        { statusId: 42, counter: 0 },
+        [],
+      ),
+      reactionRule(
+        'test:kill-missing-refresh',
+        'combat.kill',
+        'status_duration_refresh',
+        { statusId: 'test:missing-form', counter: 7 },
+        [],
+      ),
+      reactionRule(
+        'test:kill-persistent-refresh',
+        'combat.kill',
+        'status_duration_refresh',
+        { statusId: 'test:persistent-form', counter: 7 },
+        [],
+      ),
+      reactionRule(
+        'test:kill-expiring-refresh',
+        'combat.kill',
+        'status_duration_refresh',
+        { statusId: 'test:expiring-form', counter: 7 },
+        [],
+        1,
+      ),
+      reactionRule(
+        'test:kill-empty-area',
+        'combat.kill',
+        'area_effect',
+        {
+          range: 0,
+          scope: 'opposing_side',
+          statuses: [{ id: 'core:terror', category: 'control', potency: 1, counter: 1 }],
+        },
+        [],
+      ),
+      reactionRule(
+        'test:kill-limited-area',
+        'combat.kill',
+        'area_effect',
+        {
+          range: 3,
+          scope: 'opposing_side',
+          statuses: [{ id: 'core:terror', category: 'control', potency: 2, counter: 1 }],
+        },
+        [],
+        1,
+      ),
+      reactionRule(
+        'test:kill-unsupported-stack',
+        'combat.kill',
+        'status_stack',
+        { statusId: 'core:blessing', potency: 1, counter: 1 },
+        [],
+      ),
+    ]);
+    const killer = actor('a-refresh-killer', 'party', {
+      tags: [refreshRules.id],
+      actions: [
+        {
+          ...strike,
+          id: 'test:refresh-kill',
+          damage: {
+            ...strike.damage!,
+            amount: 100,
+            origin: { kind: 'race', id: 'test:refresh-kill' },
+          },
+        },
+      ],
+      actionPriority: ['test:refresh-kill'],
+    });
+    const victim = actor('z-refresh-victim', 'enemy', {
+      hp: { current: 1, maximum: 100 },
+      actions: [],
+      nextEventAt: 1_000,
+    });
+    const nearbyEnemy = actor('zz-refresh-nearby', 'enemy', {
+      actions: [],
+      position: { x: 2, y: 0 },
+      nextEventAt: 1_000,
+    });
+    const distantEnemy = actor('zzz-refresh-distant', 'enemy', {
+      actions: [],
+      position: { x: 20, y: 0 },
+      nextEventAt: 1_000,
+    });
+    const state = createCombatState(
+      'kill-refresh-guards',
+      [killer, victim, nearbyEnemy, distantEnemy],
+      830,
+      {},
+      [refreshRules],
+      [...content.effects.values()] as unknown as CombatStatusDefinition[],
+    );
+    const activeKiller = state.actors.find(({ id }) => id === killer.id)!;
+    activeKiller.effects = [
+      {
+        id: 'test:persistent-form',
+        category: 'transformation',
+        potency: 1,
+        counter: 1,
+        persistent: true,
+      },
+      { id: 'test:expiring-form', category: 'transformation', potency: 1, expiresAt: 1_000 },
+    ];
+    state.statusRegistry = undefined as unknown as CombatStatusDefinition[];
+
+    const result = advanceCombat(state, 0);
+    const refreshed = result.actors.find(({ id }) => id === killer.id)!;
+
+    expect(refreshed.effects).toContainEqual(
+      expect.objectContaining({ id: 'test:persistent-form', counter: 1, persistent: true }),
+    );
+    expect(refreshed.effects).toContainEqual(
+      expect.objectContaining({ id: 'test:expiring-form', counter: 7, expiresAt: 7_000 }),
+    );
+    expect(refreshed.tagUseCounts?.['test:kill-expiring-refresh']).toBe(1);
+    expect(refreshed.tagUseCounts?.['test:kill-limited-area']).toBe(1);
+    expect(result.actors.find(({ id }) => id === nearbyEnemy.id)?.effects).toContainEqual(
+      expect.objectContaining({ id: 'core:terror', potency: 2, counter: 1 }),
+    );
+    expect(result.actors.find(({ id }) => id === distantEnemy.id)?.effects).not.toContainEqual(
+      expect.objectContaining({ id: 'core:terror' }),
+    );
+    expect(refreshed.effects).not.toContainEqual(expect.objectContaining({ id: 'core:blessing' }));
+  });
+
+  it('extends the Darkin World Destroyer form and terrifies enemies on a kill', () => {
+    const content = loadOfficialContent();
+    const race = content.races.get('darkin')!;
+    const darkin = createCharacterCombatActor(
+      {
+        ...createCharacter({
+          id: 'darkin-world-destroyer',
+          name: 'Darkin',
+          raceId: 'darkin',
+          classId: 'wanderer',
+        }),
+        racialForm: 'world-destroyer',
+      },
+      content.items,
+      { accuracy: 1, intervalMs: 1_000 },
+      [],
+      race,
+    );
+    darkin.id = 'a-darkin';
+    darkin.side = 'party';
+    darkin.actions = [
+      {
+        ...strike,
+        id: 'test:darkin-kill',
+        damage: {
+          ...strike.damage!,
+          amount: 100,
+          origin: { kind: 'race', id: 'test:darkin-kill' },
+        },
+      },
+    ];
+    darkin.actionPriority = ['test:darkin-kill'];
+    darkin.effects = darkin.effects.map((effect) =>
+      effect.id === 'core:darkin-world-destroyer-form' ? { ...effect, counter: 1 } : effect,
+    );
+    expect(darkin.racialForm).toBe('world-destroyer');
+    expect(darkin.tags).toContain('race:darkin-world-destroyer');
+    expect(content.enemyTags.has('race:darkin-world-destroyer')).toBe(true);
+    expect(darkin.effects).toContainEqual(
+      expect.objectContaining({ id: 'core:darkin-world-destroyer-form', counter: 1 }),
+    );
+    const prey = actor('z-prey', 'enemy', {
+      hp: { current: 1, maximum: 100 },
+      actions: [],
+      nextEventAt: 1_000,
+    });
+    const nearbyEnemy = actor('zz-nearby', 'enemy', {
+      hp: { current: 100, maximum: 100 },
+      actions: [],
+      position: { x: 2, y: 0 },
+      nextEventAt: 1_000,
+    });
+
+    const initial = createCombatState(
+      'darkin-world-destroyer-kill',
+      [darkin, prey, nearbyEnemy],
+      829,
+      {},
+      [...content.enemyTags.values()],
+      [...content.effects.values()] as unknown as CombatStatusDefinition[],
+    );
+    expect(initial.actors.find(({ id }) => id === darkin.id)?.effects).toContainEqual(
+      expect.objectContaining({
+        id: 'core:darkin-world-destroyer-form',
+        counter: 1,
+        persistent: false,
+      }),
+    );
+    const result = advanceCombat(initial, 0);
+
+    expect(
+      result.log.some(({ effectsApplied }) =>
+        effectsApplied.includes('duration-refreshed:core:darkin-world-destroyer-form'),
+      ),
+    ).toBe(true);
+    expect(result.actors.find(({ id }) => id === darkin.id)?.effects).toContainEqual(
+      expect.objectContaining({ id: 'core:darkin-world-destroyer-form', counter: 7 }),
+    );
+    expect(result.actors.find(({ id }) => id === nearbyEnemy.id)?.effects).toContainEqual(
+      expect.objectContaining({ id: 'core:terror', potency: 5, counter: 1 }),
+    );
+  });
 });

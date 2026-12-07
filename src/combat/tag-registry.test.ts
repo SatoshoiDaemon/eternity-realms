@@ -1581,6 +1581,7 @@ describe('data driven enemy tags', () => {
 
     expect(loadTagRegistry([areaEffect(valid)])).toHaveLength(1);
     expect(loadTagRegistry([areaEffect(valid, 'damage.received')])).toHaveLength(1);
+    expect(loadTagRegistry([areaEffect(valid, 'combat.kill')])).toHaveLength(1);
     for (const invalid of [
       undefined,
       { ...valid, range: -1 },
@@ -1770,6 +1771,36 @@ describe('data driven enemy tags', () => {
     expect(() => loadTagRegistry([actionUsedTag({ type: 'damage_multiplier', value: 2 })])).toThrow(
       'Invalid enemy tag rule',
     );
+  });
+
+  it('limits combat-kill reactions to status refresh and area operations', () => {
+    const killTag = (effect: unknown) => ({
+      ...registry[0]!,
+      id: 'test:combat-kill',
+      modifiers: [
+        {
+          ...registry[0]!.modifiers[0]!,
+          id: 'test:combat-kill:rule',
+          event: 'combat.kill',
+          interactionId: 'test:combat-kill',
+          effect,
+        },
+      ],
+    });
+
+    expect(
+      loadTagRegistry([
+        killTag({
+          type: 'status_duration_refresh',
+          value: { statusId: 'core:haste', counter: 7 },
+        }),
+      ]),
+    ).toHaveLength(1);
+    expect(() =>
+      loadTagRegistry([
+        killTag({ type: 'on_self_effect', value: { id: 'core:haste', category: 'buff' } }),
+      ]),
+    ).toThrow('Invalid enemy tag rule');
   });
 
   it('requires maximum HP regeneration effects to use a finite positive fraction', () => {
