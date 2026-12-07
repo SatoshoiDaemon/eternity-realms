@@ -167,7 +167,8 @@
       "Mutantes configuram Gene X autoral antes da partida: nome, descrição, dano base, canal e afinidade definem um ataque automático exclusivo por personagem, não copiável, salvo e visível na ficha; 55 de dano físico sem elemento é apenas o padrão inicial configurável.",
       "Instabilidade emocional do Mutante agora reage a custos em combate: ações que gastam Mana ou consomem Carga/Fúria/Benção fora do Gene X aplicam Confusão 1/1 por um turno pelo evento universal action.used; Gene X mantém o custo declarado e é isento.",
       "Fantasma atravessa sólidos pela capacidade racial `solid-traversal`: a Passagem Espectral em Caelum abre uma rota de expedição real pelo portão selado, preservando nível/região e usando a mesma reconciliação offline do jogo.",
-      "Yordles escolhem o Colhedor de Sonhos na ficha: após 12 Cargas automáticas por acertos, o combate distorce espaço (movimento ×0,5) ou tempo (intervalo de ações ×2), sem dano direto; o campo ambiental muda e desaparece no fim da luta."
+      "Yordles escolhem o Colhedor de Sonhos na ficha: após 12 Cargas automáticas por acertos, o combate distorce espaço (movimento ×0,5) ou tempo (intervalo de ações ×2), sem dano direto; o campo ambiental muda e desaparece no fim da luta.",
+      "Espaço Pessoal Yordle recusa pactos/votos e buffs recebidos de terceiros, mantendo benefícios próprios e oferecendo propriedades reutilizáveis para conteúdo de mods."
     ],
     "improved": [
       "Interface adaptada para telas Android e áreas seguras do sistema.",
@@ -184,7 +185,8 @@
       "Besta executa Casca Vazia por tags universais: buffs externos recebidos/concedidos duram metade; oito status com a tag mental-negative têm Potência e Duração dobradas ao atingir a Besta. O classificador está no catálogo de status, é compartilhado pela regra da Fada e pode ser reutilizado por mods.",
       "O motor de combate e a interface de política racial permitem que Luz Morrendo escolha automaticamente um único inimigo e aplique Presa 1/99; crescimento temporal, recompensa ao atacar e rastreamento continuam parciais.",
       "A ficha racial e os detalhes de atividades mostram idiomas e requisitos linguísticos; o registry valida as referências e aceita idiomas adicionados por mods.",
-      "Atividades declaram alinhamento moral; Furto de bolsos agenda Confusão 15/4 e Terror 15/1 para Anjos, aplicados uma vez no início do próximo combate pela operação universal e visíveis na ficha e nos detalhes da atividade. Testado em sessão, expedição offline, Arena, imunidade e save; checkpoint com 1.409 testes e 100% de cobertura em statements (7.896), branches (8.736), functions (1.871) e lines (7.149). Build web, APK Android com Gradle 8.14.3 e lintDebug passaram; APK local de 15.697.300 bytes (SHA-256 f29eae98ed7e67cb103d0cdd97e7dc354c71b4092d6c2418c0e687b9788fc7ff)."
+      "Atividades declaram alinhamento moral; Furto de bolsos agenda Confusão 15/4 e Terror 15/1 para Anjos, aplicados uma vez no início do próximo combate pela operação universal e visíveis na ficha e nos detalhes da atividade. Testado em sessão, expedição offline, Arena, imunidade e save; checkpoint com 1.409 testes e 100% de cobertura em statements (7.896), branches (8.736), functions (1.871) e lines (7.149). Build web, APK Android com Gradle 8.14.3 e lintDebug passaram; APK local de 15.697.300 bytes (SHA-256 f29eae98ed7e67cb103d0cdd97e7dc354c71b4092d6c2418c0e687b9788fc7ff).",
+      "Preferências raciais declaradas com defaultValue agora orientam o combate automático mesmo quando o jogador ainda não salvou uma escolha; a preferência persistida continua prevalecendo."
     ],
     "changed": [],
     "fixed": [

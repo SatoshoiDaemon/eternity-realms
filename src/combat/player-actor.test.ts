@@ -52,6 +52,31 @@ const targetDummy = (id = 'z-dummy', damage?: CombatAction): CombatActor => ({
 });
 
 describe('shared character combat contract', () => {
+  it('applies declared default racial combat preferences unless the character chose another value', () => {
+    const race = content.races.get('yordle')!;
+    const defaultYordle = createCharacterCombatActor(
+      { ...character(), raceId: 'yordle' },
+      content.items,
+      defaults,
+      [],
+      race,
+    );
+    const selectedYordle = createCharacterCombatActor(
+      {
+        ...character(),
+        raceId: 'yordle',
+        racialPreferences: { yordleDreamRule: 'time-dilation' },
+      },
+      content.items,
+      defaults,
+      [],
+      race,
+    );
+
+    expect(defaultYordle.racialPreferences?.yordleDreamRule).toBe('folded-space');
+    expect(selectedYordle.racialPreferences?.yordleDreamRule).toBe('time-dilation');
+  });
+
   it('builds a per-character, player-authored and non-copyable Gene X action', () => {
     const race = content.races.get('mutant')!;
     const mutant = {
@@ -1609,7 +1634,10 @@ describe('shared character combat contract', () => {
         }),
       ]),
     });
-    expect(demon.racialPreferences).toEqual({ favoriteEmotionStatusId: 'core:terror' });
+    expect(demon.racialPreferences).toEqual({
+      favoriteEmotionStatusId: 'core:terror',
+      demonObedience: 'obey',
+    });
     expect(demon.actions.find(({ id }) => id === 'base:unarmed-strike')?.properties).toContain(
       'limb-coating',
     );

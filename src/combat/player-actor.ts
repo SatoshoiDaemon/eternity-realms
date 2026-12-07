@@ -199,6 +199,12 @@ export function createCharacterCombatActor(
   const prodigyBenefits = getProdigyBenefits(character, systems ?? new Map());
   const racialTalentBonuses = getRacialTalentBonuses(character);
   const racialMechanics = race?.racialMechanics;
+  const racialPreferences = Object.fromEntries(
+    (racialMechanics?.combatPreferences ?? []).flatMap(({ id, defaultValue }) =>
+      defaultValue === undefined ? [] : [[id, defaultValue]],
+    ),
+  );
+  Object.assign(racialPreferences, character.racialPreferences ?? {});
   const feralProfile = race?.id === 'feral' ? getFeralProfile(character.feralProfile) : undefined;
   const racialNeedPenalties = race
     ? getRacialNeedPenalties(character, race)
@@ -535,9 +541,7 @@ export function createCharacterCombatActor(
     name: character.name,
     speciesId: character.raceId,
     ...(racialForm ? { racialForm: racialForm.id } : {}),
-    ...(character.racialPreferences
-      ? { racialPreferences: { ...character.racialPreferences } }
-      : {}),
+    ...(Object.keys(racialPreferences).length > 0 ? { racialPreferences } : {}),
     ...(character.racialAnchorRegionId
       ? { racialAnchorRegionId: character.racialAnchorRegionId }
       : {}),

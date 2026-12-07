@@ -2798,7 +2798,10 @@ describe('deterministic event combat', () => {
     const result = advanceCombat(state, 0);
     const resolvedDemon = result.actors.find(({ id }) => id === demon.id)!;
 
-    expect(resolvedDemon.racialPreferences).toEqual({ favoriteEmotionStatusId: 'core:terror' });
+    expect(resolvedDemon.racialPreferences).toEqual({
+      favoriteEmotionStatusId: 'core:terror',
+      demonObedience: 'obey',
+    });
     expect(resolvedDemon.effects).toEqual(
       expect.arrayContaining([
         expect.objectContaining({ id: 'core:attack-increase', potency: 7, counter: 1 }),
@@ -19009,5 +19012,73 @@ describe('Nephalem Oni-potency in automatic combat', () => {
     expect(state.log.find(({ actionId }) => actionId === action.id)?.effectsApplied).not.toContain(
       'environment:movementDistanceMultiplier×1.7976931348623157e+308',
     );
+  });
+
+  it('rejects third-party buffs and pact actions for Yordles while preserving self-buffs', () => {
+    const content = loadOfficialContent();
+    const yordle = content.races.get('yordle')!;
+    const outsideBlessing: CombatAction = {
+      id: 'test:outside-blessing',
+      name: 'Outside blessing',
+      kind: 'support',
+      target: 'ally',
+      intervalMs: 1_000,
+      accuracy: 1,
+      effects: [{ id: 'core:protection', category: 'buff', potency: 2, counter: 2 }],
+    };
+    const prohibitedOaths = ['pact', 'vow', 'divine-vow', 'profane-vow'].map(
+      (property): CombatAction => ({
+        id: `test:yordle-${property}`,
+        name: property,
+        kind: 'support',
+        target: 'self',
+        intervalMs: 1_000,
+        accuracy: 1,
+        properties: [property],
+        effects: [{ id: 'core:blessing', category: 'buff', potency: 3, counter: 2 }],
+      }),
+    );
+    const yordleSelfBuff: CombatAction = {
+      id: 'test:yordle-self-buff',
+      name: 'Self blessing',
+      kind: 'support',
+      target: 'self',
+      intervalMs: 1_000,
+      accuracy: 1,
+      effects: [{ id: 'core:haste', category: 'buff', potency: 1, counter: 2 }],
+    };
+    const state = advanceCombat(
+      createCombatState(
+        'yordle-personal-space',
+        [
+          actor('a-ally', 'party', {
+            actions: [outsideBlessing],
+            actionPriority: [outsideBlessing.id],
+          }),
+          actor('b-yordle', 'party', {
+            speciesId: 'yordle',
+            tags: yordle.combatTags,
+            actions: [...prohibitedOaths, yordleSelfBuff],
+            actionPriority: [...prohibitedOaths.map(({ id }) => id), yordleSelfBuff.id],
+          }),
+          actor('z-enemy', 'enemy', { actions: [], actionPriority: [] }),
+        ],
+        905,
+        {},
+        [...content.enemyTags.values()],
+        [...content.effects.values()] as unknown as CombatStatusDefinition[],
+      ),
+      0,
+    );
+
+    const resolvedYordle = state.actors.find(({ id }) => id === 'b-yordle')!;
+    expect(resolvedYordle.effects.map(({ id }) => id)).toContain('core:haste');
+    expect(resolvedYordle.effects.map(({ id }) => id)).not.toContain('core:protection');
+    expect(resolvedYordle.effects.map(({ id }) => id)).not.toContain('core:blessing');
+    for (const oath of prohibitedOaths) {
+      expect(
+        state.log.some(({ actorId, actionId }) => actorId === 'b-yordle' && actionId === oath.id),
+      ).toBe(false);
+    }
   });
 });

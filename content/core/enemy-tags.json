@@ -3643,14 +3643,15 @@
   {
     "id": "race:yordle-capture",
     "category": "behavior",
-    "name": "Magia de Captura Yordle",
-    "description": "Acertos geram Carga para a magia onírica; debilitações e controles têm Potência dobrada e removem as Cargas armazenadas do Yordle.",
+    "name": "Magia de Captura e Espaço Pessoal Yordle",
+    "description": "Acertos geram Carga; debilitações/controles dobram e limpam Carga; buffs de terceiros e pactos/votos são recusados.",
     "origin": "race:yordle",
     "activationConditions": [
       "the Yordle lands an attack",
-      "the Yordle receives a debilitation or control status"
+      "the Yordle receives a debilitation or control status",
+      "the Yordle receives an external buff or selects a pact/vow"
     ],
-    "eventsObserved": ["damage.dealt", "status.incoming"],
+    "eventsObserved": ["action.select", "damage.dealt", "status.incoming"],
     "modifiers": [
       {
         "id": "yordle-dream-charge-on-hit",
@@ -3690,6 +3691,37 @@
             "statusId": "core:charge"
           }
         }
+      },
+      {
+        "id": "yordle-rejects-third-party-buff",
+        "event": "status.incoming",
+        "conditions": [
+          { "path": "status.category", "op": "eq", "value": "buff" },
+          { "path": "source.id", "op": "neq_field", "value": "target.id" }
+        ],
+        "interactionId": "race:yordle:personal-space",
+        "potency": 1,
+        "priority": 100,
+        "effect": { "type": "status_immunity", "value": "buff" }
+      },
+      {
+        "id": "yordle-rejects-pacts-and-vows",
+        "event": "action.select",
+        "conditions": [
+          { "path": "actor.speciesId", "op": "eq", "value": "yordle" },
+          {
+            "path": "action.properties",
+            "op": "includes_any",
+            "value": ["pact", "vow", "divine-vow", "profane-vow"]
+          }
+        ],
+        "interactionId": "race:yordle:personal-space",
+        "potency": 1,
+        "priority": 100,
+        "effect": {
+          "type": "action_property_forbidden",
+          "value": ["pact", "vow", "divine-vow", "profane-vow"]
+        }
       }
     ],
     "interactions": [
@@ -3700,6 +3732,10 @@
       {
         "id": "race:yordle:capture",
         "counterplay": "Evitar receber status debilitantes ou de controle enquanto houver Carga acumulada."
+      },
+      {
+        "id": "race:yordle:personal-space",
+        "counterplay": "Bençãos e buffs próprios continuam válidos; pactos/votos usam as propriedades reutilizáveis pact, vow, divine-vow ou profane-vow."
       }
     ],
     "requirements": [],

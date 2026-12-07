@@ -941,6 +941,24 @@ A ficha canônica permite mudar uma regra da realidade durante o combate, sem da
 
 Passaram 1.462 testes em 72 arquivos. Cobertura V8: statements 8.083/8.083, branches 8.927/8.927, functions 1.917/1.917 e lines 7.319/7.319 (100%; 78 arquivos instrumentados e três vazios ignorados). Typecheck, ESLint, Prettier, validação do registry/changelog, build web, `assembleDebug` e `lintDebug` passaram com Gradle 8.14.3. Build web mantém avisos existentes sobre `crypto` externalizado pelo jeep-sqlite e bundle principal acima de 500 kB. APK local: `android/app/build/outputs/apk/debug/app-debug.apk` (15.706.918 bytes; SHA-256 `ded3254611018d2d8ad671b7facf69fc4dfd62f0072a24195291cf39d277c626`). O [workflow Android](https://github.com/SatoshoiDaemon/eternity-realms/actions/runs/47777366278) passou e publicou o [APK debug](https://github.com/SatoshoiDaemon/eternity-realms/actions/runs/47777366278/artifacts/16041151686), 10.664.098 bytes, disponível até 21/12/2026.
 
+### Fase 4.1 — Espaço Pessoal Yordle (07/12/2026)
+
+A ficha canônica proíbe pactos/votos e impede que o Yordle receba bênçãos ou buffs de outras entidades. A adaptação usa propriedades de ação universais para pactos/votos e compara IDs de fonte/alvo em `status.incoming`, permitindo benefícios aplicados pelo próprio Yordle.
+
+| Estado      | Situação                                                                                                                                                                                       |
+| ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Documentado | Yordle não realiza pactos/votos e não recebe buffs de terceiros.                                                                                                                               |
+| Registrado  | `race:yordle-capture` observa `action.select` e `status.incoming`; propriedades `pact`, `vow`, `divine-vow`, `profane-vow`.                                                                    |
+| Mecânica    | `action_property_forbidden` bloqueia as quatro propriedades; `status_immunity` recusa categoria buff quando fonte difere do alvo.                                                              |
+| Interface   | A ficha racial descreve Espaço Pessoal junto às características de Yordle.                                                                                                                     |
+| Obtenível   | Automático ao escolher Yordle na criação, inclusive em uma campanha já persistida.                                                                                                             |
+| Testado     | Combate confirma bloqueio de bênção externa, preserva auto-buff e rejeita cada propriedade de pacto/voto. Teste de ator confirma default `folded-space` e override persistido `time-dilation`. |
+| Pendente    | As outras restrições de Inocência Obrigatória, Polimorfo e magias de travessia/teleporte permanecem pendentes. Yordle/fase parciais.                                                           |
+
+#### Validação técnica
+
+Passaram 1.466 testes em 72 arquivos. Cobertura V8: statements 8.086/8.086, branches 8.933/8.933, functions 1.918/1.918 e lines 7.322/7.322 (100%; 78 arquivos instrumentados e três vazios ignorados). Typecheck, ESLint, Prettier, validação do registry/changelog, build web, `assembleDebug` e `lintDebug` passaram com Gradle 8.14.3. Build web mantém avisos sobre `crypto` externalizado pelo jeep-sqlite e bundle principal acima de 500 kB. APK local: `android/app/build/outputs/apk/debug/app-debug.apk` (15.707.623 bytes; SHA-256 `8acb526f58b07cd11f6ae7f15622e780a4c430e78a43335eefe10a12374451b9`).
+
 ### Fase 4.1 — Evolução por Confronto e Sangramento corporal da Besta (06/12/2026)
 
 A ficha canônica de Besta especifica Proteção 1/1 contra cada fonte que lhe causa dano, acumulando até 10 por fonte durante o combate, e Sangramento 12/1 em acertos físicos corporais. Duas tags declarativas executam as regras: `race:beast-confrontation` reage a `damage.received` e mantém a Potência por fonte para mitigar somente aquele atacante; `race:beast-body-bleeding` exige dano físico e as propriedades `unarmed`, `natural-weapon` ou `body`.
