@@ -509,6 +509,27 @@ describe('Eternity Realms navigation and play flow', () => {
     ).toBeInTheDocument();
   });
 
+  it('shows Yordle innocence, automatic teleport, and wall-walking on the character sheet', async () => {
+    const state = gameWithCharacter('Pip');
+    state.character!.raceId = 'yordle';
+    await mountApp({ state, content: loadOfficialContent() });
+    tab('Personagem');
+
+    expect(
+      screen.getByText(
+        /Ataques comuns preservam ao menos 50% do HP máximo do alvo até que alguém do grupo seja ferido/,
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/Inocência Obrigatória limita a violência/)).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: 'Técnicas raciais automáticas' }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/Magia Yordle: Teleporte curto/)).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: 'Mobilidade e travessia' }).parentElement,
+    ).toHaveTextContent(/Voo.*Caminhada em paredes/);
+  });
+
   it('shows the Dwarf refined-weapon penalty on the racial character sheet', async () => {
     const state = gameWithCharacter('Brom');
     state.character!.raceId = 'dwarf';

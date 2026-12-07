@@ -3644,15 +3644,22 @@
     "id": "race:yordle-capture",
     "category": "behavior",
     "name": "Magia de Captura, Espaço Pessoal e Inocência Yordle",
-    "description": "Acertos geram Carga; debilitações/controles dobram e limpam Carga; golpes massivos atordoam; buffs de terceiros e pactos/votos são recusados.",
+    "description": "Acertos geram Carga; debilitações/controles dobram e limpam Carga; golpes massivos atordoam; ataques seguem a Inocência Obrigatória; buffs de terceiros e pactos/votos são recusados.",
     "origin": "race:yordle",
     "activationConditions": [
       "the Yordle lands an attack",
       "the Yordle receives a debilitation or control status",
       "the Yordle receives an external buff or selects a pact/vow",
-      "the Yordle receives a mass-strength attack"
+      "the Yordle receives a mass-strength attack",
+      "the Yordle attacks an opponent"
     ],
-    "eventsObserved": ["action.select", "damage.dealt", "damage.received", "status.incoming"],
+    "eventsObserved": [
+      "action.select",
+      "attack.outgoing",
+      "damage.dealt",
+      "damage.received",
+      "status.incoming"
+    ],
     "modifiers": [
       {
         "id": "yordle-dream-charge-on-hit",
@@ -3717,6 +3724,18 @@
         }
       },
       {
+        "id": "yordle-innocence-nonlethal-attacks",
+        "event": "attack.outgoing",
+        "conditions": [],
+        "interactionId": "race:yordle:innocence",
+        "potency": 1,
+        "priority": 20,
+        "effect": {
+          "type": "nonlethal_attack",
+          "value": { "allowLethalInDefense": true, "minimumTargetHpRatio": 0.5 }
+        }
+      },
+      {
         "id": "yordle-rejects-third-party-buff",
         "event": "status.incoming",
         "conditions": [
@@ -3756,6 +3775,10 @@
       {
         "id": "race:yordle:capture",
         "counterplay": "Evitar receber status debilitantes ou de controle enquanto houver Carga acumulada; golpes sem mass-strength evitam o Atordoamento."
+      },
+      {
+        "id": "race:yordle:innocence",
+        "counterplay": "Ataques comuns Yordle são não letais até que o alvo tenha ferido alguém do grupo; ações raciais Yordle nunca matam."
       },
       {
         "id": "race:yordle:personal-space",

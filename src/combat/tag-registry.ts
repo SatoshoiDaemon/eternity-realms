@@ -141,6 +141,7 @@ const effectType = z.enum([
   'attribute_harvest',
   'area_effect',
   'nonlethal_target',
+  'nonlethal_attack',
 ]);
 
 const statusCostSchema = z.object({
@@ -205,6 +206,10 @@ const nonlethalTargetValueSchema = z.object({
   statusId: z.string().trim().min(1),
   source: z.enum(['attacker', 'any']).default('attacker'),
   beforeActions: z.number().int().positive().safe(),
+});
+const nonlethalAttackValueSchema = z.object({
+  allowLethalInDefense: z.boolean().default(false),
+  minimumTargetHpRatio: z.number().finite().min(0).max(1).default(0),
 });
 const copyStatusOptionsSchema = z.object({
   range: z.number().int().nonnegative().safe().optional(),
@@ -667,6 +672,15 @@ const tagEffectSchema = z
         message: 'Nonlethal target rules must name a marked status and opening action count.',
       });
     }
+    if (
+      effect.type === 'nonlethal_attack' &&
+      !nonlethalAttackValueSchema.safeParse(effect.value).success
+    ) {
+      context.addIssue({
+        code: 'custom',
+        message: 'Nonlethal attack rules must declare whether lethal defense is allowed.',
+      });
+    }
     if (effect.type === 'provoke_source' && effect.value !== true) {
       context.addIssue({
         code: 'custom',
@@ -777,6 +791,12 @@ const tagRuleSchema = z
       context.addIssue({
         code: 'custom',
         message: 'Nonlethal target rules must run on attack.outgoing.',
+      });
+    }
+    if (rule.effect.type === 'nonlethal_attack' && rule.event !== 'attack.outgoing') {
+      context.addIssue({
+        code: 'custom',
+        message: 'Nonlethal attack rules must run on attack.outgoing.',
       });
     }
     if (rule.effect.type === 'status_exchange' && rule.event !== 'damage.dealt') {

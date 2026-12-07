@@ -229,6 +229,83 @@ describe('data driven enemy tags', () => {
     ).toThrow('Invalid enemy tag rule');
   });
 
+  it('validates nonlethal attack rules and limits them to outgoing attacks', () => {
+    const template = registry[0]!;
+    const nonlethalTag: EnemyTagDefinition = {
+      ...template,
+      id: 'mod:nonlethal-attacks',
+      modifiers: [
+        {
+          ...template.modifiers[0]!,
+          id: 'prevent-lethal-attacks',
+          event: 'attack.outgoing',
+          interactionId: 'mod:prevent-lethal-attacks',
+          effect: {
+            type: 'nonlethal_attack',
+            value: { allowLethalInDefense: true },
+          },
+        },
+      ],
+    };
+    expect(loadTagRegistry([nonlethalTag])).toHaveLength(1);
+    expect(() =>
+      loadTagRegistry([
+        {
+          ...nonlethalTag,
+          modifiers: [
+            {
+              ...nonlethalTag.modifiers[0]!,
+              effect: {
+                type: 'nonlethal_attack',
+                value: { allowLethalInDefense: 'sometimes' },
+              },
+            },
+          ],
+        },
+      ]),
+    ).toThrow('Invalid enemy tag rule');
+    expect(() =>
+      loadTagRegistry([
+        {
+          ...nonlethalTag,
+          modifiers: [
+            {
+              ...nonlethalTag.modifiers[0]!,
+              effect: {
+                type: 'nonlethal_attack',
+                value: { minimumTargetHpRatio: 1.01 },
+              },
+            },
+          ],
+        },
+      ]),
+    ).toThrow('Invalid enemy tag rule');
+    expect(() =>
+      loadTagRegistry([
+        {
+          ...nonlethalTag,
+          modifiers: [
+            {
+              ...nonlethalTag.modifiers[0]!,
+              effect: {
+                type: 'nonlethal_attack',
+                value: { minimumTargetHpRatio: -0.01 },
+              },
+            },
+          ],
+        },
+      ]),
+    ).toThrow('Invalid enemy tag rule');
+    expect(() =>
+      loadTagRegistry([
+        {
+          ...nonlethalTag,
+          modifiers: [{ ...nonlethalTag.modifiers[0]!, event: 'damage.dealt' }],
+        },
+      ]),
+    ).toThrow('Invalid enemy tag rule');
+  });
+
   it('matches reusable equipment properties on any equipped item', () => {
     const template = registry[0]!;
     const armorRule: EnemyTagDefinition = {

@@ -78,6 +78,37 @@ describe('shared character combat contract', () => {
     expect(selectedYordle.racialPreferences?.yordleDreamRule).toBe('time-dilation');
   });
 
+  it('defaults authored racial actions to race provenance without overriding an explicit source', () => {
+    const yordle = content.races.get('yordle')!;
+    const sourceAction = yordle.combatActions![0]!;
+    const actions = [
+      { ...sourceAction, id: 'mod:unattributed-racial-action', origin: undefined },
+      {
+        ...sourceAction,
+        id: 'mod:explicit-ability-action',
+        origin: { kind: 'ability' as const, id: 'ability:explicit-source' },
+      },
+    ];
+    const race = { ...yordle, combatActions: actions };
+    const actor = createCharacterCombatActor(
+      { ...character(), raceId: 'yordle' },
+      content.items,
+      defaults,
+      [],
+      race,
+    );
+
+    const defaultSourcedAction = actor.actions.find(({ id }) => id === actions[0]!.id)!;
+    const explicitlySourcedAction = actor.actions.find(({ id }) => id === actions[1]!.id)!;
+    expect(defaultSourcedAction.origin).toEqual({ kind: 'race', id: 'yordle' });
+    expect(defaultSourcedAction.properties).toContain('racial');
+    expect(explicitlySourcedAction.origin).toEqual({
+      kind: 'ability',
+      id: 'ability:explicit-source',
+    });
+    expect(explicitlySourcedAction.properties).toContain('racial');
+  });
+
   it('builds a per-character, player-authored and non-copyable Gene X action', () => {
     const race = content.races.get('mutant')!;
     const mutant = {
@@ -2318,10 +2349,34 @@ describe('shared character combat contract', () => {
       ],
     };
 
-    const actor = createCharacterCombatActor(character(), content.items, defaults, [], race);
+    const authoredAdditionalAction = {
+      id: 'ability:propertyless-inherited-strike',
+      name: 'Additional inherited strike',
+      kind: 'attack' as const,
+      target: 'enemy' as const,
+      intervalMs: 2_000,
+      accuracy: 0.5,
+      inheritBasicAttack: true,
+    };
+    const actor = createCharacterCombatActor(
+      character(),
+      content.items,
+      defaults,
+      [authoredAdditionalAction],
+      race,
+    );
     const inherited = actor.actions.find(({ id }) => id === 'race:propertyless-inherited-strike');
+    const inheritedAdditional = actor.actions.find(
+      ({ id }) => id === 'ability:propertyless-inherited-strike',
+    );
 
     expect(inherited).toMatchObject({
+      accuracy: defaults.accuracy,
+      intervalMs: defaults.intervalMs,
+      properties: ['unarmed', 'racial'],
+      damage: { properties: ['unarmed', 'racial'] },
+    });
+    expect(inheritedAdditional).toMatchObject({
       accuracy: defaults.accuracy,
       intervalMs: defaults.intervalMs,
       properties: ['unarmed'],

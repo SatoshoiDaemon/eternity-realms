@@ -487,6 +487,8 @@ export interface CombatActor {
   lastDamageChannel?: DamageChannel;
   /** Actors that have successfully provoked this actor during the current combat. */
   provokedBy?: string[];
+  /** Actors that harmed any member on this side, granting defensive lethal permission. */
+  hostileAggressorIds?: string[];
   /** Most recent selected target, used by declarative ally-focus coordination. */
   lastTargetId?: string;
   /** Targets retained by declarative nonlethal windows until their opening action expires. */

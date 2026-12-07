@@ -19486,6 +19486,245 @@ describe('Yordle Polymorph in automatic combat', () => {
     );
   });
 
+  it('keeps a Yordle attack nonlethal until its party is threatened', () => {
+    const lethal = {
+      ...strike,
+      id: 'test:yordle-high-damage',
+      damage: { ...strike.damage!, amount: 25 },
+    };
+    const state = advanceCombat(
+      createCombatState(
+        'yordle-nonlethal-boundary',
+        [
+          actor('a-yordle', 'party', {
+            speciesId: 'yordle',
+            tags: race.combatTags,
+            actions: [lethal],
+            actionPriority: [lethal.id],
+          }),
+          actor('z-target', 'enemy', { hp: { current: 40, maximum: 40 }, actions: [] }),
+        ],
+        919,
+        {},
+        [...content.enemyTags.values()],
+        statuses,
+      ),
+      0,
+    );
+
+    expect(state.actors.find(({ id }) => id === 'z-target')).toMatchObject({
+      state: 'alive',
+      hp: { current: 20 },
+    });
+    expect(state.log).toContainEqual(
+      expect.objectContaining({
+        actorId: 'a-yordle',
+        targetId: 'z-target',
+        effectsApplied: expect.arrayContaining(['nonlethal:z-target']),
+      }),
+    );
+  });
+
+  it('allows lethal defense against party aggressors but never through a racial action', () => {
+    const enemyStrike: CombatAction = {
+      ...strike,
+      id: 'test:enemy-threatens-yordle-party',
+      intervalMs: 10_000,
+      maxUsesPerCombat: 1,
+      damage: { ...strike.damage!, amount: 10 },
+    };
+    const ordinaryYordleStrike = {
+      ...strike,
+      id: 'test:yordle-defensive-attack',
+      damage: { ...strike.damage!, amount: 500 },
+    };
+    const createThreatenedParty = (attack: CombatAction) =>
+      createCombatState(
+        `yordle-defends:${attack.id}`,
+        [
+          actor('a-ally', 'party', { actions: [], actionPriority: [] }),
+          actor('b-enemy', 'enemy', {
+            actions: [enemyStrike],
+            actionPriority: [enemyStrike.id],
+            hp: { current: 40, maximum: 40 },
+          }),
+          actor('z-yordle', 'party', {
+            speciesId: 'yordle',
+            tags: race.combatTags,
+            actions: [attack],
+            actionPriority: [attack.id],
+            nextEventAt: 1_000,
+          }),
+        ],
+        920,
+        {},
+        [...content.enemyTags.values()],
+        statuses,
+      );
+
+    const ordinaryThreatened = advanceCombat(createThreatenedParty(ordinaryYordleStrike), 0);
+    const ordinaryDefense = advanceCombat(ordinaryThreatened, 1_000);
+    expect(ordinaryDefense.log).toContainEqual(
+      expect.objectContaining({ actorId: 'b-enemy', targetId: 'a-ally', kind: 'attack' }),
+    );
+    expect(
+      ordinaryDefense.actors.find(({ id }) => id === 'z-yordle')?.hostileAggressorIds,
+    ).toContain('b-enemy');
+    expect(ordinaryDefense.actors.find(({ id }) => id === 'b-enemy')?.state).toBe('dead');
+
+    const racialStrike: CombatAction = {
+      ...ordinaryYordleStrike,
+      id: 'race:yordle:protective-spell',
+      origin: { kind: 'ability', id: 'ability:racial-protection-spell' },
+      properties: ['racial'],
+    };
+    const racialThreatened = advanceCombat(createThreatenedParty(racialStrike), 0);
+    const racialDefense = advanceCombat(racialThreatened, 1_000);
+    expect(racialDefense.actors.find(({ id }) => id === 'b-enemy')).toMatchObject({
+      state: 'alive',
+      hp: { current: 20 },
+    });
+    expect(racialDefense.log.at(-1)?.effectsApplied).toContain('nonlethal:b-enemy');
+  });
+
+  it('does not record an aggressor when an attack deals no damage', () => {
+    const zeroDamage: CombatAction = {
+      ...strike,
+      id: 'test:yordle-zero-damage',
+      damage: { ...strike.damage!, amount: 0 },
+    };
+    const state = advanceCombat(
+      createCombatState(
+        'yordle-zero-damage',
+        [
+          actor('a-yordle', 'party', {
+            speciesId: 'yordle',
+            tags: race.combatTags,
+            actions: [zeroDamage],
+            actionPriority: [zeroDamage.id],
+          }),
+          actor('z-target', 'enemy', { actions: [] }),
+        ],
+        921,
+        {},
+        [...content.enemyTags.values()],
+        statuses,
+      ),
+      0,
+    );
+
+    expect(state.actors.find(({ id }) => id === 'z-target')?.hp.current).toBe(100);
+    expect(state.actors.find(({ id }) => id === 'a-yordle')?.hostileAggressorIds).toBeUndefined();
+  });
+
+  it('does not treat damage absorbed by a party shield as a threat', () => {
+    const enemyStrike: CombatAction = {
+      ...strike,
+      id: 'test:shielded-party-attack',
+      maxUsesPerCombat: 1,
+      damage: { ...strike.damage!, amount: 10 },
+    };
+    const state = advanceCombat(
+      createCombatState(
+        'yordle-shielded-party',
+        [
+          actor('a-ally', 'party', {
+            actions: [],
+            effects: [
+              {
+                id: 'test:party-shield',
+                category: 'buff',
+                potency: 1,
+                counter: 3,
+                shieldRemaining: 100,
+                mechanics: { shieldPerPotency: 100, operations: [] },
+              },
+            ],
+          }),
+          actor('b-enemy', 'enemy', {
+            actions: [enemyStrike],
+            actionPriority: [enemyStrike.id],
+          }),
+          actor('z-yordle', 'party', {
+            speciesId: 'yordle',
+            tags: race.combatTags,
+            actions: [],
+            actionPriority: [],
+          }),
+        ],
+        923,
+        {},
+        [...content.enemyTags.values()],
+        statuses,
+      ),
+      0,
+    );
+
+    expect(state.actors.find(({ id }) => id === 'a-ally')?.hp.current).toBe(100);
+    expect(state.actors.find(({ id }) => id === 'z-yordle')?.hostileAggressorIds).toBeUndefined();
+  });
+
+  it('keeps nonlethal behavior when its declarative rule disallows lethal defense', () => {
+    const sourceTag = content.enemyTags.get('race:yordle-capture')!;
+    const sourceRule = sourceTag.modifiers.find(
+      ({ effect }) => effect.type === 'nonlethal_attack',
+    )!;
+    const strictTag: EnemyTagDefinition = {
+      ...sourceTag,
+      id: 'mod:strict-nonlethal-attacks',
+      name: 'Strict nonlethal attacks',
+      eventsObserved: ['attack.outgoing'],
+      modifiers: [
+        {
+          ...sourceRule,
+          id: 'strict-nonlethal-attack-rule',
+          interactionId: 'mod:strict-nonlethal-attacks',
+          maxUsesPerCombat: 1,
+          effect: { type: 'nonlethal_attack', value: { allowLethalInDefense: false } },
+        },
+      ],
+      interactions: [
+        {
+          id: 'mod:strict-nonlethal-attacks',
+          counterplay: 'This rule never allows lethal attacks.',
+        },
+      ],
+    };
+    const tags = loadTagRegistry([...content.enemyTags.values(), strictTag]);
+    const lethal = { ...strike, damage: { ...strike.damage!, amount: 500 } };
+    const state = advanceCombat(
+      createCombatState(
+        'strict-nonlethal-attacks',
+        [
+          actor('a-attacker', 'party', {
+            tags: [strictTag.id],
+            actions: [lethal],
+            actionPriority: [lethal.id],
+            hostileAggressorIds: ['z-target'],
+          }),
+          actor('z-target', 'enemy', { hp: { current: 40, maximum: 40 }, actions: [] }),
+        ],
+        922,
+        {},
+        tags,
+        statuses,
+      ),
+      0,
+    );
+
+    expect(state.actors.find(({ id }) => id === 'z-target')).toMatchObject({
+      state: 'alive',
+      hp: { current: 1 },
+    });
+    expect(
+      state.actors.find(({ id }) => id === 'a-attacker')?.tagUseCounts?.[
+        'strict-nonlethal-attack-rule'
+      ],
+    ).toBe(1);
+    const spent = advanceCombat(state, 1_000);
+    expect(spent.actors.find(({ id }) => id === 'z-target')?.state).toBe('dead');
+  });
+
   it('grows to ten meters and applies five Protection by spending four Cargas', () => {
     const action = race.combatActions!.find(({ id }) => id === 'race:yordle:polymorph-grow')!;
     const state = advanceCombat(

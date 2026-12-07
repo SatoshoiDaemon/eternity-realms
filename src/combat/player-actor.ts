@@ -338,10 +338,19 @@ export function createCharacterCombatActor(
     racialMechanics?.weaponProperties ?? [],
     racialMechanics?.basicAttackProperties ?? [],
   );
-  const racialActionEntries = (race?.combatActions ?? []).map((template) => ({
-    template,
-    action: resolveAuthoredCombatAction(character, template),
-  }));
+  const racialActionEntries = (race?.combatActions ?? []).map((template) => {
+    const authoredAction = resolveAuthoredCombatAction(character, template);
+    const racialAction = {
+      ...authoredAction,
+      properties: [...new Set([...(authoredAction.properties ?? []), 'racial'])],
+    };
+    return {
+      template,
+      action: racialAction.origin
+        ? racialAction
+        : { ...racialAction, origin: { kind: 'race' as const, id: race!.id } },
+    };
+  });
   const availableRacialActionEntries = racialActionEntries.filter(
     ({ template }) =>
       !suppressedRacialPowers.has(template.id) &&

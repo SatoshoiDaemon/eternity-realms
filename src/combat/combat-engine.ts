@@ -125,6 +125,7 @@ function cloneActor(actor: CombatActor): CombatActor {
     tagUseAtActionCounts: actor.tagUseAtActionCounts && { ...actor.tagUseAtActionCounts },
     tagHitCounts: actor.tagHitCounts && { ...actor.tagHitCounts },
     nonlethalTargets: actor.nonlethalTargets && { ...actor.nonlethalTargets },
+    hostileAggressorIds: actor.hostileAggressorIds && [...actor.hostileAggressorIds],
     actionUseCounts: actor.actionUseCounts && { ...actor.actionUseCounts },
     elementalCostMultipliers: actor.elementalCostMultipliers && {
       ...actor.elementalCostMultipliers,
@@ -2300,7 +2301,7 @@ function damageToBars(
   resistancePenetration = 0,
   trueDamage = false,
   tagRegistry?: EnemyTagDefinition[],
-  nonlethal = false,
+  nonlethalHpFloor?: number,
 ): {
   hpLoss: number;
   tenacityLoss: number;
@@ -2323,14 +2324,14 @@ function damageToBars(
   const tenacityBefore = target.tenacity.current;
   target.hp.current = Math.max(0, target.hp.current - hpLoss);
   target.tenacity.current = Math.max(0, target.tenacity.current - tenacityLoss);
-  let killed = target.hp.current <= 0 && (target.tenacity.current <= 0 || trueDamage);
+  const wouldBeKilled = target.hp.current <= 0 && (target.tenacity.current <= 0 || trueDamage);
   let preventedLethal = false;
-  if (killed && nonlethal) {
-    target.hp.current = 1;
-    target.tenacity.current = 0;
-    killed = false;
+  if (nonlethalHpFloor !== undefined && target.hp.current < nonlethalHpFloor) {
+    target.hp.current = Math.min(hpBefore, nonlethalHpFloor);
+    if (wouldBeKilled) target.tenacity.current = 0;
     preventedLethal = true;
   }
+  let killed = target.hp.current <= 0 && (target.tenacity.current <= 0 || trueDamage);
   let resurrected = false;
   let revivalKind: 'racial' | 'soul-anchor' | undefined;
   const revivalRules = killed
@@ -2904,6 +2905,34 @@ function matchingNonlethalTargetEffects(
   return matches;
 }
 
+function preventLethalAttack(
+  attacker: CombatActor,
+  defender: CombatActor,
+  action: CombatAction,
+  effects: TagEffect[],
+): number | undefined {
+  const nonlethalRules = effects.filter((effect) => effect.type === 'nonlethal_attack');
+  if (nonlethalRules.length === 0) return undefined;
+  const racialAction =
+    (action.origin ?? action.damage?.origin)?.kind === 'race' ||
+    actionProperties(action).includes('racial');
+  const lethalDefense =
+    !racialAction &&
+    nonlethalRules.every(
+      (effect) =>
+        typeof effect.value === 'object' &&
+        effect.value !== null &&
+        (effect.value as { allowLethalInDefense?: unknown }).allowLethalInDefense === true,
+    ) &&
+    (attacker.hostileAggressorIds ?? []).includes(defender.id);
+  if (lethalDefense) return undefined;
+  const hpRatio = nonlethalRules.reduce((maximum, effect) => {
+    const value = effect.value as { minimumTargetHpRatio?: number };
+    return Math.max(maximum, value.minimumTargetHpRatio ?? 0);
+  }, 0);
+  return Math.min(defender.hp.current, Math.max(1, Math.floor(defender.hp.maximum * hpRatio)));
+}
+
 function applyDamage(
   state: CombatState,
   attacker: CombatActor,
@@ -2965,6 +2994,16 @@ function applyDamage(
   );
   const nonlethalTarget = nonlethalTargetEffects.length > 0;
   interactions.push(...nonlethalTargetEffects);
+  const nonlethalAttackEffects = onlyAvailableTagEffects(attacker, attackerEffects).filter(
+    (effect) => effect.type === 'nonlethal_attack',
+  );
+  const nonlethalAttackHpFloor = preventLethalAttack(
+    attacker,
+    defender,
+    action,
+    nonlethalAttackEffects,
+  );
+  interactions.push(...nonlethalAttackEffects);
   const attackStatModifiers = onlyAvailableTagEffects(attacker, attackerEffects).filter(
     (effect) => effect.type === 'attack_stat_modifier',
   );
@@ -3175,8 +3214,17 @@ function applyDamage(
     penetration,
     damage.channel === 'true',
     state.tagRegistry,
-    nonlethalTarget,
+    Math.max(nonlethalTarget ? 1 : 0, nonlethalAttackHpFloor ?? 0) || undefined,
   );
+  for (const effect of nonlethalAttackEffects) {
+    if (hasTagUsageConstraint(effect)) recordTagEffectUse(attacker, effect);
+  }
+  if (barDamage.hpLoss > 0 || barDamage.tenacityLoss > 0) {
+    for (const ally of state.actors) {
+      if (ally.side !== defender.side) continue;
+      ally.hostileAggressorIds = [...new Set([...(ally.hostileAggressorIds ?? []), attacker.id])];
+    }
+  }
   const resourceChanges: CombatLogEntry['resourceChanges'] = [];
   const absorptionEffects: string[] = [];
   if (absorbedAmount > 0 && absorption) {
