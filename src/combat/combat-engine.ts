@@ -3391,18 +3391,42 @@ function runEffects(
   entry: Omit<CombatLogEntry, 'id' | 'timeMs' | 'actorId' | 'targetId' | 'actionId' | 'kind'>,
 ): void {
   const applied: string[] = [];
+  const explicitRemovals: AppliedCombatEffect[] = [];
   for (const effectId of action.removeEffects ?? []) {
     const removed = removeActorEffects(defender, (effect) => effect.id === effectId);
     if (removed.length > 0) {
       applied.push(`removed:${effectId}`);
+      explicitRemovals.push(...removed);
     }
   }
   if ((action.removeEffects?.length ?? 0) > 0) reconcileStatusDerivedBars(defender);
+  for (const status of explicitRemovals) {
+    const reactions = runStatusRemovedReactions(
+      state,
+      defender,
+      attacker,
+      action,
+      [status],
+      'action.removeEffects',
+    );
+    applied.push(...reactions.applied);
+    entry.tagInteractions.push(...interactionLogs(reactions.rules));
+  }
   const effectCategories = new Set(action.removeEffectCategories ?? []);
   if (effectCategories.size > 0) {
     const removed = removeActorEffects(defender, (effect) => effectCategories.has(effect.category));
     applied.push(...removed.map((effect) => `removed:${effect.id}`));
     reconcileStatusDerivedBars(defender);
+    const reactions = runStatusRemovedReactions(
+      state,
+      defender,
+      attacker,
+      action,
+      removed,
+      'action.removeEffectCategories',
+    );
+    applied.push(...reactions.applied);
+    entry.tagInteractions.push(...interactionLogs(reactions.rules));
   }
   const actionOrigin =
     action.origin ?? action.damage?.origin ?? ({ kind: 'ability', id: action.id } as const);
@@ -5950,18 +5974,49 @@ function applyStatusRemoveReaction(
       (!value.source ||
         (candidate.source?.kind === value.source.kind && candidate.source.id === value.source.id)),
   );
-  const reactions = removed.map((status) =>
-    runStatusAppliedReactions(state, statusOwner, owner, action, status, 'status.removed', owner, {
-      cause: 'removed',
-      removalOperation: 'status_remove',
-    }),
+  const reactions = runStatusRemovedReactions(
+    state,
+    statusOwner,
+    owner,
+    action,
+    removed,
+    'status_remove',
   );
   return {
     applied: [
       ...removed.map(({ id }) => `status-removed:${statusOwner.id}:${id}`),
-      ...reactions.flatMap(({ applied }) => applied),
+      ...reactions.applied,
     ],
-    rules: removed.length > 0 ? [effect, ...reactions.flatMap(({ rules }) => rules)] : [],
+    rules: removed.length > 0 ? [effect, ...reactions.rules] : [],
+  };
+}
+
+function runStatusRemovedReactions(
+  state: CombatState,
+  statusOwner: CombatActor,
+  remover: CombatActor,
+  action: CombatAction,
+  removed: AppliedCombatEffect[],
+  removalOperation: string,
+): { applied: string[]; rules: TagEffect[] } {
+  const reactions = removed.map((status) =>
+    runStatusAppliedReactions(
+      state,
+      statusOwner,
+      remover,
+      action,
+      status,
+      'status.removed',
+      remover,
+      {
+        cause: 'removed',
+        removalOperation,
+      },
+    ),
+  );
+  return {
+    applied: reactions.flatMap(({ applied }) => applied),
+    rules: reactions.flatMap(({ rules }) => rules),
   };
 }
 

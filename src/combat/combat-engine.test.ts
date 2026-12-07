@@ -13481,6 +13481,80 @@ describe('deterministic event combat', () => {
     );
   });
 
+  it.each([
+    {
+      name: 'removeEffects',
+      actionRemoval: { removeEffects: ['test:action-removal-trigger'] },
+      removalOperation: 'action.removeEffects',
+    },
+    {
+      name: 'removeEffectCategories',
+      actionRemoval: { removeEffectCategories: ['debuff'] },
+      removalOperation: 'action.removeEffectCategories',
+    },
+  ])(
+    'reacts when an action removes a status through $name',
+    ({ name, actionRemoval, removalOperation }) => {
+      const tagId = `test:action-${name}-removal-reaction`;
+      const statusId = 'test:action-removal-trigger';
+      const rewardId = 'test:action-removal-reward';
+      const tag = reactionTag(tagId, [
+        reactionRule(
+          `${tagId}:reward-removal`,
+          'status.removed',
+          'status_stack',
+          {
+            status: { id: rewardId, category: 'buff', potency: 1, counter: 2 },
+            potencyPerTrigger: 1,
+            sourcePath: 'actor.id',
+          },
+          [
+            { path: 'status.id', op: 'eq', value: statusId },
+            { path: 'cause', op: 'eq', value: 'removed' },
+            { path: 'removalOperation', op: 'eq', value: removalOperation },
+          ],
+        ),
+      ]);
+      const action: CombatAction = {
+        ...strike,
+        ...actionRemoval,
+        id: `test:${name}-removal`,
+      };
+      const remover = actor('a-action-status-remover', 'party', {
+        actions: [action],
+        actionPriority: [action.id],
+      });
+      const holder = actor('z-action-status-holder', 'enemy', {
+        tags: [tagId],
+        actions: [],
+        nextEventAt: 10_000,
+        effects: [{ id: statusId, category: 'debuff', potency: 1, counter: 2 }],
+      });
+
+      const result = advanceCombat(
+        createCombatState(
+          `action-${name}-removal-reaction`,
+          [remover, holder],
+          46,
+          {},
+          loadTagRegistry([...BASE_ENEMY_TAGS, tag]),
+        ),
+        0,
+      );
+
+      expect(result.actors.find(({ id }) => id === holder.id)?.effects).not.toContainEqual(
+        expect.objectContaining({ id: statusId }),
+      );
+      expect(result.actors.find(({ id }) => id === holder.id)?.effects).toContainEqual(
+        expect.objectContaining({ id: rewardId, potency: 1 }),
+      );
+      expect(
+        result.log.find(({ actorId, actionId }) => actorId === remover.id && actionId === action.id)
+          ?.effectsApplied,
+      ).toContain(`${holder.id}:${rewardId}`);
+    },
+  );
+
   it('reacts when an on-target effect consumes its final status cost', () => {
     const tagId = 'test:on-target-cost-removal-reaction';
     const tag = reactionTag(tagId, [
