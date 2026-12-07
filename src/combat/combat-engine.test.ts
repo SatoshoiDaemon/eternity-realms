@@ -13803,6 +13803,156 @@ describe('deterministic event combat', () => {
     );
   });
 
+  it('reacts when a status mechanic removes another status', () => {
+    const tagId = 'test:status-mechanic-removal';
+    const tag = reactionTag(tagId, [
+      reactionRule(
+        `${tagId}:remove-marker`,
+        'status.removed',
+        'status_stack',
+        {
+          status: {
+            id: 'test:status-mechanic-removal-reward',
+            category: 'buff',
+            potency: 1,
+            counter: 2,
+          },
+          potencyPerTrigger: 1,
+          sourcePath: 'actor.id',
+        },
+        [
+          { path: 'status.id', op: 'eq', value: 'test:mechanic-removed-marker' },
+          { path: 'cause', op: 'eq', value: 'status_mechanic' },
+        ],
+      ),
+    ]);
+    const combatant = actor('a-status-mechanic-removal', 'party', {
+      tags: [tagId],
+      effects: [
+        {
+          id: 'test:status-removing-mechanic',
+          category: 'buff',
+          potency: 1,
+          counter: 3,
+          mechanics: {
+            durationUnit: 'turns',
+            operations: [
+              {
+                trigger: 'action_start',
+                operation: 'status_remove',
+                statusId: 'test:mechanic-removed-marker',
+              },
+            ],
+          },
+        },
+        {
+          id: 'test:mechanic-removed-marker',
+          category: 'debuff',
+          potency: 1,
+          counter: 2,
+          sourceActorId: 'z-status-mechanic-target',
+        },
+      ],
+    });
+    const target = actor('z-status-mechanic-target', 'enemy', {
+      actions: [],
+      nextEventAt: 10_000,
+    });
+    const result = advanceCombat(
+      createCombatState(
+        'status-mechanic-removal',
+        [combatant, target],
+        43,
+        {},
+        loadTagRegistry([...BASE_ENEMY_TAGS, tag]),
+      ),
+      0,
+    );
+
+    expect(result.actors.find(({ id }) => id === combatant.id)?.effects).toContainEqual(
+      expect.objectContaining({ id: 'test:status-mechanic-removal-reward', potency: 1 }),
+    );
+    expect(result.actors.find(({ id }) => id === combatant.id)?.effects).not.toContainEqual(
+      expect.objectContaining({ id: 'test:mechanic-removed-marker' }),
+    );
+  });
+
+  it('reacts when a status mechanic consumes a status completely', () => {
+    const tagId = 'test:status-mechanic-consumption';
+    const tag = reactionTag(tagId, [
+      reactionRule(
+        `${tagId}:gain-reward`,
+        'status.removed',
+        'status_stack',
+        {
+          status: {
+            id: 'test:status-mechanic-consumption-reward',
+            category: 'buff',
+            potency: 1,
+            counter: 2,
+          },
+          potencyPerTrigger: 1,
+          sourcePath: 'actor.id',
+        },
+        [
+          { path: 'status.id', op: 'eq', value: 'test:mechanic-consumed-status' },
+          { path: 'cause', op: 'eq', value: 'status_mechanic' },
+        ],
+      ),
+    ]);
+    const combatant = actor('a-status-mechanic-consumption', 'party', {
+      tags: [tagId],
+      effects: [
+        {
+          id: 'test:status-consuming-mechanic',
+          category: 'buff',
+          potency: 1,
+          counter: 3,
+          mechanics: {
+            durationUnit: 'turns',
+            operations: [
+              {
+                trigger: 'action_start',
+                operation: 'status_consume',
+                statusId: 'test:mechanic-consumed-status',
+                amount: 1,
+                removeSelfWhenInsufficient: false,
+              },
+            ],
+          },
+        },
+        {
+          id: 'test:mechanic-consumed-status',
+          category: 'buff',
+          potency: 1,
+          counter: 2,
+          sourceActorId: 'a-status-mechanic-consumption',
+        },
+      ],
+    });
+    const target = actor('z-status-mechanic-consumption-target', 'enemy', {
+      actions: [],
+      nextEventAt: 10_000,
+    });
+    const result = advanceCombat(
+      createCombatState(
+        'status-mechanic-consumption',
+        [combatant, target],
+        43,
+        {},
+        loadTagRegistry([...BASE_ENEMY_TAGS, tag]),
+      ),
+      0,
+    );
+
+    expect(result.actors.find(({ id }) => id === combatant.id)?.effects).toContainEqual(
+      expect.objectContaining({ id: 'test:status-mechanic-consumption-reward', potency: 1 }),
+    );
+    expect(result.actors.find(({ id }) => id === combatant.id)?.effects).not.toContainEqual(
+      expect.objectContaining({ id: 'test:mechanic-consumed-status' }),
+    );
+  });
+
   it('runs status exchanges and counterpart removals on received-damage reactions', () => {
     const tagId = 'test:damage-received-status-operations';
     const tag = reactionTag(tagId, [

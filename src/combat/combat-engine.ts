@@ -4753,6 +4753,36 @@ function processStatusMechanics(
   action?: CombatAction,
 ): void {
   if (target.state !== 'alive') return;
+  const reactionAction: CombatAction = action ?? {
+    id: `system:status-mechanic:${trigger}`,
+    name: `Mecânica de status (${trigger})`,
+    kind: 'support',
+    target: 'self',
+    intervalMs: 0,
+    accuracy: 100,
+  };
+  const reactToRemovedStatuses = (
+    removed: AppliedCombatEffect[],
+    removalOperation: string,
+  ): { applied: string[]; rules: TagEffect[] } => {
+    const applied: string[] = [];
+    const rules: TagEffect[] = [];
+    for (const status of removed) {
+      const reactions = runStatusAppliedReactions(
+        state,
+        target,
+        target,
+        reactionAction,
+        status,
+        'status.removed',
+        target,
+        { cause: 'status_mechanic', removalOperation, trigger },
+      );
+      applied.push(...reactions.applied);
+      rules.push(...reactions.rules);
+    }
+    return { applied, rules };
+  };
   for (const activeEffect of [...target.effects]) {
     const effect = target.effects.find((candidate) => candidate.id === activeEffect.id);
     if (!effect?.mechanics || target.state !== 'alive') continue;
@@ -4792,19 +4822,61 @@ function processStatusMechanics(
         if (costStatus && availableCost >= operation.amount) {
           const remaining = Math.floor(availableCost - operation.amount);
           if (remaining <= 0) {
-            removeActorEffects(target, (candidate) => candidate === costStatus);
+            const removed = removeActorEffects(target, (candidate) => candidate === costStatus);
+            const reactions = reactToRemovedStatuses(removed, operation.operation);
+            createLog(state, {
+              timeMs: state.nowMs,
+              kind: 'action_skipped',
+              actorId: target.id,
+              targetId: target.id,
+              hit: true,
+              evaded: false,
+              blocked: false,
+              damageInitial: 0,
+              damageFinal: 0,
+              modifiers: [],
+              tagInteractions: interactionLogs(reactions.rules),
+              resourceChanges: [],
+              effectsApplied: [
+                ...removed.map(({ id }) => `status-consumed:${id}`),
+                ...reactions.applied,
+              ],
+              killed: false,
+              message: `${target.name} consome ${operation.statusId}.`,
+            });
           } else {
             costStatus.potency = remaining;
           }
         } else if (operation.removeSelfWhenInsufficient) {
           const removableStatusIds = new Set(operation.removeStatusIds ?? []);
-          removeActorEffects(
+          const removed = removeActorEffects(
             target,
             (candidate) =>
               candidate === effect ||
               (removableStatusIds.has(candidate.id) &&
                 candidate.source?.id === operation.removeSourceId),
           );
+          const reactions = reactToRemovedStatuses(removed, operation.operation);
+          createLog(state, {
+            timeMs: state.nowMs,
+            kind: 'action_skipped',
+            actorId: target.id,
+            targetId: target.id,
+            hit: true,
+            evaded: false,
+            blocked: false,
+            damageInitial: 0,
+            damageFinal: 0,
+            modifiers: [],
+            tagInteractions: interactionLogs(reactions.rules),
+            resourceChanges: [],
+            effectsApplied: [
+              ...removed.map(({ id }) => `status-removed:${id}`),
+              ...reactions.applied,
+            ],
+            killed: false,
+            message: `${target.name} remove efeitos após não conseguir consumir ${operation.statusId}.`,
+          });
         }
         if (!target.effects.includes(effect)) break;
         continue;
@@ -4814,6 +4886,7 @@ function processStatusMechanics(
           target,
           (candidate) => candidate.id === operation.statusId,
         );
+        const reactions = reactToRemovedStatuses(removed, operation.operation);
         if (removed.length > 0) {
           createLog(state, {
             timeMs: state.nowMs,
@@ -4826,9 +4899,12 @@ function processStatusMechanics(
             damageInitial: 0,
             damageFinal: 0,
             modifiers: [],
-            tagInteractions: [],
+            tagInteractions: interactionLogs(reactions.rules),
             resourceChanges: [],
-            effectsApplied: removed.map(({ id }) => `status-removed:${id}`),
+            effectsApplied: [
+              ...removed.map(({ id }) => `status-removed:${id}`),
+              ...reactions.applied,
+            ],
             killed: false,
             message: `${target.name} remove ${operation.statusId}.`,
           });
@@ -4863,8 +4939,12 @@ function processStatusMechanics(
           const remaining = Math.floor(
             availableStatus.potency - availableStatus.requirement.consume,
           );
+          let consumedStatuses: AppliedCombatEffect[] = [];
           if (remaining <= 0) {
-            removeActorEffects(target, (candidate) => candidate === availableStatus.status);
+            consumedStatuses = removeActorEffects(
+              target,
+              (candidate) => candidate === availableStatus.status,
+            );
           } else {
             availableStatus.status!.potency = remaining;
           }
@@ -4873,6 +4953,10 @@ function processStatusMechanics(
             (candidate) =>
               operation.recoveryCategories.includes(candidate.category) &&
               !operation.recoveryExcludedStatusIds?.includes(candidate.id),
+          );
+          const reactions = reactToRemovedStatuses(
+            [...consumedStatuses, ...removedDebuffs],
+            operation.operation,
           );
           createLog(state, {
             timeMs: state.nowMs,
@@ -4885,11 +4969,12 @@ function processStatusMechanics(
             damageInitial: 0,
             damageFinal: 0,
             modifiers: [],
-            tagInteractions: [],
+            tagInteractions: interactionLogs(reactions.rules),
             resourceChanges: [],
             effectsApplied: [
               `status-consumed:${availableStatus.requirement.statusId}`,
               ...removedDebuffs.map(({ id }) => `status-removed:${id}`),
+              ...reactions.applied,
             ],
             killed: false,
             message: `${target.name} consome ${availableStatus.requirement.statusId} e remove os efeitos elegíveis de ${operation.recoveryCategories.join(', ')}.`,
