@@ -166,7 +166,8 @@
       "Rejeição Celular reduz pela metade a cura recebida pelo Mutante por consumíveis fora de combate; a taxa inicial 0,5× é configurável e visível na ficha racial.",
       "Mutantes configuram Gene X autoral antes da partida: nome, descrição, dano base, canal e afinidade definem um ataque automático exclusivo por personagem, não copiável, salvo e visível na ficha; 55 de dano físico sem elemento é apenas o padrão inicial configurável.",
       "Instabilidade emocional do Mutante agora reage a custos em combate: ações que gastam Mana ou consomem Carga/Fúria/Benção fora do Gene X aplicam Confusão 1/1 por um turno pelo evento universal action.used; Gene X mantém o custo declarado e é isento.",
-      "Fantasma atravessa sólidos pela capacidade racial `solid-traversal`: a Passagem Espectral em Caelum abre uma rota de expedição real pelo portão selado, preservando nível/região e usando a mesma reconciliação offline do jogo."
+      "Fantasma atravessa sólidos pela capacidade racial `solid-traversal`: a Passagem Espectral em Caelum abre uma rota de expedição real pelo portão selado, preservando nível/região e usando a mesma reconciliação offline do jogo.",
+      "Yordles escolhem o Colhedor de Sonhos na ficha: após 12 Cargas automáticas por acertos, o combate distorce espaço (movimento ×0,5) ou tempo (intervalo de ações ×2), sem dano direto; o campo ambiental muda e desaparece no fim da luta."
     ],
     "improved": [
       "Interface adaptada para telas Android e áreas seguras do sistema.",

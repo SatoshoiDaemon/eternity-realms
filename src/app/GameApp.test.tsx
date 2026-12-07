@@ -2717,6 +2717,23 @@ describe('Eternity Realms navigation and play flow', () => {
     );
   });
 
+  it('lets Yordles choose the combat rule created by the Dream Harvester', async () => {
+    const state = gameWithCharacter('Puck');
+    state.character!.raceId = 'yordle';
+    const { repository } = await mountApp({ state, content: loadOfficialContent() });
+    tab('Personagem');
+
+    const preference = screen.getByRole('group', { name: 'Colhedor de Sonhos' });
+    expect(within(preference).getByRole('button', { name: 'Espaço dobrado' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    fireEvent.click(within(preference).getByRole('button', { name: 'Tempo dilatado' }));
+    await waitFor(() =>
+      expect(repository.state?.character?.racialPreferences?.yordleDreamRule).toBe('time-dilation'),
+    );
+  });
+
   it('manages multiple characters and confirms reset and delete operations', async () => {
     const { repository } = await mountApp({ state: gameWithCharacter('Aria') });
     await screen.findByText('Aria');

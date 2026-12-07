@@ -189,6 +189,14 @@ const combatActionSchema = z
     cost: z.object({ resource: id, amount: z.number().int().nonnegative().safe() }).optional(),
     effects: z.array(appliedEffectSchema).optional(),
     properties: z.array(z.string()).optional(),
+    environmentChanges: z
+      .array(
+        z.object({
+          property: z.enum(['actionIntervalMultiplier', 'movementDistanceMultiplier']),
+          multiplier: z.number().finite(),
+        }),
+      )
+      .optional(),
     removeEffects: z.array(id).optional(),
     removeEffectCategories: z.array(z.string().trim().min(1)).optional(),
     movement: z
@@ -210,6 +218,35 @@ const combatActionSchema = z
         message: 'Damage authoring fields require a damage action.',
       });
     }
+    if (
+      action.environmentChanges?.length &&
+      (action.kind !== 'support' ||
+        action.target !== 'self' ||
+        action.damage !== undefined ||
+        action.healing !== undefined)
+    ) {
+      context.addIssue({
+        code: 'custom',
+        path: ['environmentChanges'],
+        message: 'Environmental rule actions must be non-damaging self-support actions.',
+      });
+    }
+    action.environmentChanges?.forEach((change, index) => {
+      const invalidMultiplier =
+        change.property === 'actionIntervalMultiplier'
+          ? change.multiplier <= 0
+          : change.multiplier < 0;
+      if (invalidMultiplier) {
+        context.addIssue({
+          code: 'custom',
+          path: ['environmentChanges', index, 'multiplier'],
+          message:
+            change.property === 'actionIntervalMultiplier'
+              ? 'Action interval multipliers must be positive.'
+              : 'Movement distance multipliers cannot be negative.',
+        });
+      }
+    });
   });
 const barsSchema = z.object({
   current: z.number().int().nonnegative().safe(),

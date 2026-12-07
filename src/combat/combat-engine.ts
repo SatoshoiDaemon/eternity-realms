@@ -5336,6 +5336,7 @@ function runActionUsedReactions(
   actor: CombatActor,
   target: CombatActor,
   action: CombatAction,
+  event = 'action.used',
 ): { applied: string[]; rules: TagEffect[] } {
   const context = {
     actor: actorView(actor, state.actors),
@@ -5348,7 +5349,7 @@ function runActionUsedReactions(
   };
   const effects = onlyAvailableTagEffects(
     actor,
-    evaluateTagEffects(actor.tags, 'action.used', context, state.tagRegistry),
+    evaluateTagEffects(actor.tags, event, context, state.tagRegistry),
   );
   const applied: string[] = [];
   const usedRules: TagEffect[] = [];
@@ -5482,6 +5483,24 @@ function runActionUsedReactions(
     usedRules.push(effect);
   }
   return { applied, rules: usedRules };
+}
+
+function applyCombatEnvironmentChanges(state: CombatState, action: CombatAction): string[] {
+  const applied: string[] = [];
+  for (const change of action.environmentChanges ?? []) {
+    const current = state.environment[change.property] ?? 1;
+    const next = current * change.multiplier;
+    if (
+      !Number.isFinite(next) ||
+      (change.property === 'actionIntervalMultiplier' && next <= 0) ||
+      (change.property === 'movementDistanceMultiplier' && next < 0)
+    ) {
+      continue;
+    }
+    state.environment[change.property] = next;
+    applied.push(`environment:${change.property}×${change.multiplier}`);
+  }
+  return applied;
 }
 
 function runSuperiorDefianceReactions(
@@ -5761,6 +5780,14 @@ function processAction(state: CombatState, actor: CombatActor): void {
       message: `${actor.name} recupera ${target.hp.current - before} HP de ${target.name}.`,
     };
     runEffects(state, actor, target, action, entry);
+    const environmentChanges = applyCombatEnvironmentChanges(state, action);
+    if (environmentChanges.length) {
+      entry.effectsApplied.push(...environmentChanges);
+      entry.message = `${actor.name} altera a regra ambiental; ela vale até o fim do combate.`;
+      const reactions = runActionUsedReactions(state, actor, target, action, 'environment.changed');
+      entry.effectsApplied.push(...reactions.applied);
+      actionUsed.rules.push(...reactions.rules);
+    }
   } else if (action.kind === 'summon' && action.summon) {
     const spec = action.summon;
     const summonedId = `${actor.id}:summon:${spec.id}:${(actor.actionsTaken ?? 0) + 1}`;

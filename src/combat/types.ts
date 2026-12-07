@@ -338,6 +338,11 @@ export interface CombatAction {
   removeEffects?: string[];
   removeEffectCategories?: string[];
   properties?: string[];
+  /** Temporary combat-wide changes to environmental timing or movement rules. */
+  environmentChanges?: Array<{
+    property: 'actionIntervalMultiplier' | 'movementDistanceMultiplier';
+    multiplier: number;
+  }>;
   movement?: {
     kind: 'advance' | 'retreat' | 'push' | 'pull' | 'burrow' | 'emerge' | 'teleport';
     distance: number;

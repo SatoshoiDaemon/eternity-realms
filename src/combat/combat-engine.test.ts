@@ -18789,4 +18789,225 @@ describe('Nephalem Oni-potency in automatic combat', () => {
         ?.effects.find(({ id }) => id === 'energy:unaffiliated-premonition'),
     ).toMatchObject({ counter: 99, persistent: false, expiresAt: undefined });
   });
+
+  it('lets Yordles enact one selected non-damaging dream rule by spending twelve Cargas', () => {
+    const content = loadOfficialContent();
+    const statusRegistry = [...content.effects.values()] as unknown as CombatStatusDefinition[];
+    const environmentObserver: EnemyTagDefinition = {
+      id: 'test:yordle-environment-observer',
+      name: 'Environmental rule listener',
+      description: 'Reacts when a rule of reality changes.',
+      category: 'behavior',
+      origin: 'test',
+      activationConditions: [],
+      eventsObserved: ['environment.changed'],
+      modifiers: [
+        {
+          id: 'test:yordle-environment-observer:blessing',
+          event: 'environment.changed',
+          conditions: [],
+          interactionId: 'test:yordle-environment-observer:blessing',
+          potency: 1,
+          priority: 1,
+          effect: {
+            type: 'on_self_effect',
+            value: { id: 'core:blessing', category: 'buff', potency: 1, counter: 2 },
+          },
+        },
+      ],
+      interactions: [
+        { id: 'test:yordle-environment-observer:blessing', counterplay: 'test event' },
+      ],
+      requirements: [],
+      properties: [],
+    };
+    const cases = [
+      {
+        preference: 'folded-space',
+        property: 'movementDistanceMultiplier',
+        multiplier: 0.5,
+      },
+      {
+        preference: 'time-dilation',
+        property: 'actionIntervalMultiplier',
+        multiplier: 2,
+      },
+    ] as const;
+
+    for (const [index, dreamRule] of cases.entries()) {
+      const action = {
+        id: `race:yordle:dream-${dreamRule.preference}`,
+        name: 'Colhedor de Sonhos',
+        kind: 'support',
+        target: 'self',
+        intervalMs: 1_000,
+        accuracy: 1,
+        maxUsesPerCombat: 1,
+        requirements: [
+          {
+            path: 'actor.racialPreferences.yordleDreamRule',
+            operator: 'eq',
+            value: dreamRule.preference,
+          },
+        ],
+        properties: ['requires-charge-12', 'dream-rule'],
+        environmentChanges: [{ property: dreamRule.property, multiplier: dreamRule.multiplier }],
+      } as unknown as CombatAction;
+      const state = advanceCombat(
+        createCombatState(
+          `yordle-dream-rule-${index}`,
+          [
+            actor('a-yordle', 'party', {
+              speciesId: 'yordle',
+              tags: [environmentObserver.id],
+              racialPreferences: { yordleDreamRule: dreamRule.preference },
+              actions: [action],
+              actionPriority: [action.id],
+              effects: [{ id: 'core:charge', category: 'buff', potency: 24, counter: 99 }],
+            }),
+            actor('z-dream-target', 'enemy', { actions: [], actionPriority: [] }),
+          ],
+          900 + index,
+          {},
+          [...content.enemyTags.values(), environmentObserver],
+          statusRegistry,
+        ),
+        0,
+      );
+      expect(state.environment[dreamRule.property]).toBe(dreamRule.multiplier);
+      expect(state.actors.find(({ id }) => id === 'a-yordle')?.effects).toContainEqual(
+        expect.objectContaining({ id: 'core:charge', potency: 12 }),
+      );
+      expect(state.log.find(({ actionId }) => actionId === action.id)?.effectsApplied).toContain(
+        `environment:${dreamRule.property}×${dreamRule.multiplier}`,
+      );
+      expect(state.actors.find(({ id }) => id === 'a-yordle')?.effects).toContainEqual(
+        expect.objectContaining({ id: 'core:blessing', potency: 1 }),
+      );
+
+      const continued = advanceCombat(state, 4_000);
+      expect(continued.environment[dreamRule.property]).toBe(dreamRule.multiplier);
+      expect(continued.log.filter(({ actionId }) => actionId === action.id)).toHaveLength(1);
+    }
+  });
+
+  it('builds the Yordle dream reserve through real hits and invokes the configured rule', () => {
+    const content = loadOfficialContent();
+    const yordle = content.races.get('yordle')!;
+    const dreamAction = yordle.combatActions!.find(
+      ({ id }) => id === 'race:yordle:dream-folded-space',
+    )!;
+    const state = advanceCombat(
+      createCombatState(
+        'yordle-dream-through-combat',
+        [
+          actor('a-yordle', 'party', {
+            speciesId: 'yordle',
+            tags: yordle.combatTags,
+            racialPreferences: { yordleDreamRule: 'folded-space' },
+            actions: [dreamAction, strike],
+            actionPriority: [dreamAction.id, strike.id],
+          }),
+          actor('z-dream-target', 'enemy', {
+            actions: [],
+            actionPriority: [],
+            hp: { current: 100_000, maximum: 100_000 },
+          }),
+        ],
+        904,
+        {},
+        [...content.enemyTags.values()],
+        [...content.effects.values()] as unknown as CombatStatusDefinition[],
+      ),
+      12_000,
+    );
+
+    expect(state.environment.movementDistanceMultiplier).toBe(0.5);
+    expect(
+      state.log.some(
+        ({ actorId, actionId }) => actorId === 'a-yordle' && actionId === dreamAction.id,
+      ),
+    ).toBe(true);
+    expect(
+      state.log.filter(({ actorId, actionId }) => actorId === 'a-yordle' && actionId === strike.id)
+        .length,
+    ).toBeGreaterThanOrEqual(12);
+  });
+
+  it('does not enact a Yordle dream rule without twelve Cargas', () => {
+    const content = loadOfficialContent();
+    const action = content.races
+      .get('yordle')!
+      .combatActions!.find(({ id }) => id === 'race:yordle:dream-folded-space')!;
+    const statusRegistry = [...content.effects.values()] as unknown as CombatStatusDefinition[];
+    const state = advanceCombat(
+      createCombatState(
+        'yordle-dream-rule-insufficient-charge',
+        [
+          actor('a-yordle', 'party', {
+            speciesId: 'yordle',
+            racialPreferences: { yordleDreamRule: 'folded-space' },
+            actions: [action],
+            actionPriority: [action.id],
+            effects: [{ id: 'core:charge', category: 'buff', potency: 11, counter: 99 }],
+          }),
+          actor('z-dream-target', 'enemy', { actions: [], actionPriority: [] }),
+        ],
+        902,
+        {},
+        [...content.enemyTags.values()],
+        statusRegistry,
+      ),
+      0,
+    );
+
+    expect(state.environment.movementDistanceMultiplier).toBeUndefined();
+    expect(state.actors.find(({ id }) => id === 'a-yordle')?.effects).toContainEqual(
+      expect.objectContaining({ id: 'core:charge', potency: 11 }),
+    );
+    expect(state.log).toContainEqual(
+      expect.objectContaining({ actorId: 'a-yordle', kind: 'action_skipped' }),
+    );
+  });
+
+  it('keeps environmental multipliers finite when declared changes would overflow', () => {
+    const content = loadOfficialContent();
+    const action = {
+      id: 'test:overflowing-environment-change',
+      name: 'Overflowing fold',
+      kind: 'support',
+      target: 'self',
+      intervalMs: 1_000,
+      accuracy: 1,
+      properties: ['requires-charge-12'],
+      environmentChanges: [
+        { property: 'movementDistanceMultiplier', multiplier: Number.MAX_VALUE },
+      ],
+    } as unknown as CombatAction;
+    const statusRegistry = [...content.effects.values()] as unknown as CombatStatusDefinition[];
+    const state = advanceCombat(
+      createCombatState(
+        'overflowing-environment-change',
+        [
+          actor('a-yordle', 'party', {
+            actions: [action],
+            actionPriority: [action.id],
+            effects: [{ id: 'core:charge', category: 'buff', potency: 12, counter: 99 }],
+          }),
+          actor('z-environment-target', 'enemy', { actions: [], actionPriority: [] }),
+        ],
+        903,
+        { movementDistanceMultiplier: Number.MAX_VALUE },
+        [...content.enemyTags.values()],
+        statusRegistry,
+      ),
+      0,
+    );
+
+    expect(state.environment.movementDistanceMultiplier).toBe(Number.MAX_VALUE);
+    expect(Number.isFinite(state.environment.movementDistanceMultiplier)).toBe(true);
+    expect(state.log.find(({ actionId }) => actionId === action.id)?.effectsApplied).not.toContain(
+      'environment:movementDistanceMultiplier×1.7976931348623157e+308',
+    );
+  });
 });

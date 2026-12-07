@@ -3644,11 +3644,32 @@
     "id": "race:yordle-capture",
     "category": "behavior",
     "name": "Magia de Captura Yordle",
-    "description": "Debilitações e controles têm Potência dobrada e removem as Cargas armazenadas do Yordle.",
+    "description": "Acertos geram Carga para a magia onírica; debilitações e controles têm Potência dobrada e removem as Cargas armazenadas do Yordle.",
     "origin": "race:yordle",
-    "activationConditions": ["the Yordle receives a debilitation or control status"],
-    "eventsObserved": ["status.incoming"],
+    "activationConditions": [
+      "the Yordle lands an attack",
+      "the Yordle receives a debilitation or control status"
+    ],
+    "eventsObserved": ["damage.dealt", "status.incoming"],
     "modifiers": [
+      {
+        "id": "yordle-dream-charge-on-hit",
+        "event": "damage.dealt",
+        "conditions": [],
+        "interactionId": "race:yordle:dream-charge",
+        "potency": 1,
+        "priority": 20,
+        "effect": {
+          "type": "on_hit_effect",
+          "value": {
+            "id": "core:charge",
+            "category": "buff",
+            "potency": 1,
+            "counter": 99,
+            "potencyPerApplication": 1
+          }
+        }
+      },
       {
         "id": "yordle-capture-charge-reset",
         "event": "status.incoming",
@@ -3672,6 +3693,10 @@
       }
     ],
     "interactions": [
+      {
+        "id": "race:yordle:dream-charge",
+        "counterplay": "Impedir acertos ou aplicar debilitação/controle interrompe o acúmulo de Carga para a regra onírica."
+      },
       {
         "id": "race:yordle:capture",
         "counterplay": "Evitar receber status debilitantes ou de controle enquanto houver Carga acumulada."

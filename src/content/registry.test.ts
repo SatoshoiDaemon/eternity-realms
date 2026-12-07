@@ -331,6 +331,91 @@ describe('declarative content registry', () => {
     });
   });
 
+  it('declares Yordle dream rules as selectable automatic environmental actions', () => {
+    const yordle = loadOfficialContent().races.get('yordle')!;
+
+    expect(yordle.racialMechanics?.combatPreferences).toContainEqual(
+      expect.objectContaining({
+        id: 'yordleDreamRule',
+        defaultValue: 'folded-space',
+        options: expect.arrayContaining([
+          expect.objectContaining({ id: 'folded-space' }),
+          expect.objectContaining({ id: 'time-dilation' }),
+        ]),
+      }),
+    );
+    expect(yordle.combatActions).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: 'race:yordle:dream-folded-space',
+          kind: 'support',
+          target: 'self',
+          maxUsesPerCombat: 1,
+          properties: expect.arrayContaining(['requires-charge-12']),
+          environmentChanges: [{ property: 'movementDistanceMultiplier', multiplier: 0.5 }],
+        }),
+        expect.objectContaining({
+          id: 'race:yordle:dream-time-dilation',
+          kind: 'support',
+          target: 'self',
+          maxUsesPerCombat: 1,
+          environmentChanges: [{ property: 'actionIntervalMultiplier', multiplier: 2 }],
+        }),
+      ]),
+    );
+  });
+
+  it('rejects dream actions that can directly harm or declare invalid environmental multipliers', () => {
+    const yordle = loadOfficialContent().races.get('yordle')!;
+    const action = yordle.combatActions!.find(({ id }) => id === 'race:yordle:dream-folded-space')!;
+    const harmful = {
+      ...action,
+      kind: 'attack' as const,
+      target: 'enemy' as const,
+      damage: {
+        amount: 1,
+        channel: 'physical' as const,
+        properties: [],
+        origin: { kind: 'race' as const, id: action.id },
+      },
+    };
+
+    expect(RaceSchema.safeParse({ ...yordle, combatActions: [harmful] }).success).toBe(false);
+    expect(
+      RaceSchema.safeParse({
+        ...yordle,
+        combatActions: [
+          {
+            ...action,
+            environmentChanges: [{ property: 'movementDistanceMultiplier', multiplier: -1 }],
+          },
+        ],
+      }).success,
+    ).toBe(false);
+    expect(
+      RaceSchema.safeParse({
+        ...yordle,
+        combatActions: [
+          {
+            ...action,
+            environmentChanges: [{ property: 'actionIntervalMultiplier', multiplier: 0 }],
+          },
+        ],
+      }).success,
+    ).toBe(false);
+    expect(
+      RaceSchema.safeParse({
+        ...yordle,
+        combatActions: [
+          {
+            ...action,
+            environmentChanges: [{ property: 'movementDistanceMultiplier', multiplier: 0 }],
+          },
+        ],
+      }).success,
+    ).toBe(true);
+  });
+
   it('validates non-empty traversal alternatives on declarative activities', () => {
     const activity = {
       id: 'mod:cliff-route',
