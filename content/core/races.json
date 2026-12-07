@@ -10290,7 +10290,7 @@
       "Ira do Rei de Jade pune energia sagrada ou profana."
     ],
     "source": "Notion: Eternity Realms — Sistemas originais do RP (2026-11-08; atualização de Kitsune/2026-11-08)",
-    "adaptationNotes": "Texto canônico resumido; os efeitos marcados como incompletos ou ambíguos permanecem sem valores inventados. A adaptação mecânica aparece em combatTags e activityBonuses. Ficha da raça exposta no perfil e mecânicas quantitativas implementadas em racialMechanics, combatTag e efeitos universais. A cadência documentada de quatro turnos foi adaptada para ativação automática a cada acerto recebido no ciclo do combate idle.",
+    "adaptationNotes": "Texto canônico resumido; os efeitos marcados como incompletos ou ambíguos permanecem sem valores inventados. A adaptação mecânica aparece em combatTags e activityBonuses. Ficha da raça exposta no perfil e mecânicas quantitativas implementadas em racialMechanics, combatTag e efeitos universais. Elixir Dourado dá imunidade a Veneno e, em acertos físicos, concede Pressa 1/1 e Carga 1/1; a Potência de Carga persiste enquanto Kong continuar acertando e pode ser gasta para Benção 4/1. Proteção 4/1 ao receber dano respeita a cadência de quatro turnos. Envelhecimento e doenças não possuem subsistema de atividade no idle; Tédio do Mais Forte, Clones de Fio, Iluminação nos Olhos, Passo das Nuvens, Tiara Dourada e Ira do Rei de Jade ainda não foram adaptados.",
     "combatTags": ["base:fast", "base:regenerative"],
     "racialMechanics": {
       "features": [
@@ -10335,7 +10335,7 @@
       "mitigation": {},
       "damageReduction": 0,
       "regenerationPerAction": 0,
-      "statusImmunities": [],
+      "statusImmunities": ["core:poison"],
       "statusImmunityCategories": [],
       "statusImmunityExemptions": [],
       "statusPotencyMultipliers": {},
@@ -10350,7 +10350,7 @@
       "id": "race:kong-golden-elixir",
       "name": "Elixir Dourado",
       "category": "behavior",
-      "description": "Acertos concedem Pressa; dano recebido concede Proteção.",
+      "description": "Acertos físicos concedem Pressa 1/1 e Carga 1/1; dano recebido concede Proteção 4/1 a cada quatro turnos.",
       "origin": "Notion: Sistemas originais do RP — Kong",
       "activationConditions": ["acerta ataque ou recebe dano"],
       "eventsObserved": ["damage.dealt", "damage.received"],
@@ -10358,7 +10358,7 @@
         {
           "id": "kong-haste-on-hit",
           "event": "damage.dealt",
-          "conditions": [],
+          "conditions": [{ "path": "damage.channel", "op": "eq", "value": "physical" }],
           "interactionId": "race:kong:haste",
           "potency": 1,
           "priority": 20,
@@ -10389,6 +10389,22 @@
               "counter": 1
             }
           }
+        },
+        {
+          "id": "kong-charge-on-physical-hit",
+          "event": "damage.dealt",
+          "conditions": [{ "path": "damage.channel", "op": "eq", "value": "physical" }],
+          "interactionId": "race:kong:charge",
+          "potency": 1,
+          "priority": 21,
+          "effect": {
+            "type": "status_stack",
+            "value": {
+              "status": { "id": "core:charge", "category": "buff", "potency": 1, "counter": 1 },
+              "potencyPerTrigger": 1,
+              "sourcePath": "actor.id"
+            }
+          }
         }
       ],
       "interactions": [
@@ -10399,6 +10415,36 @@
       ],
       "requirements": [],
       "properties": ["racial", "combat-reaction"]
+    },
+    "combatActions": [
+      {
+        "id": "race:kong-golden-elixir-blessing",
+        "name": "Elixir Dourado: Benção",
+        "origin": { "kind": "race", "id": "kong" },
+        "kind": "support",
+        "target": "self",
+        "intervalMs": 1000,
+        "accuracy": 1,
+        "properties": ["racial", "requires-charge-4"],
+        "requirements": [
+          { "path": "actor.effects.core:charge.potency", "operator": "gte", "value": 4 },
+          { "path": "actor.effects", "operator": "not_includes_id", "value": "core:blessing" }
+        ],
+        "effects": [{ "id": "core:blessing", "category": "buff", "potency": 4, "counter": 1 }]
+      }
+    ],
+    "combatPolicy": {
+      "id": "race:kong-golden-elixir-priority",
+      "rules": [
+        {
+          "actionId": "race:kong-golden-elixir-blessing",
+          "priority": 110,
+          "conditions": [
+            { "path": "actor.effects.core:charge.potency", "operator": "gte", "value": 4 },
+            { "path": "actor.effects", "operator": "not_includes_id", "value": "core:blessing" }
+          ]
+        }
+      ]
     }
   },
   {

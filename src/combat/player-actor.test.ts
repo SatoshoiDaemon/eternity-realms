@@ -52,6 +52,99 @@ const targetDummy = (id = 'z-dummy', damage?: CombatAction): CombatActor => ({
 });
 
 describe('shared character combat contract', () => {
+  it('executes Kong Golden Elixir charges and its automatic four-charge blessing', () => {
+    const race = content.races.get('kong')!;
+    const actor = createCharacterCombatActor(
+      { ...character(), id: 'kong-golden-elixir', raceId: 'kong', level: 100 },
+      content.items,
+      { accuracy: 1, intervalMs: 1_000 },
+      [],
+      race,
+    );
+    const target = { ...targetDummy(), nextEventAt: 10_000 };
+    const initial = createCombatState(
+      'kong-golden-elixir-charge',
+      [actor, target],
+      816,
+      {},
+      [...content.enemyTags.values()],
+      [...content.effects.values()] as unknown as CombatStatusDefinition[],
+    );
+
+    const state = advanceCombat(initial, 4_000);
+    const finalActor = state.actors.find(({ id }) => id === actor.id)!;
+    expect(actor.statusImmunities).toContain('core:poison');
+    expect(actor.actions.map(({ id }) => id)).toContain('race:kong-golden-elixir-blessing');
+    expect(state.log.some((entry) => entry.effectsApplied.includes(`${actor.id}:core:haste`))).toBe(
+      true,
+    );
+    expect(state.log.some(({ actionId }) => actionId === 'race:kong-golden-elixir-blessing')).toBe(
+      true,
+    );
+    expect(
+      state.log.some(
+        (entry) =>
+          entry.actionId === 'race:kong-golden-elixir-blessing' &&
+          entry.effectsApplied.includes('core:blessing'),
+      ),
+    ).toBe(true);
+    expect(finalActor.effects.some(({ id }) => id === 'core:charge')).toBe(true);
+    expect(
+      state.log.some(({ effectsApplied }) =>
+        effectsApplied.includes('charge-consumed:core:charge'),
+      ),
+    ).toBe(true);
+  });
+
+  it('uses Golden Elixir poison immunity in incoming combat status resolution', () => {
+    const race = content.races.get('kong')!;
+    const kong = {
+      ...createCharacterCombatActor(
+        { ...character(), id: 'kong-poison-immunity', raceId: 'kong' },
+        content.items,
+        defaults,
+        [],
+        race,
+      ),
+      nextEventAt: 1,
+    };
+    const poisonStrike: CombatAction = {
+      id: 'test:poison-strike',
+      name: 'Poison strike',
+      kind: 'attack',
+      target: 'enemy',
+      intervalMs: 1_000,
+      accuracy: 1,
+      damage: {
+        amount: 1,
+        channel: 'physical',
+        subtype: 'piercing',
+        properties: [],
+        origin: { kind: 'ability', id: 'test:poison-strike' },
+      },
+      effects: [{ id: 'core:poison', category: 'dot', potency: 15, counter: 1 }],
+    };
+    const poisoner = {
+      ...targetDummy('poisoner', poisonStrike),
+      nextEventAt: 0,
+    };
+    const state = advanceCombat(
+      createCombatState(
+        'kong-poison-immunity',
+        [kong, poisoner],
+        817,
+        {},
+        [...content.enemyTags.values()],
+        [...content.effects.values()] as unknown as CombatStatusDefinition[],
+      ),
+      0,
+    );
+
+    expect(state.actors.find(({ id }) => id === kong.id)?.effects).not.toContainEqual(
+      expect.objectContaining({ id: 'core:poison' }),
+    );
+  });
+
   it('applies an authored racial talent attribute bonus to the combat actor', () => {
     const human = content.races.get('human')!;
     const talented = createRacialTalent(character(), human, content, {
