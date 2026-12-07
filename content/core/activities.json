@@ -1543,6 +1543,21 @@
     "adaptationNotes": "A Escadaria das Nuvens testa a mobilidade de voo ou caminhada em paredes. A Restrição Celestial concede a segunda capacidade; Fantasmas, Fadas e Yordles voadores também podem atravessá-la."
   },
   {
+    "id": "expedition:caelum:quest:2:solid-passage",
+    "kind": "activity",
+    "name": "Caelum: passagem espectral",
+    "description": "Atravesse o portão de pedra selado da Escadaria das Nuvens. Exige atravessar sólidos; nível recomendado 17.",
+    "category": "expedition",
+    "rewardId": "reward:expedition:caelum:quest:2",
+    "expeditionId": "core:p4-caelum-quest-2",
+    "regionId": "caelum",
+    "requiredLevel": 17,
+    "traversalRequirements": { "allOf": ["solid-traversal"] },
+    "cycleDurationMs": 1800000,
+    "source": "Adaptação jogável v1.0",
+    "adaptationNotes": "O Fantasma atravessa o portão e entra na expedição existente pelo caminho selado; usa os mesmos encontros e recompensas da rota de risco e continua sujeito ao nível e ao acesso de Caelum."
+  },
+  {
     "id": "expedition:caelum:dungeon:3",
     "kind": "activity",
     "name": "Caelum: masmorra regional",

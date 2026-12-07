@@ -1196,11 +1196,25 @@ Rancor usa o vínculo regional escolhido na ficha do personagem. Fora dele, o Fa
 | Obtenível   | Selecionar Fantasma, escolher uma região de vínculo e entrar em combate numa atividade de outra região                                      |
 | Testado     | Combate, remoção de origem ao voltar, preservação de Frágil de item, seleção na ficha, save legado e propagação de região na sessão offline |
 
-Travessia física por sólidos ainda depende de geometria de colisão e permanece pendente; o Fantasma e a Fase 4.1 continuam parciais.
+Travessia por sólidos agora usa a capacidade racial declarativa `solid-traversal` e uma atividade real que atravessa o portão selado para a expedição de Caelum. Corpo Etéreo, Poltergeist, Possessão, Âncora Espiritual, Rancor e vulnerabilidade ao Sagrado estão integrados ao jogo idle; a ficha consultada não deixa traço conhecido do Fantasma pendente. A Fase 4.1 continua aberta para as demais raças, status e energias.
 
 #### Validação técnica — Rancor geográfico
 
 1.318 testes em 67 arquivos; cobertura V8 100% — statements 7.499/7.499, branches 8.186/8.186, functions 1.752/1.752 e lines 6.794/6.794 (71 arquivos cobertos e três vazios ignorados). Typecheck, ESLint, Prettier, validação de conteúdo/changelog, build web, APK debug e `lintDebug` com Gradle 8.14.3 passaram. APK local de 15.682.794 bytes; SHA-256 `62acf3c35ac0a9202b9be9b3f4071754591c718b88bbeddcf52c9ec688fc6307`. CI passou (https://github.com/SatoshoiDaemon/eternity-realms/actions/runs/47703001558); Android passou (https://github.com/SatoshoiDaemon/eternity-realms/actions/runs/47702839299) e publicou o [APK debug](https://github.com/SatoshoiDaemon/eternity-realms/actions/runs/47702839299/artifacts/16009882308), disponível até 20/12/2026.
+
+### Fase 4.1 — Corpo Etéreo: travessia sólida do Fantasma (07/12/2026)
+
+| Dimensão             | Estado observado neste checkpoint                                                                                                                                                                                           |
+| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Documentado          | Corpo Etéreo permite voar, ficar invisível e atravessar sólidos; a ficha canônica não fixa custo nem restrição adicional.                                                                                                   |
+| Registrado           | `race:ghost.traversalCapabilities` declara `flight` e `solid-traversal`; o label da interface é “Passagem por sólidos”. A atividade `expedition:caelum:quest:2:solid-passage` exige essa capacidade.                        |
+| Mecânica             | Fantasmas acessam o portão selado da Escadaria das Nuvens. A rota usa os encontros/recompensa da expedição Caelum existente, mantém os requisitos de região e nível 17, e fica indisponível a personagens sem a capacidade. |
+| Interface e obtenção | A ficha mostra “Passagem por sólidos”; a rota aparece no painel de atividades quando Caelum está disponível. Selecionar Fantasma concede a capacidade desde o início.                                                       |
+| Integração           | O gate universal `traversalRequirements` autoriza a rota antes de criar a sessão; o mesmo activity id é preservado durante reconciliação offline.                                                                           |
+| Validado             | 1.454 testes em 72 arquivos; 100% V8 (8.061 statements, 8.900 branches, 1.915 functions, 7.297 lines). Typecheck, ESLint, Prettier, registry/changelog, build web, APK Android e `lintDebug` passaram localmente.           |
+| Pendente             | Nenhum dos traços da ficha canônica consultada permanece pendente para o Fantasma; a Fase 4.1 segue aberta para os demais sistemas.                                                                                         |
+
+APK local: 15.705.425 bytes; SHA-256 `268ec4b616c2d671fb315ee421a7dea290b58f2912da26bedb0ed8e281dee799`. A aprovação do workflow e o artefato remoto serão adicionados após o push.
 
 ### Fase 4.1 — convite residencial do Vampiro (06/12/2026)
 

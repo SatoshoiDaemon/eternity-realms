@@ -610,3 +610,10 @@ O jogo ainda não possui diálogos nem ações sociais que usem linguagem. Para 
 - O evento universal `action.used` dispara depois do consumo; a regra declarativa cobre custo de `CombatAction` e propriedades `requires-*` para Carga, Fúria e Benção. O campo `gene-x` exclui a habilidade autoral.
 - O status usa o efeito canônico `core:confusion`, sem chance aleatória inventada; o gatilho e os valores são configuráveis no registry. Essa adaptação inicial mantém a instabilidade visível e afeta o combate sem reescrever habilidades individualmente.
 - Validação local (07/12/2026): 1.452 testes em 72 arquivos; cobertura V8 100% — statements 8.061/8.061, branches 8.900/8.900, functions 1.915/1.915 e lines 7.297/7.297. Typecheck, ESLint, Prettier, validação de conteúdo/changelog, build web, APK debug Gradle 8.14.3 e lintDebug passaram. APK debug local: 15.704.865 bytes, SHA-256 319b490bd7625f285807099b39b435b10b0c77ca666bd884b28074150f21fc09.
+
+## Decisão executada — Corpo Etéreo e travessia sólida do Fantasma (07/12/2026)
+
+- A ficha canônica permite ao Fantasma voar, ficar invisível e atravessar sólidos. O motor idle não tem navegação por geometria contínua; a adaptação declara `solid-traversal` como capacidade universal e faz o acesso a atividades verificar `traversalRequirements`.
+- `expedition:caelum:quest:2:solid-passage` cria uma entrada real pela porta selada da Escadaria das Nuvens. Usa encontros/recompensa da expedição já existente, conserva os gates de Caelum e nível 17 e não concede bypass regional.
+- A capacidade aparece na ficha com o rótulo “Passagem por sólidos”. Fantasmas a recebem desde o início; a capacidade pode ser declarada por outros conteúdos/mods sem mudar o motor. A sessão é salva e reconciliada offline pelo fluxo normal.
+- Validação local (07/12/2026): 1.454 testes em 72 arquivos; cobertura V8 100% — statements 8.061/8.061, branches 8.900/8.900, functions 1.915/1.915 e lines 7.297/7.297. Typecheck, ESLint, Prettier, validação de conteúdo/changelog, build web, `assembleDebug` e `lintDebug` com Gradle 8.14.3 passaram. APK local: 15.705.425 bytes, SHA-256 `268ec4b616c2d671fb315ee421a7dea290b58f2912da26bedb0ed8e281dee799`.

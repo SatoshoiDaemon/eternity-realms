@@ -213,11 +213,26 @@ describe('activity and region progression access', () => {
     expect(getActivityAccessError(flying, airJumpRoute, content)).toBeUndefined();
     expect(getCharacterTraversalCapabilities({ ...celestial, raceId: 'ghost' }, content)).toEqual([
       'flight',
+      'solid-traversal',
       'air-jump',
       'wall-walking',
     ]);
     expect(getTraversalCapabilityLabel('wall-walking')).toBe('Caminhada em paredes');
     expect(getTraversalCapabilityLabel('mod:gliding')).toBe('mod:gliding');
+  });
+
+  it('lets Ghosts pass solid barriers into an exclusive expedition route', () => {
+    const base = createTestState().character!;
+    const passage = content.activities.get('expedition:caelum:quest:2:solid-passage')!;
+    const ghost = { ...base, level: 17, raceId: 'ghost' };
+    const human = { ...base, level: 17, raceId: 'human' };
+
+    expect(getCharacterTraversalCapabilities(ghost, content)).toContain('solid-traversal');
+    expect(getTraversalCapabilityLabel('solid-traversal')).toBe('Passagem por sólidos');
+    expect(getActivityAccessError(ghost, passage, content)).toBeUndefined();
+    expect(getActivityAccessError(human, passage, content)).toBe(
+      'Activity requires traversal capabilities: solid-traversal.',
+    );
   });
 
   it('requires an invitation only for race tags declared by a residential expedition', () => {

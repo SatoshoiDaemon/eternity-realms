@@ -71,6 +71,7 @@ export function getTraversalCapabilityLabel(capability: string): string {
     flight: 'Voo',
     'air-jump': 'Salto aéreo',
     'wall-walking': 'Caminhada em paredes',
+    'solid-traversal': 'Passagem por sólidos',
   };
   return labels[capability] ?? capability;
 }

@@ -22,6 +22,31 @@ import { createCharacterCombatActor } from '../combat/player-actor';
 import { consumeItem } from './item-use';
 
 describe('universal timed session engine', () => {
+  it('keeps a Ghost solid-passage expedition valid through offline session reconciliation', () => {
+    const content = loadOfficialContent();
+    const initial = createTestState();
+    initial.character!.raceId = 'ghost';
+    initial.character!.level = 17;
+    const started = enqueueSession(
+      initial,
+      {
+        id: 'ghost-solid-passage',
+        activityId: 'expedition:caelum:quest:2:solid-passage',
+        durationMs: 1_800_000,
+      },
+      content,
+      0,
+    );
+
+    const reconciled = reconcileSessions(started, 1_000, content);
+
+    expect(reconciled.sessions[0]).toMatchObject({
+      status: 'active',
+      activityId: 'expedition:caelum:quest:2:solid-passage',
+    });
+    expect(reconciled.events.some(({ type }) => type === 'activity.completed')).toBe(false);
+  });
+
   it('completes Celestial inscription study for an Angel through offline reconciliation', () => {
     const content = loadOfficialContent();
     const initial = createTestState();
