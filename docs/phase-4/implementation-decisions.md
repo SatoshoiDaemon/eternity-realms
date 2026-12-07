@@ -601,5 +601,12 @@ O jogo ainda não possui diálogos nem ações sociais que usem linguagem. Para 
 - A habilidade é configurada na criação: nome, descrição, dano base, canal físico/mágico e afinidade (sem elemento ou um dos sete elementos). O valor inicial de 55 de dano físico sem elemento é uma sugestão configurável, não um teto.
 - O conteúdo define os campos no `race:mutant-gene-x`; os valores salvos usam `Character.extensions.mutantGeneX`. A infraestrutura genérica valida campos, recupera defaults e resolve a ação sem identificar a raça no núcleo.
 - Cada personagem recebe ID próprio e a ação preserva `non-copyable`; o combate automático executa o ataque configurado pelo pipeline comum, inclusive modificadores de canal e elemento.
-- O fluxo usa controles do jogo, mostra a autoria na criação e os parâmetros na ficha racial. Instabilidade emocional continua pendente até a adaptação mecânica específica.
+- O fluxo usa controles do jogo, mostra a autoria na criação e os parâmetros na ficha racial. Instabilidade emocional está adaptada abaixo; os demais traços do Mutante seguem pendentes.
 - Validação local (07/12/2026): 1.450 testes em 72 arquivos; cobertura V8 100% — statements 8.061/8.061, branches 8.900/8.900, functions 1.915/1.915 e lines 7.297/7.297. Typecheck, ESLint, Prettier, conteúdo/changelog, build web, APK debug Gradle 8.14.3 e lintDebug passaram. APK debug local: 15.704.259 bytes, SHA-256 b25c1da533b8638f715344c4a6d13b98ff7c453fb99a9e60e99bd7f0f1d7241b.
+
+### Instabilidade emocional do Mutante (07/12/2026)
+
+- A ficha canônica registra o traço, mas não especifica gatilho nem consequência. A adaptação idle aplica Confusão 1/1 por um turno após cada ação efetivamente executada que consuma Mana ou um status-recurso fora de Gene X.
+- O evento universal `action.used` dispara depois do consumo; a regra declarativa cobre custo de `CombatAction` e propriedades `requires-*` para Carga, Fúria e Benção. O campo `gene-x` exclui a habilidade autoral.
+- O status usa o efeito canônico `core:confusion`, sem chance aleatória inventada; o gatilho e os valores são configuráveis no registry. Essa adaptação inicial mantém a instabilidade visível e afeta o combate sem reescrever habilidades individualmente.
+- Validação local (07/12/2026): 1.452 testes em 72 arquivos; cobertura V8 100% — statements 8.061/8.061, branches 8.900/8.900, functions 1.915/1.915 e lines 7.297/7.297. Typecheck, ESLint, Prettier, validação de conteúdo/changelog, build web, APK debug Gradle 8.14.3 e lintDebug passaram. APK debug local: 15.704.865 bytes, SHA-256 319b490bd7625f285807099b39b435b10b0c77ca666bd884b28074150f21fc09.

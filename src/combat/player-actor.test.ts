@@ -4955,4 +4955,145 @@ describe('shared character combat contract', () => {
     expect(dragonCombatant?.tenacity.maximum).toBe(160);
     expect(dragonState.log.find(({ actorId }) => actorId === dragon.id)?.damageInitial).toBe(70);
   });
+
+  it('expresses Mutant emotional instability through a declarative response to non-Gene-X costs', () => {
+    const race = content.races.get('mutant')!;
+    const paidMagic: CombatAction = {
+      id: 'test:mutant-paid-magic',
+      name: 'Paid Magic',
+      kind: 'magic',
+      target: 'enemy',
+      intervalMs: 1_000,
+      accuracy: 1,
+      cost: { resource: 'mana', amount: 1 },
+      damage: {
+        amount: 1,
+        channel: 'magical',
+        properties: [],
+        origin: { kind: 'ability', id: 'test:mutant-paid-magic' },
+      },
+    };
+    const mutant = createCharacterCombatActor(
+      { ...character(), id: 'mutant-emotional-instability', raceId: 'mutant' },
+      content.items,
+      defaults,
+      [],
+      race,
+    );
+    mutant.actions = [paidMagic];
+    mutant.actionPriority = [paidMagic.id];
+    mutant.energy = { mana: 4 };
+
+    const result = advanceCombat(
+      createCombatState('mutant-emotional-instability', [mutant, targetDummy()], 61, {}, [
+        ...content.enemyTags.values(),
+      ]),
+      0,
+    );
+
+    expect(result.log.find(({ actorId }) => actorId === mutant.id)?.resourceChanges).toContainEqual(
+      {
+        actorId: mutant.id,
+        resource: 'mana',
+        before: 4,
+        after: 2,
+      },
+    );
+    expect(result.actors.find(({ id }) => id === mutant.id)?.effects).toContainEqual(
+      expect.objectContaining({ id: 'core:confusion', potency: 1, counter: 1 }),
+    );
+
+    const geneX = createCharacterCombatActor(
+      { ...character(), id: 'mutant-stable-gene-x', raceId: 'mutant' },
+      content.items,
+      defaults,
+      [],
+      race,
+    );
+    geneX.actions = [{ ...paidMagic, id: 'test:mutant-gene-x-paid-magic', properties: ['gene-x'] }];
+    geneX.actionPriority = [geneX.actions[0]!.id];
+    geneX.energy = { mana: 4 };
+    const geneXResult = advanceCombat(
+      createCombatState(
+        'mutant-gene-x-emotional-stability',
+        [geneX, targetDummy('gene-x-instability-target')],
+        62,
+        {},
+        [...content.enemyTags.values()],
+      ),
+      0,
+    );
+
+    expect(
+      geneXResult.log.find(({ actorId }) => actorId === geneX.id)?.resourceChanges,
+    ).toContainEqual({
+      actorId: geneX.id,
+      resource: 'mana',
+      before: 4,
+      after: 3,
+    });
+    expect(geneXResult.actors.find(({ id }) => id === geneX.id)?.effects).not.toContainEqual(
+      expect.objectContaining({ id: 'core:confusion' }),
+    );
+  });
+
+  it('applies Mutant emotional instability after a doubled status-resource cost', () => {
+    const race = content.races.get('mutant')!;
+    const chargedSkill: CombatAction = {
+      id: 'test:mutant-charged-skill',
+      name: 'Charged Skill',
+      kind: 'magic',
+      target: 'enemy',
+      intervalMs: 1_000,
+      accuracy: 1,
+      properties: ['requires-charge-2'],
+      damage: {
+        amount: 1,
+        channel: 'magical',
+        properties: [],
+        origin: { kind: 'ability', id: 'test:mutant-charged-skill' },
+      },
+    };
+    const mutant = createCharacterCombatActor(
+      { ...character(), id: 'mutant-charge-instability', raceId: 'mutant' },
+      content.items,
+      defaults,
+      [],
+      race,
+    );
+    mutant.actions = [chargedSkill];
+    mutant.actionPriority = [chargedSkill.id];
+    mutant.effects.push({
+      id: 'core:charge',
+      category: 'buff',
+      potency: 4,
+      counter: 1,
+      mechanics: {
+        operations: [],
+        actionRules: {
+          grantsForProperties: ['requires-charge-2'],
+          consumePotencyForProperties: { 'requires-charge-2': 2 },
+        },
+      },
+    });
+
+    const result = advanceCombat(
+      createCombatState(
+        'mutant-charge-instability',
+        [mutant, targetDummy('charge-instability-target')],
+        63,
+        {},
+        [...content.enemyTags.values()],
+      ),
+      0,
+    );
+
+    expect(result.log.find(({ actorId }) => actorId === mutant.id)?.actionId).toBe(chargedSkill.id);
+    expect(result.actors.find(({ id }) => id === mutant.id)?.effects).not.toContainEqual(
+      expect.objectContaining({ id: 'core:charge' }),
+    );
+    expect(result.actors.find(({ id }) => id === mutant.id)?.effects).toContainEqual(
+      expect.objectContaining({ id: 'core:confusion', potency: 1, counter: 1 }),
+    );
+  });
 });

@@ -9082,7 +9082,7 @@
       "Fogo causa dano dobrado e a Rejeição Celular reduz a cicatrização fora de combate."
     ],
     "source": "Notion: Eternity Realms — Sistemas originais do RP (2026-11-08; atualização de Kitsune/2026-11-08)",
-    "adaptationNotes": "As mecânicas são declaradas em racialMechanics, combatTag e eventos reutilizáveis. Corte ou Sangramento concede Carga 2/1 e Pressa 1/1 por Carga até Pressa 5/1. Uma preferência racial escolhe Proteção 4/2, Aumento de Ataque 9/2 ou Benção 5/2. O custo base escolhido é uma Carga por ativação, configurável porque a ficha não quantifica o gasto; Volátil dobra esse custo, então o Mutante consome duas Cargas na prática. O Metabolismo Adaptativo reduz à metade Potência e Duração de aplicações repetidas nas categorias negativas dot, control e debuff; após o primeiro ataque do Mutante, receber outro golpe concede Proteção 4/2; um ataque físico evadido concede Pressa 4/2 ao atacante e um ataque bloqueado concede Aumento de Ataque 5/2 ao defensor. Contato físico com o Mutante aplica Frágil 3/1 e Feridas Dolorosas 4/1 ao agressor. A regeneração total é +3 por turno de ator: +2 em racialMechanics e +1 pelo traço regenerativo universal. Veneno e Sangramento persistem até tratamento e causam dano dobrado; o Antídoto Hemático da Loja de Fragmentos remove os dois status persistentes. Fogo causa dano dobrado, custos de recursos são dobrados fora de Gene X e a Rejeição Celular reduz pela metade a cura recebida por consumíveis fora de combate (valor inicial configurável para cicatrização lenta). Gene X é configurado pelo jogador antes de iniciar: nome, descrição, dano base, canal físico/mágico e afinidade elemental são salvos em extensions. O valor padrão é 55 de dano físico sem elemento, configurável e sem teto artificial; a habilidade executa no combate automático pelo pipeline comum e recebe ID único por personagem, com propriedade non-copyable. Instabilidade emocional e demais características ainda permanecem parciais.",
+    "adaptationNotes": "As mecânicas são declaradas em racialMechanics, combatTag e eventos reutilizáveis. Corte ou Sangramento concede Carga 2/1 e Pressa 1/1 por Carga até Pressa 5/1. Uma preferência racial escolhe Proteção 4/2, Aumento de Ataque 9/2 ou Benção 5/2. O custo base escolhido é uma Carga por ativação, configurável porque a ficha não quantifica o gasto; Volátil dobra esse custo, então o Mutante consome duas Cargas na prática. O Metabolismo Adaptativo reduz à metade Potência e Duração de aplicações repetidas nas categorias negativas dot, control e debuff; após o primeiro ataque do Mutante, receber outro golpe concede Proteção 4/2; um ataque físico evadido concede Pressa 4/2 ao atacante e um ataque bloqueado concede Aumento de Ataque 5/2 ao defensor. Contato físico com o Mutante aplica Frágil 3/1 e Feridas Dolorosas 4/1 ao agressor. A regeneração total é +3 por turno de ator: +2 em racialMechanics e +1 pelo traço regenerativo universal. Veneno e Sangramento persistem até tratamento e causam dano dobrado; o Antídoto Hemático da Loja de Fragmentos remove os dois status persistentes. Fogo causa dano dobrado, custos de recursos são dobrados fora de Gene X e a Rejeição Celular reduz pela metade a cura recebida por consumíveis fora de combate (valor inicial configurável para cicatrização lenta). Gene X é configurado pelo jogador antes de iniciar: nome, descrição, dano base, canal físico/mágico e afinidade elemental são salvos em extensions. O valor padrão é 55 de dano físico sem elemento, configurável e sem teto artificial; a habilidade executa no combate automático pelo pipeline comum e recebe ID único por personagem, com propriedade non-copyable. Instabilidade emocional: cada ação que gasta Mana, Carga, Fúria, Benção ou outra reserva fora do Gene X aplica Confusão 1/1 por um turno via evento universal action.used; as categorias de custo e o status são declarativos. Demais características permanecem parciais.",
     "combatTags": ["base:regenerative"],
     "racialMechanics": {
       "features": [
@@ -9100,6 +9100,11 @@
           "id": "advantage-3",
           "name": "Vantagem",
           "description": "Gene X é uma habilidade exclusiva do personagem."
+        },
+        {
+          "id": "volatile-instability",
+          "name": "Instabilidade emocional",
+          "description": "Ações que consomem Mana, Carga, Fúria ou outra reserva fora do Gene X aplicam Confusão 1/1 ao Mutante."
         },
         {
           "id": "cell-rejection",
@@ -9160,18 +9165,18 @@
       "id": "race:mutant-volatile-metabolism",
       "name": "Sangue Maldito e Volátil",
       "category": "behavior",
-      "description": "Veneno e Sangramento persistem e causam dano dobrado; Fogo dobra o dano. Sangue ácido pune contato físico, e o Metabolismo Adaptativo responde a golpes, evasões, bloqueios e efeitos negativos repetidos. Custos são dobrados fora de Gene X.",
+      "description": "Veneno e Sangramento persistem e causam dano dobrado; Fogo dobra o dano. Sangue ácido pune contato físico, e o Metabolismo Adaptativo responde a golpes, evasões, bloqueios e efeitos negativos repetidos. Custos são dobrados fora de Gene X e ações pagas causam instabilidade emocional breve.",
       "origin": "Notion: Sistemas originais do RP — Mutantes",
       "activationConditions": [
         "dano recebido de Veneno, Sangramento ou Fogo",
-        "consumo de recurso",
+        "consumo de recurso fora de Gene X provoca Confusão",
         "contato físico ou ferimento",
         "ataque evadido ou bloqueado",
         "aplicação negativa repetida"
       ],
       "eventsObserved": [
         "damage.incoming",
-        "resource.consume",
+        "action.used",
         "damage.received",
         "attack.evaded",
         "attack.blocked"
@@ -9400,6 +9405,48 @@
               "sourcePath": "actor.id"
             }
           }
+        },
+        {
+          "id": "mutant-emotional-instability-after-paid-action",
+          "event": "action.used",
+          "conditions": [{ "path": "action.properties", "op": "not_includes", "value": "gene-x" }],
+          "anyConditions": [
+            { "path": "action.cost.amount", "op": "gt", "value": 0 },
+            {
+              "path": "action.properties",
+              "op": "includes_any",
+              "value": [
+                "requires-charge",
+                "requires-charge-2",
+                "requires-charge-4",
+                "requires-charge-6",
+                "requires-charge-8",
+                "requires-charge-10",
+                "requires-charge-12",
+                "requires-charge-20",
+                "requires-fury-2",
+                "requires-fury-4",
+                "requires-fury-6",
+                "requires-blessing-2"
+              ]
+            }
+          ],
+          "interactionId": "race:mutant:emotional-instability",
+          "potency": 1,
+          "priority": 45,
+          "effect": {
+            "type": "status_stack",
+            "value": {
+              "status": {
+                "id": "core:confusion",
+                "category": "debuff",
+                "potency": 1,
+                "counter": 1
+              },
+              "potencyPerTrigger": 1,
+              "sourcePath": "actor.id"
+            }
+          }
         }
       ],
       "interactions": [
@@ -9418,6 +9465,10 @@
         {
           "id": "adaptive-metabolism",
           "counterplay": "Aplicações negativas repetidas perdem metade da Potência e Duração; evadir ou bloquear também provoca respostas temporárias."
+        },
+        {
+          "id": "race:mutant:emotional-instability",
+          "counterplay": "O efeito inicial Confusão 1/1 expira em um turno; ações sem custo e Gene X não o provocam."
         }
       ],
       "requirements": [],
