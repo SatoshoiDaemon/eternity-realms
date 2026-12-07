@@ -959,7 +959,7 @@ export function createCombatState(
             0,
             actor,
             state.tagRegistry,
-            state.statusRegistry,
+            statusRegistry,
             undefined,
             1,
             state,
@@ -1908,11 +1908,11 @@ function applyStatus(
   incomingEffect: AppliedCombatEffect,
   nowMs: number,
   sourceActor: CombatActor,
-  tagRegistry?: EnemyTagDefinition[],
-  statusRegistry: CombatStatusDefinition[] = CORE_STATUS_REGISTRY,
-  resolvingActorId?: string,
-  directEnergyEffectMultiplier = 1,
-  state?: CombatState,
+  tagRegistry: EnemyTagDefinition[] | undefined,
+  statusRegistry: CombatStatusDefinition[],
+  resolvingActorId: string | undefined,
+  directEnergyEffectMultiplier: number,
+  state: CombatState,
   notifyNearby = true,
 ): boolean {
   let effect = incomingEffect;
@@ -2070,7 +2070,7 @@ function applyStatus(
     target.effects.push(incoming);
     applyStatusTransformations(target, sourceActor, incoming, mechanics);
     reconcileStatusDerivedBars(target);
-    if (state && notifyNearby) {
+    if (notifyNearby) {
       shareNearbyStatus(state, sourceActor, target, incoming, nowMs);
     }
     return true;
@@ -2085,7 +2085,44 @@ function applyStatus(
     target.effects[currentIndex] = incoming;
     applyStatusTransformations(target, sourceActor, incoming, mechanics);
     reconcileStatusDerivedBars(target);
-    if (state && notifyNearby) {
+    const replacementAction: CombatAction = {
+      id: 'system:status-replacement',
+      name: 'Substituição de status',
+      kind: 'support',
+      target: 'self',
+      intervalMs: 0,
+      accuracy: 100,
+    };
+    const reactions = runStatusRemovedReactions(
+      state,
+      target,
+      sourceActor,
+      replacementAction,
+      [current],
+      'status_replacement',
+      'replaced',
+    );
+    if (reactions.applied.length > 0 || reactions.rules.length > 0) {
+      createLog(state, {
+        timeMs: state.nowMs,
+        kind: 'action_skipped',
+        actorId: target.id,
+        targetId: sourceActor.id,
+        actionId: replacementAction.id,
+        hit: true,
+        evaded: false,
+        blocked: false,
+        damageInitial: 0,
+        damageFinal: 0,
+        modifiers: [],
+        tagInteractions: interactionLogs(reactions.rules),
+        resourceChanges: [],
+        effectsApplied: [`status-replaced:${target.id}:${current.id}`, ...reactions.applied],
+        killed: false,
+        message: `${current.id} substituído por uma aplicação mais forte.`,
+      });
+    }
+    if (notifyNearby) {
       shareNearbyStatus(state, sourceActor, target, incoming, nowMs);
     }
     return true;
@@ -6113,7 +6150,7 @@ function runStatusRemovedReactions(
   action: CombatAction,
   removed: AppliedCombatEffect[],
   removalOperation: string,
-  cause: 'removed' | 'consumed' | 'source_dead' = 'removed',
+  cause: 'removed' | 'consumed' | 'source_dead' | 'replaced' = 'removed',
 ): { applied: string[]; rules: TagEffect[] } {
   const reactions = removed.map((status) =>
     runStatusAppliedReactions(

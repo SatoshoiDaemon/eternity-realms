@@ -13446,6 +13446,64 @@ describe('deterministic event combat', () => {
     );
   });
 
+  it('reacts when a stronger status replaces an active status with the same ID', () => {
+    const tagId = 'test:status-replacement-reaction';
+    const statusId = 'test:replaceable-status';
+    const rewardId = 'test:status-replacement-reward';
+    const tag = reactionTag(tagId, [
+      reactionRule(
+        `${tagId}:reward-replacement`,
+        'status.removed',
+        'status_stack',
+        {
+          status: { id: rewardId, category: 'buff', potency: 1, counter: 2 },
+          potencyPerTrigger: 1,
+          sourcePath: 'actor.id',
+        },
+        [
+          { path: 'status.id', op: 'eq', value: statusId },
+          { path: 'cause', op: 'eq', value: 'replaced' },
+          { path: 'removalOperation', op: 'eq', value: 'status_replacement' },
+        ],
+      ),
+    ]);
+    const attack: CombatAction = {
+      ...strike,
+      id: 'test:replace-status',
+      effects: [{ id: statusId, category: 'buff', potency: 2, counter: 2 }],
+    };
+    const attacker = actor('a-status-replacement-attacker', 'party', {
+      actions: [attack],
+      actionPriority: [attack.id],
+    });
+    const defender = actor('z-status-replacement-defender', 'enemy', {
+      tags: [tagId],
+      effects: [{ id: statusId, category: 'buff', potency: 1, counter: 2 }],
+    });
+    const result = advanceCombat(
+      createCombatState(
+        'status-replacement-reaction',
+        [attacker, defender],
+        56,
+        {},
+        loadTagRegistry([...BASE_ENEMY_TAGS, tag]),
+      ),
+      0,
+    );
+    const finalDefender = result.actors.find(({ id }) => id === defender.id)!;
+
+    expect(finalDefender.effects).toContainEqual(
+      expect.objectContaining({ id: statusId, potency: 2 }),
+    );
+    expect(finalDefender.effects).toContainEqual(expect.objectContaining({ id: rewardId }));
+    expect(result.log).toContainEqual(
+      expect.objectContaining({
+        actionId: 'system:status-replacement',
+        effectsApplied: expect.arrayContaining([`${defender.id}:${rewardId}`]),
+      }),
+    );
+  });
+
   it('reacts when a turn-based status expires at turn end', () => {
     const tagId = 'test:turn-expiring-status-reaction';
     const statusId = 'test:turn-expiring-trigger';
