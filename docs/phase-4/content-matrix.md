@@ -988,6 +988,10 @@ O teleporte canônico não define distância nem frequência em combate idle. A 
 
 #### Validação técnica
 
+Passaram 1.479 testes em 72 arquivos. Cobertura V8: statements 8.103/8.103, branches 8.956/8.956, functions 1.919/1.919 e lines 7.338/7.338 (100%; 78 arquivos instrumentados e três vazios ignorados). Typecheck, ESLint, Prettier, validação de registries/changelog, build web, `assembleDebug` e `lintDebug` passaram com Gradle 8.14.3. APK local: 15.709.740 bytes, SHA-256 `79b02e4e8b41005954fd6727c1f92b76d2b83b70b5165acd32edbb84113b6d67`. O [workflow Android 47793242920](https://github.com/SatoshoiDaemon/eternity-realms/actions/runs/47793242920) passou e publicou o [APK debug 16048725808](https://github.com/SatoshoiDaemon/eternity-realms/actions/runs/47793242920/artifacts/16048725808), 10.667.368 bytes compactados, disponível até 21/12/2026. Yordle e Fase 4.1 continuam parciais.
+
+#### Validação técnica
+
 Passaram 1.476 testes em 72 arquivos. Cobertura V8: statements 8.103/8.103, branches 8.956/8.956, functions 1.919/1.919 e lines 7.338/7.338 (100%; 78 arquivos instrumentados e três vazios ignorados). Typecheck, ESLint, Prettier, validação do registry/changelog, build web, `assembleDebug` e `lintDebug` passaram com Gradle 8.14.3. O build web mantém avisos existentes sobre `crypto` externalizado pelo jeep-sqlite e bundle principal acima de 500 kB. APK local: `android/app/build/outputs/apk/debug/app-debug.apk` (15.709.353 bytes; SHA-256 `4dfe91e33c77fc1deb0f2bd7bd817390b71f9983662d012d36c983f7b1daeb2f`). O [workflow Android 47789360327](https://github.com/SatoshoiDaemon/eternity-realms/actions/runs/47789360327) passou e publicou o [APK debug 16046800981](https://github.com/SatoshoiDaemon/eternity-realms/actions/runs/47789360327/artifacts/16046800981), 10.666.954 bytes compactados, disponível até 21/12/2026.
 
 ### Fase 4.1 — Evolução por Confronto e Sangramento corporal da Besta (06/12/2026)
