@@ -13953,6 +13953,84 @@ describe('deterministic event combat', () => {
     );
   });
 
+  it('reacts when status_modify consumes its final cost status', () => {
+    const tagId = 'test:status-modify-cost-removal';
+    const tag = reactionTag(tagId, [
+      reactionRule(
+        `${tagId}:apply-trigger`,
+        'action.used',
+        'on_self_effect',
+        { id: 'test:status-modify-trigger', category: 'buff', potency: 1, counter: 1 },
+        [],
+      ),
+      reactionRule(
+        `${tagId}:modify-status`,
+        'status.applied',
+        'status_modify',
+        {
+          statusId: 'test:modifiable-status',
+          cost: { statusId: 'core:charge', amount: 1 },
+          changes: { counter: 3 },
+        },
+        [{ path: 'status.id', op: 'eq', value: 'test:status-modify-trigger' }],
+      ),
+      reactionRule(
+        `${tagId}:react-to-consumption`,
+        'status.removed',
+        'status_stack',
+        {
+          status: {
+            id: 'test:status-modify-consumption-reward',
+            category: 'buff',
+            potency: 1,
+            counter: 2,
+          },
+          potencyPerTrigger: 1,
+          sourcePath: 'actor.id',
+        },
+        [
+          { path: 'status.id', op: 'eq', value: 'core:charge' },
+          { path: 'cause', op: 'eq', value: 'consumed' },
+          { path: 'removalOperation', op: 'eq', value: 'status_modify' },
+        ],
+      ),
+    ]);
+    const combatant = actor('a-status-modify-cost-removal', 'party', {
+      tags: [tagId],
+      effects: [
+        {
+          id: 'core:charge',
+          category: 'buff',
+          potency: 1,
+          counter: 2,
+          sourceActorId: 'a-status-modify-cost-removal',
+        },
+        { id: 'test:modifiable-status', category: 'buff', potency: 1, counter: 2 },
+      ],
+    });
+    const target = actor('z-status-modify-cost-target', 'enemy', {
+      actions: [],
+      nextEventAt: 10_000,
+    });
+    const result = advanceCombat(
+      createCombatState(
+        'status-modify-cost-removal',
+        [combatant, target],
+        43,
+        {},
+        loadTagRegistry([...BASE_ENEMY_TAGS, tag]),
+      ),
+      0,
+    );
+
+    expect(result.actors.find(({ id }) => id === combatant.id)?.effects).toContainEqual(
+      expect.objectContaining({ id: 'test:status-modify-consumption-reward', potency: 1 }),
+    );
+    expect(result.actors.find(({ id }) => id === combatant.id)?.effects).not.toContainEqual(
+      expect.objectContaining({ id: 'core:charge' }),
+    );
+  });
+
   it('runs status exchanges and counterpart removals on received-damage reactions', () => {
     const tagId = 'test:damage-received-status-operations';
     const tag = reactionTag(tagId, [

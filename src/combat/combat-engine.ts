@@ -3843,6 +3843,18 @@ function runStatusAppliedReactions(
         const remaining = Math.floor(availableCost - value.cost.amount);
         if (remaining <= 0) {
           removeActorEffects(owner, (effect) => effect === costStatus);
+          const reactions = runStatusAppliedReactions(
+            state,
+            owner,
+            owner,
+            action,
+            costStatus,
+            'status.removed',
+            owner,
+            { cause: 'consumed', removalOperation: 'status_modify' },
+          );
+          applied.push(...reactions.applied);
+          used.push(...reactions.rules);
         } else {
           costStatus.potency = remaining;
         }
