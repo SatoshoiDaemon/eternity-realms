@@ -723,11 +723,6 @@
         "event": "status.incoming",
         "conditions": [
           {
-            "path": "target.speciesId",
-            "op": "eq",
-            "value": "dragonborn"
-          },
-          {
             "path": "status.category",
             "op": "eq",
             "value": "buff"
@@ -735,7 +730,7 @@
           {
             "path": "source.tags",
             "op": "includes_any",
-            "value": ["base:divine", "base:profane"]
+            "value": ["base:divine", "base:profane", "base:celestial", "base:demonic"]
           }
         ],
         "interactionId": "race:dragonborn:no-direct-deity-benefits",
@@ -750,11 +745,6 @@
         "id": "dragonborn-rejects-divine-profane-vows",
         "event": "action.select",
         "conditions": [
-          {
-            "path": "actor.speciesId",
-            "op": "eq",
-            "value": "dragonborn"
-          },
           {
             "path": "action.properties",
             "op": "includes_any",

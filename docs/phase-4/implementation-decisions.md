@@ -777,4 +777,10 @@ O jogo ainda não possui diálogos nem ações sociais que usem linguagem. Para 
 
 - A ficha canônica determina que o Coração da Besta reduz a Duração dos debuffs, mas não informa a fração. O jogo usa `0,5` como valor configurável inicial, aplicado a controle, debuffs e dano periódico pelo multiplicador universal de categoria de status.
 - O efeito reduz Duração sem alterar Potência. O arredondamento para baixo segue a regra universal da aplicação de status; por exemplo, Duração 5 resulta em 2.
-- Forma Completa continua sendo uma transformação racial persistente que duplica atributos físicos quando selecionada. Os demais traços do Dragão continuam pendentes e não são marcados como concluídos na matriz.
+- Forma Completa continua sendo uma transformação racial persistente que duplica atributos físicos quando selecionada. Motim no Céu foi implementado separadamente; os demais traços do Dragão continuam pendentes e não são marcados como concluídos na matriz.
+
+## Decisão executada — Motim no Céu dracônico (07/12/2026)
+
+- A restrição canônica de Dragões a pactos, bênçãos e benefícios de deuses, anjos e demônios reutiliza a tag universal `base:draconic`. A mesma regra declarativa também cobre Dragonborn, sem identificar a raça dentro do motor.
+- Qualquer ator dracônico rejeita buffs recebidos diretamente de fontes marcadas `base:divine`, `base:celestial`, `base:profane` ou `base:demonic`, e suas ações com as propriedades `divine-vow` ou `profane-vow` são proibidas. Cooperação de aliados sem essas tags continua permitida.
+- A distinção entre fonte direta e ajuda indireta depende das tags de origem declaradas pelo conteúdo; não se infere natureza divina a partir do nome da habilidade.

@@ -1323,6 +1323,94 @@ describe('shared character combat contract', () => {
     );
   });
 
+  it.each(['base:divine', 'base:profane', 'base:celestial', 'base:demonic'])(
+    'rejects direct buffs from %s sources for Dragons but permits ordinary cooperation',
+    (sourceTag) => {
+      const dragonRace = content.races.get('dragon')!;
+      const blessing: CombatAction = {
+        id: 'test:direct-dragon-blessing',
+        name: 'Direct blessing',
+        kind: 'support',
+        target: 'ally',
+        intervalMs: 1_000,
+        accuracy: 1,
+        effects: [{ id: 'core:blessing', category: 'buff', potency: 2, counter: 3 }],
+      };
+      const receiveFrom = (tags: string[]) => {
+        const dragon = createCharacterCombatActor(
+          { ...character(), id: 'draconic-target', raceId: 'dragon' },
+          content.items,
+          defaults,
+          [],
+          dragonRace,
+        );
+        dragon.nextEventAt = 1_000;
+        const provider = {
+          ...targetDummy(`a-dragon-provider-${tags[0] ?? 'ordinary'}`),
+          side: 'party' as const,
+          tags,
+          actions: [blessing],
+          actionPriority: [blessing.id],
+        };
+        const result = advanceCombat(
+          createCombatState(
+            `dragon-blessing-${tags[0] ?? 'ordinary'}`,
+            [provider, dragon, targetDummy('z-dragon-opponent')],
+            401,
+            {},
+            [...content.enemyTags.values()],
+          ),
+          0,
+        );
+        return result.actors.find(({ id }) => id === dragon.id)!;
+      };
+
+      expect(receiveFrom([sourceTag]).effects).not.toContainEqual(
+        expect.objectContaining({ id: 'core:blessing' }),
+      );
+      expect(receiveFrom([]).effects).toContainEqual(
+        expect.objectContaining({ id: 'core:blessing' }),
+      );
+    },
+  );
+
+  it.each(['divine-vow', 'profane-vow'])(
+    'forbids Dragon actions tagged %s while retaining ordinary actions',
+    (vowProperty) => {
+      const dragonRace = content.races.get('dragon')!;
+      const dragon = createCharacterCombatActor(
+        { ...character(), id: 'draconic-vow', raceId: 'dragon' },
+        content.items,
+        defaults,
+        [],
+        dragonRace,
+      );
+      const vow: CombatAction = {
+        id: `test:dragon-${vowProperty}`,
+        name: vowProperty,
+        kind: 'support',
+        target: 'self',
+        intervalMs: 1_000,
+        accuracy: 1,
+        properties: [vowProperty],
+        effects: [{ id: 'test:dragon-vow-benefit', category: 'buff', potency: 1, counter: 3 }],
+      };
+      dragon.actions = [vow];
+      dragon.actionPriority = [vow.id];
+      const result = advanceCombat(
+        createCombatState('dragon-vow-restriction', [dragon, targetDummy()], 402, {}, [
+          ...content.enemyTags.values(),
+        ]),
+        0,
+      );
+
+      expect(result.log.some(({ actionId }) => actionId === vow.id)).toBe(false);
+      expect(result.actors.find(({ id }) => id === dragon.id)?.effects).not.toContainEqual(
+        expect.objectContaining({ id: 'test:dragon-vow-benefit' }),
+      );
+    },
+  );
+
   it('prevents a Ghost from equipping corporeal weapons and armor while keeping compatible accessories', () => {
     const ghost = content.races.get('ghost')!;
     const ghostCharacter = {
