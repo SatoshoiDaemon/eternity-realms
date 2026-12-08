@@ -1291,6 +1291,29 @@ const statusIdleStackOperationSchema = z
     amountPerTrigger: z.number().finite().positive(),
   })
   .passthrough();
+const statusFormIdleTerminationOperationSchema = z
+  .object({
+    trigger: z.literal('turn_end'),
+    operation: z.literal('form_idle_termination'),
+    stateKey: id,
+    formId: id,
+    missedTurnsBeforeEnd: z.number().int().positive().safe(),
+    fallbackForm: z.object({
+      attributeBonuses: z.record(z.string(), z.number().finite()).optional(),
+      attributeMultipliers: z.record(z.string(), z.number().finite().positive()).optional(),
+      hpMultiplier: z.number().finite().positive().optional(),
+      tenacityMultiplier: z.number().finite().positive().optional(),
+    }),
+    penaltyStatus: z
+      .object({
+        id,
+        category: z.string().trim().min(1),
+        potency: z.number().finite().nonnegative().optional(),
+        counter: z.number().finite().nonnegative().optional(),
+      })
+      .passthrough(),
+  })
+  .passthrough();
 const statusRemoveOperationSchema = z
   .object({
     trigger: z.enum(['turn_end', 'action_start']),
@@ -1442,6 +1465,7 @@ export const statusMechanicsSchema = z
         statusConsumeOperationSchema,
         statusDependencyOperationSchema,
         statusIdleStackOperationSchema,
+        statusFormIdleTerminationOperationSchema,
         statusRemoveOperationSchema,
         statusApplyOperationSchema,
         statusDecayOperationSchema,

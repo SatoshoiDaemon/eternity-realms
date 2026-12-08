@@ -252,23 +252,28 @@ export function createCharacterCombatActor(
         soulAnchorAvailable: false,
       };
   const physical = { ...basePhysical };
+  const racialFormBasePhysical = { ...basePhysical };
   for (const key of Object.keys(physical)) {
     const baseValue = physical[key] ?? 0;
+    const untransformedValue =
+      baseValue +
+      unaffiliated.physicalAttributeBonus +
+      (racialTalentBonuses.attributeBonuses[`physical:${key}`] ?? 0) +
+      (implantModifiers.flat[key] ?? 0) +
+      (racialMechanics?.attributeBonuses[key] ?? 0) +
+      (feralProfile?.bodyAttribute === key ? feralProfile.bodyBonus : 0);
+    const untransformedMultiplier =
+      (implantModifiers.multipliers[key] ?? 1) *
+      (['strength', 'resistance', 'speed'].includes(key) ? auraBenefits.physicalMultiplier : 1) *
+      prodigyBenefits.physicalAttributeMultiplier *
+      (racialMechanics?.attributeMultipliers[key] ?? 1) *
+      (racialAttributeMultipliers[key] ?? 1) *
+      racialNeedPenalties.attributeMultiplier;
+    racialFormBasePhysical[key] = Math.floor(untransformedValue * untransformedMultiplier);
     physical[key] = Math.floor(
-      (baseValue +
-        unaffiliated.physicalAttributeBonus +
-        (racialTalentBonuses.attributeBonuses[`physical:${key}`] ?? 0) +
-        (implantModifiers.flat[key] ?? 0) +
-        (racialMechanics?.attributeBonuses[key] ?? 0) +
-        (feralProfile?.bodyAttribute === key ? feralProfile.bodyBonus : 0) +
-        (racialForm?.attributeBonuses[key] ?? 0)) *
-        (implantModifiers.multipliers[key] ?? 1) *
-        (['strength', 'resistance', 'speed'].includes(key) ? auraBenefits.physicalMultiplier : 1) *
-        prodigyBenefits.physicalAttributeMultiplier *
-        (racialMechanics?.attributeMultipliers[key] ?? 1) *
-        (racialAttributeMultipliers[key] ?? 1) *
-        (racialForm?.attributeMultipliers[key] ?? 1) *
-        racialNeedPenalties.attributeMultiplier,
+      (untransformedValue + (racialForm?.attributeBonuses[key] ?? 0)) *
+        untransformedMultiplier *
+        (racialForm?.attributeMultipliers[key] ?? 1),
     );
   }
   if (
@@ -561,6 +566,23 @@ export function createCharacterCombatActor(
   if (!Number.isSafeInteger(regenerationPerAction) || regenerationPerAction < 0) {
     throw new Error('Character implants produce invalid regeneration.');
   }
+  const energyAttributes = Object.fromEntries(
+    Object.entries(character.attributes.energetic).map(([key, value]) => [key, value]),
+  );
+  const racialFormResetState = racialForm
+    ? {
+        baseAttributes: {
+          ...racialFormBasePhysical,
+          ...energyAttributes,
+          speed: racialFormBasePhysical.speed + equipmentSpeed,
+        },
+        appliedAttributes: { ...physical, ...energyAttributes, speed },
+        baseHpMaximum: Math.floor(racialFormBasePhysical.vigor * 5),
+        baseTenacityMaximum: Math.floor(racialFormBasePhysical.resistance * 10),
+        appliedHpMaximum: maxHp,
+        appliedTenacityMaximum: maxTenacity,
+      }
+    : undefined;
   const energy = { ...character.energy.reserves };
   if (character.energy.affinity === 'unaffiliated') {
     energy.mana = 0;
@@ -609,6 +631,7 @@ export function createCharacterCombatActor(
         ? { heightMeters: racialMechanics.defaultHeightMeters }
         : {}),
     ...(racialForm ? { racialForm: racialForm.id } : {}),
+    ...(racialFormResetState ? { racialFormResetState } : {}),
     ...(Object.keys(racialPreferences).length > 0 ? { racialPreferences } : {}),
     ...(character.racialAnchorRegionId
       ? { racialAnchorRegionId: character.racialAnchorRegionId }
@@ -641,9 +664,7 @@ export function createCharacterCombatActor(
     side: 'party',
     attributes: {
       ...physical,
-      ...Object.fromEntries(
-        Object.entries(character.attributes.energetic).map(([key, value]) => [key, value]),
-      ),
+      ...energyAttributes,
       speed,
     },
     hp: { current: Math.min(currentHp, maxHp), maximum: maxHp },

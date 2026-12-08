@@ -174,4 +174,39 @@ describe('canonical status effect catalogue', () => {
       ).toBe(false);
     }
   });
+
+  it('validates idle racial-form termination and its invertible fallback modifiers', () => {
+    const operation = {
+      trigger: 'turn_end',
+      operation: 'form_idle_termination',
+      stateKey: 'race:dragon:tyrant-form-idle',
+      formId: 'complete',
+      missedTurnsBeforeEnd: 3,
+      fallbackForm: {
+        attributeBonuses: { vigor: 1 },
+        attributeMultipliers: { vigor: 2 },
+        hpMultiplier: 2,
+        tenacityMultiplier: 2,
+      },
+      penaltyStatus: { id: 'core:confusion', category: 'debuff', potency: 2, counter: 1 },
+    };
+    expect(statusMechanicsSchema.parse({ operations: [operation] }).operations).toEqual([
+      operation,
+    ]);
+    for (const missedTurnsBeforeEnd of [0, -1, 1.5]) {
+      expect(
+        statusMechanicsSchema.safeParse({
+          operations: [{ ...operation, missedTurnsBeforeEnd }],
+        }).success,
+      ).toBe(false);
+    }
+    expect(
+      statusMechanicsSchema.safeParse({
+        operations: [{ ...operation, fallbackForm: { attributeMultipliers: { vigor: 0 } } }],
+      }).success,
+    ).toBe(false);
+    const withoutFallback: Record<string, unknown> = { ...operation };
+    delete withoutFallback.fallbackForm;
+    expect(statusMechanicsSchema.safeParse({ operations: [withoutFallback] }).success).toBe(false);
+  });
 });

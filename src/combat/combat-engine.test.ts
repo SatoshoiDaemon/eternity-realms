@@ -129,6 +129,358 @@ function reactionTag(id: string, modifiers: TagRule[]): EnemyTagDefinition {
 }
 
 describe('deterministic event combat', () => {
+  it('ends Dragon complete form after three turns without a successful hit', () => {
+    const content = loadOfficialContent();
+    const dragon = createCharacterCombatActor(
+      {
+        ...createCharacter({
+          id: 'dragon-tyrant',
+          name: 'Tirano',
+          raceId: 'dragon',
+          classId: 'wanderer',
+        }),
+        attributes: {
+          physical: {
+            vigor: 6,
+            resistance: 8,
+            speed: 12,
+            dexterity: 6,
+            precision: 4,
+            strength: 10,
+          },
+          energetic: {},
+        },
+        racialForm: 'complete',
+      },
+      content.items,
+      { accuracy: 0.9, intervalMs: 1_000 },
+      [],
+      content.races.get('dragon'),
+    );
+    dragon.statusBaseBars = { hpMaximum: 60, tenacityMaximum: 160 };
+    const missedStrike: CombatAction = {
+      ...strike,
+      id: 'test:dragon-missed-strike',
+      accuracy: 0,
+      damage: { ...strike.damage!, amount: 1 },
+    };
+    dragon.actions = [missedStrike];
+    dragon.actionPriority = [missedStrike.id];
+    const target = actor('target', 'enemy', {
+      hp: { current: 10_000, maximum: 10_000 },
+      nextEventAt: 10_000,
+    });
+    const initial = createCombatState('dragon-tyrant-idle-form', [dragon, target], 127, {}, [
+      ...content.enemyTags.values(),
+    ]);
+
+    const afterTwoMisses = advanceCombat(initial, 416);
+    expect(afterTwoMisses.actors.find(({ id }) => id === dragon.id)?.racialForm).toBe('complete');
+    expect(
+      afterTwoMisses.actors
+        .find(({ id }) => id === dragon.id)
+        ?.effects.some(({ id }) => id === 'core:confusion'),
+    ).toBe(false);
+
+    delete afterTwoMisses.statusRegistry;
+    const ended = advanceCombat(afterTwoMisses, 2_000);
+    const endedDragon = ended.actors.find(({ id }) => id === dragon.id)!;
+    expect(endedDragon.racialForm).toBeUndefined();
+    expect(endedDragon.attributes).toMatchObject({
+      vigor: 6,
+      resistance: 8,
+      speed: 12,
+      dexterity: 6,
+      precision: 4,
+      strength: 10,
+    });
+    expect(endedDragon.hp.maximum).toBe(30);
+    expect(endedDragon.tenacity.maximum).toBe(80);
+    expect(endedDragon.statusBaseBars).toEqual({ hpMaximum: 30, tenacityMaximum: 80 });
+    expect(endedDragon.effects).not.toContainEqual(
+      expect.objectContaining({ id: 'core:dragon-complete-form' }),
+    );
+    expect(endedDragon.effects).toContainEqual(
+      expect.objectContaining({ id: 'core:confusion', potency: 2, counter: 1 }),
+    );
+  });
+
+  it('resets Dragon Tyrant inactivity when a successful hit lands', () => {
+    const content = loadOfficialContent();
+    const dragon = createCharacterCombatActor(
+      {
+        ...createCharacter({
+          id: 'dragon-tyrant-hit',
+          name: 'Tirano',
+          raceId: 'dragon',
+          classId: 'wanderer',
+        }),
+        attributes: {
+          physical: {
+            vigor: 6,
+            resistance: 8,
+            speed: 12,
+            dexterity: 6,
+            precision: 4,
+            strength: 10,
+          },
+          energetic: {},
+        },
+        racialForm: 'complete',
+      },
+      content.items,
+      { accuracy: 0.9, intervalMs: 1_000 },
+      [],
+      content.races.get('dragon'),
+    );
+    const firstHit: CombatAction = {
+      ...strike,
+      id: 'test:dragon-first-hit',
+      accuracy: 1,
+      maxUsesPerCombat: 1,
+      damage: { ...strike.damage!, amount: 1 },
+    };
+    const missedStrike: CombatAction = {
+      ...strike,
+      id: 'test:dragon-followup-miss',
+      accuracy: 0,
+      damage: { ...strike.damage!, amount: 1 },
+    };
+    dragon.actions = [firstHit, missedStrike];
+    dragon.actionPriority = [firstHit.id, missedStrike.id];
+    const target = actor('target', 'enemy', {
+      hp: { current: 10_000, maximum: 10_000 },
+      nextEventAt: 10_000,
+    });
+    const initial = createCombatState('dragon-tyrant-hit-resets-idle', [dragon, target], 128, {}, [
+      ...content.enemyTags.values(),
+    ]);
+
+    const afterTwoMisses = advanceCombat(initial, 832);
+    const stillTransformed = afterTwoMisses.actors.find(({ id }) => id === dragon.id)!;
+    expect(stillTransformed.successfulHits).toBe(1);
+    expect(stillTransformed.racialForm).toBe('complete');
+    expect(stillTransformed.effects).not.toContainEqual(
+      expect.objectContaining({ id: 'core:confusion' }),
+    );
+
+    const ended = advanceCombat(afterTwoMisses, 3_000);
+    expect(ended.actors.find(({ id }) => id === dragon.id)?.racialForm).toBeUndefined();
+  });
+
+  it('uses declared form fallback for old combat saves and respects confusion immunity', () => {
+    const content = loadOfficialContent();
+    const dragon = createCharacterCombatActor(
+      {
+        ...createCharacter({
+          id: 'dragon-tyrant-legacy',
+          name: 'Tirano',
+          raceId: 'dragon',
+          classId: 'wanderer',
+        }),
+        attributes: {
+          physical: {
+            vigor: 6,
+            resistance: 8,
+            speed: 12,
+            dexterity: 6,
+            precision: 4,
+            strength: 10,
+          },
+          energetic: {},
+        },
+        racialForm: 'complete',
+      },
+      content.items,
+      { accuracy: 0.9, intervalMs: 1_000 },
+      [],
+      content.races.get('dragon'),
+    );
+    delete dragon.racialFormResetState;
+    dragon.statusBaseBars = { hpMaximum: 60, tenacityMaximum: 160 };
+    dragon.statusImmunities = ['core:confusion'];
+    const missedStrike: CombatAction = {
+      ...strike,
+      id: 'test:dragon-legacy-missed-strike',
+      accuracy: 0,
+      damage: { ...strike.damage!, amount: 1 },
+    };
+    dragon.actions = [missedStrike];
+    dragon.actionPriority = [missedStrike.id];
+    const target = actor('target', 'enemy', {
+      hp: { current: 10_000, maximum: 10_000 },
+      nextEventAt: 10_000,
+    });
+    const initial = createCombatState('dragon-tyrant-legacy-save', [dragon, target], 129, {}, [
+      ...content.enemyTags.values(),
+    ]);
+
+    const ended = advanceCombat(initial, 2_000);
+    const endedDragon = ended.actors.find(({ id }) => id === dragon.id)!;
+    expect(endedDragon.racialForm).toBeUndefined();
+    expect(endedDragon.attributes).toMatchObject({ vigor: 6, resistance: 8, strength: 10 });
+    expect(endedDragon.hp).toEqual({ current: 30, maximum: 30 });
+    expect(endedDragon.tenacity).toEqual({ current: 80, maximum: 80 });
+    expect(endedDragon.effects).not.toContainEqual(
+      expect.objectContaining({ id: 'core:confusion' }),
+    );
+  });
+
+  it('restores additive form bonuses from fallback without adding absent attributes', () => {
+    const formEffect: AppliedCombatEffect = {
+      id: 'test:additive-racial-form',
+      category: 'transformation',
+      potency: 1,
+      counter: 0,
+      persistent: true,
+      mechanics: {
+        durationUnit: 'turns',
+        operations: [
+          {
+            trigger: 'turn_end',
+            operation: 'form_idle_termination',
+            stateKey: 'test:additive-form-idle',
+            formId: 'additive',
+            missedTurnsBeforeEnd: 3,
+            fallbackForm: {
+              attributeBonuses: { strength: 5, untracked: 3 },
+              attributeMultipliers: { dexterity: 2 },
+              hpMultiplier: 1,
+              tenacityMultiplier: 1,
+            },
+            penaltyStatus: {
+              id: 'core:confusion',
+              category: 'debuff',
+              potency: 1,
+              counter: 1,
+            },
+          },
+        ],
+      },
+    };
+    const missedStrike: CombatAction = {
+      ...strike,
+      id: 'test:additive-form-missed-strike',
+      accuracy: 0,
+      damage: { ...strike.damage!, amount: 1 },
+    };
+    const transformed = actor('additive-form-owner', 'party', {
+      racialForm: 'additive',
+      attributes: { ...actor('attribute-source', 'party').attributes, dexterity: 20, strength: 15 },
+      effects: [formEffect],
+      actions: [missedStrike],
+      actionPriority: [missedStrike.id],
+    });
+    const target = actor('target', 'enemy', {
+      hp: { current: 10_000, maximum: 10_000 },
+      nextEventAt: 10_000,
+    });
+    const initial = createCombatState('additive-form-fallback', [transformed, target], 131);
+
+    const ended = advanceCombat(initial, 2_000);
+    const endedActor = ended.actors.find(({ id }) => id === transformed.id)!;
+    expect(endedActor.racialForm).toBeUndefined();
+    expect(endedActor.attributes.strength).toBe(10);
+    expect(endedActor.attributes.dexterity).toBe(10);
+    expect(endedActor.attributes).not.toHaveProperty('untracked');
+    expect(endedActor.effects).toContainEqual(
+      expect.objectContaining({ id: 'core:confusion', potency: 1, counter: 1 }),
+    );
+
+    const emptyFallbackEffect: AppliedCombatEffect = {
+      id: 'test:empty-racial-form',
+      category: 'transformation',
+      potency: 1,
+      counter: 0,
+      persistent: true,
+      mechanics: {
+        durationUnit: 'turns',
+        operations: [
+          {
+            trigger: 'turn_end',
+            operation: 'form_idle_termination',
+            stateKey: 'test:empty-form-idle',
+            formId: 'empty',
+            missedTurnsBeforeEnd: 3,
+            fallbackForm: {},
+            penaltyStatus: {
+              id: 'core:confusion',
+              category: 'debuff',
+              potency: 1,
+              counter: 1,
+            },
+          },
+        ],
+      },
+    };
+    const emptyFormOwner = actor('empty-form-owner', 'party', {
+      racialForm: 'empty',
+      effects: [emptyFallbackEffect],
+      actions: [missedStrike],
+      actionPriority: [missedStrike.id],
+    });
+    const emptyFallbackTarget = actor('empty-form-target', 'enemy', {
+      hp: { current: 10_000, maximum: 10_000 },
+      nextEventAt: 10_000,
+    });
+    const emptyFallbackState = createCombatState(
+      'empty-form-fallback',
+      [emptyFormOwner, emptyFallbackTarget],
+      132,
+    );
+    const emptyFallbackEnded = advanceCombat(emptyFallbackState, 2_000);
+    const endedEmptyFormOwner = emptyFallbackEnded.actors.find(
+      ({ id }) => id === emptyFormOwner.id,
+    )!;
+    expect(endedEmptyFormOwner.racialForm).toBeUndefined();
+    expect(endedEmptyFormOwner.attributes).toEqual(emptyFormOwner.attributes);
+  });
+
+  it('ignores an idle-form rule when its form is no longer selected', () => {
+    const content = loadOfficialContent();
+    const dragon = createCharacterCombatActor(
+      {
+        ...createCharacter({
+          id: 'dragon-tyrant-switched-form',
+          name: 'Tirano',
+          raceId: 'dragon',
+          classId: 'wanderer',
+        }),
+        racialForm: 'complete',
+      },
+      content.items,
+      { accuracy: 0.9, intervalMs: 1_000 },
+      [],
+      content.races.get('dragon'),
+    );
+    dragon.racialForm = 'other-form';
+    const missedStrike: CombatAction = {
+      ...strike,
+      id: 'test:dragon-switched-form-missed-strike',
+      accuracy: 0,
+      damage: { ...strike.damage!, amount: 1 },
+    };
+    dragon.actions = [missedStrike];
+    dragon.actionPriority = [missedStrike.id];
+    const target = actor('target', 'enemy', {
+      hp: { current: 10_000, maximum: 10_000 },
+      nextEventAt: 10_000,
+    });
+    const initial = createCombatState('dragon-tyrant-switched-form', [dragon, target], 130, {}, [
+      ...content.enemyTags.values(),
+    ]);
+
+    const result = advanceCombat(initial, 2_000);
+    const unchangedDragon = result.actors.find(({ id }) => id === dragon.id)!;
+    expect(unchangedDragon.racialForm).toBe('other-form');
+    expect(unchangedDragon.effects).toContainEqual(
+      expect.objectContaining({ id: 'core:dragon-complete-form' }),
+    );
+    expect(unchangedDragon.effects).not.toContainEqual(
+      expect.objectContaining({ id: 'core:confusion' }),
+    );
+  });
+
   it('expires world-clock statuses during a combat at their exact deadline', () => {
     const blessing = {
       id: 'core:blessing',

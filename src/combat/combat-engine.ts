@@ -86,6 +86,11 @@ function cloneActor(actor: CombatActor): CombatActor {
     ...actor,
     tags: [...actor.tags],
     attributes: { ...actor.attributes },
+    racialFormResetState: actor.racialFormResetState && {
+      ...actor.racialFormResetState,
+      baseAttributes: { ...actor.racialFormResetState.baseAttributes },
+      appliedAttributes: { ...actor.racialFormResetState.appliedAttributes },
+    },
     hp: { ...actor.hp },
     tenacity: { ...actor.tenacity },
     energy: { ...actor.energy },
@@ -4931,6 +4936,72 @@ function processStatusTicks(state: CombatState, atMs: number): void {
   }
 }
 
+function restoreCombatBar(bar: { current: number; maximum: number }, maximum: number): void {
+  const ratio = bar.current / Math.max(1, bar.maximum);
+  bar.maximum = Math.max(0, Math.floor(maximum));
+  bar.current = Math.min(bar.maximum, Math.max(0, Math.floor(bar.maximum * ratio)));
+}
+
+function endRacialForm(
+  actor: CombatActor,
+  fallbackForm: Extract<
+    StatusMechanicOperation,
+    { operation: 'form_idle_termination' }
+  >['fallbackForm'],
+): void {
+  const resetState = actor.racialFormResetState;
+  if (resetState) {
+    for (const attribute of Object.keys(resetState.appliedAttributes)) {
+      const base = resetState.baseAttributes[attribute];
+      const applied = resetState.appliedAttributes[attribute];
+      actor.attributes[attribute] = actor.attributes[attribute]! - (applied! - base!);
+    }
+    const hpDelta = resetState.baseHpMaximum - resetState.appliedHpMaximum;
+    const tenacityDelta = resetState.baseTenacityMaximum - resetState.appliedTenacityMaximum;
+    restoreCombatBar(actor.hp, actor.hp.maximum + hpDelta);
+    restoreCombatBar(actor.tenacity, actor.tenacity.maximum + tenacityDelta);
+    if (actor.statusBaseBars) {
+      actor.statusBaseBars.hpMaximum = Math.max(0, actor.statusBaseBars.hpMaximum + hpDelta);
+      actor.statusBaseBars.tenacityMaximum = Math.max(
+        0,
+        actor.statusBaseBars.tenacityMaximum + tenacityDelta,
+      );
+    }
+  } else {
+    const attributeBonuses = fallbackForm.attributeBonuses ?? {};
+    const attributeMultipliers = fallbackForm.attributeMultipliers ?? {};
+    const attributes = new Set([
+      ...Object.keys(attributeBonuses),
+      ...Object.keys(attributeMultipliers),
+    ]);
+    for (const attribute of attributes) {
+      if (!Object.hasOwn(actor.attributes, attribute)) continue;
+      const multiplier = attributeMultipliers[attribute] ?? 1;
+      actor.attributes[attribute] = Math.floor(
+        (actor.attributes[attribute]! - (attributeBonuses[attribute] ?? 0)) / multiplier,
+      );
+    }
+    const hpMultiplier = (attributeMultipliers.vigor ?? 1) * (fallbackForm.hpMultiplier ?? 1);
+    const tenacityMultiplier =
+      (attributeMultipliers.resistance ?? 1) * (fallbackForm.tenacityMultiplier ?? 1);
+    restoreCombatBar(actor.hp, actor.hp.maximum / hpMultiplier);
+    restoreCombatBar(actor.tenacity, actor.tenacity.maximum / tenacityMultiplier);
+    if (actor.statusBaseBars) {
+      actor.statusBaseBars.hpMaximum = Math.max(
+        0,
+        Math.floor(actor.statusBaseBars.hpMaximum / hpMultiplier),
+      );
+      actor.statusBaseBars.tenacityMaximum = Math.max(
+        0,
+        Math.floor(actor.statusBaseBars.tenacityMaximum / tenacityMultiplier),
+      );
+    }
+  }
+  delete actor.racialForm;
+  delete actor.racialFormResetState;
+  reconcileStatusDerivedBars(actor);
+}
+
 function processStatusMechanics(
   state: CombatState,
   target: CombatActor,
@@ -5001,6 +5072,74 @@ function processStatusMechanics(
         }
         effect.mechanicCounters[operation.stateKey] = currentAttacks;
         continue;
+      }
+      if (operation.operation === 'form_idle_termination') {
+        if (target.racialForm !== operation.formId) continue;
+        effect.mechanicCounters ??= {};
+        const hitCountKey = `${operation.stateKey}:successful-hits`;
+        const missedTurnsKey = `${operation.stateKey}:missed-turns`;
+        const successfulHits = target.successfulHits ?? 0;
+        const previousSuccessfulHits = effect.mechanicCounters[hitCountKey] ?? 0;
+        const missedTurns =
+          successfulHits > previousSuccessfulHits
+            ? 0
+            : (effect.mechanicCounters[missedTurnsKey] ?? 0) + 1;
+        effect.mechanicCounters[hitCountKey] = successfulHits;
+        effect.mechanicCounters[missedTurnsKey] = missedTurns;
+        if (missedTurns < operation.missedTurnsBeforeEnd) continue;
+        endRacialForm(target, operation.fallbackForm);
+        const removed = removeActorEffects(target, (candidate) => candidate === effect);
+        const removedReactions = reactToRemovedStatuses(removed, operation.operation);
+        const penaltyStatus = sourcedStatus(
+          operation.penaltyStatus,
+          effect.source ?? { kind: 'race', id: target.speciesId },
+        );
+        const penaltyApplied =
+          !statusIsImmune(
+            target,
+            penaltyStatus,
+            state.tagRegistry,
+            target,
+            state.statusRegistry ?? CORE_STATUS_REGISTRY,
+          ) &&
+          applyStatus(
+            target,
+            penaltyStatus,
+            state.nowMs,
+            target,
+            state.tagRegistry,
+            state.statusRegistry ?? CORE_STATUS_REGISTRY,
+            state.resolvingActorId,
+            1,
+            state,
+          );
+        const penaltyReactions = penaltyApplied
+          ? runStatusAppliedReactions(state, target, target, reactionAction, penaltyStatus)
+          : { applied: [], rules: [] };
+        createLog(state, {
+          timeMs: state.nowMs,
+          kind: 'action_skipped',
+          actorId: target.id,
+          targetId: target.id,
+          hit: true,
+          evaded: false,
+          blocked: false,
+          damageInitial: 0,
+          damageFinal: 0,
+          modifiers: [],
+          tagInteractions: interactionLogs([...removedReactions.rules, ...penaltyReactions.rules]),
+          resourceChanges: [],
+          effectsApplied: [
+            `racial-form-ended:${operation.formId}`,
+            ...removed.map((status) => `status-removed:${target.id}:${status.id}`),
+            ...removedReactions.applied,
+            ...(penaltyApplied ? [`${target.id}:${penaltyStatus.id}`] : []),
+            ...penaltyReactions.applied,
+          ],
+          killed: false,
+          message: `${target.name} termina a forma racial ${operation.formId} após ${missedTurns} turnos sem acertar.`,
+        });
+        break;
       }
       if (operation.operation === 'status_consume') {
         const costStatus = target.effects.find((candidate) => candidate.id === operation.statusId);
@@ -6505,6 +6644,7 @@ function processAction(state: CombatState, actor: CombatActor): void {
         actionLog.tagInteractions.push(...interactionLogs(actionUsed.rules));
       }
       if (targetEntry.hit && !targetEntry.evaded && !targetEntry.blocked) {
+        actor.successfulHits = (actor.successfulHits ?? 0) + 1;
         processDamageReactions(
           state,
           actor,

@@ -90,6 +90,20 @@ export type StatusMechanicOperation =
     }
   | {
       trigger: 'turn_end';
+      operation: 'form_idle_termination';
+      stateKey: string;
+      formId: string;
+      missedTurnsBeforeEnd: number;
+      fallbackForm: {
+        attributeBonuses?: Record<string, number>;
+        attributeMultipliers?: Record<string, number>;
+        hpMultiplier?: number;
+        tenacityMultiplier?: number;
+      };
+      penaltyStatus: AppliedCombatEffect;
+    }
+  | {
+      trigger: 'turn_end';
       operation: 'source_idle_stack';
       stateKey: string;
       amountPerTrigger: number;
@@ -420,6 +434,15 @@ export interface CombatActor {
   knownTrueNames?: string[];
   /** Selected declarative racial form, available to action and tag conditions. */
   racialForm?: string;
+  /** Before/after values used to undo a selected form during an active combat. */
+  racialFormResetState?: {
+    baseAttributes: Record<string, number>;
+    appliedAttributes: Record<string, number>;
+    baseHpMaximum: number;
+    baseTenacityMaximum: number;
+    appliedHpMaximum: number;
+    appliedTenacityMaximum: number;
+  };
   /** Player-selected values for declarative racial combat preferences. */
   racialPreferences?: Record<string, string>;
   /** The racial preference that selected this actor as a persistent combat carrier. */
@@ -507,6 +530,8 @@ export interface CombatActor {
   actionsTaken?: number;
   /** Number of damaging action attempts made, including misses and blocked attacks. */
   attacksTaken?: number;
+  /** Number of successful hits landed by damaging actions. */
+  successfulHits?: number;
   revealed?: boolean;
   summonCount?: number;
   summonedBy?: string;

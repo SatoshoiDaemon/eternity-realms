@@ -2213,17 +2213,32 @@
       "system": "status-effect",
       "family": "transformation",
       "canonicalRule": "Forma completa: dobra todos os atributos físicos.",
-      "engineSupport": "implemented: declarative racial transformation modifiers",
-      "adaptationNotes": "Efeito ativado pela forma racial selecionada; duração e valores vêm do registro da raça.",
+      "engineSupport": "implemented: declarative racial form modifiers, idle termination after consecutive turns without a successful hit, and configured self-status consequence",
+      "adaptationNotes": "A Forma Completa mantém os multiplicadores declarados pela raça. Tirano encerra a forma após três turnos próprios sem um acerto bem-sucedido e aplica Confusão 2/1; os valores anteriores à forma são restaurados na batalha. Saves de combate antigos usam os modificadores de fallback declarados nesta operação.",
       "mechanics": {
         "durationUnit": "turns",
         "operations": [
           {
             "trigger": "turn_end",
-            "operation": "decay",
-            "counter": {
-              "mode": "subtract",
-              "amount": 1
+            "operation": "form_idle_termination",
+            "stateKey": "race:dragon:tyrant-form-idle",
+            "formId": "complete",
+            "missedTurnsBeforeEnd": 3,
+            "fallbackForm": {
+              "attributeMultipliers": {
+                "vigor": 2,
+                "resistance": 2,
+                "speed": 2,
+                "dexterity": 2,
+                "precision": 2,
+                "strength": 2
+              }
+            },
+            "penaltyStatus": {
+              "id": "core:confusion",
+              "category": "debuff",
+              "potency": 2,
+              "counter": 1
             }
           }
         ],

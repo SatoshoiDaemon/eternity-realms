@@ -802,3 +802,10 @@ O jogo ainda não possui diálogos nem ações sociais que usem linguagem. Para 
 - `on_combat_start_effect` agora aceita `targetTagsAny`; a reação dracônica aplica `core:attack-reduction` 2 a todos os inimigos bestiais. A ficha diz que o efeito dura pelo restante da luta, então o status fica `persistent` e `combatOnly`; o encerramento do combate o remove pelo mecanismo universal.
 - O primeiro ataque bestial que acerta dispara `attack.hit` antes da aplicação de dano. A regra, limitada a uma ativação por combate, usa `forced_evasion` e aplica `core:terror` com Potência 0 e Duração 2 ao agressor. O motor trata Potência 0 como 1 para os cálculos pertinentes, preservando o formato canônico.
 - `forced_evasion` agora pode declarar status para o atacante ou defensor interceptado. Cada status continua passando por imunidades, precedência, aplicação e reações universais. Erros, ataques já evadidos e bloqueados não consomem a reação porque não chegam ao gatilho `attack.hit`.
+
+## Decisão executada — Tirano do Dragão (08/12/2026)
+
+- “Mais de dois turnos sem acertar” significa três fins de turno próprios consecutivos sem acerto bem-sucedido de uma ação com dano. Qualquer acerto posterior zera a contagem de inatividade; erros, evasões, bloqueios e ações sem dano não contam como acerto.
+- Ao encerrar a Forma Completa, atributos e máximos de HP/Tenacidade retornam aos valores anteriores à transformação. O HP e a Tenacidade atuais preservam suas proporções; arredondam para baixo, conforme a regra universal.
+- A operação guarda um snapshot no ator de combate. Saves antigos sem snapshot usam os multiplicadores declarados na operação; atributos ausentes não são criados pelo caminho de fallback.
+- A penalidade Confusão 2/1 passa pelo executor comum, respeitando imunidade, precedência de efeitos e reações de aplicação. O término da forma é local ao personagem e ao combate atual.
