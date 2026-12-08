@@ -293,7 +293,8 @@
       "Corrigida a adaptação de Corpo Lento do Anão: Pressa/Aumento de Velocidade são rejeitados, buffs compostos mantêm os demais benefícios sem o modificador de Velocidade, e Passo Preciso respeita os quatro estágios canônicos.",
       "Checkpoint Submundo e Pavor (07/12/2026): CI aprovado no run 47727645537; Android aprovado no run 47727645547 e APK debug publicado no artefato 16020870023 (10.648.513 bytes compactados; SHA-256 e0aa1bbc69c6d216f1087e06f6a35a3f99534f06e28294629e8bb283b812865b; disponível até 21/12/2026).",
       "O motor de combate debita custos de status declarados em ações e aplica multiplicadores de dano por caminho energético antes dos modificadores de estado e da defesa.",
-      "`racialMechanics.techniqueLibrary` e `learnedEnergyTechniqueIds` generalizam aprendizado semanal de técnicas energéticas para raças e mods, com disponibilidade automática no combate."
+      "`racialMechanics.techniqueLibrary` e `learnedEnergyTechniqueIds` generalizam aprendizado semanal de técnicas energéticas para raças e mods, com disponibilidade automática no combate.",
+      "Consumos parciais, trocas, decaimentos e modificações de status agora mantêm Potência e contribuições por fonte consistentes; snapshots de combate antigos são reconciliados ao iniciar ou retomar o combate, preservando reações de remoção somente quando o status desaparece por completo."
     ],
     "removed": [],
     "technical": [

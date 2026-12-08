@@ -14097,6 +14097,8 @@ describe('deterministic event combat', () => {
           sourceActorId: beast.id,
           mechanics: mark.payload.mechanics as AppliedCombatEffect['mechanics'],
           mechanicCounters: { 'source-attacks': 0 },
+          sourcePotencies: { 'z-other-source': 1 },
+          untrackedPotency: 0,
         },
       ],
     });
@@ -14113,7 +14115,12 @@ describe('deterministic event combat', () => {
     );
 
     expect(result.actors.find(({ id }) => id === prey.id)?.effects).toContainEqual(
-      expect.objectContaining({ id: mark.id, potency: 2 }),
+      expect.objectContaining({
+        id: mark.id,
+        potency: 2,
+        sourcePotencies: { 'a-idle-beast': 1, 'z-other-source': 1 },
+        untrackedPotency: 0,
+      }),
     );
 
     const attackedBeast = actor('a-active-beast', 'party', {
@@ -17143,6 +17150,192 @@ describe('deterministic event combat', () => {
     );
   });
 
+  it('keeps source contributions aligned after a partial status mechanic consumption', () => {
+    const combatant = actor('a-partial-status-mechanic-consumption', 'party', {
+      actions: [strike],
+      actionPriority: [strike.id],
+      effects: [
+        {
+          id: 'test:partial-status-consuming-mechanic',
+          category: 'buff',
+          potency: 1,
+          counter: 3,
+          mechanics: {
+            durationUnit: 'turns',
+            operations: [
+              {
+                trigger: 'action_start',
+                operation: 'status_consume',
+                statusId: 'test:partial-mechanic-consumed-status',
+                amount: 2,
+                removeSelfWhenInsufficient: false,
+              },
+            ],
+          },
+        },
+        {
+          id: 'test:partial-mechanic-consumed-status',
+          category: 'buff',
+          potency: 5,
+          counter: 2,
+          untrackedPotency: 1,
+          sourcePotencies: {
+            'a-source': 2,
+            'z-source': 2,
+          },
+        },
+      ],
+    });
+    const target = actor('z-partial-status-mechanic-target', 'enemy', {
+      actions: [],
+      nextEventAt: 10_000,
+    });
+    const result = advanceCombat(
+      createCombatState('partial-status-mechanic-consumption', [combatant, target], 43),
+      0,
+    );
+
+    expect(result.actors.find(({ id }) => id === combatant.id)?.effects).toContainEqual(
+      expect.objectContaining({
+        id: 'test:partial-mechanic-consumed-status',
+        potency: 3,
+        untrackedPotency: 0,
+        sourcePotencies: { 'a-source': 1, 'z-source': 2 },
+      }),
+    );
+  });
+
+  it('reconciles stale source contributions when starting or resuming combat', () => {
+    const combatant = actor('a-status-source-reconciliation', 'party', {
+      actions: [],
+      nextEventAt: 10_000,
+      effects: [
+        {
+          id: 'test:overtracked-status',
+          category: 'buff',
+          potency: 2,
+          counter: 2,
+          untrackedPotency: 1,
+          sourcePotencies: {
+            'a-source': 2,
+            'z-source': 2,
+            'legacy-empty-source': undefined as unknown as number,
+          },
+        },
+        {
+          id: 'test:undertracked-status',
+          category: 'buff',
+          potency: 4,
+          counter: 2,
+          sourcePotencies: { 'source-with-partial-record': 1 },
+        },
+      ],
+    });
+    const target = actor('z-status-source-reconciliation-target', 'enemy', {
+      actions: [],
+      nextEventAt: 10_000,
+    });
+    const saved = createCombatState('status-source-reconciliation', [combatant, target], 43);
+    const normalizedActor = saved.actors.find(({ id }) => id === combatant.id)!;
+    expect(normalizedActor.effects).toContainEqual(
+      expect.objectContaining({
+        id: 'test:overtracked-status',
+        potency: 2,
+        untrackedPotency: 0,
+        sourcePotencies: { 'z-source': 2 },
+      }),
+    );
+    expect(normalizedActor.effects).toContainEqual(
+      expect.objectContaining({
+        id: 'test:undertracked-status',
+        potency: 4,
+        untrackedPotency: 3,
+        sourcePotencies: { 'source-with-partial-record': 1 },
+      }),
+    );
+
+    const staleOvertracked = normalizedActor.effects.find(
+      ({ id }) => id === 'test:overtracked-status',
+    )!;
+    staleOvertracked.potency = undefined as unknown as number;
+    staleOvertracked.untrackedPotency = 1;
+    staleOvertracked.sourcePotencies = { 'a-source': 2, 'z-source': 2 };
+    const resumed = advanceCombat(saved, 0);
+    expect(resumed.actors.find(({ id }) => id === combatant.id)?.effects).toContainEqual(
+      expect.objectContaining({
+        id: 'test:overtracked-status',
+        potency: 1,
+        untrackedPotency: 0,
+        sourcePotencies: { 'z-source': 1 },
+      }),
+    );
+  });
+
+  it('consumes a status exchange from the preferred source before other contributors', () => {
+    const tagId = 'test:partial-status-exchange-source';
+    const tag = reactionTag(tagId, [
+      reactionRule(
+        `${tagId}:consume-charge`,
+        'attack.outgoing',
+        'status_exchange',
+        {
+          consumeStatusId: 'core:charge',
+          consumeAmount: 1,
+          consumeFrom: 'actor',
+          consumeSource: 'attacker',
+          rewards: [
+            {
+              status: {
+                id: 'test:partial-exchange-reward',
+                category: 'buff',
+                potency: 1,
+                counter: 1,
+              },
+            },
+          ],
+        },
+        [],
+      ),
+    ]);
+    const combatant = actor('a-partial-status-exchange', 'party', {
+      tags: [tagId],
+      effects: [
+        {
+          id: 'core:charge',
+          category: 'buff',
+          potency: 2,
+          counter: 2,
+          sourceActorId: 'a-partial-status-exchange',
+          sourcePotencies: { 'a-partial-status-exchange': 1, 'z-other-source': 1 },
+          untrackedPotency: 0,
+        },
+      ],
+    });
+    const target = actor('z-partial-status-exchange-target', 'enemy', {
+      actions: [],
+      nextEventAt: 10_000,
+    });
+    const result = advanceCombat(
+      createCombatState(
+        'partial-status-exchange-source',
+        [combatant, target],
+        43,
+        {},
+        loadTagRegistry([...BASE_ENEMY_TAGS, tag]),
+      ),
+      0,
+    );
+
+    expect(result.actors.find(({ id }) => id === combatant.id)?.effects).toContainEqual(
+      expect.objectContaining({
+        id: 'core:charge',
+        potency: 1,
+        sourcePotencies: { 'z-other-source': 1 },
+        untrackedPotency: 0,
+      }),
+    );
+  });
+
   it('reacts when status_modify consumes its final cost status', () => {
     const tagId = 'test:status-modify-cost-removal';
     const tag = reactionTag(tagId, [
@@ -17160,7 +17353,7 @@ describe('deterministic event combat', () => {
         {
           statusId: 'test:modifiable-status',
           cost: { statusId: 'core:charge', amount: 1 },
-          changes: { counter: 3 },
+          changes: { counter: 3, potency: 3 },
         },
         [{ path: 'status.id', op: 'eq', value: 'test:status-modify-trigger' }],
       ),
@@ -17195,7 +17388,13 @@ describe('deterministic event combat', () => {
           counter: 2,
           sourceActorId: 'a-status-modify-cost-removal',
         },
-        { id: 'test:modifiable-status', category: 'buff', potency: 1, counter: 2 },
+        {
+          id: 'test:modifiable-status',
+          category: 'buff',
+          potency: 1,
+          counter: 2,
+          sourcePotencies: { 'z-status-source': 1 },
+        },
       ],
     });
     const target = actor('z-status-modify-cost-target', 'enemy', {
@@ -17215,6 +17414,15 @@ describe('deterministic event combat', () => {
 
     expect(result.actors.find(({ id }) => id === combatant.id)?.effects).toContainEqual(
       expect.objectContaining({ id: 'test:status-modify-consumption-reward', potency: 1 }),
+    );
+    expect(result.actors.find(({ id }) => id === combatant.id)?.effects).toContainEqual(
+      expect.objectContaining({
+        id: 'test:modifiable-status',
+        potency: 3,
+        counter: 3,
+        sourcePotencies: { 'z-status-source': 1 },
+        untrackedPotency: 2,
+      }),
     );
     expect(result.actors.find(({ id }) => id === combatant.id)?.effects).not.toContainEqual(
       expect.objectContaining({ id: 'core:charge' }),

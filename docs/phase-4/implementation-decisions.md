@@ -928,3 +928,13 @@ A integração usa o combate normal de atividades e expedições; o teste offlin
 - A ficha racial mostra a preferência automática. Testes cobrem a seleção do inimigo oficial e a seleção normal de uma raça sem a regra.
 
 Validação local do Amigo da Natureza (08/12/2026): 1.773 testes em 80 arquivos; cobertura V8 100% — statements 9.211/9.211, branches 10.168/10.168, functions 2.079/2.079 e lines 8.349/8.349 (86 arquivos cobertos, três vazios ignorados). Typecheck, ESLint, Prettier, 52 testes de registry, changelog, build web, `assembleDebug` e `lintDebug` passaram com Gradle 8.14.3. APK debug local de 15.760.520 bytes; SHA-256 `6ebe6406095f4e989b00bf75788233d687c8748f343a999f06b8d2b098825ccd`.
+
+## Atribuição de Potência após consumo parcial — 08/12/2026
+
+Os registries canônicos definem Potência, custos de status, efeitos vinculados a uma fonte e remoção das contribuições quando essa fonte morre, mas não especificam a ordem de gasto em consumo parcial genérico. A ordem agora é determinística e compatível com reconciliação offline: consumir primeiro `untrackedPotency`, depois as contribuições em ordem lexicográfica de ID. `status_exchange` prioriza a contribuição do usuário da regra quando ela existe e completa o gasto com as demais contribuições caso necessário.
+
+Ajustes absolutos ou decaimentos sem uma fonte identificável reduzem essas contribuições pela mesma ordem; aumentos sem fonte explícita são guardados como não rastreados. Crescimento de status de ociosidade usa o `sourceActorId` já declarado pelo efeito. Assim, `potency` continua igual à soma das contribuições rastreadas e não rastreadas após custos, e modificadores por fonte e remoções após morte leem valores atuais.
+
+Ao criar ou retomar um estado de combate, snapshots antigos têm os mapas reconciliados com a Potência salva: excesso é removido de Potência não rastreada e depois por ID; valores ausentes ou incompletos são preservados como não rastreados, e entradas sem valor são descartadas. A reconciliação é idempotente.
+
+Consumos parciais alteram o status existente e não emitem `status.removed`; quando a Potência chega a zero, a remoção segue o executor universal e as reações recebem o status anterior ao consumo. A adaptação foi validada por testes de consumo por mecânica, troca de status por fonte, crescimento ocioso da Besta, `status_modify` e entrada legada com contribuição sem valor.

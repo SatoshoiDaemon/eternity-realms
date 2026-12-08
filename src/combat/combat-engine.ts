@@ -254,6 +254,7 @@ function normalizeInitialStatusEffects(
           ? (effect.nextTickAt ?? effect.tickIntervalMs)
           : effect.nextTickAt,
     };
+    reconcileStatusPotencySources(candidate);
     const current = normalized.get(effect.id);
     if (
       !current ||
@@ -522,9 +523,9 @@ function consumeGrantedStatusProperties(
     if (!property) continue;
     const amount = statusGrantCost(state, effect, property, action, actor);
     if (amount === undefined) continue;
-    effect.potency = (effect.potency ?? 1) - amount;
+    const remaining = reduceStatusPotency(effect, amount);
     consumed.push(effect.id);
-    if (effect.potency <= 0) {
+    if (remaining <= 0) {
       const removed = removeActorEffects(actor, (candidate) => candidate.id === effect.id);
       const reactions = runStatusRemovedReactions(
         state,
@@ -2367,6 +2368,104 @@ function removeActorEffects(
   return removed;
 }
 
+function reduceStatusPotency(
+  status: AppliedCombatEffect,
+  amount: number,
+  preferredSourceId?: string,
+): number {
+  const current = Math.max(1, Math.floor(status.potency ?? 1));
+  const consumed = Math.max(0, Math.floor(amount));
+  const remaining = Math.max(0, current - consumed);
+  status.potency = remaining;
+  if (!status.sourcePotencies) return remaining;
+
+  let amountToRemove = Math.min(current, consumed);
+  const sourcePotencies = { ...status.sourcePotencies };
+  const removeFromSource = (sourceId: string): void => {
+    const sourcePotency = sourcePotencies[sourceId]!;
+    const sourceRemoved = Math.min(sourcePotency, amountToRemove);
+    const sourceRemaining = sourcePotency - sourceRemoved;
+    if (sourceRemaining > 0) sourcePotencies[sourceId] = sourceRemaining;
+    else delete sourcePotencies[sourceId];
+    amountToRemove -= sourceRemoved;
+  };
+
+  if (preferredSourceId && sourcePotencies[preferredSourceId] !== undefined) {
+    removeFromSource(preferredSourceId);
+  }
+  const untracked = status.untrackedPotency ?? 0;
+  const untrackedRemoved = Math.min(untracked, amountToRemove);
+  status.untrackedPotency = untracked - untrackedRemoved;
+  amountToRemove -= untrackedRemoved;
+  for (const sourceId of Object.keys(sourcePotencies).sort()) {
+    if (amountToRemove <= 0) break;
+    removeFromSource(sourceId);
+  }
+  status.sourcePotencies = sourcePotencies;
+  return remaining;
+}
+
+function setStatusPotency(
+  status: AppliedCombatEffect,
+  potency: number,
+  preferredSourceId?: string,
+): void {
+  const current = Math.max(1, Math.floor(status.potency ?? 1));
+  const next = Math.max(1, Math.floor(potency));
+  if (next < current) {
+    reduceStatusPotency(status, current - next, preferredSourceId);
+    return;
+  }
+  if (next > current && status.sourcePotencies) {
+    const increase = next - current;
+    if (preferredSourceId) {
+      status.sourcePotencies = {
+        ...status.sourcePotencies,
+        [preferredSourceId]: (status.sourcePotencies[preferredSourceId] ?? 0) + increase,
+      };
+    } else {
+      status.untrackedPotency = (status.untrackedPotency ?? 0) + increase;
+    }
+  }
+  status.potency = next;
+}
+
+function reconcileStatusPotencySources(status: AppliedCombatEffect): void {
+  if (!status.sourcePotencies) return;
+  const potency = Math.max(1, Math.floor(status.potency ?? 1));
+  let untracked = Math.max(0, Math.floor(status.untrackedPotency ?? 0));
+  const sourcePotencies: Record<string, number> = {};
+  for (const [sourceId, sourcePotency] of Object.entries(status.sourcePotencies)) {
+    const normalized = Math.max(0, Math.floor(sourcePotency ?? 0));
+    if (normalized > 0) sourcePotencies[sourceId] = normalized;
+  }
+  let amountToRemove = Math.max(
+    0,
+    untracked + Object.values(sourcePotencies).reduce((total, value) => total + value, 0) - potency,
+  );
+  const untrackedRemoved = Math.min(untracked, amountToRemove);
+  untracked -= untrackedRemoved;
+  amountToRemove -= untrackedRemoved;
+  for (const sourceId of Object.keys(sourcePotencies).sort()) {
+    if (amountToRemove <= 0) break;
+    const sourcePotency = sourcePotencies[sourceId]!;
+    const sourceRemoved = Math.min(sourcePotency, amountToRemove);
+    const sourceRemaining = sourcePotency - sourceRemoved;
+    if (sourceRemaining > 0) sourcePotencies[sourceId] = sourceRemaining;
+    else delete sourcePotencies[sourceId];
+    amountToRemove -= sourceRemoved;
+  }
+  const trackedPotency = Object.values(sourcePotencies).reduce((total, value) => total + value, 0);
+  untracked += Math.max(0, potency - untracked - trackedPotency);
+  status.potency = potency;
+  if (untracked > 0 || status.untrackedPotency !== undefined) {
+    status.untrackedPotency = untracked;
+  } else {
+    delete status.untrackedPotency;
+  }
+  status.sourcePotencies = sourcePotencies;
+}
+
 function statusIsImmune(
   target: CombatActor,
   effect: AppliedCombatEffect,
@@ -2931,7 +3030,7 @@ function applyAreaEffect(
       );
       applied.push(...reactions.applied);
     } else {
-      costStatus.potency = remaining;
+      reduceStatusPotency(costStatus, effectiveCost);
     }
     applied.push(`status-consumed:${configuration.cost.statusId}`);
     if (configuration.cost.statusId === 'core:charge') {
@@ -4180,7 +4279,7 @@ function runStatusAppliedReactions(
           applied.push(...reactions.applied);
           used.push(...reactions.rules);
         } else {
-          costStatus.potency = remaining;
+          reduceStatusPotency(costStatus, effectiveCost);
         }
         applied.push(`status-consumed:${value.cost.statusId}`);
         if (value.cost.statusId === 'core:charge') {
@@ -4194,14 +4293,14 @@ function runStatusAppliedReactions(
       const maxDuration = activeStatus.mechanics?.maxDuration ?? Number.MAX_SAFE_INTEGER;
       if (value.changes.potency !== undefined) {
         const potency = Math.floor(Math.min(value.changes.potency, maxPotency));
-        activeStatus.potency = potency === 0 ? 1 : potency;
+        setStatusPotency(activeStatus, potency === 0 ? 1 : potency);
       }
       if (value.changes.counter !== undefined) {
         const counter = Math.floor(Math.min(value.changes.counter, maxDuration));
         activeStatus.counter = counter === 0 ? 1 : counter;
       }
       if (activeStatus.potency !== undefined && activeStatus.potency > maxPotency) {
-        activeStatus.potency = maxPotency;
+        setStatusPotency(activeStatus, maxPotency);
       }
       if (activeStatus.counter !== undefined && activeStatus.counter > maxDuration) {
         activeStatus.counter = maxDuration;
@@ -4492,7 +4591,7 @@ function processDamageReactions(
             entry.effectsApplied.push(...reactions.applied);
             entry.tagInteractions.push(...interactionLogs(reactions.rules));
           } else {
-            costStatus.potency = remaining;
+            reduceStatusPotency(costStatus, effectiveCost);
           }
           entry.effectsApplied.push(`status-consumed:${payload.cost.statusId}`);
           if (payload.cost.statusId === 'core:charge') {
@@ -4821,10 +4920,11 @@ function runCounterattack(
       applied: [],
       rules: [],
     };
-    forcedFailure.potency =
-      (forcedFailure.potency ?? 1) -
-      (forcedFailure.mechanics?.actionRules?.consumePotencyOnFailure ?? 1);
-    if (forcedFailure.potency <= 0) {
+    const remaining = reduceStatusPotency(
+      forcedFailure,
+      forcedFailure.mechanics?.actionRules?.consumePotencyOnFailure ?? 1,
+    );
+    if (remaining <= 0) {
       const removed = removeActorEffects(defender, (effect) => effect === forcedFailure);
       const reactions = runStatusRemovedReactions(
         state,
@@ -5284,9 +5384,13 @@ function processStatusMechanics(
             mechanics?.maxPotency ?? MAX_STATUS_VALUE,
             target.statusPotencyCaps?.[effect.id] ?? MAX_STATUS_VALUE,
           );
-          effect.potency = Math.min(
-            maximum,
-            Math.max(1, Math.floor((effect.potency ?? 1) + operation.amountPerTrigger)),
+          setStatusPotency(
+            effect,
+            Math.min(
+              maximum,
+              Math.max(1, Math.floor((effect.potency ?? 1) + operation.amountPerTrigger)),
+            ),
+            effect.sourceActorId,
           );
         }
         effect.mechanicCounters[operation.stateKey] = currentAttacks;
@@ -5391,7 +5495,7 @@ function processStatusMechanics(
               message: `${target.name} consome ${operation.statusId}.`,
             });
           } else {
-            costStatus.potency = remaining;
+            reduceStatusPotency(costStatus, effectiveCost);
           }
         } else if (operation.removeSelfWhenInsufficient) {
           const removableStatusIds = new Set(operation.removeStatusIds ?? []);
@@ -5492,7 +5596,7 @@ function processStatusMechanics(
               (candidate) => candidate === availableStatus.status,
             );
           } else {
-            availableStatus.status!.potency = remaining;
+            reduceStatusPotency(availableStatus.status!, availableStatus.requirement.consume);
           }
           const removedDebuffs = removeActorEffects(
             target,
@@ -5867,8 +5971,13 @@ function processStatusMechanics(
               : decayOperation.potency.mode === 'multiply'
                 ? potency * decayOperation.potency.amount
                 : potency / decayOperation.potency.amount;
-          effect.potency =
+          const decayedPotency =
             decayOperation.potency.rounding === 'ceil' ? Math.ceil(raw) : Math.floor(raw);
+          if (decayedPotency <= 0) {
+            reduceStatusPotency(effect, Math.max(1, Math.floor(effect.potency ?? 1)));
+          } else {
+            setStatusPotency(effect, decayedPotency);
+          }
         }
       }
     }
@@ -6259,7 +6368,7 @@ function reactToIncomingHit(
           'consumed',
         );
       } else {
-        status.potency = remaining;
+        reduceStatusPotency(status, value.potencyCost);
       }
     }
     const effectReactions: { applied: string[]; rules: TagEffect[] } = {
@@ -6488,7 +6597,7 @@ function runTagStatusReactions(
         applied.push(...reactions.applied);
         usedRules.push(...reactions.rules);
       } else {
-        costStatus.potency = remaining;
+        reduceStatusPotency(costStatus, effectiveCost);
       }
       if (cost.statusId === 'core:charge') applied.push('charge-consumed:core:charge');
     }
@@ -6544,12 +6653,7 @@ function applyStatusExchangeReaction(
       { cause: 'consumed', removalOperation: 'status_exchange' },
     );
   } else {
-    consumed.potency = remainingPotency;
-    if (consumed.sourcePotencies && consumed.sourcePotencies[actor.id] !== undefined) {
-      const tracked = consumed.sourcePotencies[actor.id]! - consumedPotency;
-      if (tracked > 0) consumed.sourcePotencies[actor.id] = tracked;
-      else delete consumed.sourcePotencies[actor.id];
-    }
+    reduceStatusPotency(consumed, consumedPotency, actor.id);
   }
   const applied = [`status-consumed:${consumed.id}`, ...removalReactions.applied];
   if (consumed.id === 'core:charge') applied.push('charge-consumed:core:charge');
@@ -6705,25 +6809,7 @@ function consumeActionStatusCost(
     );
     return { applied: [...applied, ...reactions.applied], rules: reactions.rules };
   }
-  status.potency = remaining;
-  if (status.sourcePotencies) {
-    let amountToRemove = effectiveCost;
-    const untracked = status.untrackedPotency ?? 0;
-    const untrackedRemoved = Math.min(untracked, amountToRemove);
-    status.untrackedPotency = untracked - untrackedRemoved;
-    amountToRemove -= untrackedRemoved;
-    const sourcePotencies = { ...status.sourcePotencies };
-    for (const sourceId of Object.keys(sourcePotencies).sort()) {
-      if (amountToRemove <= 0) break;
-      const sourcePotency = sourcePotencies[sourceId]!;
-      const sourceRemoved = Math.min(sourcePotency, amountToRemove);
-      const sourceRemaining = sourcePotency - sourceRemoved;
-      if (sourceRemaining > 0) sourcePotencies[sourceId] = sourceRemaining;
-      else delete sourcePotencies[sourceId];
-      amountToRemove -= sourceRemoved;
-    }
-    status.sourcePotencies = sourcePotencies;
-  }
+  reduceStatusPotency(status, effectiveCost);
   return { applied, rules: [] };
 }
 
@@ -6950,9 +7036,11 @@ function processAction(state: CombatState, actor: CombatActor): CombatAction | u
     for (const effect of forcedFailures) {
       if (!actor.effects.includes(effect)) continue;
       failedStatusIds.push(effect.id);
-      effect.potency =
-        (effect.potency ?? 1) - (effect.mechanics?.actionRules?.consumePotencyOnFailure ?? 1);
-      if (effect.potency <= 0) {
+      const remaining = reduceStatusPotency(
+        effect,
+        effect.mechanics?.actionRules?.consumePotencyOnFailure ?? 1,
+      );
+      if (remaining <= 0) {
         const removed = removeActorEffects(actor, (candidate) => candidate === effect);
         const reactions = runStatusRemovedReactions(
           state,
@@ -7635,6 +7723,9 @@ export function advanceCombat(state: CombatState, untilMs: number): CombatState 
       },
     },
   };
+  for (const actor of next.actors) {
+    for (const effect of actor.effects) reconcileStatusPotencySources(effect);
+  }
   if (next.winner) {
     clearCombatOnlyEffects(next);
     return next;
