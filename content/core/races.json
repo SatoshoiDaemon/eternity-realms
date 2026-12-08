@@ -4552,7 +4552,7 @@
       "sentidos são imprecisos em terra."
     ],
     "source": "Notion: Eternity Realms — Sistemas originais do RP (2026-11-08; atualização de Kitsune/2026-11-08)",
-    "adaptationNotes": "Ficha e ações raciais são visíveis na ficha do personagem e usam combate automático. Tuba-tubarão concede Pressa 5/1 ao Tritão em combate submerso; Barganha concede Pressa 2/1 aos aliados no início de qualquer combate. O Karatê dos Homens-Peixe sempre usa Água em qualquer caminho energético; com 6 Cargas, o Golpe de Maré recebe prioridade e substitui os efeitos base. A Lentidão conserva o limite global de Potência 9 declarado no catálogo de status, inclusive quando a técnica declara Potência 12 ou 24.",
+    "adaptationNotes": "Ficha e ações raciais são visíveis na ficha do personagem e usam combate automático. Tuba-tubarão concede Pressa 5/1 ao Tritão em combate submerso; Barganha concede Pressa 2/1 aos aliados no início de qualquer combate. O Karatê dos Homens-Peixe sempre usa Água em qualquer caminho energético; com 6 Cargas, o Golpe de Maré recebe prioridade e substitui os efeitos base. A Lentidão conserva o limite global de Potência 9 declarado no catálogo de status, inclusive quando a técnica declara Potência 12 ou 24. Em água doce, Confusão começa em Potência 1 no primeiro fim de turno e acumula +1 por fim de turno enquanto durar o combate; ela é persistente apenas dentro do combate e removida na saída.",
     "combatTags": ["base:aquatic"],
     "racialMechanics": {
       "features": [
@@ -4620,7 +4620,7 @@
       "description": "Tuba-tubarão concede Pressa ao Tritão em combate submerso; Barganha concede Pressa aos aliados em todo combate.",
       "origin": "Notion: Sistemas originais do RP — Tritões",
       "activationConditions": ["Tuba-tubarão: combate submerso", "Barganha: início do combate"],
-      "eventsObserved": ["combat.start", "environment.tick", "damage.incoming"],
+      "eventsObserved": ["combat.start", "environment.tick", "turn.end", "damage.incoming"],
       "modifiers": [
         {
           "id": "triton-underwater-haste",
@@ -4716,7 +4716,7 @@
         },
         {
           "id": "triton-freshwater-confusion",
-          "event": "environment.tick",
+          "event": "turn.end",
           "conditions": [
             {
               "path": "environment.condition",
@@ -4728,12 +4728,18 @@
           "potency": 1,
           "priority": 30,
           "effect": {
-            "type": "environment_status",
+            "type": "status_stack",
             "value": {
-              "id": "core:confusion",
-              "category": "control",
-              "potency": 1,
-              "counter": 1
+              "status": {
+                "id": "core:confusion",
+                "category": "control",
+                "potency": 1,
+                "counter": 1,
+                "persistent": true,
+                "combatOnly": true
+              },
+              "potencyPerTrigger": 1,
+              "sourcePath": "actor.id"
             }
           }
         },
@@ -4760,6 +4766,10 @@
         {
           "id": "aquatic-haste",
           "counterplay": "Tuba-tubarão só se ativa em combate submerso; Barganha funciona em qualquer ambiente."
+        },
+        {
+          "id": "freshwater-confusion",
+          "counterplay": "A travessia de água doce acumula Confusão a cada turno; o efeito termina ao sair do combate."
         }
       ],
       "requirements": [],

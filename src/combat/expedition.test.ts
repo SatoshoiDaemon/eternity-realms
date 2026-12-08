@@ -86,6 +86,45 @@ const lootTables: LootTable[] = [
 const officialContent = loadOfficialContent();
 
 describe('expedition combat integration', () => {
+  it('runs Triton freshwater stacking through the Dross expedition environment', () => {
+    const tritonTag = officialContent.races.get('triton')!.combatTag!.id;
+    const triton: CombatActor = {
+      ...player,
+      id: 'player:triton',
+      name: 'Triton',
+      tags: [tritonTag],
+      hp: { current: 1_000_000, maximum: 1_000_000 },
+      attributes: { ...player.attributes, speed: 1_000, strength: 1_000 },
+      actions: [
+        {
+          ...strike,
+          id: 'test:triton-freshwater-victory',
+          damage: { ...strike.damage!, amount: 1_000_000 },
+        },
+      ],
+    };
+    const result = simulateExpedition({
+      sessionId: 'triton-dross-freshwater',
+      player: triton,
+      expedition: officialContent.expeditions.get('core:p4-dross-quest-1')!,
+      enemies: [...officialContent.enemies.values()],
+      lootTables: [...officialContent.lootTables.values()],
+      durationMs: 1,
+      seed: 919,
+      tagRegistry: [...officialContent.enemyTags.values()],
+      statusRegistry: [...officialContent.effects.values()] as unknown as CombatStatusDefinition[],
+    });
+    const combat = result.combats[0]!;
+
+    expect(combat.environment.condition).toBe('freshwater');
+    expect(
+      combat.log.some(
+        ({ actorId, effectsApplied }) =>
+          actorId === triton.id && effectsApplied.includes(`${triton.id}:core:confusion`),
+      ),
+    ).toBe(true);
+  });
+
   it('shuts down a configured Warforged after losing more than 80% of maximum HP in one fight', () => {
     const overloadAttack: CombatAction = {
       id: 'test:warforged-overload',

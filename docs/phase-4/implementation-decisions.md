@@ -945,3 +945,10 @@ Consumos parciais alteram o status existente e não emitem `status.removed`; qua
 - O status global `core:slowness` declara limite de Potência 9. A ação racial mantém o valor original 12 ou 24 em seu registro, e o motor universal respeita o teto explícito do status na aplicação, resultando em Potência efetiva 9; nenhuma imunidade é ignorada.
 - Tuba-tubarão concede Pressa 5/1 ao Tritão quando o ambiente da luta é `underwater`; essa condição é a adaptação disponível para combate durante a natação. Barganha concede Pressa 2/1 a todo aliado no início de qualquer luta, conforme a ficha.
 - Os dois efeitos usam `combat.start`, ações, custo de status e registries universais. A lista automática de técnicas raciais e descrições já aparece na ficha do personagem. Os restantes traços Tritões continuam pendentes e não são considerados completos.
+
+## Confusão acumulada em água doce do Tritão — 08/12/2026
+
+- A ficha canônica diz que água doce acumula Confusão, sem declarar limite. A regra racial usa o evento reutilizável `turn.end` com `status_stack`, atribui a origem ao ator e acrescenta exatamente 1 Potência por turno. Não é criada uma operação específica para Tritões no núcleo.
+- O catálogo de Confusão reduz sua Duração a cada turno. Para manter a pilha enquanto a exposição continua, a instância racial é persistente somente dentro do combate (`persistent` e `combatOnly`); o limpador universal a remove quando a luta termina. A Potência acumulada continua usando todas as operações de `core:confusion`, incluindo o dreno de recursos por Potência, e não recebe um limite racial artificial.
+- Dross é descrita no lore como uma região atravessada por rios contaminados. A atividade oficial `core:p4-dross-quest-1` agora percorre um trecho explicitamente descrito como rio de água doce; conserva o tipo urbano e o risco Quimtec, enquanto expõe `environment.condition = freshwater` ao combate. A condição especial é uma adaptação jogável da travessia, não uma afirmação de que toda Dross seja água doce.
+- Testes comportamentais verificam uma pilha por turno e a execução da regra na simulação da expedição oficial, pelo mesmo caminho usado nas sessões offline.

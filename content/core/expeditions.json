@@ -337,14 +337,14 @@
     "id": "core:p4-dross-quest-1",
     "kind": "expedition",
     "name": "Dross: reconhecimento",
-    "description": "Quest em Dross com encontros, risco, ambiente e loot regional próprios.",
+    "description": "Quest em Dross por uma rota que cruza o rio contaminado; a travessia ocorre em água doce.",
     "activityKind": "quest",
     "spawnIntervalMs": 45000,
     "deathRewardRetention": 0.25,
     "environment": {
       "regionId": "dross",
       "type": "urban",
-      "condition": "temperate",
+      "condition": "freshwater",
       "hazard": "quimtec-contamination",
       "timeOfDay": "night",
       "elementOpposites": {

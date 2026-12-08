@@ -3611,6 +3611,39 @@ describe('deterministic event combat', () => {
     );
   });
 
+  it('accumulates Triton Confusion once per turn while fighting in freshwater', () => {
+    const content = loadOfficialContent();
+    const triton = content.races.get('triton')!;
+    const state = createCombatState(
+      'triton-freshwater-confusion',
+      [
+        actor('a-triton', 'party', { tags: [triton.combatTag!.id], actions: [] }),
+        actor('z-enemy', 'enemy', { actions: [] }),
+      ],
+      918,
+      { condition: 'freshwater' },
+      [...content.enemyTags.values()],
+      [...content.effects.values()],
+    );
+
+    const firstTurn = advanceCombat(state, 0);
+    expect(firstTurn.actors.find(({ id }) => id === 'a-triton')?.effects).toContainEqual(
+      expect.objectContaining({
+        id: 'core:confusion',
+        potency: 1,
+        counter: 0,
+        persistent: true,
+        combatOnly: true,
+      }),
+    );
+
+    const laterTurn = advanceCombat(firstTurn, 20_000);
+    const tritonAfterSeveralTurns = laterTurn.actors.find(({ id }) => id === 'a-triton')!;
+    expect(tritonAfterSeveralTurns.effects.find(({ id }) => id === 'core:confusion')?.potency).toBe(
+      tritonAfterSeveralTurns.actionsTaken,
+    );
+  });
+
   it.each(['earth', 'ice'])('treats %s damage as effective against Tritons', (element) => {
     const content = loadOfficialContent();
     const triton = content.races.get('triton')!;
