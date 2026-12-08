@@ -1567,6 +1567,50 @@ describe('universal timed session engine', () => {
     expect(kong?.rememberedActionIds).toContain(repeatedAttack.id);
   });
 
+  it('applies the Kong golden tiara penalties during offline combat reconciliation', () => {
+    const official = loadOfficialContent();
+    const state = createTestState();
+    state.character = { ...state.character!, id: 'offline-kong-tiara', raceId: 'kong' };
+    const race = official.races.get('kong')!;
+    const inactiveKong = {
+      ...race,
+      racialMechanics: { ...race.racialMechanics, autonomousActions: false },
+    } as typeof race;
+    const activityId = 'expedition:apexia:quest:1';
+    const content = {
+      ...official,
+      races: new Map(official.races).set('kong', inactiveKong),
+    };
+    const started = enqueueSession(
+      state,
+      { id: 'offline-kong-tiara-session', activityId, durationMs: 1 },
+      content,
+      0,
+    );
+
+    const completed = reconcileSessions(started, 1, content);
+    const combat = completed.combatRecords?.[0]?.combats[0];
+    const kong = combat?.actors.find(
+      ({ speciesId, side }) => speciesId === 'kong' && side === 'party',
+    );
+
+    expect(completed.sessions[0]?.status).toBe('completed');
+    expect(kong?.effects).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: 'core:painful-wounds', potency: 5, counter: 3 }),
+        expect.objectContaining({ id: 'core:fragile', potency: 2, counter: 3 }),
+      ]),
+    );
+    expect(
+      combat?.log.some(
+        ({ actorId, effectsApplied }) =>
+          actorId === kong?.id &&
+          effectsApplied.includes(`${kong.id}:core:painful-wounds`) &&
+          effectsApplied.includes(`${kong.id}:core:fragile`),
+      ),
+    ).toBe(true);
+  });
+
   it('persists an Intelligent Weapon carrier through successive offline expedition sessions', () => {
     const content = loadOfficialContent();
     const state = createTestState();

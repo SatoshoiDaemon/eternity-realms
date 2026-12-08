@@ -241,6 +241,9 @@ describe('Eternity Realms navigation and play flow', () => {
         /memoriza ações inimigas vistas e concede Pressa 4\/1 quando a mesma ação se repete na luta/i,
       ),
     ).toBeInTheDocument();
+    expect(
+      screen.getByText(/turno sem ação de dano, aplica Feridas Dolorosas 5\/3 e Frágil 2\/3/i),
+    ).toBeInTheDocument();
   });
 
   it('makes every loaded race selectable and creates the chosen race', async () => {

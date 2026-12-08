@@ -836,3 +836,9 @@ O jogo ainda não possui diálogos nem ações sociais que usem linguagem. Para 
 - O registro usa o ID estável da ação recebida. A operação universal `memorize_action` e a condição `includes_field` permitem a mesma regra em conteúdo oficial ou mod, sem guardar lógica de Kong no núcleo; Pressa usa o status universal e seus modificadores normais de Velocidade.
 - A lista de IDs faz parte do estado do ator e é copiada ao pausar/retomar a simulação. Arena e expedições offline percorrem o mesmo evento `attack.incoming`; a tela racial descreve o gatilho e a recompensa.
 - `attack.incoming` aceita apenas operações que o resolvedor executa nesse ponto: memória da ação e aplicação de status próprios (`on_self_effect`/`on_self_effects`). O registry valida o formato de lista, e o motor aplica cada payload válido pelo pipeline normal de imunidade, prioridade e substituição, ignorando entradas malformadas com segurança.
+
+## Decisão executada — Tiara Dourada do Kong (08/12/2026)
+
+- O gatilho é o evento universal `turn.end`. Uma ação selecionada com dano conta como tentativa mesmo que seja bloqueada, falhe ou erre; uma ação de suporte e um turno sem ação selecionável não contam como ataque. Assim, o comportamento não depende de uma condição de acerto.
+- O motor passa a incluir a ação selecionada no contexto de encerramento. Quando nenhuma ação foi selecionada, usa um contexto sintético sem dano; o mesmo resolvedor universal executa reações declarativas para os demais conteúdos e mods.
+- Após as mecânicas de status do fim do turno, a Tiara aplica Feridas Dolorosas 5/3 e Frágil 2/3 pelo pipeline comum. Imunidades, precedência, resistências e expiração continuam seguindo o catálogo universal de status. Os efeitos começam sua duração a partir do fim do turno em que foram aplicados.

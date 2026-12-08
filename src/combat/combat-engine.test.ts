@@ -14694,6 +14694,168 @@ describe('deterministic event combat', () => {
     );
   });
 
+  it('applies the Kong golden tiara penalties at turn end when no attack was attempted', () => {
+    const content = loadOfficialContent();
+    const race = content.races.get('kong')!;
+    const healingAction: CombatAction = {
+      id: 'kong:healing-breath',
+      name: 'Healing breath',
+      kind: 'heal',
+      target: 'self',
+      intervalMs: 1_000,
+      accuracy: 1,
+      healing: 5,
+    };
+    const kong = actor('kong-tiara', 'party', {
+      tags: race.combatTags,
+      hp: { current: 50, maximum: 100 },
+      actions: [healingAction],
+      actionPriority: [healingAction.id],
+    });
+    const opponent = actor('tiara-opponent', 'enemy', { nextEventAt: 10_000 });
+    const state = createCombatState('kong-golden-tiara', [kong, opponent], 8_325, {}, [
+      ...content.enemyTags.values(),
+    ]);
+
+    const result = advanceCombat(state, 0);
+    const finalKong = result.actors.find(({ id }) => id === kong.id)!;
+
+    expect(finalKong.effects).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: 'core:painful-wounds', potency: 5, counter: 3 }),
+        expect.objectContaining({ id: 'core:fragile', potency: 2, counter: 3 }),
+      ]),
+    );
+  });
+
+  it('does not trigger the Kong golden tiara when an attack is attempted or the actor is idle', () => {
+    const content = loadOfficialContent();
+    const race = content.races.get('kong')!;
+    const run = (id: string, actions: CombatAction[], overrides: Partial<CombatActor> = {}) => {
+      const kong = actor(id, 'party', {
+        tags: race.combatTags,
+        actions,
+        actionPriority: actions.map(({ id: actionId }) => actionId),
+        ...overrides,
+      });
+      const opponent = actor(`${id}-opponent`, 'enemy', { nextEventAt: 10_000 });
+      const state = createCombatState(id, [kong, opponent], 8_326, {}, [
+        ...content.enemyTags.values(),
+      ]);
+      const result = advanceCombat(state, 0);
+      return {
+        actor: result.actors.find(({ id: actorId }) => actorId === kong.id)!,
+        log: result.log,
+      };
+    };
+
+    const attackingKong = run('kong-attacking-through-tiara', [strike]).actor;
+    const idleKong = run('kong-idle-under-tiara', []).actor;
+    const immuneKong = run('kong-immune-to-tiara', [], {
+      statusImmunities: ['core:painful-wounds'],
+    }).actor;
+    const resistantKong = run('kong-statuses-stronger-than-tiara', [], {
+      effects: [
+        { id: 'core:painful-wounds', category: 'debuff', potency: 7, counter: 9 },
+        { id: 'core:fragile', category: 'debuff', potency: 6, counter: 9 },
+      ],
+    }).actor;
+    const failedAttack = run('kong-failed-attack-through-tiara', [strike], {
+      effects: [
+        {
+          id: 'test:arm-next-attack-fail',
+          category: 'buff',
+          potency: 1,
+          counter: 1,
+          mechanics: {
+            operations: [
+              {
+                trigger: 'action_start',
+                operation: 'status_apply',
+                target: 'self',
+                status: {
+                  id: 'test:forced-action-failure',
+                  category: 'control',
+                  potency: 1,
+                  counter: 1,
+                  mechanics: {
+                    operations: [],
+                    actionRules: { failActions: true, failActionKinds: ['attack'] },
+                  },
+                },
+              },
+            ],
+          },
+        },
+      ],
+    });
+    const deadBeforeTurnEnd = run('kong-dies-before-tiara', [strike], {
+      hp: { current: 1, maximum: 100 },
+      effects: [
+        {
+          id: 'test:lethal-action-start',
+          category: 'dot',
+          potency: 1,
+          counter: 1,
+          mechanics: {
+            operations: [
+              {
+                trigger: 'action_start',
+                operation: 'damage',
+                formula: 'potency',
+                amountPerPotency: 100,
+                channel: 'true',
+              },
+            ],
+          },
+        },
+      ],
+    }).actor;
+
+    expect(attackingKong.effects).not.toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: 'core:painful-wounds' }),
+        expect.objectContaining({ id: 'core:fragile' }),
+      ]),
+    );
+    expect(idleKong.effects).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: 'core:painful-wounds', potency: 5, counter: 3 }),
+        expect.objectContaining({ id: 'core:fragile', potency: 2, counter: 3 }),
+      ]),
+    );
+    expect(immuneKong.effects).not.toContainEqual(
+      expect.objectContaining({ id: 'core:painful-wounds' }),
+    );
+    expect(immuneKong.effects).toContainEqual(expect.objectContaining({ id: 'core:fragile' }));
+    expect(resistantKong.effects).toContainEqual(
+      expect.objectContaining({ id: 'core:painful-wounds', potency: 7 }),
+    );
+    expect(resistantKong.effects).toContainEqual(
+      expect.objectContaining({ id: 'core:fragile', potency: 6 }),
+    );
+    expect(failedAttack.actor.effects).not.toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: 'core:painful-wounds' }),
+        expect.objectContaining({ id: 'core:fragile' }),
+      ]),
+    );
+    expect(failedAttack.log).toContainEqual(
+      expect.objectContaining({
+        actorId: failedAttack.actor.id,
+        kind: 'action_skipped',
+        message: expect.stringContaining('falha em executar'),
+      }),
+    );
+    expect(deadBeforeTurnEnd.state).toBe('dead');
+    expect(deadBeforeTurnEnd.effects).not.toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: 'core:painful-wounds' }),
+        expect.objectContaining({ id: 'core:fragile' }),
+      ]),
+    );
+  });
+
   it('respects status immunity and stronger duplicate haste during Kong attack anticipation', () => {
     const content = loadOfficialContent();
     const action: CombatAction = {

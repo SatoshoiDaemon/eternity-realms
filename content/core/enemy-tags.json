@@ -4437,5 +4437,39 @@
     ],
     "requirements": [],
     "properties": ["racial", "combat-reaction"]
+  },
+  {
+    "id": "race:kong-golden-tiara",
+    "category": "behavior",
+    "name": "Tiara Dourada",
+    "description": "Ao encerrar um turno sem tentar um ataque, aplica Feridas Dolorosas 5/3 e Frágil 2/3.",
+    "origin": "Notion: Eternity Realms — Sistemas originais do RP — Kong",
+    "activationConditions": ["o turno termina sem uma ação com dano"],
+    "eventsObserved": ["turn.end"],
+    "modifiers": [
+      {
+        "id": "kong-golden-tiara-no-attack",
+        "event": "turn.end",
+        "conditions": [{ "path": "action.damage", "op": "not_truthy" }],
+        "interactionId": "race:kong:golden-tiara-penalty",
+        "potency": 1,
+        "priority": 10,
+        "effect": {
+          "type": "on_self_effects",
+          "value": [
+            { "id": "core:painful-wounds", "category": "debuff", "potency": 5, "counter": 3 },
+            { "id": "core:fragile", "category": "debuff", "potency": 2, "counter": 3 }
+          ]
+        }
+      }
+    ],
+    "interactions": [
+      {
+        "id": "race:kong:golden-tiara-penalty",
+        "counterplay": "Manter o Kong sob pressão para que precise alternar ataques e outras ações."
+      }
+    ],
+    "requirements": [],
+    "properties": ["racial", "combat-reaction"]
   }
 ]

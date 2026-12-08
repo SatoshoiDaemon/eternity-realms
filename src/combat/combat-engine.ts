@@ -6135,7 +6135,7 @@ function reactToIncomingHit(
   return { evaded: false, applied: [], rules };
 }
 
-function runActionUsedReactions(
+function runTagStatusReactions(
   state: CombatState,
   actor: CombatActor,
   target: CombatActor,
@@ -6681,7 +6681,7 @@ function runSuperiorDefianceReactions(
   return { applied, rules };
 }
 
-function processAction(state: CombatState, actor: CombatActor): void {
+function processAction(state: CombatState, actor: CombatActor): CombatAction | undefined {
   const environmentalTags = applyEnvironmentalEffects(state, actor);
   const selected = chooseAction(actor, state.actors, state.tagRegistry, state.environment);
   if (!selected) {
@@ -6703,7 +6703,7 @@ function processAction(state: CombatState, actor: CombatActor): void {
     });
     actor.actionsTaken = (actor.actionsTaken ?? 0) + 1;
     scheduleNext(state, actor, undefined);
-    return;
+    return undefined;
   }
   const { action, target } = selected;
   actor.lastTargetId = target.id;
@@ -6730,7 +6730,7 @@ function processAction(state: CombatState, actor: CombatActor): void {
     });
     actor.actionsTaken = (actor.actionsTaken ?? 0) + 1;
     scheduleNext(state, actor, action);
-    return;
+    return action;
   }
   recordActionUse(actor, target, action);
   const resourceChanges: CombatLogEntry['resourceChanges'] = [];
@@ -6753,7 +6753,7 @@ function processAction(state: CombatState, actor: CombatActor): void {
   if (actor.state !== 'alive') {
     actor.actionsTaken = (actor.actionsTaken ?? 0) + 1;
     scheduleNext(state, actor, action);
-    return;
+    return action;
   }
   const forcedFailures = actor.effects.filter((effect) => {
     const rules = effect.mechanics?.actionRules;
@@ -6815,9 +6815,9 @@ function processAction(state: CombatState, actor: CombatActor): void {
     });
     actor.actionsTaken = (actor.actionsTaken ?? 0) + 1;
     scheduleNext(state, actor, action);
-    return;
+    return action;
   }
-  const actionUsed = runActionUsedReactions(state, actor, target, action);
+  const actionUsed = runTagStatusReactions(state, actor, target, action);
   actionUsed.rules.push(...superiorDefiance.rules);
   actionUsed.rules.push(...grantedPropertyCosts.rules);
   actionUsed.rules.push(...statusCost.rules);
@@ -6954,7 +6954,7 @@ function processAction(state: CombatState, actor: CombatActor): void {
     }
     actor.actionsTaken = (actor.actionsTaken ?? 0) + 1;
     scheduleNext(state, actor, action);
-    return;
+    return action;
   }
   let entry: Omit<CombatLogEntry, 'id' | 'timeMs' | 'actorId' | 'targetId' | 'actionId' | 'kind'>;
   if (action.kind === 'heal' || action.kind === 'support') {
@@ -6989,7 +6989,7 @@ function processAction(state: CombatState, actor: CombatActor): void {
     if (environmentChanges.length) {
       entry.effectsApplied.push(...environmentChanges);
       entry.message = `${actor.name} altera a regra ambiental; ela vale até o fim do combate.`;
-      const reactions = runActionUsedReactions(state, actor, target, action, 'environment.changed');
+      const reactions = runTagStatusReactions(state, actor, target, action, 'environment.changed');
       entry.effectsApplied.push(...reactions.applied);
       actionUsed.rules.push(...reactions.rules);
     }
@@ -7086,6 +7086,7 @@ function processAction(state: CombatState, actor: CombatActor): void {
   actionLog.tagInteractions.push(...interactionLogs(actionUsed.rules));
   actor.actionsTaken = (actor.actionsTaken ?? 0) + 1;
   scheduleNext(state, actor, action);
+  return action;
 }
 
 function activeSides(state: CombatState): Set<string> {
@@ -7438,8 +7439,22 @@ export function advanceCombat(state: CombatState, untilMs: number): CombatState 
     updateWorldTimeOfDay(next, next.nowMs);
     expireEffects(next, next.nowMs);
     next.resolvingActorId = actor.id;
-    processAction(next, actor);
+    const action = processAction(next, actor);
     processStatusMechanics(next, actor, 'turn_end');
+    if (actor.state === 'alive') {
+      const reactionAction: CombatAction = action ?? {
+        id: 'system:turn-end',
+        name: 'Fim do turno',
+        kind: 'support',
+        target: 'self',
+        intervalMs: 0,
+        accuracy: 100,
+      };
+      const reactions = runTagStatusReactions(next, actor, actor, reactionAction, 'turn.end');
+      const log = [...next.log].reverse().find((entry) => entry.actorId === actor.id)!;
+      log.effectsApplied.push(...reactions.applied);
+      log.tagInteractions.push(...interactionLogs(reactions.rules));
+    }
     next.resolvingActorId = undefined;
     const sides = activeSides(next);
     if (sides.size === 1) {

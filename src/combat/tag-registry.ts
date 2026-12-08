@@ -797,7 +797,7 @@ const tagRuleSchema = z
       });
     }
     if (
-      rule.event === 'action.used' &&
+      (rule.event === 'action.used' || rule.event === 'turn.end') &&
       rule.effect.type !== 'on_self_effect' &&
       rule.effect.type !== 'on_self_effects' &&
       rule.effect.type !== 'on_target_effect' &&
@@ -808,7 +808,8 @@ const tagRuleSchema = z
     ) {
       context.addIssue({
         code: 'custom',
-        message: 'Action-used reactions must use a supported status or area operation.',
+        message:
+          'Turn-end and action-used reactions must use a supported status or area operation.',
       });
     }
     if (rule.event === 'combat.loss' && rule.effect.type !== 'status_stack') {

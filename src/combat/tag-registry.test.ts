@@ -84,11 +84,11 @@ function matchingContext(conditions: TagCondition[]): Record<string, unknown> {
 const registry = loadTagRegistry(BASE_ENEMY_TAGS);
 
 describe('data driven enemy tags', () => {
-  it('loads the complete namespaced 78 tag core registry including declarative markers', () => {
-    expect(registry).toHaveLength(78);
+  it('loads the complete namespaced 79 tag core registry including declarative markers', () => {
+    expect(registry).toHaveLength(79);
     expect(registry.every((tag) => tag.id.includes(':'))).toBe(true);
     expect(registry.find(({ id }) => id === 'base:malignant')?.modifiers).toEqual([]);
-    expect(new Set(registry.map((tag) => tag.id)).size).toBe(78);
+    expect(new Set(registry.map((tag) => tag.id)).size).toBe(79);
     expect(registry.find(({ id }) => id === 'base:divine')?.properties).toContain('divine-source');
     expect(registry.find(({ id }) => id === 'base:profane')?.properties).toContain(
       'profane-source',
@@ -1870,18 +1870,22 @@ describe('data driven enemy tags', () => {
   });
 
   it('allows cooldown-gated action area effects and rejects invalid action reactions', () => {
-    const actionUsedTag = (effect: unknown, ruleOptions: Record<string, unknown> = {}) => ({
+    const actionUsedTag = (
+      effect: unknown,
+      ruleOptions: Record<string, unknown> = {},
+      event = 'action.used',
+    ) => ({
       id: 'test:action-used',
       category: 'behavior',
       name: 'Action used',
       description: 'A status reaction to an activated action.',
       origin: 'test',
       activationConditions: [],
-      eventsObserved: ['action.used'],
+      eventsObserved: [event],
       modifiers: [
         {
           id: 'action-used-rule',
-          event: 'action.used',
+          event,
           conditions: [],
           interactionId: 'test:action-used',
           potency: 1,
@@ -1936,6 +1940,21 @@ describe('data driven enemy tags', () => {
     expect(() => loadTagRegistry([actionUsedTag({ type: 'damage_multiplier', value: 2 })])).toThrow(
       'Invalid enemy tag rule',
     );
+    expect(
+      loadTagRegistry([
+        actionUsedTag(
+          {
+            type: 'on_self_effects',
+            value: [{ id: 'core:fragile', category: 'debuff', potency: 2, counter: 3 }],
+          },
+          {},
+          'turn.end',
+        ),
+      ]),
+    ).toHaveLength(1);
+    expect(() =>
+      loadTagRegistry([actionUsedTag({ type: 'damage_multiplier', value: 2 }, {}, 'turn.end')]),
+    ).toThrow('Invalid enemy tag rule');
   });
 
   it('limits combat-kill reactions to status refresh and area operations', () => {
