@@ -211,6 +211,43 @@ afterEach(() => {
 });
 
 describe('Eternity Realms navigation and play flow', () => {
+  it('lets the player choose and later edit gender identity', async () => {
+    const { repository } = await mountApp();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Selecionar raça: Tritão' }));
+    fireEvent.click(screen.getByRole('combobox', { name: 'Identidade de gênero: Não informado' }));
+    fireEvent.click(screen.getByRole('option', { name: 'Mulher' }));
+    fireEvent.change(screen.getByLabelText('Nome do personagem'), {
+      target: { value: 'Mira' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Criar personagem' }));
+    await screen.findByRole('heading', { name: 'Mira' });
+
+    expect(repository.state?.character?.genderIdentity).toBe('woman');
+    tab('Personagem');
+    expect(screen.getByText(/Charme 20\/4 e Frágil 7\/1/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('combobox', { name: 'Identidade de gênero: Mulher' }));
+    fireEvent.click(screen.getByRole('option', { name: 'Não binário' }));
+
+    await waitFor(() => expect(repository.state?.character?.genderIdentity).toBe('nonbinary'));
+  });
+
+  it('treats a saved character without gender identity as unspecified and lets the player set it', async () => {
+    const state = gameWithCharacter('Legacy Triton');
+    state.character!.raceId = 'triton';
+    delete state.character!.genderIdentity;
+    const { repository } = await mountApp({ state });
+    tab('Personagem');
+
+    expect(
+      screen.getByRole('combobox', { name: 'Identidade de gênero: Não informado' }),
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('combobox', { name: 'Identidade de gênero: Não informado' }));
+    fireEvent.click(screen.getByRole('option', { name: 'Mulher' }));
+
+    await waitFor(() => expect(repository.state?.character?.genderIdentity).toBe('woman'));
+  });
+
   it('shows the Kitsune true-name curse and persists learned names on the character sheet', async () => {
     const state = gameWithCharacter('Tsukiko');
     state.character!.raceId = 'kitsune';

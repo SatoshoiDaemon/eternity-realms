@@ -3814,6 +3814,203 @@ describe('shared character combat contract', () => {
     expect(dryCombat.log.some(({ actionId }) => actionId === 'race:triton-fish-karate')).toBe(true);
   });
 
+  it('generates Triton charge on a landed water martial art and uses Siren Song for women', () => {
+    const tritonRace = content.races.get('triton')!;
+    const legacyCharacter = { ...character(), raceId: 'triton' };
+    delete legacyCharacter.genderIdentity;
+    const legacyActor = createCharacterCombatActor(
+      legacyCharacter,
+      content.items,
+      defaults,
+      [],
+      tritonRace,
+    );
+    const woman = createCharacterCombatActor(
+      {
+        ...character(),
+        raceId: 'triton',
+        genderIdentity: 'woman',
+        energy: { affinity: 'mana', affinities: ['water'], reserves: { mana: 30 } },
+      },
+      content.items,
+      defaults,
+      [],
+      tritonRace,
+      content.systems,
+      [...content.energies.values()],
+    );
+    const actorIdentity = (woman as unknown as { genderIdentity?: string }).genderIdentity;
+    const songTarget = targetDummy('siren-song-target');
+    songTarget.nextEventAt = 6_000;
+    const songCombat = advanceCombat(
+      createCombatState(
+        'triton-siren-song',
+        [woman, songTarget],
+        9901,
+        {},
+        [...content.enemyTags.values()],
+        [...content.effects.values()],
+      ),
+      5_200,
+    );
+
+    expect(actorIdentity).toBe('woman');
+    expect(legacyActor.genderIdentity).toBe('unspecified');
+    expect(songCombat.log.some(({ actionId }) => actionId === 'race:triton-siren-song')).toBe(true);
+    expect(songCombat.actors.find(({ id }) => id === songTarget.id)?.effects).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: 'core:charm', potency: 20, counter: 4 }),
+        expect.objectContaining({ id: 'core:fragile', potency: 7, counter: 1 }),
+      ]),
+    );
+    expect(songCombat.actors.find(({ id }) => id === woman.id)?.effects).not.toEqual(
+      expect.arrayContaining([expect.objectContaining({ id: 'core:charge' })]),
+    );
+  });
+
+  it('grants a Triton one Carga after each Fish-Man Karate hit and gates Siren Song by identity', () => {
+    const tritonRace = content.races.get('triton')!;
+    const man = createCharacterCombatActor(
+      {
+        ...character(),
+        raceId: 'triton',
+        genderIdentity: 'man',
+        energy: { affinity: 'unaffiliated', reserves: {} },
+      },
+      content.items,
+      defaults,
+      [],
+      tritonRace,
+      content.systems,
+      [...content.energies.values()],
+    );
+    const target = targetDummy('charge-target');
+    target.nextEventAt = 1;
+    const result = advanceCombat(
+      createCombatState(
+        'triton-karate-charge-generation',
+        [man, target],
+        9902,
+        {},
+        [...content.enemyTags.values()],
+        [...content.effects.values()],
+      ),
+      0,
+    );
+    const resolvedTriton = result.actors.find(({ id }) => id === man.id)!;
+
+    expect(resolvedTriton.effects).toEqual(
+      expect.arrayContaining([expect.objectContaining({ id: 'core:charge', potency: 1 })]),
+    );
+    expect(result.log.some(({ actionId }) => actionId === 'race:triton-siren-song')).toBe(false);
+    expect(result.actors.find(({ id }) => id === target.id)?.effects).not.toEqual(
+      expect.arrayContaining([expect.objectContaining({ id: 'core:charm' })]),
+    );
+  });
+
+  it('spends Siren Song charges on an immune target without applying the conditional Frágil', () => {
+    const tritonRace = content.races.get('triton')!;
+    const woman = createCharacterCombatActor(
+      { ...character(), raceId: 'triton', genderIdentity: 'woman' },
+      content.items,
+      defaults,
+      [],
+      tritonRace,
+    );
+    woman.effects.push({ id: 'core:charge', category: 'buff', potency: 4, counter: 99 });
+    const target = targetDummy('siren-immune-target');
+    target.statusImmunities = ['core:charm'];
+    target.nextEventAt = 1;
+    const result = advanceCombat(
+      createCombatState(
+        'triton-siren-immunity',
+        [woman, target],
+        9903,
+        {},
+        [...content.enemyTags.values()],
+        [...content.effects.values()],
+      ),
+      0,
+    );
+
+    expect(result.log.some(({ actionId }) => actionId === 'race:triton-siren-song')).toBe(true);
+    expect(
+      result.actors
+        .find(({ id }) => id === target.id)
+        ?.effects.some(({ id }) => id === 'core:charm' || id === 'core:fragile'),
+    ).toBe(false);
+    expect(result.actors.find(({ id }) => id === woman.id)?.effects).not.toEqual(
+      expect.arrayContaining([expect.objectContaining({ id: 'core:charge' })]),
+    );
+  });
+
+  it('keeps Golpe de Maré ahead of Siren Song when six Cargas are available', () => {
+    const tritonRace = content.races.get('triton')!;
+    const woman = createCharacterCombatActor(
+      { ...character(), raceId: 'triton', genderIdentity: 'woman' },
+      content.items,
+      defaults,
+      [],
+      tritonRace,
+    );
+    woman.effects.push({ id: 'core:charge', category: 'buff', potency: 6, counter: 99 });
+    const target = targetDummy('tide-strike-target');
+    target.nextEventAt = 1;
+    const result = advanceCombat(
+      createCombatState(
+        'triton-tide-strike-priority',
+        [woman, target],
+        9904,
+        {},
+        [...content.enemyTags.values()],
+        [...content.effects.values()],
+      ),
+      0,
+    );
+
+    expect(
+      result.log.some(({ actionId }) => actionId === 'race:triton-fish-karate-empowered'),
+    ).toBe(true);
+    expect(result.log.some(({ actionId }) => actionId === 'race:triton-siren-song')).toBe(false);
+    expect(result.actors.find(({ id }) => id === target.id)?.effects).toEqual(
+      expect.arrayContaining([expect.objectContaining({ id: 'core:fragile', potency: 6 })]),
+    );
+    expect(result.actors.find(({ id }) => id === woman.id)?.effects).toEqual(
+      expect.arrayContaining([expect.objectContaining({ id: 'core:charge', potency: 1 })]),
+    );
+  });
+
+  it('does not recast Siren Song on an enemy that already has Charme', () => {
+    const tritonRace = content.races.get('triton')!;
+    const woman = createCharacterCombatActor(
+      { ...character(), raceId: 'triton', genderIdentity: 'woman' },
+      content.items,
+      defaults,
+      [],
+      tritonRace,
+    );
+    woman.effects.push({ id: 'core:charge', category: 'buff', potency: 4, counter: 99 });
+    const target = targetDummy('already-charmed-target');
+    target.effects.push({ id: 'core:charm', category: 'control', potency: 20, counter: 4 });
+    target.nextEventAt = 1;
+    const result = advanceCombat(
+      createCombatState(
+        'triton-siren-avoids-repeat-target',
+        [woman, target],
+        9905,
+        {},
+        [...content.enemyTags.values()],
+        [...content.effects.values()],
+      ),
+      0,
+    );
+
+    expect(result.log.some(({ actionId }) => actionId === 'race:triton-siren-song')).toBe(false);
+    expect(result.actors.find(({ id }) => id === woman.id)?.effects).toEqual(
+      expect.arrayContaining([expect.objectContaining({ id: 'core:charge' })]),
+    );
+  });
+
   it('applies and expires a selected racial transformation through combat status mechanics', () => {
     const vampire = {
       ...character(),

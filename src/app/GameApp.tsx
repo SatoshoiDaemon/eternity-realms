@@ -105,7 +105,7 @@ import {
   reconcileSessions,
   reorderQueuedSession,
 } from '../domain/session-engine';
-import type { Character, GameState, Session } from '../domain/types';
+import type { Character, CharacterGenderIdentity, GameState, Session } from '../domain/types';
 import {
   configureAutomaticBackups,
   isNativeBackupAvailable,
@@ -428,6 +428,7 @@ export function GameApp({
   );
   const [state, setState] = useState<GameState | null>(null);
   const [name, setName] = useState('');
+  const [genderIdentity, setGenderIdentity] = useState<CharacterGenderIdentity>('unspecified');
   const [selectedRaceId, setSelectedRaceId] = useState('');
   const [combatActionAuthoringDrafts, setCombatActionAuthoringDrafts] =
     useState<CombatActionAuthoringDrafts>({});
@@ -882,6 +883,7 @@ export function GameApp({
             name: characterName.trim() || 'Aventureiro',
             raceId,
             classId,
+            genderIdentity,
             extensions: createCombatActionAuthoringExtensions(
               selectedRaceAuthoringActions,
               combatActionAuthoringDrafts,
@@ -893,6 +895,7 @@ export function GameApp({
         return next;
       });
       setName('');
+      setGenderIdentity('unspecified');
       setCombatActionAuthoringDrafts({});
       setTab('home');
       setSettingsOpen(false);
@@ -1537,6 +1540,18 @@ export function GameApp({
             </section>
           )}
           <label htmlFor="character-name">{t('app.create.name')}</label>
+          <GameSelect
+            id="character-gender-identity"
+            label={t('character.genderIdentity')}
+            value={genderIdentity}
+            options={[
+              { value: 'woman', label: t('character.genderIdentity.woman') },
+              { value: 'man', label: t('character.genderIdentity.man') },
+              { value: 'nonbinary', label: t('character.genderIdentity.nonbinary') },
+              { value: 'unspecified', label: t('character.genderIdentity.unspecified') },
+            ]}
+            onChange={(value) => setGenderIdentity(value as CharacterGenderIdentity)}
+          />
           <input
             id="character-name"
             autoComplete="off"
@@ -2379,6 +2394,33 @@ export function GameApp({
         </div>
         {characterView === 'overview' ? (
           <>
+            <section className="panel">
+              <div className="section-heading">
+                <div>
+                  <p className="eyebrow">{t('character.sheet')}</p>
+                  <h2>{t('character.genderIdentity')}</h2>
+                </div>
+              </div>
+              <GameSelect
+                id="saved-character-gender-identity"
+                label={t('character.genderIdentity')}
+                value={character.genderIdentity ?? 'unspecified'}
+                options={[
+                  { value: 'woman', label: t('character.genderIdentity.woman') },
+                  { value: 'man', label: t('character.genderIdentity.man') },
+                  { value: 'nonbinary', label: t('character.genderIdentity.nonbinary') },
+                  { value: 'unspecified', label: t('character.genderIdentity.unspecified') },
+                ]}
+                onChange={(value) =>
+                  void runSafely(() =>
+                    updateCharacterAction((current) => ({
+                      ...current,
+                      genderIdentity: value as CharacterGenderIdentity,
+                    })),
+                  )
+                }
+              />
+            </section>
             <section className="panel">
               <div className="section-heading">
                 <div>

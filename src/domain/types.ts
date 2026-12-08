@@ -27,6 +27,7 @@ export interface RacialTalent {
 export type PhysicalAttributeId =
   'vigor' | 'resistance' | 'speed' | 'dexterity' | 'precision' | 'strength';
 export type FeralSocialMode = 'pack_need' | 'solitary_habit';
+export type CharacterGenderIdentity = 'woman' | 'man' | 'nonbinary' | 'unspecified';
 
 export interface FeralProfile {
   animal: string;
@@ -43,6 +44,8 @@ export interface FeralProfile {
 export interface Character {
   id: string;
   name: string;
+  /** Player-selected identity; optional on disk so saves from before identity selection still load. */
+  genderIdentity?: CharacterGenderIdentity;
   raceId: string;
   classId: string;
   level: number;

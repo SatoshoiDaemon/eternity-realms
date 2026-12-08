@@ -1,4 +1,4 @@
-import type { FeralSocialMode } from '../domain/types';
+import type { CharacterGenderIdentity, FeralSocialMode } from '../domain/types';
 
 export type DamageChannel = 'physical' | 'magical' | 'true';
 export type PhysicalDamageSubtype = 'cutting' | 'piercing' | 'crushing' | 'other';
@@ -461,6 +461,8 @@ export interface CombatActor {
   combatOrder?: 'default' | 'last';
   level?: number;
   name: string;
+  /** Player identity is available to generic declarative action conditions. */
+  genderIdentity?: CharacterGenderIdentity;
   speciesId: string;
   /** A private identity used by declarative true-name mechanics. */
   trueName?: string;

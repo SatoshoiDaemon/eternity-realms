@@ -42,6 +42,19 @@ describe('versioned save files', () => {
     );
   });
 
+  it('round-trips gender identity and keeps earlier saves compatible', () => {
+    const state = createTestState();
+    state.character!.genderIdentity = 'woman';
+    const legacy = createTestState();
+    delete legacy.character!.genderIdentity;
+
+    const parsed = parseSaveFile(createSaveFile(state, metadata));
+    const parsedLegacy = parseSaveFile(createSaveFile(legacy, metadata));
+
+    expect(parsed.gameState.character?.genderIdentity).toBe('woman');
+    expect(parsedLegacy.gameState.character?.genderIdentity).toBeUndefined();
+  });
+
   it('preserves the selected Sem Afinidade stage in the save payload', () => {
     const state = createTestState();
     state.character!.energy = {

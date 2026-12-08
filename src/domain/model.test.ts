@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createCharacter, createInitialGameState, getStarterContentIdentity } from './model';
+import type { Character } from './types';
 
 describe('character model', () => {
   it('resolves starter race and class identities and rejects missing content', () => {
@@ -49,6 +50,25 @@ describe('character model', () => {
     expect(character.skills).toEqual({});
     expect(character.extensions).toEqual({});
     expect(character.activityState).toBe('idle');
+  });
+
+  it('persists gender identity and defaults new characters to an unspecified identity', () => {
+    const legacyIdentity = createCharacter({
+      id: 'c1',
+      name: 'Aria',
+      raceId: 'triton',
+      classId: 'wanderer',
+    }) as Character & { genderIdentity?: string };
+    const selectedIdentity = createCharacter({
+      id: 'c2',
+      name: 'Mira',
+      raceId: 'triton',
+      classId: 'wanderer',
+      genderIdentity: 'woman',
+    }) as Character & { genderIdentity?: string };
+
+    expect(legacyIdentity.genderIdentity).toBe('unspecified');
+    expect(selectedIdentity.genderIdentity).toBe('woman');
   });
 
   it('rejects blank names and missing identity fields', () => {

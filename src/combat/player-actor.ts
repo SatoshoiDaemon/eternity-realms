@@ -622,6 +622,7 @@ export function createCharacterCombatActor(
     ...(race?.combatOrder ? { combatOrder: race.combatOrder } : {}),
     level: character.level,
     name: character.name,
+    genderIdentity: character.genderIdentity ?? 'unspecified',
     speciesId: character.raceId,
     ...(race && getCharacterTrueName(character, race)
       ? { trueName: normalizeTrueName(getCharacterTrueName(character, race)!) }

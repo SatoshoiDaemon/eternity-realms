@@ -4543,7 +4543,8 @@
       "Respira sob água",
       "natação concede Pressa",
       "Karatê dos Homens-Peixe exige Água, aplica Lentidão e Confusão",
-      "Barganha amplia idiomas e concede Pressa a aliados."
+      "Barganha amplia idiomas e concede Pressa a aliados",
+      "Canto da Sereia é exclusivo de mulheres e consome 4 Cargas para encantar o alvo."
     ],
     "disadvantages": [
       "Ambientes áridos causam Lentidão e Confusão e dobram Potência/Duração de Queimadura",
@@ -4554,7 +4555,7 @@
       "Terrenos de montanha/fortaleza e ações de estilo rígido causam 1,5× dano"
     ],
     "source": "Notion: Eternity Realms — Sistemas originais do RP (2026-11-08; atualização de Kitsune/2026-11-08)",
-    "adaptationNotes": "Ficha e ações raciais são visíveis na ficha do personagem e usam combate automático. Tuba-tubarão concede Pressa 5/1 ao Tritão durante toda luta submersa e acrescenta +2 Potência de Pressa ao primeiro dano causado por ataque de Água, uma vez por combate; a persistência de combate adapta o benefício enquanto estiver nadando e a quantidade de usos segue a única ativação descrita. Peixe Fora d'Água dobra Potência e Duração de Queimadura recebida em ambientes com condition desert; Queimadura é o status de fogo registrado no catálogo, e a regra pode incluir outros status de fogo quando forem registrados. Necessidade de Ritmo dobra a Duração recebida de Atordoamento, Congelamento, Lentidão, Paralisia, Terror e Hipotermia quando aplicados por outra entidade; Enraizamento não tem contador de Duração canônico e não é alterado. Como adaptação inicial, ambientes `mountain` e `fortress` e ataques com propriedade `rigid-style` causam dano ×1,5 ao Tritão, usando a efetividade canônica de +50%; Caelum e Vaeloria contêm terrenos oficiais desses tipos. Barganha concede Pressa 2/1 aos aliados no início de qualquer combate. O Karatê dos Homens-Peixe sempre usa Água em qualquer caminho energético; com 6 Cargas, o Golpe de Maré recebe prioridade e substitui os efeitos base. A Lentidão conserva o limite global de Potência 9 declarado no catálogo de status, inclusive quando a técnica declara Potência 12 ou 24. Em água doce, Confusão começa em Potência 1 no primeiro fim de turno e acumula +1 por fim de turno enquanto durar o combate; ela é persistente apenas dentro do combate e removida na saída.",
+    "adaptationNotes": "Ficha e ações raciais são visíveis na ficha do personagem e usam combate automático. Tuba-tubarão concede Pressa 5/1 ao Tritão durante toda luta submersa e acrescenta +2 Potência de Pressa ao primeiro dano causado por ataque de Água, uma vez por combate; a persistência de combate adapta o benefício enquanto estiver nadando e a quantidade de usos segue a única ativação descrita. Peixe Fora d'Água dobra Potência e Duração de Queimadura recebida em ambientes com condition desert; Queimadura é o status de fogo registrado no catálogo, e a regra pode incluir outros status de fogo quando forem registrados. Necessidade de Ritmo dobra a Duração recebida de Atordoamento, Congelamento, Lentidão, Paralisia, Terror e Hipotermia quando aplicados por outra entidade; Enraizamento não tem contador de Duração canônico e não é alterado. Como adaptação inicial, ambientes `mountain` e `fortress` e ataques com propriedade `rigid-style` causam dano ×1,5 ao Tritão, usando a efetividade canônica de +50%; Caelum e Vaeloria contêm terrenos oficiais desses tipos. Barganha concede Pressa 2/1 aos aliados no início de qualquer combate. O Karatê dos Homens-Peixe sempre usa Água em qualquer caminho energético; com 6 Cargas, o Golpe de Maré recebe prioridade e substitui os efeitos base. A Lentidão conserva o limite global de Potência 9 declarado no catálogo de status, inclusive quando a técnica declara Potência 12 ou 24. Em água doce, Confusão começa em Potência 1 no primeiro fim de turno e acumula +1 por fim de turno enquanto durar o combate; ela é persistente apenas dentro do combate e removida na saída. O Canto da Sereia foi adaptado para personagens Tritões com identidade de gênero Mulher: cada acerto confirmado de `water-martial-art` concede 1 Carga com Duração inicial configurável de 99 turnos, sem teto de Potência e com decaimento universal normal. A habilidade automática gasta 4 Cargas, escolhe alvos sem Charme, aplica Charme 20/4 e concede Frágil 7/1 somente quando Charme é aplicado com sucesso; Golpe de Maré conserva prioridade com 6 Cargas. Identidade ausente em saves antigos equivale a Não informado.",
     "combatTags": ["base:aquatic"],
     "traversalCapabilities": ["underwater-breathing"],
     "racialMechanics": {
@@ -4578,6 +4579,11 @@
           "id": "advantage-4",
           "name": "Facilidade linguística",
           "description": "Compreende e fala quase todos os idiomas, exceto Draconiano e Demoníaco; pode aprender mais um após o nível 100."
+        },
+        {
+          "id": "advantage-5",
+          "name": "Canto da Sereia",
+          "description": "Personagens Tritões com identidade de gênero Mulher usam a habilidade automaticamente quando têm pelo menos 4 Cargas: aplicam Charme 20/4 e Frágil 7/1 se Charme for aplicado."
         },
         {
           "id": "disadvantage-1",
@@ -4637,12 +4643,14 @@
       "id": "race:triton-aquatic-bargain",
       "name": "Tuba-tubarão e Barganha",
       "category": "behavior",
-      "description": "Tuba-tubarão concede Pressa contínua em combates submersos e reforça o primeiro acerto de Água; Barganha concede Pressa aos aliados no início do combate.",
+      "description": "Tuba-tubarão concede Pressa contínua em combates submersos e reforça o primeiro acerto de Água; Barganha concede Pressa aos aliados no início do combate; acertos do Karatê geram Carga para Golpe de Maré e Canto da Sereia.",
       "origin": "Notion: Sistemas originais do RP — Tritões",
       "activationConditions": [
         "Tuba-tubarão: combate submerso",
         "Tuba-tubarão: primeiro acerto de Água, uma vez por luta",
         "Karatê dos Homens-Peixe: cada ataque corporal acertado, desde que não sofra dano antes do próximo acerto",
+        "Karatê dos Homens-Peixe: cada acerto concede 1 Carga, que decai normalmente ao fim do turno",
+        "Canto da Sereia: identidade de gênero Mulher e pelo menos 4 Cargas; consome 4 Cargas",
         "Karatê dos Homens-Peixe: dano recebido zera o acúmulo",
         "Peixe Fora d'Água: Queimadura recebida em deserto",
         "Necessidade de Ritmo: status de controle/movimento aplicados por terceiros",
@@ -4657,7 +4665,8 @@
         "damage.received",
         "damage.dealt",
         "damage.incoming",
-        "status.incoming"
+        "status.incoming",
+        "status.applied"
       ],
       "modifiers": [
         {
@@ -4740,6 +4749,34 @@
                 "potency": 2,
                 "counter": 1
               }
+            }
+          }
+        },
+        {
+          "id": "triton-fish-karate-charge-stack",
+          "event": "attack.landed",
+          "conditions": [
+            {
+              "path": "action.properties",
+              "op": "includes",
+              "value": "water-martial-art"
+            }
+          ],
+          "interactionId": "race:triton:fish-karate-charge-stack",
+          "potency": 1,
+          "priority": 25,
+          "effect": {
+            "type": "status_stack",
+            "value": {
+              "status": {
+                "id": "core:charge",
+                "category": "buff",
+                "potency": 1,
+                "counter": 99,
+                "combatOnly": true
+              },
+              "potencyPerTrigger": 1,
+              "sourcePath": "actor.id"
             }
           }
         },
@@ -4840,6 +4877,36 @@
             "value": {
               "target": "owner",
               "statusId": "core:defense-increase"
+            }
+          }
+        },
+        {
+          "id": "triton-siren-song-fragile",
+          "event": "status.applied",
+          "conditions": [
+            {
+              "path": "action.id",
+              "op": "eq",
+              "value": "race:triton-siren-song"
+            },
+            {
+              "path": "status.id",
+              "op": "eq",
+              "value": "core:charm"
+            }
+          ],
+          "interactionId": "race:triton:siren-song",
+          "potency": 1,
+          "priority": 30,
+          "effect": {
+            "type": "on_target_effect",
+            "value": {
+              "status": {
+                "id": "core:fragile",
+                "category": "debuff",
+                "potency": 7,
+                "counter": 1
+              }
             }
           }
         },
@@ -5052,6 +5119,14 @@
           "counterplay": "Cada acerto do Karatê dos Homens-Peixe concede +1 Potência de Aumento de Defesa, até 99; dano efetivamente recebido remove o efeito."
         },
         {
+          "id": "fish-karate-charge-stack",
+          "counterplay": "Cada acerto do Karatê dos Homens-Peixe concede 1 Carga; Carga decai normalmente e pode ser gasta pelo Golpe de Maré e pelo Canto da Sereia."
+        },
+        {
+          "id": "siren-song",
+          "counterplay": "Mulheres Tritãs usam Canto da Sereia automaticamente com 4 Cargas; Charme 20/4 aplica Frágil 7/1 somente se superar imunidades e resistências."
+        },
+        {
           "id": "rigid-terrain-and-style-vulnerability",
           "counterplay": "Terrenos mountain/fortress e ações marcadas com rigid-style causam 1,5× dano ao Tritão."
         },
@@ -5119,6 +5194,44 @@
         ]
       },
       {
+        "id": "race:triton-siren-song",
+        "name": "Canto da Sereia",
+        "description": "Consome 4 Cargas e aplica Charme 20/4; se Charme for aplicado, o alvo recebe Frágil 7/1. Disponível somente para mulheres Tritãs.",
+        "origin": {
+          "kind": "race",
+          "id": "triton"
+        },
+        "kind": "support",
+        "target": "enemy",
+        "intervalMs": 1300,
+        "accuracy": 1,
+        "requirements": [
+          {
+            "path": "actor.genderIdentity",
+            "operator": "eq",
+            "value": "woman"
+          },
+          {
+            "path": "target.effects",
+            "operator": "not_includes_id",
+            "value": "core:charm"
+          }
+        ],
+        "statusCost": {
+          "statusId": "core:charge",
+          "amount": 4
+        },
+        "properties": ["racial", "siren-song", "automatic"],
+        "effects": [
+          {
+            "id": "core:charm",
+            "category": "control",
+            "potency": 20,
+            "counter": 4
+          }
+        ]
+      },
+      {
         "id": "race:triton-fish-karate-empowered",
         "name": "Karatê dos Homens-Peixe: Golpe de Maré",
         "description": "Consome 6 Cargas para aplicar Frágil 6/4 e Lentidão 24/4.",
@@ -5171,8 +5284,13 @@
           "conditions": []
         },
         {
-          "actionId": "race:triton-fish-karate-empowered",
+          "actionId": "race:triton-siren-song",
           "priority": 60,
+          "conditions": []
+        },
+        {
+          "actionId": "race:triton-fish-karate-empowered",
+          "priority": 70,
           "conditions": []
         }
       ]

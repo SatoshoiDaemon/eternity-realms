@@ -1,4 +1,4 @@
-import type { Character, GameState } from './types';
+import type { Character, CharacterGenderIdentity, GameState } from './types';
 import { createNodeLibrary } from '../nodes/library';
 
 export interface CreateCharacterInput {
@@ -6,6 +6,7 @@ export interface CreateCharacterInput {
   name: string;
   raceId: string;
   classId: string;
+  genderIdentity?: CharacterGenderIdentity;
   extensions?: Record<string, unknown>;
 }
 
@@ -41,6 +42,7 @@ export function createCharacter(input: CreateCharacterInput): Character {
   return {
     id: requireIdentity(input.id, 'id'),
     name: requireIdentity(input.name, 'name'),
+    genderIdentity: input.genderIdentity ?? 'unspecified',
     raceId: requireIdentity(input.raceId, 'race id'),
     classId: requireIdentity(input.classId, 'class id'),
     level: 1,
