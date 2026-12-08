@@ -1056,6 +1056,13 @@ const racialMechanicsSchema = z.object({
     )
     .default([]),
   restNeed: racialRestNeedSchema.optional(),
+  consciousnessShutdown: z
+    .object({
+      extensionKey: id,
+      recoveryActivityId: id,
+      recoveryDurationMs: z.number().int().positive().safe(),
+    })
+    .optional(),
   transitions: z.array(racialTransitionSchema).default([]),
   attributeMilestones: z.array(racialAttributeMilestoneSchema).default([]),
   talentSlots: z.array(racialTalentSlotSchema).default([]),

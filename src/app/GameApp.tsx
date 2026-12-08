@@ -65,6 +65,7 @@ import {
   getRacialNeedStatusEffects,
 } from '../domain/racial-needs';
 import { getRacialRestState, getRacialRestStatusEffects } from '../domain/racial-rest';
+import { getRacialConsciousnessShutdown } from '../domain/racial-consciousness';
 import {
   getLearnedAdditionalRacialLanguage,
   getLearnableAdditionalRacialLanguages,
@@ -2312,6 +2313,9 @@ export function GameApp({
       : [];
     const racialRestNeed = activeRace?.racialMechanics?.restNeed;
     const racialRestState = activeRace ? getRacialRestState(character, activeRace) : undefined;
+    const racialConsciousnessShutdown = activeRace
+      ? getRacialConsciousnessShutdown(character, activeRace)
+      : undefined;
     const racialRestStatusEffects = activeRace
       ? getRacialRestStatusEffects(character, activeRace)
       : [];
@@ -3000,6 +3004,35 @@ export function GameApp({
                         </article>
                       );
                     })}
+                  </div>
+                )}
+                {activeRace?.racialMechanics?.consciousnessShutdown && (
+                  <div className="racial-trait-group">
+                    <h3>Consciência artificial</h3>
+                    {racialConsciousnessShutdown ? (
+                      <>
+                        <p>
+                          Consciência desligada. O criador original pode restaurá-la ao concluir{' '}
+                          {activeContent.activities.get(
+                            racialConsciousnessShutdown.recoveryActivityId,
+                          )?.name ?? racialConsciousnessShutdown.recoveryActivityId}{' '}
+                          por pelo menos{' '}
+                          {racialConsciousnessShutdown.recoveryDurationMs / 3_600_000} horas.
+                        </p>
+                        <button
+                          className="primary-button"
+                          type="button"
+                          onClick={() => setTab('activities')}
+                        >
+                          Solicitar restauração
+                        </button>
+                      </>
+                    ) : (
+                      <p>
+                        Ao chegar a 0 HP, a consciência desliga e somente o criador original pode
+                        restaurá-la.
+                      </p>
+                    )}
                   </div>
                 )}
                 {!!activeRace?.racialMechanics?.features.length && (

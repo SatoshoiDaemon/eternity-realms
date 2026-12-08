@@ -33,6 +33,35 @@ describe('activity and region progression access', () => {
     ).toBe('Activity requires race missing-race.');
   });
 
+  it('requires the Doll rest session to restore a shut-down consciousness', () => {
+    const state = createTestState();
+    const doll = {
+      ...state.character!,
+      raceId: 'doll',
+      extensions: { ...state.character!.extensions, dollConsciousnessShutdown: true },
+    };
+    const rest = content.activities.get('activity:doll-rest')!;
+    const mining = content.activities.get('mining')!;
+
+    expect(getActivityAccessError(doll, rest, content)).toBeUndefined();
+    expect(getActivityAccessError(doll, mining, content)).toContain('Repouso do Boneco');
+  });
+
+  it('falls back to the recovery activity ID when modded content omits its name', () => {
+    const state = createTestState();
+    const doll = {
+      ...state.character!,
+      raceId: 'doll',
+      extensions: { ...state.character!.extensions, dollConsciousnessShutdown: true },
+    };
+    const moddedContent = { ...content, activities: new Map(content.activities) };
+    moddedContent.activities.delete('activity:doll-rest');
+
+    expect(
+      getActivityAccessError(doll, content.activities.get('mining')!, moddedContent),
+    ).toContain('activity:doll-rest');
+  });
+
   it('unlocks physical training after the Doll heart transplant', () => {
     const race = content.races.get('doll')!;
     const training = content.activities.get('train-vigor')!;

@@ -1883,7 +1883,7 @@
     "id": "activity:doll-rest",
     "kind": "activity",
     "name": "Repouso do Boneco",
-    "description": "Interrompa as expedições por três horas para descarregar o desgaste acumulado. O Boneco não participa de combates durante o repouso.",
+    "description": "Interrompa as expedições por três horas para descarregar o desgaste acumulado. Se a consciência desligar a 0 HP, o criador original pode restaurá-la ao concluir este repouso. O Boneco não participa de combates durante a atividade.",
     "category": "rest",
     "rewardId": "reward:doll-rest",
     "requiredRaceId": "doll",

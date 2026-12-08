@@ -25,6 +25,7 @@ import {
   recordRacialRestCombats,
   satisfyRacialRest,
 } from './racial-rest';
+import { getRacialConsciousnessShutdown, restoreRacialConsciousness } from './racial-consciousness';
 import { isCharacterProgressionLocked, reconcileSacrificialWishes } from './sacrificial-wishes';
 import { loadControlledCombatants } from './controlled-entities';
 import type { CombatAction, CombatStatusDefinition } from '../combat/types';
@@ -552,6 +553,7 @@ export function reconcileSessions(
           racialCombatShutdown: content.races.get(character.raceId)?.racialMechanics
             ?.combatShutdown,
           racialRestPenalty: race ? getRacialRestCombatConfiguration(character, race) : undefined,
+          consciousnessShutdown: race?.racialMechanics?.consciousnessShutdown,
         })
       : undefined;
     const withLoot = simulation
@@ -576,7 +578,7 @@ export function reconcileSessions(
           },
           extensions: {
             ...afterCombatStartEffectsConsumed.extensions,
-            combatHp: simulation.nextPlayer.hp.current,
+            combatHp: simulation.racialConsciousnessShutdown ? 0 : simulation.nextPlayer.hp.current,
             controlledEntities: simulation.controlledEntities,
             persistentCombatEffects: simulation.nextPlayer.effects
               .filter(
@@ -591,6 +593,9 @@ export function reconcileSessions(
                   [simulation.racialCombatShutdown.extensionKey]:
                     simulation.racialCombatShutdown.untilMs,
                 }
+              : {}),
+            ...(simulation.racialConsciousnessShutdown
+              ? { [simulation.racialConsciousnessShutdown.extensionKey]: true }
               : {}),
           },
         }
@@ -758,6 +763,34 @@ export function reconcileSessions(
         unlockedRegions: [...new Set([...previouslyUnlocked, ...nowUnlocked])],
       },
     };
+    const consciousnessRecoveryRace = content.races.get(characterWithRegions.raceId);
+    const consciousnessRecovery = consciousnessRecoveryRace
+      ? getRacialConsciousnessShutdown(characterWithRegions, consciousnessRecoveryRace)
+      : undefined;
+    const consciousnessRestCompleted =
+      consciousnessRecovery !== undefined &&
+      activity.id === consciousnessRecovery.recoveryActivityId &&
+      session.durationMs >= consciousnessRecovery.recoveryDurationMs;
+    const characterAfterConsciousnessRecovery =
+      consciousnessRestCompleted && consciousnessRecoveryRace
+        ? restoreRacialConsciousness(
+            characterWithRegions,
+            consciousnessRecoveryRace,
+            createExpeditionPlayerActor(characterWithRegions, content).hp.maximum,
+          )
+        : characterWithRegions;
+    const consciousnessRecoveryEvents: DomainEvent[] =
+      consciousnessRestCompleted && consciousnessRecoveryRace
+        ? [
+            {
+              id: `${session.id}:racial.consciousness.restored`,
+              type: 'racial.consciousness.restored',
+              occurredAt: completedAt,
+              raceId: consciousnessRecoveryRace.id,
+              activityId: activity.id,
+            },
+          ]
+        : [];
     const completedSession: Session = {
       ...session,
       status: 'completed',
@@ -792,7 +825,7 @@ export function reconcileSessions(
     next = updateSession(
       {
         ...next,
-        character: characterWithRegions,
+        character: characterAfterConsciousnessRecovery,
         queue: next.queue.slice(1),
         combatRecords,
         enemyBanishments: simulation?.enemyBanishments ?? next.enemyBanishments ?? {},
@@ -820,6 +853,7 @@ export function reconcileSessions(
       ...eventTime(devouringEvents, completedAt),
       ...devouringNeedsEvents,
       ...racialRestEvents,
+      ...consciousnessRecoveryEvents,
       ...eventTime(skillUpdate.events, completedAt),
       ...eventTime(trainingUpdate.events, completedAt),
       ...eventTime(withExperience.events, completedAt),

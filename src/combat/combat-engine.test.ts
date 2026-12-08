@@ -130,6 +130,39 @@ function reactionTag(id: string, modifiers: TagRule[]): EnemyTagDefinition {
 }
 
 describe('deterministic event combat', () => {
+  it('shuts down Doll consciousness and rejects automatic revival at lethal HP', () => {
+    const race = loadOfficialContent().races.get('doll')!;
+    const lethal: CombatAction = {
+      ...strike,
+      id: 'test:creator-only-restoration',
+      damage: { ...strike.damage!, amount: 1_000 },
+    };
+    const killer = actor('a-hunter', 'enemy', {
+      actions: [lethal],
+      actionPriority: [lethal.id],
+    });
+    const doll = actor('z-doll', 'party', {
+      tags: [race.combatTag!.id],
+      actions: [],
+      actionPriority: [],
+      revivalCharges: 2,
+      soulAnchorAvailable: true,
+    });
+    const result = advanceCombat(
+      createCombatState('doll-consciousness-shutdown', [killer, doll], 18, {}, [
+        ...loadOfficialContent().enemyTags.values(),
+      ]),
+      0,
+    );
+
+    expect(result.actors.find(({ id }) => id === doll.id)).toMatchObject({
+      state: 'dead',
+      hp: { current: 0 },
+      revivalCharges: 2,
+      soulAnchorAvailable: true,
+    });
+  });
+
   it.each([
     { name: 'urban', environment: { type: 'urban' }, multiplier: 2 },
     { name: 'imperial city', environment: { type: 'imperial-city' }, multiplier: 2 },

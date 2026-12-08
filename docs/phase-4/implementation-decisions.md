@@ -1053,3 +1053,13 @@ Consumos parciais alteram o status existente e não emitem `status.removed`; qua
 - **Validação:** teste comportamental confirma que exatamente 10% não ativa Quebrado, que dano acima do limiar e `mass-strength` ativam Frágil 2/1 no Boneco. O atacante não recebe o estado como consequência desse traço.
 - **Estado restante:** restauração de consciência pelo criador original e reconstrução de membros seguem pendentes; Boneco permanece parcial.
 - **Fonte:** [Sistemas originais do RP — Bonecos](https://app.notion.com/p/41240b2cc887814fa8f6e5c75c191289).
+
+## Restauração de consciência do Boneco — 08/12/2026
+
+- **Regra canônica:** ao chegar a 0 HP, a consciência desliga e só o criador original pode restaurá-la.
+- **Adaptação single-player:** o único controlador do save é tratado como o criador original do personagem. A restauração requer que esse controlador solicite e conclua `activity:doll-rest` por três horas; a ficha oferece um atalho para a atividade. Essa interpretação é específica do modelo single-player atual.
+- **Execução universal e declarativa:** `racialMechanics.consciousnessShutdown` declara a chave persistente, atividade e duração. O registry valida raça e duração da atividade. `revival.attempt` aplica `revival_forbidden`, impedindo âncoras e outras ressurreições automáticas.
+- **Integração offline:** ao morrer, o Boneco encerra a expedição, salva HP 0 e o estado de consciência. A gate deixa disponível somente a atividade de restauração. Repouso incompleto mantém o shutdown; três horas concluídas limpam o estado, restauram HP máximo e emitem `racial.consciousness.restored`. Saves antigos com `combatHp: 0` são tratados como desligados.
+- **Validação:** testes cobrem morte com cargas de ressurreição e soul anchor, interrupção da expedição, acesso às atividades, restauração curta e completa, evento e round-trip do save.
+- **Limite:** reconstrução de membros segue pendente; Boneco permanece parcialmente implementado.
+- **Fonte:** [Sistemas originais do RP — Bonecos](https://app.notion.com/p/41240b2cc887814fa8f6e5c75c191289).

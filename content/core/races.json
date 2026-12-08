@@ -2596,7 +2596,7 @@
       "após quatro dias em combate sem descanso, cada combate aplica Frágil 1/1 e Redução de Ataque 5/1 acumulativos; uma pausa de três horas restaura o Boneco."
     ],
     "source": "Notion: Eternity Realms — Sistemas originais do RP (2026-11-08; atualização de Kitsune/2026-11-08)",
-    "adaptationNotes": "Texto canônico resumido; os efeitos marcados como incompletos ou ambíguos permanecem sem valores inventados. A adaptação mecânica aparece em combatTags, combatActions e efeitos universais. Acertos mágicos ou imbuídos concedem Carga 1/1; o Encanto Mágico automatiza Temor, Provocar, Confusão ou Charme por seis Cargas, e doze dobram Potência ou Duração. Sem Coração bloqueia buffs de terceiros, regeneração e treinamento físico. Ficha da raça exposta no perfil e mecânicas quantitativas implementadas em racialMechanics, combatTag e estados declarativos. Titeleiro acumula Fios do Titeleiro 1/1 no alvo a cada acerto físico ou mágico, reduzindo Velocidade em 10% por Potência; a partir de dez aplicações, a ação automática aplica Brinquedo 1/3 e altera temporariamente a facção do alvo. Ataques com a propriedade universal mass-strength ou dano estritamente superior a 10% do HP máximo aplicam Frágil 2/1 persistente até o fim do combate no próprio Boneco; mass-strength adapta o gatilho de força massiva. A restauração de consciência pelo criador original e a reconstrução de membros permanecem pendentes. Após mais de quatro dias sem repouso, cada combate concluído acrescenta um estágio de Fragilidade 1/1 e Redução de Ataque 5/1; a atividade declarada de repouso dura três horas e zera os estágios. A partir do nível 101, um Coração Humano adquirido na Loja de Fragmentos permite o transplante: remove as restrições de Sem Coração, mas desativa as imunidades e a rejeição de buffs de Ser Artificial; Titeleiro e Encanto Mágico permanecem.",
+    "adaptationNotes": "Texto canônico resumido; os efeitos marcados como incompletos ou ambíguos permanecem sem valores inventados. A adaptação mecânica aparece em combatTags, combatActions e efeitos universais. Acertos mágicos ou imbuídos concedem Carga 1/1; o Encanto Mágico automatiza Temor, Provocar, Confusão ou Charme por seis Cargas, e doze dobram Potência ou Duração. Sem Coração bloqueia buffs de terceiros, regeneração e treinamento físico. Ficha da raça exposta no perfil e mecânicas quantitativas implementadas em racialMechanics, combatTag e estados declarativos. Titeleiro acumula Fios do Titeleiro 1/1 no alvo a cada acerto físico ou mágico, reduzindo Velocidade em 10% por Potência; a partir de dez aplicações, a ação automática aplica Brinquedo 1/3 e altera temporariamente a facção do alvo. Ataques com a propriedade universal mass-strength ou dano estritamente superior a 10% do HP máximo aplicam Frágil 2/1 persistente até o fim do combate no próprio Boneco; mass-strength adapta o gatilho de força massiva. A regra universal revival.attempt impede ressurreição automática ao chegar a 0 HP e encerra a expedição; o dono do save, tratado como criador original nesta adaptação single-player, solicita Repouso do Boneco por três horas para restaurar HP máximo. O estado persiste no save e saves antigos com combatHp 0 também são reconhecidos como desligados. A reconstrução de membros continua pendente. Após mais de quatro dias sem repouso, cada combate concluído acrescenta um estágio de Fragilidade 1/1 e Redução de Ataque 5/1; a atividade declarada de repouso dura três horas e zera os estágios. A partir do nível 101, um Coração Humano adquirido na Loja de Fragmentos permite o transplante: remove as restrições de Sem Coração, mas desativa as imunidades e a rejeição de buffs de Ser Artificial; Titeleiro e Encanto Mágico permanecem.",
     "combatTags": ["base:construct"],
     "combatTag": {
       "id": "race:doll-artificial-body",
@@ -2611,7 +2611,7 @@
         "acerto mágico ou imbuído concede Carga 1/1",
         "dano recebido"
       ],
-      "eventsObserved": ["status.incoming", "damage.dealt", "damage.received"],
+      "eventsObserved": ["status.incoming", "damage.dealt", "damage.received", "revival.attempt"],
       "modifiers": [
         {
           "id": "artificial-body-confusion-immunity",
@@ -2721,6 +2721,18 @@
               "persistent": true,
               "combatOnly": true
             }
+          }
+        },
+        {
+          "id": "artificial-being-consciousness-shutdown",
+          "event": "revival.attempt",
+          "conditions": [],
+          "interactionId": "race:doll:consciousness-shutdown",
+          "potency": 100,
+          "priority": 100,
+          "effect": {
+            "type": "revival_forbidden",
+            "value": true
           }
         },
         {
@@ -3377,7 +3389,7 @@
         {
           "id": "artificial-being",
           "name": "Ser Artificial",
-          "description": "Imune a Confusão e Charme e não recebe buffs de terceiros; o transplante de coração encerra esta característica."
+          "description": "Ao chegar a 0 HP, a consciência desliga; somente o criador original pode restaurá-la. O corpo é imune a Confusão e Charme e não recebe buffs de terceiros; o transplante de coração encerra esta característica."
         },
         {
           "id": "advantage-2",
@@ -3443,6 +3455,11 @@
             "counter": 1
           }
         ]
+      },
+      "consciousnessShutdown": {
+        "extensionKey": "dollConsciousnessShutdown",
+        "recoveryActivityId": "activity:doll-rest",
+        "recoveryDurationMs": 10800000
       },
       "transitions": [
         {

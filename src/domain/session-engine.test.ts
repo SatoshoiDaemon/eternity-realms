@@ -3889,6 +3889,137 @@ describe('universal timed session engine', () => {
     expect(fullyRested.events.map(({ type }) => type)).toContain('racial.rest.satisfied');
   }, 30_000);
 
+  it('persists Doll shutdown through offline death and restores it only after its full creator-directed rest', () => {
+    const official = loadOfficialContent();
+    const race = official.races.get('doll')!;
+    const recovery = race.racialMechanics!.consciousnessShutdown!;
+    const baseActivity = official.activities.get('lost-foundry')!;
+    const baseExpedition = official.expeditions.get(baseActivity.expeditionId!)!;
+    const baseEnemy = official.enemies.get(baseExpedition.encounters[0]!.enemyId)!;
+    const lethalAction = {
+      id: 'test:doll-consciousness-killer',
+      name: 'Shutdown strike',
+      kind: 'attack',
+      target: 'enemy',
+      intervalMs: 1,
+      accuracy: 1,
+      damage: {
+        amount: 1_000_000,
+        channel: 'true',
+        subtype: 'other',
+        properties: [],
+        origin: { kind: 'ability', id: 'test:doll-consciousness-killer' },
+      },
+    } satisfies (typeof baseEnemy.actions)[number];
+    const enemy = {
+      ...baseEnemy,
+      id: 'test:doll-consciousness-enemy',
+      hp: { current: 1_000_000_000, maximum: 1_000_000_000 },
+      attributes: { ...baseEnemy.attributes, speed: 1_000_000 },
+      actions: [lethalAction],
+      actionPriority: [lethalAction.id],
+      lootTableId: undefined,
+      experience: 0,
+    };
+    const expedition = {
+      ...baseExpedition,
+      id: 'test:doll-consciousness-expedition',
+      spawnIntervalMs: 60_000,
+      encounters: [{ id: 'shutdown', enemyId: enemy.id, weight: 1 }],
+    };
+    const activity = { ...baseActivity, expeditionId: expedition.id };
+    const content = {
+      ...official,
+      activities: new Map(official.activities).set(activity.id, activity),
+      expeditions: new Map(official.expeditions).set(expedition.id, expedition),
+      enemies: new Map(official.enemies).set(enemy.id, enemy),
+    };
+    const initial = createTestState();
+    initial.character = {
+      ...initial.character!,
+      id: 'offline-shutdown-doll',
+      raceId: race.id,
+      attributes: {
+        physical: {
+          vigor: 20,
+          resistance: 20,
+          speed: 1,
+          dexterity: 20,
+          precision: 20,
+          strength: 20,
+        },
+        energetic: {},
+      },
+    };
+    const fightStarted = enqueueSession(
+      initial,
+      { id: 'doll-shutdown-fight', activityId: activity.id, durationMs: 300_000 },
+      content,
+      0,
+    );
+    const died = reconcileSessions(fightStarted, 300_000, content);
+    expect(died.combatRecords?.[0]?.deaths).toBe(1);
+    expect(died.character?.extensions).toMatchObject({
+      dollConsciousnessShutdown: true,
+      combatHp: 0,
+    });
+    expect(() =>
+      enqueueSession(
+        died,
+        { id: 'blocked-mining', activityId: 'mining', durationMs: 1 },
+        content,
+        300_000,
+      ),
+    ).toThrow('somente Repouso do Boneco');
+
+    const shortRest = enqueueSession(
+      died,
+      {
+        id: 'short-consciousness-rest',
+        activityId: recovery.recoveryActivityId,
+        durationMs: recovery.recoveryDurationMs - 1,
+      },
+      content,
+      300_000,
+    );
+    const shortRestAt = 300_000 + recovery.recoveryDurationMs - 1;
+    const stillShutDown = reconcileSessions(shortRest, shortRestAt, content);
+    expect(stillShutDown.character?.extensions).toMatchObject({
+      dollConsciousnessShutdown: true,
+      combatHp: 0,
+    });
+    const reopened = parseSaveFile(
+      createSaveFile(stillShutDown, {
+        applicationVersion: '0.1.0',
+        databaseVersion: 2,
+        exportedAt: shortRestAt,
+        modDependencies: [],
+      }),
+    ).gameState;
+    expect(reopened.character?.extensions.dollConsciousnessShutdown).toBe(true);
+
+    const fullRest = enqueueSession(
+      reopened,
+      {
+        id: 'full-consciousness-rest',
+        activityId: recovery.recoveryActivityId,
+        durationMs: recovery.recoveryDurationMs,
+      },
+      content,
+      shortRestAt,
+    );
+    const restored = reconcileSessions(
+      fullRest,
+      shortRestAt + recovery.recoveryDurationMs,
+      content,
+    );
+    expect(restored.character?.extensions).toMatchObject({
+      dollConsciousnessShutdown: false,
+      combatHp: 100,
+    });
+    expect(restored.events.map(({ type }) => type)).toContain('racial.consciousness.restored');
+  }, 30_000);
+
   it('reconciles expedition sessions safely when a legacy save references an unknown race', () => {
     const official = loadOfficialContent();
     const expeditionId = official.expeditions.keys().next().value as string;

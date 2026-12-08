@@ -11,6 +11,7 @@ import { normalizeTrueName } from '../domain/racial-true-names';
 import type { CombatActor, CombatEnvironment, CombatState, CombatStatusDefinition } from './types';
 import type { RacialCombatShutdownConfig } from '../domain/racial-combat-shutdown';
 import type { RacialRestCombatConfiguration } from '../domain/racial-rest';
+import type { RacialConsciousnessShutdownConfig } from '../domain/racial-consciousness';
 
 export interface EnemyDefinition extends Omit<
   CombatActor,
@@ -64,6 +65,8 @@ export interface ExpeditionSimulationInput {
   >;
   /** Generic race-declared fatigue accumulated after its grace deadline, one stack per fight. */
   racialRestPenalty?: RacialRestCombatConfiguration;
+  /** Race-declared shutdown that requires the player's explicit recovery activity. */
+  consciousnessShutdown?: RacialConsciousnessShutdownConfig;
 }
 
 export interface ExpeditionSimulationResult {
@@ -85,6 +88,7 @@ export interface ExpeditionSimulationResult {
   satisfiedRacialNeeds: string[];
   racialRestCombats: number;
   racialCombatShutdown?: { extensionKey: string; untilMs: number };
+  racialConsciousnessShutdown?: RacialConsciousnessShutdownConfig;
 }
 
 interface AttributeHarvestValue {
@@ -171,6 +175,15 @@ function validateInput(input: ExpeditionSimulationInput): void {
       input.racialRestPenalty.penaltyEffects.length === 0)
   ) {
     throw new Error('Racial rest penalty must contain a valid deadline, count, and effects.');
+  }
+  if (
+    input.consciousnessShutdown &&
+    (!input.consciousnessShutdown.extensionKey.trim() ||
+      !input.consciousnessShutdown.recoveryActivityId.trim() ||
+      !Number.isSafeInteger(input.consciousnessShutdown.recoveryDurationMs) ||
+      input.consciousnessShutdown.recoveryDurationMs <= 0)
+  ) {
+    throw new Error('Consciousness shutdown must have an extension key, activity, and duration.');
   }
   if (
     !Number.isSafeInteger(input.expedition.spawnIntervalMs) ||
@@ -347,6 +360,7 @@ export function simulateExpedition(input: ExpeditionSimulationInput): Expedition
   const combats: CombatState[] = [];
   let racialCombatShutdown: ExpeditionSimulationResult['racialCombatShutdown'];
   let pendingRacialCombatShutdown: ExpeditionSimulationResult['racialCombatShutdown'];
+  let racialConsciousnessShutdown: ExpeditionSimulationResult['racialConsciousnessShutdown'];
   let racialRestCombats = 0;
 
   while (elapsed < input.durationMs) {
@@ -464,7 +478,12 @@ export function simulateExpedition(input: ExpeditionSimulationInput): Expedition
     );
     if (transitionedPlayer.state === 'dead') {
       deaths += 1;
-      player = restoreAfterDeath(playerAfterCombatStart, playerTemplate);
+      if (input.consciousnessShutdown) {
+        racialConsciousnessShutdown = input.consciousnessShutdown;
+        player = { ...transitionedPlayer, nextEventAt: 0 };
+      } else {
+        player = restoreAfterDeath(playerAfterCombatStart, playerTemplate);
+      }
     } else {
       player = {
         ...playerAfterCombatStart,
@@ -526,6 +545,7 @@ export function simulateExpedition(input: ExpeditionSimulationInput): Expedition
       elapsed = Math.max(elapsed, resumesAtElapsed);
       pendingRacialCombatShutdown = undefined;
     }
+    if (racialConsciousnessShutdown) break;
   }
 
   const retention = deaths > 0 ? input.expedition.deathRewardRetention : 1;
@@ -547,6 +567,7 @@ export function simulateExpedition(input: ExpeditionSimulationInput): Expedition
     satisfiedRacialNeeds: [...satisfiedRacialNeeds].sort(),
     racialRestCombats,
     ...(racialCombatShutdown ? { racialCombatShutdown } : {}),
+    ...(racialConsciousnessShutdown ? { racialConsciousnessShutdown } : {}),
     enemyBanishments: Object.fromEntries(
       Object.entries(enemyBanishments).filter(([, expiresAt]) => expiresAt > worldTimeEndMs),
     ),

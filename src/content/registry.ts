@@ -300,6 +300,28 @@ export function loadContentPacks(inputs: unknown[]): ContentCatalog {
         }
       }
     }
+    const consciousnessShutdown = race.racialMechanics?.consciousnessShutdown;
+    if (consciousnessShutdown) {
+      const activity = activityRecords.get(consciousnessShutdown.recoveryActivityId);
+      if (!activity) {
+        throw new Error(
+          `Race "${race.id}" consciousness shutdown references missing recovery activity "${consciousnessShutdown.recoveryActivityId}".`,
+        );
+      }
+      if (activity.requiredRaceId !== race.id) {
+        throw new Error(
+          `Race "${race.id}" recovery activity "${activity.id}" must require that race.`,
+        );
+      }
+      if (
+        activity.cycleDurationMs !== undefined &&
+        activity.cycleDurationMs < consciousnessShutdown.recoveryDurationMs
+      ) {
+        throw new Error(
+          `Race "${race.id}" recovery activity "${activity.id}" is shorter than the required shutdown recovery duration.`,
+        );
+      }
+    }
   }
 
   for (const activity of activityRecords.values()) {

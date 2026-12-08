@@ -9,6 +9,7 @@ import { isCharacterDead } from './sacrificial-wishes';
 import { getRacialNeedPenalties } from './racial-needs';
 import { getActiveRacialTeleportMasks } from './racial-teleport-masks';
 import { getActiveRacialCombatShutdown } from './racial-combat-shutdown';
+import { getRacialConsciousnessShutdown } from './racial-consciousness';
 import { canSpeakRacialLanguage, canUnderstandRacialLanguage } from './racial-languages';
 import { getEffectiveRacialMechanics } from './racial-progression';
 
@@ -87,7 +88,7 @@ export function getActivityAccessError(
   activity: ActivityDefinition,
   content: Pick<
     ContentCatalog,
-    'regions' | 'systems' | 'energies' | 'races' | 'expeditions' | 'languages'
+    'regions' | 'systems' | 'energies' | 'races' | 'expeditions' | 'languages' | 'activities'
   >,
   now = 0,
 ): string | undefined {
@@ -99,6 +100,11 @@ export function getActivityAccessError(
     return `Activity requires race ${raceName}.`;
   }
   const race = content.races.get(character.raceId);
+  const consciousnessShutdown = race ? getRacialConsciousnessShutdown(character, race) : undefined;
+  if (consciousnessShutdown && activity.id !== consciousnessShutdown.recoveryActivityId) {
+    const recoveryActivity = content.activities.get(consciousnessShutdown.recoveryActivityId);
+    return `A consciência está desligada; somente ${recoveryActivity?.name ?? consciousnessShutdown.recoveryActivityId} pode restaurar o Boneco.`;
+  }
   const forbiddenTraining = race
     ? getEffectiveRacialMechanics(character, race)?.forbiddenTrainingAttributes
     : undefined;

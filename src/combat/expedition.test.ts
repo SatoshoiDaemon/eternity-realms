@@ -86,6 +86,77 @@ const lootTables: LootTable[] = [
 const officialContent = loadOfficialContent();
 
 describe('expedition combat integration', () => {
+  it('rejects invalid Doll consciousness recovery configuration', () => {
+    expect(() =>
+      simulateExpedition({
+        sessionId: 'invalid-doll-consciousness-config',
+        player,
+        expedition,
+        enemies: [enemy],
+        lootTables,
+        durationMs: 1,
+        seed: 1,
+        consciousnessShutdown: {
+          extensionKey: 'dollConsciousnessShutdown',
+          recoveryActivityId: 'activity:doll-rest',
+          recoveryDurationMs: 0,
+        },
+      }),
+    ).toThrow('Consciousness shutdown must have an extension key, activity, and duration.');
+  });
+
+  it('stops a Doll expedition at consciousness shutdown until its creator restores it', () => {
+    const race = officialContent.races.get('doll')!;
+    const recovery = race.racialMechanics!.consciousnessShutdown!;
+    const shutdownAttack = {
+      ...strike,
+      id: 'test:shutdown-lethal-strike',
+      damage: { ...strike.damage!, amount: 1_000 },
+    };
+    const attacker: EnemyDefinition = {
+      ...enemy,
+      id: 'test:shutdown-enemy',
+      lootTableId: undefined,
+      hp: { current: 10_000, maximum: 10_000 },
+      attributes: { ...enemy.attributes!, speed: 1_000 },
+      actions: [shutdownAttack],
+      actionPriority: [shutdownAttack.id],
+      experience: 0,
+    };
+    const doll: CombatActor = {
+      ...player,
+      id: 'player:doll-shutdown',
+      speciesId: 'doll',
+      tags: [race.combatTag!.id],
+      attributes: { ...player.attributes!, speed: 1 },
+      actions: [],
+      actionPriority: [],
+    };
+    const result = simulateExpedition({
+      sessionId: 'doll-consciousness-shutdown',
+      player: doll,
+      expedition: {
+        ...expedition,
+        spawnIntervalMs: 1,
+        encounters: [{ id: 'doll-shutdown', enemyId: attacker.id, weight: 1 }],
+      },
+      enemies: [attacker],
+      lootTables: [],
+      durationMs: 10_000,
+      seed: 77,
+      tagRegistry: [...officialContent.enemyTags.values()],
+      statusRegistry: [...officialContent.effects.values()],
+      consciousnessShutdown: recovery,
+    });
+
+    expect(result).toMatchObject({
+      deaths: 1,
+      racialConsciousnessShutdown: recovery,
+      nextPlayer: { state: 'dead', hp: { current: 0 } },
+    });
+    expect(result.combats).toHaveLength(1);
+  });
+
   it('runs Triton freshwater stacking through the Dross expedition environment', () => {
     const tritonTag = officialContent.races.get('triton')!.combatTag!.id;
     const triton: CombatActor = {

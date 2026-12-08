@@ -2,7 +2,11 @@
 
 ## Checkpoint de Quebrado do Boneco — 08/12/2026
 
-O efeito canônico de Quebrado agora atinge o próprio Boneco: Frágil 2/1 persiste até o encerramento do combate se ele receber dano estritamente acima de 10% do HP máximo ou um ataque com a propriedade universal `mass-strength`. A descrição e o inventário permanecem como implementação parcial da raça, pois restauração de consciência pelo criador original e reconstrução de membros ainda não estão executáveis.
+O efeito canônico de Quebrado agora atinge o próprio Boneco: Frágil 2/1 persiste até o encerramento do combate se ele receber dano estritamente acima de 10% do HP máximo ou um ataque com a propriedade universal `mass-strength`. A raça permanece parcial porque reconstrução de membros e outras características ainda não estão concluídas.
+
+## Checkpoint de restauração de consciência do Boneco — 08/12/2026
+
+Ao chegar a 0 HP, a tag racial bloqueia ressurreições automáticas, a expedição termina e `combatHp: 0` junto ao shutdown sobrevivem a saves e sessões offline. A atividade `activity:doll-rest` só restaura após três horas completas; a gate bloqueia todas as outras atividades enquanto isso. Nesta adaptação single-player, a pessoa que controla o save é considerada o criador original e precisa solicitar o repouso. A UI mostra o estado e abre Atividades. A reconstrução de membros ainda está pendente; a raça continua parcial.
 
 Este arquivo é o contrato de escopo da Fase 4. Cada registro de conteúdo recebe um identificador estável e deve apontar para sua origem, estado, dependências, mecânica, desbloqueio, integrações e testes. "Parcial" significa que existe uma base aproveitável; não significa que a categoria atende ao v1.0.
 

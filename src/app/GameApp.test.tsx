@@ -2099,6 +2099,38 @@ describe('Eternity Realms navigation and play flow', () => {
     );
   });
 
+  it('shows creator-only consciousness recovery after a Doll shuts down', async () => {
+    const state = gameWithCharacter('Shutdown Doll');
+    state.character!.raceId = 'doll';
+    state.character!.extensions.dollConsciousnessShutdown = true;
+    state.character!.extensions.combatHp = 0;
+    const { repository } = await mountApp({ state, content: loadOfficialContent() });
+    tab('Personagem');
+
+    const shutdownMessage = screen.getByText(/Consciência desligada/);
+    expect(shutdownMessage).toHaveTextContent('criador original');
+    expect(shutdownMessage).toHaveTextContent('3 horas');
+    fireEvent.click(screen.getByRole('button', { name: 'Solicitar restauração' }));
+    expect(screen.getByRole('button', { name: 'Atividades' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+    expect(repository.state?.character?.extensions.dollConsciousnessShutdown).toBe(true);
+  });
+
+  it('falls back to the recovery activity ID when a modded catalog omits its name', async () => {
+    const state = gameWithCharacter('Shutdown Doll with incomplete catalog');
+    state.character!.raceId = 'doll';
+    state.character!.extensions.dollConsciousnessShutdown = true;
+    state.character!.extensions.combatHp = 0;
+    const content = loadOfficialContent();
+    content.activities.delete('activity:doll-rest');
+    await mountApp({ state, content });
+    tab('Personagem');
+
+    expect(screen.getByText(/Consciência desligada/)).toHaveTextContent('activity:doll-rest');
+  });
+
   it('shows the Doll heart transplant threshold and human-heart requirement', async () => {
     const state = gameWithCharacter('Waiting for a heart');
     state.character!.raceId = 'doll';

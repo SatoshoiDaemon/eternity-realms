@@ -207,6 +207,11 @@ export type DomainEvent =
     })
   | (EventBase & { type: 'node.unlocked'; nodeId: string; sessionId: string })
   | (EventBase & {
+      type: 'racial.consciousness.restored';
+      raceId: string;
+      activityId: string;
+    })
+  | (EventBase & {
       type: 'mission.reward_claimed';
       missionId: string;
       periodKey: string;

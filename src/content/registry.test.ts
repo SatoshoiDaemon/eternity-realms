@@ -2515,6 +2515,57 @@ describe('declarative content registry', () => {
     expect(duplicateEffects.success).toBe(false);
   });
 
+  it('validates racial consciousness recovery references and duration', () => {
+    const configuration = {
+      extensionKey: 'testConsciousnessShutdown',
+      recoveryActivityId: 'rest',
+      recoveryDurationMs: 5_000,
+    };
+    const recoveryActivity = {
+      id: 'rest',
+      kind: 'activity',
+      name: 'Restoration',
+      description: '',
+      rewardId: 'mining-reward',
+      category: 'rest',
+      requiredRaceId: 'human',
+      cycleDurationMs: 5_000,
+    };
+    const packWithRecovery = (activity?: Record<string, unknown>) => ({
+      manifest: {
+        id: 'test.consciousness-registry',
+        name: 'Consciousness registry',
+        version: '1.0.0',
+      },
+      records: [
+        ...testPack.records.map((record) =>
+          record.id === 'human'
+            ? {
+                ...record,
+                racialMechanics: {
+                  ...((record as unknown as { racialMechanics?: Record<string, unknown> })
+                    .racialMechanics ?? {}),
+                  consciousnessShutdown: configuration,
+                },
+              }
+            : record,
+        ),
+        ...(activity ? [activity] : []),
+      ],
+    });
+
+    expect(() => loadContentPacks([packWithRecovery()])).toThrow(
+      'Race "human" consciousness shutdown references missing recovery activity "rest".',
+    );
+    expect(() =>
+      loadContentPacks([packWithRecovery({ ...recoveryActivity, requiredRaceId: 'other' })]),
+    ).toThrow('Race "human" recovery activity "rest" must require that race.');
+    expect(() =>
+      loadContentPacks([packWithRecovery({ ...recoveryActivity, cycleDurationMs: 1_000 })]),
+    ).toThrow('shorter than the required shutdown recovery duration');
+    expect(() => loadContentPacks([packWithRecovery(recoveryActivity)])).not.toThrow();
+  });
+
   it('rejects every unresolved region, activity, race, shop and implant reference', () => {
     const manifest = (id: string) => ({ id, name: 'Reference check', version: '1.0.0' });
     const baseActivity = testPack.records.find((record) => record.id === 'mining')!;
