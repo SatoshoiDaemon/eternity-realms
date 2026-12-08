@@ -73,6 +73,8 @@ export const translations = {
   'combat.status.empty': 'Nenhum efeito de status ativo no encerramento.',
   'combat.status.actorEmpty': 'Sem status ativos.',
   'combat.status.form': 'Forma ativa',
+  'combat.status.mount': 'Montaria',
+  'combat.status.mountSpeed': 'velocidade',
   'combat.status.potency': 'Potência',
   'combat.status.duration': 'Duração',
   'combat.status.turn.one': 'turno',

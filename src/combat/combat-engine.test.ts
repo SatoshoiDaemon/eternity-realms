@@ -19700,6 +19700,156 @@ describe('deterministic event combat', () => {
     });
   });
 
+  it('mounts a summoned vehicle and applies its speed and flight to the rider', () => {
+    const mountAction: CombatAction = {
+      id: 'race:kong-cloud-step',
+      name: 'Passo das Nuvens',
+      kind: 'mount',
+      target: 'self',
+      intervalMs: 1_000,
+      accuracy: 1,
+      mount: {
+        id: 'race:kong-nimbus',
+        name: 'Nimbus',
+        speciesId: 'nimbus',
+        tags: ['base:flying'],
+        riderTags: ['base:flying'],
+        speedMultiplier: 4,
+      },
+    };
+    const summonObserver = reactionTag('test:nimbus-summon-observer', [
+      reactionRule(
+        'test:nimbus-summon-blessing',
+        'summon',
+        'on_self_effect',
+        { id: 'core:blessing', category: 'buff', potency: 1, counter: 2 },
+        [],
+      ),
+    ]);
+    const tagRegistry = loadTagRegistry([...BASE_ENEMY_TAGS, summonObserver]);
+    const state = createCombatState(
+      'cloud-step',
+      [
+        actor('rider', 'party', {
+          tags: [summonObserver.id],
+          actions: [mountAction],
+          actionPriority: [mountAction.id],
+        }),
+        actor('enemy', 'enemy', { nextEventAt: 100_000 }),
+      ],
+      31,
+      {},
+      tagRegistry,
+    );
+
+    const mounted = advanceCombat(state, 1);
+    const rider = mounted.actors.find(({ id }) => id === 'rider');
+    expect(rider).toMatchObject({
+      mount: {
+        id: 'race:kong-nimbus',
+        name: 'Nimbus',
+        speciesId: 'nimbus',
+        tags: ['base:flying'],
+        speed: 40,
+        speedMultiplier: 4,
+      },
+      tags: expect.arrayContaining(['base:flying']),
+      nextEventAt: 250,
+    });
+    expect(rider?.effects).toEqual(
+      expect.arrayContaining([expect.objectContaining({ id: 'core:blessing', counter: 2 })]),
+    );
+    expect(mounted.log[0]).toMatchObject({
+      kind: 'summon',
+      actionId: 'race:kong-cloud-step',
+      effectsApplied: expect.arrayContaining(['summoned:race:kong-nimbus', 'rider:core:blessing']),
+    });
+
+    const afterMounting = advanceCombat(mounted, 250);
+    expect(
+      afterMounting.log.filter(({ actionId }) => actionId === 'race:kong-cloud-step'),
+    ).toHaveLength(1);
+  });
+
+  it('rejects mounted combatants with malformed mount tags', () => {
+    expect(() =>
+      createCombatState(
+        'invalid-mount',
+        [
+          actor('rider', 'party', {
+            mount: {
+              id: 'race:kong-nimbus',
+              name: 'Nimbus',
+              speciesId: 'nimbus',
+              tags: [' '],
+              riderTags: [],
+              speedMultiplier: 4,
+              speed: 40,
+            },
+          }),
+          actor('enemy', 'enemy'),
+        ],
+        1,
+      ),
+    ).toThrow('Combat actor rider has an invalid mount.');
+  });
+
+  it('rejects a mount whose initial speed exceeds the safe integer range', () => {
+    const mountAction: CombatAction = {
+      id: 'test:unsafe-mount-speed',
+      name: 'Unsafe mount',
+      kind: 'mount',
+      target: 'self',
+      intervalMs: 1_000,
+      accuracy: 1,
+      mount: {
+        id: 'test:unsafe-mount',
+        name: 'Unsafe mount',
+        speciesId: 'mount',
+        tags: [],
+        riderTags: [],
+        speedMultiplier: Number.MAX_VALUE,
+      },
+    };
+    const state = createCombatState(
+      'unsafe-mount-speed',
+      [
+        actor('rider', 'party', { actions: [mountAction], actionPriority: [mountAction.id] }),
+        actor('enemy', 'enemy', { nextEventAt: 100_000 }),
+      ],
+      1,
+    );
+
+    expect(() => advanceCombat(state, 1)).toThrow(
+      'Combat mount test:unsafe-mount has an unsafe Speed.',
+    );
+  });
+
+  it('rejects unsafe mounted speed recalculation after an action', () => {
+    const state = createCombatState(
+      'unsafe-mounted-speed-update',
+      [
+        actor('rider', 'party', {
+          mount: {
+            id: 'test:unsafe-mount',
+            name: 'Unsafe mount',
+            speciesId: 'mount',
+            tags: [],
+            riderTags: [],
+            speedMultiplier: Number.MAX_VALUE,
+            speed: 1,
+          },
+        }),
+        actor('enemy', 'enemy', { nextEventAt: 100_000 }),
+      ],
+      1,
+    );
+
+    expect(() => advanceCombat(state, 1)).toThrow(
+      'Combat actor rider has an unsafe mounted Speed.',
+    );
+  });
+
   it('swaps positions with a marked ally and consumes the declared status cost', () => {
     const swap: CombatAction = {
       id: 'race:kong-clone-swap',

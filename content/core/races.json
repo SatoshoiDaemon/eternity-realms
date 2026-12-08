@@ -11706,8 +11706,14 @@
       "race:kong-golden-tiara",
       "race:kong-jade-wrath"
     ],
+    "traversalCapabilities": ["flight"],
     "racialMechanics": {
       "features": [
+        {
+          "id": "kong-cloud-step",
+          "name": "Passo das Nuvens",
+          "description": "Convoca a Nimbus voadora, que acompanha Kong com velocidade quatro vezes maior; montado, Kong recebe Voo e age na cadência da Nimbus."
+        },
         {
           "id": "advantage-1",
           "name": "Vantagem",
@@ -11904,11 +11910,34 @@
         ],
         "statusCost": { "statusId": "core:charge", "amount": 6 },
         "movement": { "kind": "swap", "distance": 0 }
+      },
+      {
+        "id": "race:kong-cloud-step",
+        "name": "Passo das Nuvens",
+        "description": "Convoca e monta Nimbus, cuja velocidade quatro vezes maior acelera a cadência de Kong e lhe concede Voo durante o combate.",
+        "origin": { "kind": "race", "id": "kong" },
+        "kind": "mount",
+        "target": "self",
+        "intervalMs": 1000,
+        "accuracy": 1,
+        "mount": {
+          "id": "race:kong-nimbus",
+          "name": "Nimbus",
+          "speciesId": "nimbus",
+          "tags": ["base:flying"],
+          "riderTags": ["base:flying"],
+          "speedMultiplier": 4
+        }
       }
     ],
     "combatPolicy": {
       "id": "race:kong-golden-elixir-priority",
       "rules": [
+        {
+          "actionId": "race:kong-cloud-step",
+          "priority": 130,
+          "conditions": []
+        },
         {
           "actionId": "race:kong-golden-elixir-blessing",
           "priority": 110,

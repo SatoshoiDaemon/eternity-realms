@@ -271,6 +271,7 @@ describe('activity and region progression access', () => {
       energy: { affinity: 'mana', reserves: {} },
     };
     const flying = { ...ordinary, raceId: 'ghost' };
+    const kong = { ...ordinary, raceId: 'kong' };
     const yordle = { ...ordinary, raceId: 'yordle' };
     const wallRoute = content.activities.get('expedition:caelum:quest:2')!;
     const airJumpRoute = content.activities.get('expedition:caelum:dungeon:3')!;
@@ -284,6 +285,8 @@ describe('activity and region progression access', () => {
     expect(getActivityAccessError(celestial, wallRoute, content)).toBeUndefined();
     expect(getActivityAccessError(celestial, airJumpRoute, content)).toBeUndefined();
     expect(getActivityAccessError(flying, wallRoute, content)).toBeUndefined();
+    expect(getCharacterTraversalCapabilities(kong, content)).toContain('flight');
+    expect(getActivityAccessError(kong, wallRoute, content)).toBeUndefined();
     expect(getActivityAccessError(flying, airJumpRoute, content)).toBeUndefined();
     expect(getCharacterTraversalCapabilities(yordle, content)).toContain('wall-walking');
     expect(getActivityAccessError(yordle, wallRoute, content)).toBeUndefined();

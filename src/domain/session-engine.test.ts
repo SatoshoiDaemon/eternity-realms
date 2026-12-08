@@ -1507,6 +1507,7 @@ describe('universal timed session engine', () => {
       intervalMs: 1,
       accuracy: 1,
       maxUsesPerCombat: 2,
+      properties: ['ranged'],
       damage: {
         amount: 1,
         channel: 'physical',
@@ -1732,9 +1733,18 @@ describe('universal timed session engine', () => {
     const clone = firstCombat?.actors.find(
       ({ summonedByActionId }) => summonedByActionId === 'race:kong-wire-clones',
     );
+    const riderId = `player:${state.character?.id}`;
+    const firstRider = firstCombat?.actors.find(({ id }) => id === riderId);
+    const secondRider = secondCombat?.actors.find(({ id }) => id === riderId);
 
     expect(completed.sessions[0]?.status).toBe('completed');
     expect(combats).toHaveLength(2);
+    expect(firstRider).toMatchObject({
+      mount: { id: 'race:kong-nimbus', speedMultiplier: 4, speed: expect.any(Number) },
+      tags: expect.arrayContaining(['base:flying']),
+    });
+    expect(secondRider?.mount?.id).toBe('race:kong-nimbus');
+    expect(firstCombat?.log.some(({ actionId }) => actionId === 'race:kong-cloud-step')).toBe(true);
     expect(clone).toMatchObject({
       name: state.character?.name,
       speciesId: 'kong',

@@ -277,6 +277,22 @@ export interface CombatSummonSpec {
   heightMeters?: number;
 }
 
+export interface CombatMountSpec {
+  id: string;
+  name: string;
+  speciesId: string;
+  tags: string[];
+  /** Tags granted to the rider for as long as this combat mount is active. */
+  riderTags: string[];
+  /** Multiplier applied to the rider's effective Speed while mounted. */
+  speedMultiplier: number;
+}
+
+export interface CombatMountState extends CombatMountSpec {
+  /** Effective Speed of the summoned mount, recomputed when the rider's Speed changes. */
+  speed: number;
+}
+
 export interface AppliedCombatEffect {
   id: string;
   category: string;
@@ -333,6 +349,7 @@ export type CombatActionKind =
   | 'guard'
   | 'move'
   | 'summon'
+  | 'mount'
   | 'support'
   | 'intercept'
   | 'combo';
@@ -376,6 +393,7 @@ export interface CombatAction {
   masteryFromElementPath?: string;
   damage?: CombatDamage;
   summon?: CombatSummonSpec;
+  mount?: CombatMountSpec;
   healing?: number;
   cost?: ResourceCost;
   /** Consumable status potency required and spent when this action activates. */
@@ -464,6 +482,8 @@ export interface CombatActor {
   racialAnchorRegionId?: string;
   tags: string[];
   side: CombatSide;
+  /** A summoned traversal entity currently carrying this actor. */
+  mount?: CombatMountState;
   attributes: CombatAttributes;
   hp: { current: number; maximum: number };
   tenacity: { current: number; maximum: number };

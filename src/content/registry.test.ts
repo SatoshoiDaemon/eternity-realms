@@ -327,6 +327,39 @@ describe('declarative content registry', () => {
     expect(content.systems.get(system.id)?.combatActions?.[0]?.effects).toBeUndefined();
   });
 
+  it('validates mount operation constraints on declarative race actions', () => {
+    const kong = loadOfficialContent().races.get('kong')!;
+    const mountAction = kong.combatActions!.find(({ id }) => id === 'race:kong-cloud-step')!;
+    expect(RaceSchema.safeParse(kong).success).toBe(true);
+
+    const invalidActions = [
+      { ...mountAction, mount: undefined },
+      { ...mountAction, target: 'enemy' },
+      {
+        ...mountAction,
+        damage: {
+          amount: 1,
+          channel: 'physical',
+          properties: [],
+          origin: { kind: 'race', id: 'race:kong' },
+        },
+      },
+      { ...mountAction, healing: 1 },
+      { ...mountAction, summon: {} },
+      { ...mountAction, kind: 'support' },
+    ];
+    for (const action of invalidActions) {
+      expect(
+        RaceSchema.safeParse({
+          ...kong,
+          combatActions: kong.combatActions!.map((candidate) =>
+            candidate.id === mountAction.id ? action : candidate,
+          ),
+        }).success,
+      ).toBe(false);
+    }
+  });
+
   it('validates mod-declared authored combat action fields before runtime use', () => {
     const mutant = loadOfficialContent().races.get('mutant')!;
     const action = mutant.combatActions!.find(({ id }) => id === 'race:mutant-gene-x')!;

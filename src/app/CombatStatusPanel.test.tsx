@@ -49,6 +49,30 @@ describe('CombatStatusPanel', () => {
     expect(screen.getByText('Altura: 4,5 m')).toBeInTheDocument();
   });
 
+  it('shows a mounted summon and the rider speed multiplier', () => {
+    render(
+      <CombatStatusPanel
+        combat={combat([
+          actor({
+            mount: {
+              id: 'race:kong-nimbus',
+              name: 'Nimbus',
+              speciesId: 'nimbus',
+              tags: ['base:flying'],
+              riderTags: ['base:flying'],
+              speedMultiplier: 4,
+              speed: 40,
+            },
+          }),
+        ])}
+        effectDefinitions={content.effects}
+      />,
+    );
+
+    expect(screen.getByText('Montaria: Nimbus · velocidade 40 (×4)')).toBeInTheDocument();
+    expect(screen.getByText('Sem status ativos.')).toBeInTheDocument();
+  });
+
   it('shows normalized potency, remaining duration, source, and active racial form', () => {
     render(
       <CombatStatusPanel

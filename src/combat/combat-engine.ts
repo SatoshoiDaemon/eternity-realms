@@ -85,6 +85,11 @@ function cloneActor(actor: CombatActor): CombatActor {
   return {
     ...actor,
     tags: [...actor.tags],
+    mount: actor.mount && {
+      ...actor.mount,
+      tags: [...actor.mount.tags],
+      riderTags: [...actor.mount.riderTags],
+    },
     attributes: { ...actor.attributes },
     racialFormResetState: actor.racialFormResetState && {
       ...actor.racialFormResetState,
@@ -158,6 +163,7 @@ function cloneActor(actor: CombatActor): CombatActor {
         origin: { ...action.damage.origin },
       },
       summon: action.summon && structuredClone(action.summon),
+      mount: action.mount && { ...action.mount, riderTags: [...action.mount.riderTags] },
       effects: action.effects?.map((effect) => ({
         ...effect,
         source: effect.source && { ...effect.source },
@@ -636,6 +642,22 @@ function validateActor(actor: CombatActor): void {
   }
   if (!Number.isSafeInteger(actor.attributes.speed) || actor.attributes.speed <= 0) {
     throw new Error(`Combat actor ${actor.id} needs positive Speed.`);
+  }
+  if (
+    actor.mount &&
+    (!actor.mount.id.trim() ||
+      !actor.mount.name.trim() ||
+      !actor.mount.speciesId.trim() ||
+      !Array.isArray(actor.mount.tags) ||
+      actor.mount.tags.some((tag) => !tag.trim()) ||
+      !Array.isArray(actor.mount.riderTags) ||
+      actor.mount.riderTags.some((tag) => !tag.trim()) ||
+      !Number.isFinite(actor.mount.speedMultiplier) ||
+      actor.mount.speedMultiplier <= 0 ||
+      !Number.isSafeInteger(actor.mount.speed) ||
+      actor.mount.speed <= 0)
+  ) {
+    throw new Error(`Combat actor ${actor.id} has an invalid mount.`);
   }
   if (
     actor.mitigation.physical < 0 ||
@@ -1780,6 +1802,7 @@ function actionAvailable(
       (actor.actionUseCounts?.[actionCombatUseKey(action)] ?? 0) < action.maxUsesPerCombat) &&
     (action.maxUsesPerTarget === undefined ||
       (actor.actionUseCounts?.[actionUseKey(action, target)] ?? 0) < action.maxUsesPerTarget) &&
+    (action.kind !== 'mount' || actor.mount === undefined) &&
     (action.requirements ?? []).every((condition) =>
       comparePolicyCondition(condition, conditionContext(actor, target, actors, action)),
     )
@@ -2628,7 +2651,14 @@ function scheduleNext(
   const temporalEnvironmentMultiplier = ignoresEnvironmentTime
     ? 1
     : environmentalActionIntervalMultiplier(state.environment);
-  const speed = Math.max(1, effectiveAttribute(actor, 'speed'));
+  const speed = Math.max(
+    1,
+    effectiveAttribute(actor, 'speed') * (actor.mount?.speedMultiplier ?? 1),
+  );
+  if (actor.mount && !Number.isSafeInteger(Math.floor(speed))) {
+    throw new Error(`Combat actor ${actor.id} has an unsafe mounted Speed.`);
+  }
+  if (actor.mount) actor.mount.speed = Math.max(1, Math.floor(speed));
   const statusIntervalMultiplier = statusModifiedValue(actor, 'action_interval', 1, {
     actionProperties: action?.properties ?? [],
   });
@@ -7015,7 +7045,32 @@ function processAction(state: CombatState, actor: CombatActor): CombatAction | u
     return action;
   }
   let entry: Omit<CombatLogEntry, 'id' | 'timeMs' | 'actorId' | 'targetId' | 'actionId' | 'kind'>;
-  if (action.kind === 'heal' || action.kind === 'support') {
+  if (action.kind === 'mount' && action.mount) {
+    const speed = Math.floor(effectiveAttribute(actor, 'speed') * action.mount.speedMultiplier);
+    if (!Number.isSafeInteger(speed)) {
+      throw new Error(`Combat mount ${action.mount.id} has an unsafe Speed.`);
+    }
+    actor.mount = {
+      ...action.mount,
+      tags: [...action.mount.tags],
+      riderTags: [...action.mount.riderTags],
+      speed: Math.max(1, speed),
+    };
+    actor.tags = [...new Set([...actor.tags, ...action.mount.riderTags])];
+    entry = {
+      hit: true,
+      evaded: false,
+      blocked: false,
+      damageInitial: 0,
+      damageFinal: 0,
+      modifiers: [],
+      tagInteractions: [],
+      resourceChanges,
+      effectsApplied: [...environmentalTags, `summoned:${action.mount.id}`],
+      killed: false,
+      message: `${actor.name} convoca ${action.mount.name} e a monta.`,
+    };
+  } else if (action.kind === 'heal' || action.kind === 'support') {
     const before = target.hp.current;
     const healingAmount = environmentBlocksHealing(state, target)
       ? 0
@@ -7143,11 +7198,16 @@ function processAction(state: CombatState, actor: CombatActor): CombatAction | u
     }
     runEffects(state, actor, target, action, entry);
   }
+  if (action.kind === 'summon' || action.kind === 'mount') {
+    const summonedReactions = runTagStatusReactions(state, actor, target, action, 'summon');
+    entry.effectsApplied.push(...summonedReactions.applied);
+    actionUsed.rules.push(...summonedReactions.rules);
+  }
   const actionLog = createLog(state, {
     ...entry,
     timeMs: state.nowMs,
     kind:
-      action.kind === 'summon'
+      action.kind === 'summon' || action.kind === 'mount'
         ? 'summon'
         : action.kind === 'heal' || action.kind === 'support'
           ? 'heal'

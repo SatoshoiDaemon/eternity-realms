@@ -80,3 +80,14 @@ export const CombatSummonSpecSchema = z
     positionOffset: z.object({ x: z.number().finite(), y: z.number().finite() }),
   })
   .passthrough();
+
+export const CombatMountSpecSchema = z
+  .object({
+    id: z.string().trim().min(1),
+    name: z.string().trim().min(1),
+    speciesId: z.string().trim().min(1),
+    tags: z.array(z.string().trim().min(1)),
+    riderTags: z.array(z.string().trim().min(1)),
+    speedMultiplier: z.number().finite().positive(),
+  })
+  .passthrough();

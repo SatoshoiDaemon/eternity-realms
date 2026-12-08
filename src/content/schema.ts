@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { CombatSummonSpecSchema } from '../combat/schema';
+import { CombatMountSpecSchema, CombatSummonSpecSchema } from '../combat/schema';
 
 const id = z
   .string()
@@ -183,6 +183,7 @@ const combatActionSchema = z
       'guard',
       'move',
       'summon',
+      'mount',
       'support',
       'intercept',
       'combo',
@@ -229,8 +230,31 @@ const combatActionSchema = z
       })
       .optional(),
     summon: CombatSummonSpecSchema.optional(),
+    mount: CombatMountSpecSchema.optional(),
   })
   .superRefine((action, context) => {
+    if (
+      action.kind === 'mount' &&
+      (!action.mount ||
+        action.target !== 'self' ||
+        action.damage !== undefined ||
+        action.healing !== undefined ||
+        action.summon !== undefined)
+    ) {
+      context.addIssue({
+        code: 'custom',
+        path: ['mount'],
+        message:
+          'Mount actions require a mount on the self target and cannot damage or summon combatants.',
+      });
+    }
+    if (action.kind !== 'mount' && action.mount !== undefined) {
+      context.addIssue({
+        code: 'custom',
+        path: ['mount'],
+        message: 'Mount data can only be used by mount actions.',
+      });
+    }
     if (
       action.authoring?.fields.some(({ property }) => property.startsWith('damage.')) &&
       !action.damage

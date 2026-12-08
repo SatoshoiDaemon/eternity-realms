@@ -250,6 +250,10 @@ describe('Eternity Realms navigation and play flow', () => {
     expect(
       screen.getByText(/Troca com Clone consome seis Cargas e troca de posição/i),
     ).toBeInTheDocument();
+    expect(
+      screen.getByText(/Nimbus voadora, que acompanha Kong com velocidade quatro vezes maior/i),
+    ).toBeInTheDocument();
+    expect(screen.getByText('Voo')).toBeInTheDocument();
   });
 
   it('makes every loaded race selectable and creates the chosen race', async () => {

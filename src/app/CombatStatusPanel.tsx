@@ -14,7 +14,8 @@ export function CombatStatusPanel({ combat, effectDefinitions }: CombatStatusPan
     (actor) =>
       (actor.effects?.length ?? 0) > 0 ||
       actor.racialForm !== undefined ||
-      actor.heightMeters !== undefined,
+      actor.heightMeters !== undefined ||
+      actor.mount !== undefined,
   );
 
   return (
@@ -37,6 +38,13 @@ export function CombatStatusPanel({ combat, effectDefinitions }: CombatStatusPan
                 {actor.heightMeters !== undefined && (
                   <p className="combat-status-form">
                     Altura: {actor.heightMeters.toLocaleString('pt-BR')} m
+                  </p>
+                )}
+                {actor.mount !== undefined && (
+                  <p className="combat-status-form">
+                    {t('combat.status.mount')}: {actor.mount.name} · {t('combat.status.mountSpeed')}{' '}
+                    {actor.mount.speed.toLocaleString('pt-BR')} (×
+                    {actor.mount.speedMultiplier.toLocaleString('pt-BR')})
                   </p>
                 )}
                 {effects.length === 0 ? (
