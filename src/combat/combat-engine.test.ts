@@ -2021,6 +2021,46 @@ describe('deterministic event combat', () => {
     });
   });
 
+  it('prioritizes nature-threatening targets for Elementals over ordinary objectives', () => {
+    const content = loadOfficialContent();
+    const race = content.races.get('elemental')!;
+    const hunter = content.enemies.get('core:p4-vaeloria-3')!;
+    const choose = (tags: string[], seed: number) => {
+      const elemental = actor('a-elemental', 'party', {
+        tags,
+        actions: [strike],
+        actionPriority: [strike.id],
+        nextEventAt: 0,
+      });
+      const human = actor('a-human', 'enemy', {
+        tags: ['base:human'],
+        actions: [],
+        nextEventAt: 100_000,
+      });
+      const threat = actor('z-nature-threat', 'enemy', {
+        tags: hunter.tags,
+        actions: [],
+        nextEventAt: 100_000,
+      });
+      const result = advanceCombat(
+        createCombatState(
+          `elemental-nature-priority-${seed}`,
+          [elemental, human, threat],
+          seed,
+          {},
+          [...content.enemyTags.values()],
+        ),
+        0,
+      );
+      return result.log.find(({ actorId, kind }) => actorId === 'a-elemental' && kind === 'attack')
+        ?.targetId;
+    };
+
+    expect(choose([race.combatTag!.id], 333)).toBe('z-nature-threat');
+    expect(choose([], 334)).toBe('a-human');
+    expect(hunter.tags).toContain('base:nature-threat');
+  });
+
   it('applies Fairy target gates before bestial actions without direct damage', () => {
     const content = loadOfficialContent();
     const race = content.races.get('fairy')!;

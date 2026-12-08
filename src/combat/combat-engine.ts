@@ -1328,18 +1328,25 @@ function targetFor(
           if (effect.type !== 'targeting_modifier') return false;
           if (effect.value === 'forced_target') return true;
           if (typeof effect.value !== 'object' || effect.value === null) return false;
-          const priority = (
-            effect.value as {
-              targetStatusPriority?: { statusId?: string; source?: string };
-            }
-          ).targetStatusPriority;
-          return Boolean(
-            priority?.statusId &&
+          const targetingPriority = effect.value as {
+            targetTagPriority?: { tags?: string[] };
+            targetStatusPriority?: { statusId?: string; source?: string };
+          };
+          const statusPriority = targetingPriority.targetStatusPriority;
+          if (
+            statusPriority?.statusId &&
             candidate.effects.some(
               (status) =>
-                status.id === priority.statusId &&
-                (priority.source !== 'attacker' || status.sourceActorId === actor.id),
-            ),
+                status.id === statusPriority.statusId &&
+                (statusPriority.source !== 'attacker' || status.sourceActorId === actor.id),
+            )
+          ) {
+            return true;
+          }
+          return (
+            targetingPriority.targetTagPriority?.tags?.some((tag) =>
+              candidate.tags.includes(tag),
+            ) ?? false
           );
         });
       })

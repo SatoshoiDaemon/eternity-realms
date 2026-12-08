@@ -84,12 +84,15 @@ function matchingContext(conditions: TagCondition[]): Record<string, unknown> {
 const registry = loadTagRegistry(BASE_ENEMY_TAGS);
 
 describe('data driven enemy tags', () => {
-  it('loads the complete namespaced 82 tag core registry including declarative markers', () => {
-    expect(registry).toHaveLength(82);
+  it('loads the complete namespaced 83 tag core registry including declarative markers', () => {
+    expect(registry).toHaveLength(83);
     expect(registry.every((tag) => tag.id.includes(':'))).toBe(true);
     expect(registry.find(({ id }) => id === 'base:malignant')?.modifiers).toEqual([]);
-    expect(new Set(registry.map((tag) => tag.id)).size).toBe(82);
+    expect(new Set(registry.map((tag) => tag.id)).size).toBe(83);
     expect(registry.find(({ id }) => id === 'base:monster')?.properties).toContain('monster');
+    expect(registry.find(({ id }) => id === 'base:nature-threat')?.properties).toContain(
+      'nature-threat',
+    );
     expect(registry.find(({ id }) => id === 'base:divine')?.properties).toContain('divine-source');
     expect(registry.find(({ id }) => id === 'base:profane')?.properties).toContain(
       'profane-source',
@@ -211,6 +214,44 @@ describe('data driven enemy tags', () => {
           ...exchangeTag,
           modifiers: [{ ...exchangeTag.modifiers[0]!, event: 'combat.start' }],
         },
+      ]),
+    ).toThrow('Invalid enemy tag rule');
+  });
+
+  it('validates declarative target tag priorities', () => {
+    const template = registry[0]!;
+    const preference: EnemyTagDefinition = {
+      ...template,
+      id: 'mod:nature-target-priority',
+      modifiers: [
+        {
+          ...template.modifiers[0]!,
+          id: 'prioritize-nature-threats',
+          event: 'targeting.check',
+          interactionId: 'mod:prioritize-nature-threats',
+          effect: {
+            type: 'targeting_modifier',
+            value: { targetTagPriority: { tags: ['base:nature-threat'] } },
+          },
+        },
+      ],
+    };
+
+    const natureThreat = registry.find(({ id }) => id === 'base:nature-threat')!;
+    expect(loadTagRegistry([preference, natureThreat])).toHaveLength(2);
+    expect(() => loadTagRegistry([preference])).toThrow('Unknown target priority tag');
+    expect(() =>
+      loadTagRegistry([
+        {
+          ...preference,
+          modifiers: [
+            {
+              ...preference.modifiers[0]!,
+              effect: { type: 'targeting_modifier', value: { targetTagPriority: { tags: [] } } },
+            },
+          ],
+        },
+        natureThreat,
       ]),
     ).toThrow('Invalid enemy tag rule');
   });

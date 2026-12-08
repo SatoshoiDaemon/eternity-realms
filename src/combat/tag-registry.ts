@@ -215,6 +215,9 @@ const targetStatusPrioritySchema = z.object({
   statusId: z.string().trim().min(1),
   source: z.enum(['attacker', 'any']).default('any'),
 });
+const targetTagPrioritySchema = z.object({
+  tags: z.array(z.string().trim().min(1)).min(1),
+});
 const nonlethalTargetValueSchema = z.object({
   statusId: z.string().trim().min(1),
   source: z.enum(['attacker', 'any']).default('attacker'),
@@ -402,6 +405,21 @@ const tagEffectSchema = z
         code: 'custom',
         message:
           'Shared target focus needs an ally tag or group path and a leader rule; an omitted range is unrestricted.',
+      });
+    }
+    if (
+      effect.type === 'targeting_modifier' &&
+      typeof effect.value === 'object' &&
+      effect.value !== null &&
+      !Array.isArray(effect.value) &&
+      'targetTagPriority' in effect.value &&
+      !targetTagPrioritySchema.safeParse(
+        (effect.value as { targetTagPriority?: unknown }).targetTagPriority,
+      ).success
+    ) {
+      context.addIssue({
+        code: 'custom',
+        message: 'Target tag priorities must name at least one registered tag.',
       });
     }
     if (
@@ -956,6 +974,20 @@ export function loadTagRegistry(input: unknown[]): EnemyTagDefinition[] {
     }
     ids.add(tag.id);
     tags.push(tag);
+  }
+  for (const tag of tags) {
+    for (const rule of tag.modifiers) {
+      if (rule.effect.type !== 'targeting_modifier' || typeof rule.effect.value !== 'object') {
+        continue;
+      }
+      const targetPriority = (rule.effect.value as { targetTagPriority?: { tags?: string[] } })
+        .targetTagPriority;
+      for (const targetTag of targetPriority?.tags ?? []) {
+        if (!ids.has(targetTag)) {
+          throw new Error(`Unknown target priority tag: ${targetTag} (${tag.id}/${rule.id})`);
+        }
+      }
+    }
   }
   return tags.sort((left, right) => left.id.localeCompare(right.id));
 }

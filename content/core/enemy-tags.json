@@ -133,6 +133,24 @@
     "properties": ["monster"]
   },
   {
+    "id": "base:nature-threat",
+    "category": "nature",
+    "name": "Ameaça à natureza",
+    "description": "Marca um alvo que ameaça a natureza e pode receber prioridade automática de proteção.",
+    "origin": "base",
+    "activationConditions": ["content explicitly classifies the target as a threat to nature"],
+    "eventsObserved": ["targeting.check"],
+    "modifiers": [],
+    "interactions": [
+      {
+        "id": "nature-protection",
+        "counterplay": "Interromper ou remover a ameaça indicada pelo conteúdo."
+      }
+    ],
+    "requirements": [],
+    "properties": ["nature-threat"]
+  },
+  {
     "id": "base:human",
     "category": "nature",
     "name": "Humano",

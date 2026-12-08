@@ -746,6 +746,9 @@ describe('Eternity Realms navigation and play flow', () => {
     expect(explosion).toHaveTextContent(/Aumento de Ataque 4\/1/);
     expect(explosion).toHaveTextContent(/dano pesado.*8 Cargas.*Escudo 10\/4/);
     expect(screen.getByText(/Monstros não atacam naturalmente o Elemental/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/Amigo da Natureza: no combate automático, prioriza alvos declarados/),
+    ).toBeInTheDocument();
   });
 
   it('shows the Human work bonus for each configured profession on the racial sheet', async () => {

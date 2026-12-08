@@ -1431,8 +1431,8 @@
     "id": "core:p4-vaeloria-3",
     "kind": "enemy",
     "name": "Caçador de Dragões",
-    "description": "Caçador de Dragões ocupa Vaeloria; sua atuação de ranged exige abordagem própria e suas quedas fornecem recursos regionais.",
-    "tags": ["base:antimagic", "base:human"],
+    "description": "Caçador de Dragões ocupa Vaeloria; sua atuação de ranged exige abordagem própria e suas quedas fornecem recursos regionais. Sua caça a Dragões é uma ameaça natural que Elementais priorizam.",
+    "tags": ["base:antimagic", "base:human", "base:nature-threat"],
     "lootTableId": "core:p4-loot-vaeloria-3",
     "experience": 54,
     "attributes": {
