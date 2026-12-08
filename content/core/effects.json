@@ -553,7 +553,10 @@
           {
             "trigger": "turn_end",
             "operation": "decay",
-            "counter": { "mode": "subtract", "amount": 1 }
+            "counter": {
+              "mode": "subtract",
+              "amount": 1
+            }
           }
         ],
         "modifiers": [
@@ -594,7 +597,10 @@
           {
             "trigger": "turn_end",
             "operation": "decay",
-            "counter": { "mode": "subtract", "amount": 1 }
+            "counter": {
+              "mode": "subtract",
+              "amount": 1
+            }
           }
         ]
       }
@@ -627,7 +633,10 @@
           {
             "trigger": "turn_end",
             "operation": "decay",
-            "counter": { "mode": "subtract", "amount": 1 }
+            "counter": {
+              "mode": "subtract",
+              "amount": 1
+            }
           }
         ]
       }
@@ -1321,6 +1330,56 @@
     },
     "source": "Notion: Eternity Realms — Sistemas originais do RP, Catálogo de efeitos de status (2026-11-08)",
     "adaptationNotes": "A mecânica executável vive em payload.mechanics e é processada pelo motor universal durante o combate automático e as sessões offline."
+  },
+  {
+    "id": "race:elemental-mix",
+    "kind": "effect",
+    "name": "Mix Elemental",
+    "description": "Eleva a forma elemental até Potência 7/1; cada Potência aumenta Força, Velocidade e dano mágico em 10%.",
+    "payload": {
+      "system": "status-effect",
+      "family": "racial",
+      "canonicalRule": "Mix Elemental consome 12 Cargas para começar e aumenta 1 Potência por ativação, até 7/1. Cada Potência concede +10% de Força, Velocidade e dano mágico. O Elemental fica imune ao debuff da afinidade de origem enquanto o possuir. Manter Mix custa 2 Cargas ao fim de cada turno próprio; termina se o custo faltar ou se o debuff de origem desaparecer.",
+      "engineSupport": "declared automatic affinity actions, source-tracked potency stacking, active-origin immunity, upkeep, environmental cost multipliers, and status-removal cleanup in idle combat",
+      "source": "Notion: Eternity Realms — Sistemas originais do RP, ficha de Elemental (2026-11-08).",
+      "adaptationNotes": "A primeira manutenção ocorre ao fim do primeiro turno próprio depois do despertar. Cada despertar posterior paga a manutenção desse turno. A duração-base 1 é mantida enquanto houver Cargas e o debuff de origem; Potência máxima 7 usa os limites declarados do status.",
+      "mechanics": {
+        "durationUnit": "turns",
+        "maxPotency": 7,
+        "maxDuration": 1,
+        "operations": [
+          {
+            "trigger": "turn_end",
+            "operation": "status_consume",
+            "statusId": "core:charge",
+            "amount": 2,
+            "removeSelfWhenInsufficient": true
+          }
+        ],
+        "modifiers": [
+          {
+            "target": "attribute",
+            "attribute": "strength",
+            "mode": "multiply",
+            "valuePerPotency": 0.1
+          },
+          {
+            "target": "attribute",
+            "attribute": "speed",
+            "mode": "multiply",
+            "valuePerPotency": 0.1
+          },
+          {
+            "target": "outgoing_damage",
+            "channel": "magical",
+            "mode": "multiply",
+            "valuePerPotency": 0.1
+          }
+        ]
+      }
+    },
+    "source": "Notion: Eternity Realms — Sistemas originais do RP, ficha de Elemental (2026-11-08).",
+    "adaptationNotes": "Ações raciais automáticas despertam o efeito durante o combate; os modificadores, imunidade e manutenção usam as operações e o motor universal de status, inclusive nas expedições offline."
   },
   {
     "id": "core:cursed",
@@ -2452,7 +2511,10 @@
           {
             "trigger": "turn_end",
             "operation": "decay",
-            "counter": { "mode": "subtract", "amount": 1 }
+            "counter": {
+              "mode": "subtract",
+              "amount": 1
+            }
           }
         ]
       }
@@ -2492,7 +2554,10 @@
           {
             "trigger": "turn_end",
             "operation": "decay",
-            "counter": { "mode": "subtract", "amount": 1 }
+            "counter": {
+              "mode": "subtract",
+              "amount": 1
+            }
           }
         ]
       }
@@ -2592,7 +2657,9 @@
       "mechanics": {
         "durationUnit": "turns",
         "operations": [],
-        "actionRules": { "keepUntilConsumed": true }
+        "actionRules": {
+          "keepUntilConsumed": true
+        }
       }
     }
   },
@@ -2670,8 +2737,16 @@
         "durationUnit": "turns",
         "operations": [],
         "modifiers": [
-          { "target": "action_interval", "mode": "multiply", "valuePerPotency": 0.01 },
-          { "target": "accuracy", "mode": "add", "valuePerPotency": -0.01 }
+          {
+            "target": "action_interval",
+            "mode": "multiply",
+            "valuePerPotency": 0.01
+          },
+          {
+            "target": "accuracy",
+            "mode": "add",
+            "valuePerPotency": -0.01
+          }
         ]
       }
     },
@@ -2693,7 +2768,9 @@
       "mechanics": {
         "durationUnit": "turns",
         "releaseWhenSourceDead": true,
-        "actionRules": { "forbidTargetSource": true },
+        "actionRules": {
+          "forbidTargetSource": true
+        },
         "operations": [
           {
             "trigger": "on_apply",

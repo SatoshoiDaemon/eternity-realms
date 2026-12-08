@@ -5348,10 +5348,12 @@ function processStatusMechanics(
         break;
       }
       if (operation.operation === 'status_consume') {
+        const effectiveCost = effectiveStatusCost(state, target, reactionAction, operation.amount);
+        if (effectiveCost <= 0) continue;
         const costStatus = target.effects.find((candidate) => candidate.id === operation.statusId);
         const availableCost = costStatus ? Math.max(1, costStatus.potency ?? 1) : 0;
-        if (costStatus && availableCost >= operation.amount) {
-          const remaining = Math.floor(availableCost - operation.amount);
+        if (costStatus && availableCost >= effectiveCost) {
+          const remaining = Math.floor(availableCost - effectiveCost);
           if (remaining <= 0) {
             const removed = removeActorEffects(target, (candidate) => candidate === costStatus);
             const reactions = reactToRemovedStatuses(removed, operation.operation);
@@ -7311,6 +7313,7 @@ interface StatusStackConfiguration {
   maximumPotency?: number;
   maximumPotencyPerSource?: number;
   sourcePath: string;
+  skipInitialTurnEnd?: boolean;
 }
 
 function applyStatusStackReaction(
@@ -7380,6 +7383,9 @@ function applyStatusStackReaction(
     [sourceId]: (sourcePotencies[sourceId] ?? 0) + actualIncrement,
   };
   updated.untrackedPotency = untrackedPotency;
+  if (configuration.skipInitialTurnEnd && !active) {
+    updated.skipTurnAtActionCount = (target.actionsTaken ?? 0) + 1;
+  }
   return true;
 }
 

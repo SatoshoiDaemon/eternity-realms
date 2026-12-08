@@ -34,7 +34,7 @@ describe('universal timed session engine', () => {
     const baseEnemy = official.enemies.get(enemyId)!;
     const enemy = {
       ...baseEnemy,
-      hp: { current: 1_000, maximum: 1_000 },
+      hp: { current: 10, maximum: 10 },
       actions: [],
     };
     const expedition = {
@@ -91,6 +91,89 @@ describe('universal timed session engine', () => {
         actorId: 'player:urban-elemental',
         actionId: 'mana:fire-basic',
         resourceChanges: [expect.objectContaining({ resource: 'mana', before: 201, after: 1 })],
+      }),
+    );
+  }, 30_000);
+
+  it('awakens Mix Elemental automatically during offline expedition combat', () => {
+    const official = loadOfficialContent();
+    const activity = official.activities.get('expedition:apexia:quest:1')!;
+    const baseExpedition = official.expeditions.get(activity.expeditionId!)!;
+    const baseEnemy = official.enemies.get(baseExpedition.encounters[0]!.enemyId)!;
+    const burnStrike: CombatAction = {
+      id: 'test:elemental-origin-burn',
+      name: 'Chama de origem',
+      kind: 'magic',
+      target: 'enemy',
+      intervalMs: 1_000,
+      accuracy: 1,
+      damage: {
+        amount: 1,
+        channel: 'magical',
+        element: 'fire',
+        properties: [],
+        origin: { kind: 'ability', id: 'test:elemental-origin-burn' },
+      },
+      effects: [{ id: 'core:burn', category: 'dot', potency: 6, counter: 3 }],
+    };
+    const enemy = {
+      ...baseEnemy,
+      hp: { current: 40, maximum: 40 },
+      actions: [burnStrike] as unknown as typeof baseEnemy.actions,
+    };
+    const expedition = {
+      ...baseExpedition,
+      id: 'test:elemental-mix-offline',
+      spawnIntervalMs: 1,
+      environment: { type: 'plains' },
+      encounters: [{ id: 'elemental-origin-burn', enemyId: enemy.id, weight: 1 }],
+    };
+    const shortActivity = {
+      ...activity,
+      cycleDurationMs: 1,
+      expeditionId: expedition.id,
+    };
+    const elementalRace = {
+      ...official.races.get('elemental')!,
+      combatStartEffects: [
+        ...(official.races.get('elemental')!.combatStartEffects ?? []),
+        { id: 'core:charge', category: 'buff', potency: 14, counter: 99 },
+      ],
+    };
+    const content = {
+      ...official,
+      activities: new Map(official.activities).set(shortActivity.id, shortActivity),
+      expeditions: new Map(official.expeditions).set(expedition.id, expedition),
+      enemies: new Map(official.enemies).set(enemy.id, enemy),
+      races: new Map(official.races).set(elementalRace.id, elementalRace),
+    };
+    const initial = createTestState();
+    initial.character = {
+      ...initial.character!,
+      id: 'offline-elemental-mix',
+      raceId: 'elemental',
+      racialElement: 'fire',
+    };
+    const started = enqueueSession(
+      initial,
+      { id: 'elemental-mix-offline-session', activityId: shortActivity.id, durationMs: 1 },
+      content,
+      0,
+    );
+    const completed = reconcileSessions(started, 1, content);
+    const combat = completed.combatRecords?.[0]?.combats[0];
+
+    expect(completed.sessions[0]?.status).toBe('completed');
+    expect(combat?.log).toContainEqual(
+      expect.objectContaining({
+        actorId: 'player:offline-elemental-mix',
+        actionId: 'race:elemental-mix-fire',
+      }),
+    );
+    expect(combat?.log).toContainEqual(
+      expect.objectContaining({
+        actorId: 'player:offline-elemental-mix',
+        effectsApplied: expect.arrayContaining(['player:offline-elemental-mix:race:elemental-mix']),
       }),
     );
   }, 30_000);

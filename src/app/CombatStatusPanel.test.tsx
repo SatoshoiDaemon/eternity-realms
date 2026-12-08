@@ -105,6 +105,34 @@ describe('CombatStatusPanel', () => {
     expect(screen.getByText(/Potência 1 · Duração 1 turno · Origem: Orc/)).toBeInTheDocument();
   });
 
+  it('explains active Mix Elemental and its current potency in the combat status panel', () => {
+    render(
+      <CombatStatusPanel
+        combat={combat([
+          actor({
+            name: 'Elemental',
+            effects: [
+              {
+                id: 'race:elemental-mix',
+                category: 'buff',
+                potency: 3,
+                counter: 0,
+                persistent: true,
+                combatOnly: true,
+              },
+            ],
+          }),
+        ])}
+        effectDefinitions={content.effects}
+      />,
+    );
+
+    expect(screen.getByText('Mix Elemental · buff')).toBeInTheDocument();
+    expect(screen.getByText(/Potência 3 · Duração 1 turno/)).toBeInTheDocument();
+    expect(screen.getByText('Até o fim deste combate')).toBeInTheDocument();
+    expect(screen.getByText(/aumenta Força, Velocidade e dano mágico em 10%/)).toBeInTheDocument();
+  });
+
   it('keeps unknown mod statuses visible and labels persistence without a duration counter', () => {
     render(
       <CombatStatusPanel

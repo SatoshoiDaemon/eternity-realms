@@ -61,10 +61,10 @@ export function CombatStatusPanel({ combat, effectDefinitions }: CombatStatusPan
                         effect.counter === undefined
                           ? t('combat.status.noExpiration')
                           : combatStatusDuration(effect.counter, definition);
-                      const lifetime = effect.persistent
-                        ? t('combat.status.persistent')
-                        : effect.combatOnly
-                          ? t('combat.status.combatOnly')
+                      const lifetime = effect.combatOnly
+                        ? t('combat.status.combatOnly')
+                        : effect.persistent
+                          ? t('combat.status.persistent')
                           : t('combat.status.temporary');
 
                       return (

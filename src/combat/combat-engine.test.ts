@@ -4573,6 +4573,401 @@ describe('deterministic event combat', () => {
     );
   });
 
+  const elementalMixOrigins = [
+    { element: 'fire', statusId: 'core:burn', category: 'dot' },
+    { element: 'water', statusId: 'core:confusion', category: 'control' },
+    { element: 'earth', statusId: 'core:fragmentation', category: 'debuff' },
+    { element: 'air', statusId: 'core:rupture', category: 'debuff' },
+    { element: 'shadow', statusId: 'core:slowness', category: 'debuff' },
+    { element: 'light', statusId: 'core:fragile', category: 'debuff' },
+    { element: 'poison', statusId: 'core:poison', category: 'dot' },
+  ] as const;
+
+  it.each(elementalMixOrigins)(
+    'automatically awakens Mix Elemental from the $element origin debuff',
+    ({ element, statusId, category }) => {
+      const content = loadOfficialContent();
+      const race = content.races.get('elemental')!;
+      const actionId = `race:elemental-mix-${element}`;
+      const action = race.combatActions?.find(({ id }) => id === actionId) ?? {
+        ...strike,
+        id: 'test:missing-elemental-mix-action',
+        target: 'self' as const,
+      };
+      const elemental = actor('a-elemental-mix', 'party', {
+        tags: [race.combatTag!.id],
+        affinityElement: element,
+        actions: [action],
+        actionPriority: [action.id],
+        policy: race.combatPolicy!,
+        effects: [
+          { id: statusId, category, potency: 6, counter: 3 },
+          { id: 'core:charge', category: 'buff', potency: 14, counter: 99 },
+        ],
+      });
+      const result = advanceCombat(
+        createCombatState(
+          `elemental-mix-${element}`,
+          [
+            elemental,
+            actor('z-elemental-mix-target', 'enemy', {
+              actions: [],
+              hp: { current: 10_000, maximum: 10_000 },
+              nextEventAt: 10_000,
+            }),
+          ],
+          10_000 +
+            elementalMixOrigins.indexOf(
+              elementalMixOrigins.find((origin) => origin.element === element)!,
+            ),
+          {},
+          [...content.enemyTags.values()],
+          [...content.effects.values()] as unknown as CombatStatusDefinition[],
+        ),
+        0,
+      );
+
+      expect(result.log).toContainEqual(
+        expect.objectContaining({ actorId: elemental.id, actionId }),
+      );
+      expect(result.actors.find(({ id }) => id === elemental.id)?.effects).toContainEqual(
+        expect.objectContaining({
+          id: 'race:elemental-mix',
+          potency: 1,
+          persistent: true,
+          combatOnly: true,
+        }),
+      );
+      expect(result.actors.find(({ id }) => id === elemental.id)?.effects).toContainEqual(
+        expect.objectContaining({ id: 'core:charge', potency: 2 }),
+      );
+    },
+  );
+
+  it.each([
+    { name: 'open terrain', environment: { type: 'plains' }, multiplier: 1 },
+    { name: 'urban area', environment: { type: 'urban' }, multiplier: 2 },
+    { name: 'town', environment: { type: 'town' }, multiplier: 2 },
+    { name: 'dark area', environment: { hazard: 'darkness' }, multiplier: 2 },
+    {
+      name: 'urban enclosed area',
+      environment: { type: 'urban', hazards: ['enclosed-space'] },
+      multiplier: 4,
+    },
+  ])('applies $name resource costs to Mix activation and upkeep', ({ environment, multiplier }) => {
+    const content = loadOfficialContent();
+    const race = content.races.get('elemental')!;
+    const action = race.combatActions!.find(({ id }) => id === 'race:elemental-mix-fire')!;
+    const elemental = actor('a-elemental-mix-cost', 'party', {
+      tags: [race.combatTag!.id],
+      affinityElement: 'fire',
+      actions: [action],
+      actionPriority: [action.id],
+      policy: race.combatPolicy!,
+      effects: [
+        { id: 'core:burn', category: 'dot', potency: 6, counter: 99 },
+        { id: 'core:charge', category: 'buff', potency: 14 * multiplier, counter: 99 },
+      ],
+    });
+    let result = advanceCombat(
+      createCombatState(
+        `elemental-mix-cost:${multiplier}`,
+        [
+          elemental,
+          actor('z-elemental-mix-cost-target', 'enemy', {
+            actions: [],
+            nextEventAt: 10_000,
+          }),
+        ],
+        10_100 + multiplier,
+        environment,
+        [...content.enemyTags.values()],
+        [...content.effects.values()] as unknown as CombatStatusDefinition[],
+      ),
+      0,
+    );
+    result = advanceCombat(result, 1_000);
+
+    expect(result.actors.find(({ id }) => id === elemental.id)?.effects).toContainEqual(
+      expect.objectContaining({ id: 'race:elemental-mix', potency: 1 }),
+    );
+    expect(result.actors.find(({ id }) => id === elemental.id)?.effects).not.toContainEqual(
+      expect.objectContaining({ id: 'core:charge' }),
+    );
+  });
+
+  it('floors environmental status maintenance costs at zero without requiring the resource', () => {
+    const fractionalCostTag: EnemyTagDefinition = {
+      id: 'test:fractional-status-maintenance',
+      category: 'behavior',
+      name: 'Fractional maintenance',
+      description: 'A fractional environmental cost rounds down to zero.',
+      origin: 'test',
+      activationConditions: [],
+      eventsObserved: ['environment.tick'],
+      modifiers: [
+        {
+          id: 'test:fractional-status-maintenance:rule',
+          event: 'environment.tick',
+          conditions: [],
+          interactionId: 'test:fractional-status-maintenance',
+          potency: 1,
+          priority: 1,
+          effect: {
+            type: 'environment_modifier',
+            value: { resourceCostMultiplier: 0.5 },
+          },
+        },
+      ],
+      interactions: [
+        {
+          id: 'test:fractional-status-maintenance',
+          counterplay: 'A fractional cost is floored before consumption.',
+        },
+      ],
+      requirements: [],
+      properties: ['test'],
+    };
+    const actorWithMaintenance = actor('fractional-maintenance-actor', 'party', {
+      tags: [fractionalCostTag.id],
+      effects: [
+        {
+          id: 'test:maintained-effect',
+          category: 'buff',
+          counter: 0,
+          persistent: true,
+          mechanics: {
+            operations: [
+              {
+                trigger: 'turn_end',
+                operation: 'status_consume',
+                statusId: 'core:charge',
+                amount: 1,
+                removeSelfWhenInsufficient: true,
+              },
+            ],
+          },
+        },
+      ],
+    });
+    const result = advanceCombat(
+      createCombatState(
+        'fractional-status-maintenance',
+        [actorWithMaintenance, actor('fractional-maintenance-target', 'enemy')],
+        10_811,
+        {},
+        [fractionalCostTag],
+      ),
+      0,
+    );
+
+    expect(result.actors.find(({ id }) => id === actorWithMaintenance.id)?.effects).toContainEqual(
+      expect.objectContaining({ id: 'test:maintained-effect', persistent: true }),
+    );
+  });
+
+  it('stacks Mix Elemental to potency seven and then stops spending activation Carga', () => {
+    const content = loadOfficialContent();
+    const race = content.races.get('elemental')!;
+    const action = race.combatActions!.find(({ id }) => id === 'race:elemental-mix-fire')!;
+    const elemental = actor('a-elemental-mix-cap', 'party', {
+      tags: [race.combatTag!.id],
+      affinityElement: 'fire',
+      actions: [action],
+      actionPriority: [action.id],
+      policy: race.combatPolicy!,
+      effects: [
+        { id: 'core:burn', category: 'dot', potency: 6, counter: 3 },
+        { id: 'race:elemental-mix', category: 'buff', potency: 6, counter: 0, persistent: true },
+        { id: 'core:charge', category: 'buff', potency: 50, counter: 99 },
+      ],
+    });
+    let result = createCombatState(
+      'elemental-mix-cap',
+      [
+        elemental,
+        actor('z-elemental-mix-cap-target', 'enemy', {
+          actions: [],
+          nextEventAt: 10_000,
+        }),
+      ],
+      10_107,
+      {},
+      [...content.enemyTags.values()],
+      [...content.effects.values()] as unknown as CombatStatusDefinition[],
+    );
+
+    result = advanceCombat(result, 0);
+    result = advanceCombat(result, 1_000);
+
+    expect(
+      result.log.filter(
+        ({ actorId, actionId }) => actorId === elemental.id && actionId === action.id,
+      ),
+    ).toHaveLength(1);
+    expect(result.actors.find(({ id }) => id === elemental.id)?.effects).toContainEqual(
+      expect.objectContaining({ id: 'race:elemental-mix', potency: 7 }),
+    );
+    expect(result.actors.find(({ id }) => id === elemental.id)?.effects).toContainEqual(
+      expect.objectContaining({ id: 'core:charge', potency: 36 }),
+    );
+  });
+
+  it.each([
+    { channel: 'magical' as const, amount: 100, expectedDamage: 170 },
+    { channel: 'physical' as const, amount: 0, expectedDamage: 17 },
+  ])(
+    'applies Mix Elemental Strength, Speed and damage bonuses to $channel attacks',
+    ({ channel, amount, expectedDamage }) => {
+      const content = loadOfficialContent();
+      const magicAction: CombatAction = {
+        ...strike,
+        id: `test:elemental-mix-${channel}-attack`,
+        kind: channel === 'magical' ? 'magic' : 'attack',
+        damage: {
+          ...strike.damage!,
+          amount,
+          channel,
+          ...(channel === 'physical'
+            ? { attributeScaling: { attribute: 'strength', perPoint: 1, baseValue: 0 } }
+            : {}),
+        },
+      };
+      const elemental = actor('a-elemental-mix-bonus', 'party', {
+        actions: [magicAction],
+        actionPriority: [magicAction.id],
+        effects: [
+          {
+            id: 'race:elemental-mix',
+            category: 'buff',
+            potency: 7,
+            counter: 0,
+            persistent: true,
+            combatOnly: true,
+          },
+          { id: 'core:charge', category: 'buff', potency: 10, counter: 99 },
+        ],
+      });
+      const result = advanceCombat(
+        createCombatState(
+          `elemental-mix-bonus:${channel}`,
+          [
+            elemental,
+            actor('z-elemental-mix-bonus-target', 'enemy', {
+              hp: { current: 10_000, maximum: 10_000 },
+              nextEventAt: 10_000,
+            }),
+          ],
+          10_200 + amount,
+          {},
+          [...content.enemyTags.values()],
+          [...content.effects.values()] as unknown as CombatStatusDefinition[],
+        ),
+        0,
+      );
+
+      expect(result.log[0]?.damageFinal).toBe(expectedDamage);
+      expect(result.actors.find(({ id }) => id === elemental.id)?.nextEventAt).toBe(588);
+    },
+  );
+
+  it.each(elementalMixOrigins)(
+    'blocks the $element origin debuff while Mix Elemental is active',
+    ({ element, statusId, category }) => {
+      const content = loadOfficialContent();
+      const race = content.races.get('elemental')!;
+      const incomingAction: CombatAction = {
+        ...strike,
+        id: `test:incoming-${element}-debuff`,
+        kind: 'magic',
+        damage: { ...strike.damage!, amount: 1, channel: 'magical' },
+        effects: [{ id: statusId, category, potency: 9, counter: 5 }],
+      };
+      const elemental = actor('a-elemental-mix-immune', 'party', {
+        tags: [race.combatTag!.id],
+        affinityElement: element,
+        nextEventAt: 10_000,
+        effects: [
+          { id: statusId, category, potency: 1, counter: 3 },
+          {
+            id: 'race:elemental-mix',
+            category: 'buff',
+            potency: 1,
+            counter: 0,
+            persistent: true,
+            combatOnly: true,
+          },
+        ],
+      });
+      const result = advanceCombat(
+        createCombatState(
+          `elemental-mix-immunity:${element}`,
+          [
+            elemental,
+            actor('z-elemental-mix-immune-source', 'enemy', {
+              actions: [incomingAction],
+              actionPriority: [incomingAction.id],
+            }),
+          ],
+          10_300 +
+            elementalMixOrigins.indexOf(
+              elementalMixOrigins.find((origin) => origin.element === element)!,
+            ),
+          {},
+          [...content.enemyTags.values()],
+          [...content.effects.values()] as unknown as CombatStatusDefinition[],
+        ),
+        0,
+      );
+
+      expect(result.actors.find(({ id }) => id === elemental.id)?.effects).toContainEqual(
+        expect.objectContaining({ id: statusId, potency: 1 }),
+      );
+    },
+  );
+
+  it('removes Mix Elemental when the chosen origin debuff expires', () => {
+    const content = loadOfficialContent();
+    const race = content.races.get('elemental')!;
+    const elemental = actor('a-elemental-mix-expiry', 'party', {
+      tags: [race.combatTag!.id],
+      affinityElement: 'fire',
+      effects: [
+        { id: 'core:burn', category: 'dot', potency: 1, counter: 1 },
+        {
+          id: 'race:elemental-mix',
+          category: 'buff',
+          potency: 3,
+          counter: 0,
+          persistent: true,
+          combatOnly: true,
+        },
+        { id: 'core:charge', category: 'buff', potency: 10, counter: 99 },
+      ],
+    });
+    const result = advanceCombat(
+      createCombatState(
+        'elemental-mix-expiry',
+        [
+          elemental,
+          actor('z-elemental-mix-expiry-target', 'enemy', {
+            hp: { current: 10_000, maximum: 10_000 },
+            nextEventAt: 10_000,
+          }),
+        ],
+        10_500,
+        {},
+        [...content.enemyTags.values()],
+        [...content.effects.values()] as unknown as CombatStatusDefinition[],
+      ),
+      0,
+    );
+
+    expect(result.actors.find(({ id }) => id === elemental.id)?.effects).not.toContainEqual(
+      expect.objectContaining({ id: 'race:elemental-mix' }),
+    );
+  });
+
   it('runs Feral Impulso Selvagem and refreshes its buffs after physical hits', () => {
     const content = loadOfficialContent();
     const race = content.races.get('feral')!;

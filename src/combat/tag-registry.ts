@@ -193,6 +193,7 @@ const statusStackValueSchema = z.object({
   maximumPotency: z.number().finite().positive().optional(),
   maximumPotencyPerSource: z.number().finite().positive().optional(),
   sourcePath: z.string().trim().min(1),
+  skipInitialTurnEnd: z.boolean().optional(),
 });
 const statusExchangeValueSchema = z.object({
   consumeStatusId: z.string().trim().min(1),

@@ -233,26 +233,48 @@
         {
           "id": "demon-pavor-inflicted-blessing",
           "event": "status.applied",
-          "conditions": [{ "path": "status.category", "op": "neq", "value": "buff" }],
+          "conditions": [
+            {
+              "path": "status.category",
+              "op": "neq",
+              "value": "buff"
+            }
+          ],
           "interactionId": "race:demon:pavor-inflicted-blessing",
           "potency": 1,
           "priority": 40,
           "effect": {
             "type": "on_self_effect",
-            "value": { "id": "core:blessing", "category": "buff", "potency": 3, "counter": 2 }
+            "value": {
+              "id": "core:blessing",
+              "category": "buff",
+              "potency": 3,
+              "counter": 2
+            }
           }
         },
         {
           "id": "demon-pavor-inflicted-charge",
           "event": "status.applied",
-          "conditions": [{ "path": "status.category", "op": "neq", "value": "buff" }],
+          "conditions": [
+            {
+              "path": "status.category",
+              "op": "neq",
+              "value": "buff"
+            }
+          ],
           "interactionId": "race:demon:pavor-inflicted-charge",
           "potency": 1,
           "priority": 40,
           "effect": {
             "type": "status_stack",
             "value": {
-              "status": { "id": "core:charge", "category": "buff", "potency": 3, "counter": 2 },
+              "status": {
+                "id": "core:charge",
+                "category": "buff",
+                "potency": 3,
+                "counter": 2
+              },
               "potencyPerTrigger": 3,
               "sourcePath": "actor.id"
             }
@@ -262,23 +284,44 @@
           "id": "demon-pavor-witness-blessing",
           "event": "status.nearby_applied",
           "conditions": [
-            { "path": "status.mechanics.tags", "op": "includes", "value": "mental-negative" },
-            { "path": "actor.id", "op": "neq_field", "value": "source.id" }
+            {
+              "path": "status.mechanics.tags",
+              "op": "includes",
+              "value": "mental-negative"
+            },
+            {
+              "path": "actor.id",
+              "op": "neq_field",
+              "value": "source.id"
+            }
           ],
           "interactionId": "race:demon:pavor-witness-blessing",
           "potency": 1,
           "priority": 40,
           "effect": {
             "type": "on_self_effect",
-            "value": { "id": "core:blessing", "category": "buff", "potency": 3, "counter": 2 }
+            "value": {
+              "id": "core:blessing",
+              "category": "buff",
+              "potency": 3,
+              "counter": 2
+            }
           }
         },
         {
           "id": "demon-pavor-witness-charge",
           "event": "status.nearby_applied",
           "conditions": [
-            { "path": "status.mechanics.tags", "op": "includes", "value": "mental-negative" },
-            { "path": "actor.id", "op": "neq_field", "value": "source.id" }
+            {
+              "path": "status.mechanics.tags",
+              "op": "includes",
+              "value": "mental-negative"
+            },
+            {
+              "path": "actor.id",
+              "op": "neq_field",
+              "value": "source.id"
+            }
           ],
           "interactionId": "race:demon:pavor-witness-charge",
           "potency": 1,
@@ -286,7 +329,12 @@
           "effect": {
             "type": "status_stack",
             "value": {
-              "status": { "id": "core:charge", "category": "buff", "potency": 3, "counter": 2 },
+              "status": {
+                "id": "core:charge",
+                "category": "buff",
+                "potency": 3,
+                "counter": 2
+              },
               "potencyPerTrigger": 3,
               "sourcePath": "actor.id"
             }
@@ -308,7 +356,14 @@
           "priority": 40,
           "effect": {
             "type": "on_self_effects",
-            "value": [{ "id": "core:blessing", "category": "buff", "potency": 3, "counter": 2 }]
+            "value": [
+              {
+                "id": "core:blessing",
+                "category": "buff",
+                "potency": 3,
+                "counter": 2
+              }
+            ]
           }
         },
         {
@@ -328,7 +383,12 @@
           "effect": {
             "type": "status_stack",
             "value": {
-              "status": { "id": "core:charge", "category": "buff", "potency": 3, "counter": 2 },
+              "status": {
+                "id": "core:charge",
+                "category": "buff",
+                "potency": 3,
+                "counter": 2
+              },
               "potencyPerTrigger": 3,
               "sourcePath": "attacker.id"
             }
@@ -343,7 +403,11 @@
               "op": "eq_field",
               "value": "actor.racialPreferences.favoriteEmotionStatusId"
             },
-            { "path": "status.mechanics.tags", "op": "includes", "value": "mental-negative" }
+            {
+              "path": "status.mechanics.tags",
+              "op": "includes",
+              "value": "mental-negative"
+            }
           ],
           "interactionId": "race:demon:favorite-emotion-reward",
           "potency": 1,
@@ -351,8 +415,18 @@
           "effect": {
             "type": "on_self_effects",
             "value": [
-              { "id": "core:attack-increase", "category": "buff", "potency": 7, "counter": 1 },
-              { "id": "core:haste", "category": "buff", "potency": 3, "counter": 1 }
+              {
+                "id": "core:attack-increase",
+                "category": "buff",
+                "potency": 7,
+                "counter": 1
+              },
+              {
+                "id": "core:haste",
+                "category": "buff",
+                "potency": 3,
+                "counter": 1
+              }
             ]
           }
         },
@@ -373,8 +447,18 @@
                 "preferenceId": "demonObedience",
                 "defyValue": "defy",
                 "defianceEffects": [
-                  { "id": "core:stun", "category": "control", "potency": 0, "counter": 1 },
-                  { "id": "core:fragile", "category": "debuff", "potency": 7, "counter": 1 }
+                  {
+                    "id": "core:stun",
+                    "category": "control",
+                    "potency": 0,
+                    "counter": 1
+                  },
+                  {
+                    "id": "core:fragile",
+                    "category": "debuff",
+                    "potency": 7,
+                    "counter": 1
+                  }
                 ]
               }
             }
@@ -454,8 +538,14 @@
           "description": "O superior é o Demônio aliado de maior nível com pelo menos 50 níveis acima. Obedecer acompanha o alvo que ele ataca; desobedecer recebe Atordoamento 0/1 e Frágil 7/1 quando ele inicia um ataque.",
           "defaultValue": "obey",
           "options": [
-            { "id": "obey", "name": "Obedecer" },
-            { "id": "defy", "name": "Desobedecer" }
+            {
+              "id": "obey",
+              "name": "Obedecer"
+            },
+            {
+              "id": "defy",
+              "name": "Desobedecer"
+            }
           ]
         }
       ],
@@ -551,7 +641,10 @@
                 {
                   "trigger": "turn_end",
                   "operation": "decay",
-                  "counter": { "mode": "subtract", "amount": 1 }
+                  "counter": {
+                    "mode": "subtract",
+                    "amount": 1
+                  }
                 }
               ],
               "modifiers": [
@@ -4296,21 +4389,35 @@
         "id": "race:giant-megadorza-wall",
         "name": "Megadorza: Erguer Muralha",
         "description": "Molda Terra ou estruturas rígidas para erguer proteção sobre o aliado vivo com menos HP quando ele está com até 75% de HP e ainda não tem Proteção; aplica Proteção 5/3, reduzindo em 50% o dano recebido por três turnos.",
-        "origin": { "kind": "race", "id": "giant" },
+        "origin": {
+          "kind": "race",
+          "id": "giant"
+        },
         "kind": "support",
         "target": "lowest_ally_hp",
         "intervalMs": 1000,
         "accuracy": 1,
         "properties": ["racial", "earth-shaping", "structure-manipulation"],
         "requirements": [
-          { "path": "target.hpRatio", "operator": "lte", "value": 0.75 },
+          {
+            "path": "target.hpRatio",
+            "operator": "lte",
+            "value": 0.75
+          },
           {
             "path": "target.effects",
             "operator": "not_includes_id",
             "value": "core:protection"
           }
         ],
-        "effects": [{ "id": "core:protection", "category": "buff", "potency": 5, "counter": 3 }]
+        "effects": [
+          {
+            "id": "core:protection",
+            "category": "buff",
+            "potency": 5,
+            "counter": 3
+          }
+        ]
       }
     ],
     "combatPolicy": {
@@ -4319,7 +4426,13 @@
         {
           "actionId": "race:giant-megadorza-wall",
           "priority": 90,
-          "conditions": [{ "path": "target.hpRatio", "operator": "lte", "value": 0.75 }]
+          "conditions": [
+            {
+              "path": "target.hpRatio",
+              "operator": "lte",
+              "value": 0.75
+            }
+          ]
         }
       ]
     },
@@ -5149,8 +5262,18 @@
                 "preferenceId": "angelObedience",
                 "defyValue": "defy",
                 "defianceEffects": [
-                  { "id": "core:stun", "category": "control", "potency": 0, "counter": 8 },
-                  { "id": "core:fragile", "category": "debuff", "potency": 8, "counter": 8 }
+                  {
+                    "id": "core:stun",
+                    "category": "control",
+                    "potency": 0,
+                    "counter": 8
+                  },
+                  {
+                    "id": "core:fragile",
+                    "category": "debuff",
+                    "potency": 8,
+                    "counter": 8
+                  }
                 ]
               }
             }
@@ -5638,8 +5761,14 @@
           "description": "O Anjo aliado de maior nível, pelo menos 1 nível acima, é o superior. Obedecer acompanha o alvo que ele ataca; desobedecer recebe Atordoamento 0/8 (máximo global de 5 turnos) e Frágil 8/8 quando o superior inicia um ataque.",
           "defaultValue": "obey",
           "options": [
-            { "id": "obey", "name": "Obedecer" },
-            { "id": "defy", "name": "Desobedecer" }
+            {
+              "id": "obey",
+              "name": "Obedecer"
+            },
+            {
+              "id": "defy",
+              "name": "Desobedecer"
+            }
           ]
         }
       ],
@@ -5650,8 +5779,18 @@
       },
       "moralConsequences": {
         "evil": [
-          { "id": "core:confusion", "category": "control", "potency": 15, "counter": 4 },
-          { "id": "core:terror", "category": "control", "potency": 15, "counter": 1 }
+          {
+            "id": "core:confusion",
+            "category": "control",
+            "potency": 15,
+            "counter": 4
+          },
+          {
+            "id": "core:terror",
+            "category": "control",
+            "potency": 15,
+            "counter": 1
+          }
         ]
       },
       "attributeBonuses": {},
@@ -6254,20 +6393,39 @@
           "id": "warforged-silver-cursed-damage",
           "event": "attack.outgoing",
           "conditions": [
-            { "path": "attacker.racialPreferences.material", "op": "eq", "value": "silver" },
-            { "path": "defender.tags", "op": "includes", "value": "base:cursed" }
+            {
+              "path": "attacker.racialPreferences.material",
+              "op": "eq",
+              "value": "silver"
+            },
+            {
+              "path": "defender.tags",
+              "op": "includes",
+              "value": "base:cursed"
+            }
           ],
           "interactionId": "race:warforged:silver-cursed-damage",
           "potency": 1,
           "priority": 0,
-          "effect": { "type": "damage_multiplier", "value": 1.5 }
+          "effect": {
+            "type": "damage_multiplier",
+            "value": 1.5
+          }
         },
         {
           "id": "warforged-silver-cursed-wounds",
           "event": "damage.dealt",
           "conditions": [
-            { "path": "attacker.racialPreferences.material", "op": "eq", "value": "silver" },
-            { "path": "defender.tags", "op": "includes", "value": "base:cursed" }
+            {
+              "path": "attacker.racialPreferences.material",
+              "op": "eq",
+              "value": "silver"
+            },
+            {
+              "path": "defender.tags",
+              "op": "includes",
+              "value": "base:cursed"
+            }
           ],
           "interactionId": "race:warforged:silver-cursed-wounds",
           "potency": 7,
@@ -6288,25 +6446,47 @@
           "id": "warforged-gold-magic-damage",
           "event": "attack.outgoing",
           "conditions": [
-            { "path": "attacker.racialPreferences.material", "op": "eq", "value": "gold" },
-            { "path": "damage.channel", "op": "eq", "value": "magical" }
+            {
+              "path": "attacker.racialPreferences.material",
+              "op": "eq",
+              "value": "gold"
+            },
+            {
+              "path": "damage.channel",
+              "op": "eq",
+              "value": "magical"
+            }
           ],
           "interactionId": "race:warforged:gold-magic-damage",
           "potency": 1,
           "priority": 0,
-          "effect": { "type": "damage_multiplier", "value": 1.25 }
+          "effect": {
+            "type": "damage_multiplier",
+            "value": 1.25
+          }
         },
         {
           "id": "warforged-gold-conjuration-speed",
           "event": "action.schedule",
           "conditions": [
-            { "path": "actor.racialPreferences.material", "op": "eq", "value": "gold" },
-            { "path": "action.damage.channel", "op": "eq", "value": "magical" }
+            {
+              "path": "actor.racialPreferences.material",
+              "op": "eq",
+              "value": "gold"
+            },
+            {
+              "path": "action.damage.channel",
+              "op": "eq",
+              "value": "magical"
+            }
           ],
           "interactionId": "race:warforged:gold-conjuration-speed",
           "potency": 1,
           "priority": 0,
-          "effect": { "type": "action_interval_multiplier", "value": 0.9 }
+          "effect": {
+            "type": "action_interval_multiplier",
+            "value": 0.9
+          }
         }
       ],
       "interactions": [
@@ -6366,10 +6546,22 @@
           "name": "Material dominante",
           "description": "Escolha uma vez o material inicial do projeto corporal. Prata: +50% de dano contra amaldiçoados e Feridas Dolorosas 7/3. Ouro: +25% de dano mágico e conjurações mágicas 10% mais rápidas. Ferro e Bronze não têm modificador numérico documentado.",
           "options": [
-            { "id": "silver", "name": "Prata" },
-            { "id": "iron", "name": "Ferro" },
-            { "id": "bronze", "name": "Bronze" },
-            { "id": "gold", "name": "Ouro" }
+            {
+              "id": "silver",
+              "name": "Prata"
+            },
+            {
+              "id": "iron",
+              "name": "Ferro"
+            },
+            {
+              "id": "bronze",
+              "name": "Bronze"
+            },
+            {
+              "id": "gold",
+              "name": "Ouro"
+            }
           ],
           "defaultValue": "iron",
           "lockedAfterSet": true
@@ -8802,7 +8994,12 @@
           }
         ],
         "properties": ["requires-charge-12", "dream-rule"],
-        "environmentChanges": [{ "property": "movementDistanceMultiplier", "multiplier": 0.5 }]
+        "environmentChanges": [
+          {
+            "property": "movementDistanceMultiplier",
+            "multiplier": 0.5
+          }
+        ]
       },
       {
         "id": "race:yordle:dream-time-dilation",
@@ -8821,7 +9018,12 @@
           }
         ],
         "properties": ["requires-charge-12", "dream-rule"],
-        "environmentChanges": [{ "property": "actionIntervalMultiplier", "multiplier": 2 }]
+        "environmentChanges": [
+          {
+            "property": "actionIntervalMultiplier",
+            "multiplier": 2
+          }
+        ]
       },
       {
         "id": "race:yordle:short-teleport",
@@ -8833,7 +9035,10 @@
         "accuracy": 1,
         "maxUsesPerCombat": 1,
         "properties": ["teleport"],
-        "movement": { "kind": "teleport", "distance": 3 }
+        "movement": {
+          "kind": "teleport",
+          "distance": 3
+        }
       },
       {
         "id": "race:yordle:polymorph-grow",
@@ -8857,7 +9062,12 @@
         ],
         "properties": ["requires-charge-4", "polymorph"],
         "effects": [
-          { "id": "core:protection", "category": "buff", "potency": 5, "counter": 1 },
+          {
+            "id": "core:protection",
+            "category": "buff",
+            "potency": 5,
+            "counter": 1
+          },
           {
             "id": "race:yordle:growth-form",
             "category": "transformation",
@@ -8900,7 +9110,12 @@
         ],
         "properties": ["requires-charge-4", "polymorph"],
         "effects": [
-          { "id": "core:haste", "category": "buff", "potency": 4, "counter": 2 },
+          {
+            "id": "core:haste",
+            "category": "buff",
+            "potency": 4,
+            "counter": 2
+          },
           {
             "id": "race:yordle:mini-form",
             "category": "transformation",
@@ -8952,7 +9167,10 @@
                 {
                   "trigger": "turn_end",
                   "operation": "decay",
-                  "counter": { "mode": "subtract", "amount": 1 }
+                  "counter": {
+                    "mode": "subtract",
+                    "amount": 1
+                  }
                 }
               ],
               "modifiers": [
@@ -8990,8 +9208,14 @@
           "description": "Escolha a distorção automática do ambiente. Ela não causa dano direto, consome 12 Cargas uma vez por combate e termina com ele.",
           "defaultValue": "folded-space",
           "options": [
-            { "id": "folded-space", "name": "Espaço dobrado" },
-            { "id": "time-dilation", "name": "Tempo dilatado" }
+            {
+              "id": "folded-space",
+              "name": "Espaço dobrado"
+            },
+            {
+              "id": "time-dilation",
+              "name": "Tempo dilatado"
+            }
           ]
         },
         {
@@ -9000,9 +9224,18 @@
           "description": "Selecione a forma automática. Crescer ou encolher consome 4 Cargas; permanecer pequeno não custa recursos.",
           "defaultValue": "small",
           "options": [
-            { "id": "small", "name": "Manter forma pequena" },
-            { "id": "giant", "name": "Crescer até 10 metros" },
-            { "id": "mini", "name": "Encolher abaixo de 40 cm" }
+            {
+              "id": "small",
+              "name": "Manter forma pequena"
+            },
+            {
+              "id": "giant",
+              "name": "Crescer até 10 metros"
+            },
+            {
+              "id": "mini",
+              "name": "Encolher abaixo de 40 cm"
+            }
           ]
         }
       ],
@@ -9078,11 +9311,11 @@
     ],
     "disadvantages": [
       "Trava Elemental limita a um elemento e dobra debuffs do elemento oposto",
-      "ambientes urbanos e fechados dobram custos",
+      "Cidades, vilas, locais escuros e espaços fechados dobram custos energéticos",
       "impulso de proteger a natureza."
     ],
     "source": "Notion: Eternity Realms — Sistemas originais do RP (2026-11-08; atualização de Kitsune/2026-11-08)",
-    "adaptationNotes": "O elemento selecionado entra na afinidade de combate e governa a vulnerabilidade ao elemento oposto. Acertos energizados acumulam Carga 2, e quatro Cargas acionam automaticamente o efeito canônico do elemento escolhido. Corpo Elementar usa a Benção disponível para gerar Escudo 4/2 quando o HP chega a 50% ou menos, ou Proteção 4/2 quando não há uma Proteção ativa; esse custo de duas Bençãos é consumido pelo motor universal. Explosão Elemental e custos energéticos ambientais estão integrados: ambiente urbano ou cidade imperial dobra custos de Mana e de status, cavernas e espaços marcados como fechados também dobram, e regras independentes se acumulam (por exemplo, urbano e fechado multiplicam por quatro). A cobrança é aplicada pelo motor universal às ações e aos custos declarados de status. Forma verdadeira, voo, ausência de necessidades biológicas, Mix Elemental e as demais regras ainda estão pendentes.",
+    "adaptationNotes": "O elemento selecionado governa a vulnerabilidade e os efeitos. Acertos energizados acumulam Carga 2; quatro Cargas acionam o efeito canônico selecionado. Mix Elemental ativa automaticamente sob o debuff da origem por 12 Cargas, cresce até 7 Potências, concede +10% Força/Velocidade/dano mágico por Potência, imuniza apenas contra o debuff da origem e custa 2 Cargas por turno. A manutenção começa no turno próprio seguinte ao despertar. Explosão Elemental aplica Redução de Defesa 6/1, Aumento de Ataque 4/1, Pressa 4/2 e Benção 4/2 a cada quatro ações; sob dano pesado ou HP ≤30%, gasta 8 Cargas para afetar inimigos próximos e ganhar Escudo 10/4 e Benção 4/4. Corpo Elementar troca duas Bençãos por Escudo 4/2 sob pressão ou Proteção 4/2 quando desprotegido. Cidades, vilas, locais escuros e espaços fechados dobram custos de Mana e Carga, com multiplicadores independentes acumuláveis. Forma verdadeira, voo, ausência de necessidades biológicas e o impulso de proteger a natureza ainda aguardam integração.",
     "combatTags": ["base:elemental"],
     "racialMechanics": {
       "features": [
@@ -9099,12 +9332,12 @@
         {
           "id": "advantage-3",
           "name": "Vantagem",
-          "description": "Efeitos e Mix Elemental dependem da afinidade. Explosão Elemental: acertos do elemento de origem aplicam Redução de Defesa 6/1 e concedem Aumento de Ataque 4/1, Pressa 4/2 e Benção 4/2 a cada quatro ações; sob dano pesado ou HP ≤30%, gasta 8 Cargas para afetar inimigos a 1 célula e ganhar Escudo 10/4 e Benção 4/4."
+          "description": "Mix Elemental cresce até 7/1 e concede +10% de Força, Velocidade e dano mágico por Potência, com imunidade ao debuff de origem e manutenção por Carga. Explosão Elemental aplica Redução de Defesa 6/1 e Aumento de Ataque 4/1, Pressa 4/2 e Benção 4/2 a cada quatro ações; sob dano pesado ou HP ≤30%, gasta 8 Cargas para afetar inimigos próximos e ganhar Escudo 10/4 e Benção 4/4."
         },
         {
           "id": "advantage-4",
           "name": "Vantagem",
-          "description": "Corpo Elementar pode converter duas Bençãos em Escudo 4/2 sob pressão ou Proteção 4/2 quando desprotegido; a forma verdadeira, voo e ausência de necessidades biológicas ainda aguardam integração."
+          "description": "Corpo Elementar troca duas Bençãos por Escudo 4/2 sob pressão ou Proteção 4/2 quando desprotegido; forma verdadeira, voo e ausência de necessidades biológicas aguardam integração."
         },
         {
           "id": "disadvantage-1",
@@ -9114,12 +9347,17 @@
         {
           "id": "disadvantage-2",
           "name": "Desvantagem",
-          "description": "ambientes urbanos e espaços fechados dobram os custos energéticos de ações e habilidades; se ambas as condições ocorrerem, os multiplicadores se acumulam."
+          "description": "Cidades, vilas, locais escuros e espaços fechados dobram custos energéticos; condições independentes multiplicam-se."
         },
         {
           "id": "disadvantage-3",
           "name": "Desvantagem",
           "description": "impulso de proteger a natureza."
+        },
+        {
+          "id": "mix-elemental",
+          "name": "Mix Elemental",
+          "description": "Sob o debuff de sua afinidade, ativa automaticamente por 12 Cargas e ganha 1 Potência até 7/1; cada Potência aumenta Força, Velocidade e dano mágico em 10%. O Elemental fica imune ao próprio debuff de origem durante o Mix, que custa 2 Cargas por turno e termina se esse debuff desaparecer ou faltar manutenção."
         }
       ],
       "attributeBonuses": {},
@@ -9179,10 +9417,18 @@
       "id": "race:elemental-single-origin",
       "name": "Trava Elemental",
       "category": "affinity",
-      "description": "A afinidade escolhida reduz dano do mesmo elemento e dobra dano do elemento oposto. Em áreas urbanas/imperiais e ambientes fechados declarados, o motor universal dobra custos de recursos e status; multiplicadores de condições simultâneas se acumulam. Explosão Elemental: acertos com o elemento de origem aplicam Redução de Defesa 6/1 e concedem Aumento de Ataque 4/1, Pressa 4/2 e Benção 4/2, com intervalo de quatro ações. Ao receber dano pesado (ao menos 20% do HP máximo) ou chegar a 30% do HP, consome 8 Cargas para explodir em raio 1, aplicar o efeito do elemento de origem aos inimigos próximos e ganhar Escudo 10/4 e Benção 4/4.",
+      "description": "A afinidade escolhida reduz dano do mesmo elemento e dobra dano do elemento oposto. Em áreas urbanas/imperiais, vilas, locais declarados escuros e ambientes fechados, o motor universal multiplica custos energéticos por cada condição ativa. Acertos energizados acumulam Carga. Coração Elementar gasta 4 Cargas para aplicar o debuff da afinidade. Mix Elemental consome 12 Cargas, cresce até Potência 7/1 e concede +10% de Força, Velocidade e dano mágico por Potência; o Elemental fica imune ao debuff da origem e mantém o Mix por 2 Cargas ao fim de cada turno próprio. Explosão Elemental: acertos com o elemento de origem aplicam Redução de Defesa 6/1 e concedem Aumento de Ataque 4/1, Pressa 4/2 e Benção 4/2, com intervalo de quatro ações. Ao receber dano pesado (ao menos 20% do HP máximo) ou chegar a 30% do HP, consome 8 Cargas para explodir em raio 1, aplicar o efeito do elemento de origem aos inimigos próximos e ganhar Escudo 10/4 e Benção 4/4.",
       "origin": "Notion: Sistemas originais do RP — Elementais",
       "activationConditions": ["recebe dano elemental"],
-      "eventsObserved": ["damage.incoming", "damage.dealt", "damage.received", "environment.tick"],
+      "eventsObserved": [
+        "damage.incoming",
+        "damage.dealt",
+        "damage.received",
+        "environment.tick",
+        "action.used",
+        "status.incoming",
+        "status.removed"
+      ],
       "modifiers": [
         {
           "id": "elemental-opposed-vulnerability",
@@ -9291,12 +9537,28 @@
           "id": "elemental-explosion-emergency-fire",
           "event": "damage.received",
           "conditions": [
-            { "path": "defender.affinityElement", "op": "eq", "value": "fire" },
-            { "path": "defender.state", "op": "eq", "value": "alive" }
+            {
+              "path": "defender.affinityElement",
+              "op": "eq",
+              "value": "fire"
+            },
+            {
+              "path": "defender.state",
+              "op": "eq",
+              "value": "alive"
+            }
           ],
           "anyConditions": [
-            { "path": "defender.hpRatio", "op": "lte", "value": 0.3 },
-            { "path": "damageRatio", "op": "gte", "value": 0.2 }
+            {
+              "path": "defender.hpRatio",
+              "op": "lte",
+              "value": 0.3
+            },
+            {
+              "path": "damageRatio",
+              "op": "gte",
+              "value": 0.2
+            }
           ],
           "interactionId": "race:elemental:explosion-emergency",
           "potency": 1,
@@ -9306,12 +9568,32 @@
             "value": {
               "range": 1,
               "scope": "opposing_side",
-              "statuses": [{ "id": "core:burn", "category": "dot", "potency": 6, "counter": 3 }],
-              "selfStatuses": [
-                { "id": "core:shield", "category": "buff", "potency": 10, "counter": 4 },
-                { "id": "core:blessing", "category": "buff", "potency": 4, "counter": 4 }
+              "statuses": [
+                {
+                  "id": "core:burn",
+                  "category": "dot",
+                  "potency": 6,
+                  "counter": 3
+                }
               ],
-              "cost": { "statusId": "core:charge", "amount": 8 }
+              "selfStatuses": [
+                {
+                  "id": "core:shield",
+                  "category": "buff",
+                  "potency": 10,
+                  "counter": 4
+                },
+                {
+                  "id": "core:blessing",
+                  "category": "buff",
+                  "potency": 4,
+                  "counter": 4
+                }
+              ],
+              "cost": {
+                "statusId": "core:charge",
+                "amount": 8
+              }
             }
           }
         },
@@ -9319,12 +9601,28 @@
           "id": "elemental-explosion-emergency-water",
           "event": "damage.received",
           "conditions": [
-            { "path": "defender.affinityElement", "op": "eq", "value": "water" },
-            { "path": "defender.state", "op": "eq", "value": "alive" }
+            {
+              "path": "defender.affinityElement",
+              "op": "eq",
+              "value": "water"
+            },
+            {
+              "path": "defender.state",
+              "op": "eq",
+              "value": "alive"
+            }
           ],
           "anyConditions": [
-            { "path": "defender.hpRatio", "op": "lte", "value": 0.3 },
-            { "path": "damageRatio", "op": "gte", "value": 0.2 }
+            {
+              "path": "defender.hpRatio",
+              "op": "lte",
+              "value": 0.3
+            },
+            {
+              "path": "damageRatio",
+              "op": "gte",
+              "value": 0.2
+            }
           ],
           "interactionId": "race:elemental:explosion-emergency",
           "potency": 1,
@@ -9335,13 +9633,31 @@
               "range": 1,
               "scope": "opposing_side",
               "statuses": [
-                { "id": "core:confusion", "category": "debuff", "potency": 6, "counter": 3 }
+                {
+                  "id": "core:confusion",
+                  "category": "debuff",
+                  "potency": 6,
+                  "counter": 3
+                }
               ],
               "selfStatuses": [
-                { "id": "core:shield", "category": "buff", "potency": 10, "counter": 4 },
-                { "id": "core:blessing", "category": "buff", "potency": 4, "counter": 4 }
+                {
+                  "id": "core:shield",
+                  "category": "buff",
+                  "potency": 10,
+                  "counter": 4
+                },
+                {
+                  "id": "core:blessing",
+                  "category": "buff",
+                  "potency": 4,
+                  "counter": 4
+                }
               ],
-              "cost": { "statusId": "core:charge", "amount": 8 }
+              "cost": {
+                "statusId": "core:charge",
+                "amount": 8
+              }
             }
           }
         },
@@ -9349,12 +9665,28 @@
           "id": "elemental-explosion-emergency-earth",
           "event": "damage.received",
           "conditions": [
-            { "path": "defender.affinityElement", "op": "eq", "value": "earth" },
-            { "path": "defender.state", "op": "eq", "value": "alive" }
+            {
+              "path": "defender.affinityElement",
+              "op": "eq",
+              "value": "earth"
+            },
+            {
+              "path": "defender.state",
+              "op": "eq",
+              "value": "alive"
+            }
           ],
           "anyConditions": [
-            { "path": "defender.hpRatio", "op": "lte", "value": 0.3 },
-            { "path": "damageRatio", "op": "gte", "value": 0.2 }
+            {
+              "path": "defender.hpRatio",
+              "op": "lte",
+              "value": 0.3
+            },
+            {
+              "path": "damageRatio",
+              "op": "gte",
+              "value": 0.2
+            }
           ],
           "interactionId": "race:elemental:explosion-emergency",
           "potency": 1,
@@ -9365,13 +9697,31 @@
               "range": 1,
               "scope": "opposing_side",
               "statuses": [
-                { "id": "core:fragmentation", "category": "debuff", "potency": 6, "counter": 3 }
+                {
+                  "id": "core:fragmentation",
+                  "category": "debuff",
+                  "potency": 6,
+                  "counter": 3
+                }
               ],
               "selfStatuses": [
-                { "id": "core:shield", "category": "buff", "potency": 10, "counter": 4 },
-                { "id": "core:blessing", "category": "buff", "potency": 4, "counter": 4 }
+                {
+                  "id": "core:shield",
+                  "category": "buff",
+                  "potency": 10,
+                  "counter": 4
+                },
+                {
+                  "id": "core:blessing",
+                  "category": "buff",
+                  "potency": 4,
+                  "counter": 4
+                }
               ],
-              "cost": { "statusId": "core:charge", "amount": 8 }
+              "cost": {
+                "statusId": "core:charge",
+                "amount": 8
+              }
             }
           }
         },
@@ -9379,12 +9729,28 @@
           "id": "elemental-explosion-emergency-air",
           "event": "damage.received",
           "conditions": [
-            { "path": "defender.affinityElement", "op": "eq", "value": "air" },
-            { "path": "defender.state", "op": "eq", "value": "alive" }
+            {
+              "path": "defender.affinityElement",
+              "op": "eq",
+              "value": "air"
+            },
+            {
+              "path": "defender.state",
+              "op": "eq",
+              "value": "alive"
+            }
           ],
           "anyConditions": [
-            { "path": "defender.hpRatio", "op": "lte", "value": 0.3 },
-            { "path": "damageRatio", "op": "gte", "value": 0.2 }
+            {
+              "path": "defender.hpRatio",
+              "op": "lte",
+              "value": 0.3
+            },
+            {
+              "path": "damageRatio",
+              "op": "gte",
+              "value": 0.2
+            }
           ],
           "interactionId": "race:elemental:explosion-emergency",
           "potency": 1,
@@ -9395,13 +9761,31 @@
               "range": 1,
               "scope": "opposing_side",
               "statuses": [
-                { "id": "core:rupture", "category": "debuff", "potency": 0, "counter": 2 }
+                {
+                  "id": "core:rupture",
+                  "category": "debuff",
+                  "potency": 0,
+                  "counter": 2
+                }
               ],
               "selfStatuses": [
-                { "id": "core:shield", "category": "buff", "potency": 10, "counter": 4 },
-                { "id": "core:blessing", "category": "buff", "potency": 4, "counter": 4 }
+                {
+                  "id": "core:shield",
+                  "category": "buff",
+                  "potency": 10,
+                  "counter": 4
+                },
+                {
+                  "id": "core:blessing",
+                  "category": "buff",
+                  "potency": 4,
+                  "counter": 4
+                }
               ],
-              "cost": { "statusId": "core:charge", "amount": 8 }
+              "cost": {
+                "statusId": "core:charge",
+                "amount": 8
+              }
             }
           }
         },
@@ -9409,12 +9793,28 @@
           "id": "elemental-explosion-emergency-shadow",
           "event": "damage.received",
           "conditions": [
-            { "path": "defender.affinityElement", "op": "eq", "value": "shadow" },
-            { "path": "defender.state", "op": "eq", "value": "alive" }
+            {
+              "path": "defender.affinityElement",
+              "op": "eq",
+              "value": "shadow"
+            },
+            {
+              "path": "defender.state",
+              "op": "eq",
+              "value": "alive"
+            }
           ],
           "anyConditions": [
-            { "path": "defender.hpRatio", "op": "lte", "value": 0.3 },
-            { "path": "damageRatio", "op": "gte", "value": 0.2 }
+            {
+              "path": "defender.hpRatio",
+              "op": "lte",
+              "value": 0.3
+            },
+            {
+              "path": "damageRatio",
+              "op": "gte",
+              "value": 0.2
+            }
           ],
           "interactionId": "race:elemental:explosion-emergency",
           "potency": 1,
@@ -9425,13 +9825,31 @@
               "range": 1,
               "scope": "opposing_side",
               "statuses": [
-                { "id": "core:slowness", "category": "debuff", "potency": 6, "counter": 3 }
+                {
+                  "id": "core:slowness",
+                  "category": "debuff",
+                  "potency": 6,
+                  "counter": 3
+                }
               ],
               "selfStatuses": [
-                { "id": "core:shield", "category": "buff", "potency": 10, "counter": 4 },
-                { "id": "core:blessing", "category": "buff", "potency": 4, "counter": 4 }
+                {
+                  "id": "core:shield",
+                  "category": "buff",
+                  "potency": 10,
+                  "counter": 4
+                },
+                {
+                  "id": "core:blessing",
+                  "category": "buff",
+                  "potency": 4,
+                  "counter": 4
+                }
               ],
-              "cost": { "statusId": "core:charge", "amount": 8 }
+              "cost": {
+                "statusId": "core:charge",
+                "amount": 8
+              }
             }
           }
         },
@@ -9439,12 +9857,28 @@
           "id": "elemental-explosion-emergency-light",
           "event": "damage.received",
           "conditions": [
-            { "path": "defender.affinityElement", "op": "eq", "value": "light" },
-            { "path": "defender.state", "op": "eq", "value": "alive" }
+            {
+              "path": "defender.affinityElement",
+              "op": "eq",
+              "value": "light"
+            },
+            {
+              "path": "defender.state",
+              "op": "eq",
+              "value": "alive"
+            }
           ],
           "anyConditions": [
-            { "path": "defender.hpRatio", "op": "lte", "value": 0.3 },
-            { "path": "damageRatio", "op": "gte", "value": 0.2 }
+            {
+              "path": "defender.hpRatio",
+              "op": "lte",
+              "value": 0.3
+            },
+            {
+              "path": "damageRatio",
+              "op": "gte",
+              "value": 0.2
+            }
           ],
           "interactionId": "race:elemental:explosion-emergency",
           "potency": 1,
@@ -9455,13 +9889,31 @@
               "range": 1,
               "scope": "opposing_side",
               "statuses": [
-                { "id": "core:fragile", "category": "debuff", "potency": 4, "counter": 3 }
+                {
+                  "id": "core:fragile",
+                  "category": "debuff",
+                  "potency": 4,
+                  "counter": 3
+                }
               ],
               "selfStatuses": [
-                { "id": "core:shield", "category": "buff", "potency": 10, "counter": 4 },
-                { "id": "core:blessing", "category": "buff", "potency": 4, "counter": 4 }
+                {
+                  "id": "core:shield",
+                  "category": "buff",
+                  "potency": 10,
+                  "counter": 4
+                },
+                {
+                  "id": "core:blessing",
+                  "category": "buff",
+                  "potency": 4,
+                  "counter": 4
+                }
               ],
-              "cost": { "statusId": "core:charge", "amount": 8 }
+              "cost": {
+                "statusId": "core:charge",
+                "amount": 8
+              }
             }
           }
         },
@@ -9469,12 +9921,28 @@
           "id": "elemental-explosion-emergency-poison",
           "event": "damage.received",
           "conditions": [
-            { "path": "defender.affinityElement", "op": "eq", "value": "poison" },
-            { "path": "defender.state", "op": "eq", "value": "alive" }
+            {
+              "path": "defender.affinityElement",
+              "op": "eq",
+              "value": "poison"
+            },
+            {
+              "path": "defender.state",
+              "op": "eq",
+              "value": "alive"
+            }
           ],
           "anyConditions": [
-            { "path": "defender.hpRatio", "op": "lte", "value": 0.3 },
-            { "path": "damageRatio", "op": "gte", "value": 0.2 }
+            {
+              "path": "defender.hpRatio",
+              "op": "lte",
+              "value": 0.3
+            },
+            {
+              "path": "damageRatio",
+              "op": "gte",
+              "value": 0.2
+            }
           ],
           "interactionId": "race:elemental:explosion-emergency",
           "potency": 1,
@@ -9484,12 +9952,32 @@
             "value": {
               "range": 1,
               "scope": "opposing_side",
-              "statuses": [{ "id": "core:poison", "category": "dot", "potency": 15, "counter": 1 }],
-              "selfStatuses": [
-                { "id": "core:shield", "category": "buff", "potency": 10, "counter": 4 },
-                { "id": "core:blessing", "category": "buff", "potency": 4, "counter": 4 }
+              "statuses": [
+                {
+                  "id": "core:poison",
+                  "category": "dot",
+                  "potency": 15,
+                  "counter": 1
+                }
               ],
-              "cost": { "statusId": "core:charge", "amount": 8 }
+              "selfStatuses": [
+                {
+                  "id": "core:shield",
+                  "category": "buff",
+                  "potency": 10,
+                  "counter": 4
+                },
+                {
+                  "id": "core:blessing",
+                  "category": "buff",
+                  "potency": 4,
+                  "counter": 4
+                }
+              ],
+              "cost": {
+                "statusId": "core:charge",
+                "amount": 8
+              }
             }
           }
         },
@@ -9497,34 +9985,883 @@
           "id": "elemental-urban-resource-cost",
           "event": "environment.tick",
           "conditions": [
-            { "path": "environment.type", "op": "eq_any", "value": ["urban", "imperial-city"] }
+            {
+              "path": "environment.type",
+              "op": "eq_any",
+              "value": ["urban", "imperial-city", "city", "town", "village"]
+            }
           ],
           "interactionId": "race:elemental:urban-cost",
           "potency": 1,
           "priority": 10,
-          "effect": { "type": "environment_modifier", "value": { "resourceCostMultiplier": 2 } }
+          "effect": {
+            "type": "environment_modifier",
+            "value": {
+              "resourceCostMultiplier": 2
+            }
+          }
         },
         {
           "id": "elemental-enclosed-resource-cost",
           "event": "environment.tick",
           "conditions": [
-            { "path": "environment.type", "op": "eq_any", "value": ["cavern", "volcanic_cavern"] }
+            {
+              "path": "environment.type",
+              "op": "eq_any",
+              "value": ["cavern", "volcanic_cavern"]
+            }
           ],
           "interactionId": "race:elemental:enclosed-cost",
           "potency": 1,
           "priority": 10,
-          "effect": { "type": "environment_modifier", "value": { "resourceCostMultiplier": 2 } }
+          "effect": {
+            "type": "environment_modifier",
+            "value": {
+              "resourceCostMultiplier": 2
+            }
+          }
         },
         {
           "id": "elemental-explicit-enclosed-resource-cost",
           "event": "environment.tick",
           "conditions": [
-            { "path": "environment.hazards", "op": "includes", "value": "enclosed-space" }
+            {
+              "path": "environment.hazards",
+              "op": "includes",
+              "value": "enclosed-space"
+            }
           ],
           "interactionId": "race:elemental:explicit-enclosed-cost",
           "potency": 1,
           "priority": 10,
-          "effect": { "type": "environment_modifier", "value": { "resourceCostMultiplier": 2 } }
+          "effect": {
+            "type": "environment_modifier",
+            "value": {
+              "resourceCostMultiplier": 2
+            }
+          }
+        },
+        {
+          "id": "elemental-mix-stack-fire",
+          "event": "action.used",
+          "conditions": [
+            {
+              "path": "action.id",
+              "op": "eq",
+              "value": "race:elemental-mix-fire"
+            },
+            {
+              "path": "actor.affinityElement",
+              "op": "eq",
+              "value": "fire"
+            },
+            {
+              "path": "actor.effects",
+              "op": "includes_id",
+              "value": "core:burn"
+            }
+          ],
+          "anyConditions": [
+            {
+              "path": "actor.effects",
+              "op": "not_includes_id",
+              "value": "race:elemental-mix"
+            },
+            {
+              "path": "actor.statusPotencies.race:elemental-mix",
+              "op": "lt",
+              "value": 7
+            }
+          ],
+          "interactionId": "race:elemental:mix-stack",
+          "potency": 1,
+          "priority": 150,
+          "effect": {
+            "type": "status_stack",
+            "value": {
+              "status": {
+                "id": "race:elemental-mix",
+                "category": "buff",
+                "potency": 1,
+                "counter": 0,
+                "persistent": true,
+                "combatOnly": true
+              },
+              "potencyPerTrigger": 1,
+              "maximumPotency": 7,
+              "maximumPotencyPerSource": 7,
+              "sourcePath": "actor.id",
+              "skipInitialTurnEnd": true
+            }
+          }
+        },
+        {
+          "id": "elemental-mix-immunity-fire",
+          "event": "status.incoming",
+          "conditions": [
+            {
+              "path": "defender.affinityElement",
+              "op": "eq",
+              "value": "fire"
+            },
+            {
+              "path": "defender.effects",
+              "op": "includes_id",
+              "value": "race:elemental-mix"
+            },
+            {
+              "path": "status.id",
+              "op": "eq",
+              "value": "core:burn"
+            }
+          ],
+          "interactionId": "race:elemental:mix-origin-immunity",
+          "potency": 1,
+          "priority": 150,
+          "effect": {
+            "type": "status_immunity",
+            "value": "core:burn"
+          }
+        },
+        {
+          "id": "elemental-mix-cleanup-fire",
+          "event": "status.removed",
+          "conditions": [
+            {
+              "path": "actor.affinityElement",
+              "op": "eq",
+              "value": "fire"
+            },
+            {
+              "path": "actor.effects",
+              "op": "includes_id",
+              "value": "race:elemental-mix"
+            },
+            {
+              "path": "status.id",
+              "op": "eq",
+              "value": "core:burn"
+            }
+          ],
+          "interactionId": "race:elemental:mix-ends-with-origin",
+          "potency": 1,
+          "priority": 150,
+          "effect": {
+            "type": "status_remove",
+            "value": {
+              "target": "owner",
+              "statusId": "race:elemental-mix"
+            }
+          }
+        },
+        {
+          "id": "elemental-mix-stack-water",
+          "event": "action.used",
+          "conditions": [
+            {
+              "path": "action.id",
+              "op": "eq",
+              "value": "race:elemental-mix-water"
+            },
+            {
+              "path": "actor.affinityElement",
+              "op": "eq",
+              "value": "water"
+            },
+            {
+              "path": "actor.effects",
+              "op": "includes_id",
+              "value": "core:confusion"
+            }
+          ],
+          "anyConditions": [
+            {
+              "path": "actor.effects",
+              "op": "not_includes_id",
+              "value": "race:elemental-mix"
+            },
+            {
+              "path": "actor.statusPotencies.race:elemental-mix",
+              "op": "lt",
+              "value": 7
+            }
+          ],
+          "interactionId": "race:elemental:mix-stack",
+          "potency": 1,
+          "priority": 150,
+          "effect": {
+            "type": "status_stack",
+            "value": {
+              "status": {
+                "id": "race:elemental-mix",
+                "category": "buff",
+                "potency": 1,
+                "counter": 0,
+                "persistent": true,
+                "combatOnly": true
+              },
+              "potencyPerTrigger": 1,
+              "maximumPotency": 7,
+              "maximumPotencyPerSource": 7,
+              "sourcePath": "actor.id",
+              "skipInitialTurnEnd": true
+            }
+          }
+        },
+        {
+          "id": "elemental-mix-immunity-water",
+          "event": "status.incoming",
+          "conditions": [
+            {
+              "path": "defender.affinityElement",
+              "op": "eq",
+              "value": "water"
+            },
+            {
+              "path": "defender.effects",
+              "op": "includes_id",
+              "value": "race:elemental-mix"
+            },
+            {
+              "path": "status.id",
+              "op": "eq",
+              "value": "core:confusion"
+            }
+          ],
+          "interactionId": "race:elemental:mix-origin-immunity",
+          "potency": 1,
+          "priority": 150,
+          "effect": {
+            "type": "status_immunity",
+            "value": "core:confusion"
+          }
+        },
+        {
+          "id": "elemental-mix-cleanup-water",
+          "event": "status.removed",
+          "conditions": [
+            {
+              "path": "actor.affinityElement",
+              "op": "eq",
+              "value": "water"
+            },
+            {
+              "path": "actor.effects",
+              "op": "includes_id",
+              "value": "race:elemental-mix"
+            },
+            {
+              "path": "status.id",
+              "op": "eq",
+              "value": "core:confusion"
+            }
+          ],
+          "interactionId": "race:elemental:mix-ends-with-origin",
+          "potency": 1,
+          "priority": 150,
+          "effect": {
+            "type": "status_remove",
+            "value": {
+              "target": "owner",
+              "statusId": "race:elemental-mix"
+            }
+          }
+        },
+        {
+          "id": "elemental-mix-stack-earth",
+          "event": "action.used",
+          "conditions": [
+            {
+              "path": "action.id",
+              "op": "eq",
+              "value": "race:elemental-mix-earth"
+            },
+            {
+              "path": "actor.affinityElement",
+              "op": "eq",
+              "value": "earth"
+            },
+            {
+              "path": "actor.effects",
+              "op": "includes_id",
+              "value": "core:fragmentation"
+            }
+          ],
+          "anyConditions": [
+            {
+              "path": "actor.effects",
+              "op": "not_includes_id",
+              "value": "race:elemental-mix"
+            },
+            {
+              "path": "actor.statusPotencies.race:elemental-mix",
+              "op": "lt",
+              "value": 7
+            }
+          ],
+          "interactionId": "race:elemental:mix-stack",
+          "potency": 1,
+          "priority": 150,
+          "effect": {
+            "type": "status_stack",
+            "value": {
+              "status": {
+                "id": "race:elemental-mix",
+                "category": "buff",
+                "potency": 1,
+                "counter": 0,
+                "persistent": true,
+                "combatOnly": true
+              },
+              "potencyPerTrigger": 1,
+              "maximumPotency": 7,
+              "maximumPotencyPerSource": 7,
+              "sourcePath": "actor.id",
+              "skipInitialTurnEnd": true
+            }
+          }
+        },
+        {
+          "id": "elemental-mix-immunity-earth",
+          "event": "status.incoming",
+          "conditions": [
+            {
+              "path": "defender.affinityElement",
+              "op": "eq",
+              "value": "earth"
+            },
+            {
+              "path": "defender.effects",
+              "op": "includes_id",
+              "value": "race:elemental-mix"
+            },
+            {
+              "path": "status.id",
+              "op": "eq",
+              "value": "core:fragmentation"
+            }
+          ],
+          "interactionId": "race:elemental:mix-origin-immunity",
+          "potency": 1,
+          "priority": 150,
+          "effect": {
+            "type": "status_immunity",
+            "value": "core:fragmentation"
+          }
+        },
+        {
+          "id": "elemental-mix-cleanup-earth",
+          "event": "status.removed",
+          "conditions": [
+            {
+              "path": "actor.affinityElement",
+              "op": "eq",
+              "value": "earth"
+            },
+            {
+              "path": "actor.effects",
+              "op": "includes_id",
+              "value": "race:elemental-mix"
+            },
+            {
+              "path": "status.id",
+              "op": "eq",
+              "value": "core:fragmentation"
+            }
+          ],
+          "interactionId": "race:elemental:mix-ends-with-origin",
+          "potency": 1,
+          "priority": 150,
+          "effect": {
+            "type": "status_remove",
+            "value": {
+              "target": "owner",
+              "statusId": "race:elemental-mix"
+            }
+          }
+        },
+        {
+          "id": "elemental-mix-stack-air",
+          "event": "action.used",
+          "conditions": [
+            {
+              "path": "action.id",
+              "op": "eq",
+              "value": "race:elemental-mix-air"
+            },
+            {
+              "path": "actor.affinityElement",
+              "op": "eq",
+              "value": "air"
+            },
+            {
+              "path": "actor.effects",
+              "op": "includes_id",
+              "value": "core:rupture"
+            }
+          ],
+          "anyConditions": [
+            {
+              "path": "actor.effects",
+              "op": "not_includes_id",
+              "value": "race:elemental-mix"
+            },
+            {
+              "path": "actor.statusPotencies.race:elemental-mix",
+              "op": "lt",
+              "value": 7
+            }
+          ],
+          "interactionId": "race:elemental:mix-stack",
+          "potency": 1,
+          "priority": 150,
+          "effect": {
+            "type": "status_stack",
+            "value": {
+              "status": {
+                "id": "race:elemental-mix",
+                "category": "buff",
+                "potency": 1,
+                "counter": 0,
+                "persistent": true,
+                "combatOnly": true
+              },
+              "potencyPerTrigger": 1,
+              "maximumPotency": 7,
+              "maximumPotencyPerSource": 7,
+              "sourcePath": "actor.id",
+              "skipInitialTurnEnd": true
+            }
+          }
+        },
+        {
+          "id": "elemental-mix-immunity-air",
+          "event": "status.incoming",
+          "conditions": [
+            {
+              "path": "defender.affinityElement",
+              "op": "eq",
+              "value": "air"
+            },
+            {
+              "path": "defender.effects",
+              "op": "includes_id",
+              "value": "race:elemental-mix"
+            },
+            {
+              "path": "status.id",
+              "op": "eq",
+              "value": "core:rupture"
+            }
+          ],
+          "interactionId": "race:elemental:mix-origin-immunity",
+          "potency": 1,
+          "priority": 150,
+          "effect": {
+            "type": "status_immunity",
+            "value": "core:rupture"
+          }
+        },
+        {
+          "id": "elemental-mix-cleanup-air",
+          "event": "status.removed",
+          "conditions": [
+            {
+              "path": "actor.affinityElement",
+              "op": "eq",
+              "value": "air"
+            },
+            {
+              "path": "actor.effects",
+              "op": "includes_id",
+              "value": "race:elemental-mix"
+            },
+            {
+              "path": "status.id",
+              "op": "eq",
+              "value": "core:rupture"
+            }
+          ],
+          "interactionId": "race:elemental:mix-ends-with-origin",
+          "potency": 1,
+          "priority": 150,
+          "effect": {
+            "type": "status_remove",
+            "value": {
+              "target": "owner",
+              "statusId": "race:elemental-mix"
+            }
+          }
+        },
+        {
+          "id": "elemental-mix-stack-shadow",
+          "event": "action.used",
+          "conditions": [
+            {
+              "path": "action.id",
+              "op": "eq",
+              "value": "race:elemental-mix-shadow"
+            },
+            {
+              "path": "actor.affinityElement",
+              "op": "eq",
+              "value": "shadow"
+            },
+            {
+              "path": "actor.effects",
+              "op": "includes_id",
+              "value": "core:slowness"
+            }
+          ],
+          "anyConditions": [
+            {
+              "path": "actor.effects",
+              "op": "not_includes_id",
+              "value": "race:elemental-mix"
+            },
+            {
+              "path": "actor.statusPotencies.race:elemental-mix",
+              "op": "lt",
+              "value": 7
+            }
+          ],
+          "interactionId": "race:elemental:mix-stack",
+          "potency": 1,
+          "priority": 150,
+          "effect": {
+            "type": "status_stack",
+            "value": {
+              "status": {
+                "id": "race:elemental-mix",
+                "category": "buff",
+                "potency": 1,
+                "counter": 0,
+                "persistent": true,
+                "combatOnly": true
+              },
+              "potencyPerTrigger": 1,
+              "maximumPotency": 7,
+              "maximumPotencyPerSource": 7,
+              "sourcePath": "actor.id",
+              "skipInitialTurnEnd": true
+            }
+          }
+        },
+        {
+          "id": "elemental-mix-immunity-shadow",
+          "event": "status.incoming",
+          "conditions": [
+            {
+              "path": "defender.affinityElement",
+              "op": "eq",
+              "value": "shadow"
+            },
+            {
+              "path": "defender.effects",
+              "op": "includes_id",
+              "value": "race:elemental-mix"
+            },
+            {
+              "path": "status.id",
+              "op": "eq",
+              "value": "core:slowness"
+            }
+          ],
+          "interactionId": "race:elemental:mix-origin-immunity",
+          "potency": 1,
+          "priority": 150,
+          "effect": {
+            "type": "status_immunity",
+            "value": "core:slowness"
+          }
+        },
+        {
+          "id": "elemental-mix-cleanup-shadow",
+          "event": "status.removed",
+          "conditions": [
+            {
+              "path": "actor.affinityElement",
+              "op": "eq",
+              "value": "shadow"
+            },
+            {
+              "path": "actor.effects",
+              "op": "includes_id",
+              "value": "race:elemental-mix"
+            },
+            {
+              "path": "status.id",
+              "op": "eq",
+              "value": "core:slowness"
+            }
+          ],
+          "interactionId": "race:elemental:mix-ends-with-origin",
+          "potency": 1,
+          "priority": 150,
+          "effect": {
+            "type": "status_remove",
+            "value": {
+              "target": "owner",
+              "statusId": "race:elemental-mix"
+            }
+          }
+        },
+        {
+          "id": "elemental-mix-stack-light",
+          "event": "action.used",
+          "conditions": [
+            {
+              "path": "action.id",
+              "op": "eq",
+              "value": "race:elemental-mix-light"
+            },
+            {
+              "path": "actor.affinityElement",
+              "op": "eq",
+              "value": "light"
+            },
+            {
+              "path": "actor.effects",
+              "op": "includes_id",
+              "value": "core:fragile"
+            }
+          ],
+          "anyConditions": [
+            {
+              "path": "actor.effects",
+              "op": "not_includes_id",
+              "value": "race:elemental-mix"
+            },
+            {
+              "path": "actor.statusPotencies.race:elemental-mix",
+              "op": "lt",
+              "value": 7
+            }
+          ],
+          "interactionId": "race:elemental:mix-stack",
+          "potency": 1,
+          "priority": 150,
+          "effect": {
+            "type": "status_stack",
+            "value": {
+              "status": {
+                "id": "race:elemental-mix",
+                "category": "buff",
+                "potency": 1,
+                "counter": 0,
+                "persistent": true,
+                "combatOnly": true
+              },
+              "potencyPerTrigger": 1,
+              "maximumPotency": 7,
+              "maximumPotencyPerSource": 7,
+              "sourcePath": "actor.id",
+              "skipInitialTurnEnd": true
+            }
+          }
+        },
+        {
+          "id": "elemental-mix-immunity-light",
+          "event": "status.incoming",
+          "conditions": [
+            {
+              "path": "defender.affinityElement",
+              "op": "eq",
+              "value": "light"
+            },
+            {
+              "path": "defender.effects",
+              "op": "includes_id",
+              "value": "race:elemental-mix"
+            },
+            {
+              "path": "status.id",
+              "op": "eq",
+              "value": "core:fragile"
+            }
+          ],
+          "interactionId": "race:elemental:mix-origin-immunity",
+          "potency": 1,
+          "priority": 150,
+          "effect": {
+            "type": "status_immunity",
+            "value": "core:fragile"
+          }
+        },
+        {
+          "id": "elemental-mix-cleanup-light",
+          "event": "status.removed",
+          "conditions": [
+            {
+              "path": "actor.affinityElement",
+              "op": "eq",
+              "value": "light"
+            },
+            {
+              "path": "actor.effects",
+              "op": "includes_id",
+              "value": "race:elemental-mix"
+            },
+            {
+              "path": "status.id",
+              "op": "eq",
+              "value": "core:fragile"
+            }
+          ],
+          "interactionId": "race:elemental:mix-ends-with-origin",
+          "potency": 1,
+          "priority": 150,
+          "effect": {
+            "type": "status_remove",
+            "value": {
+              "target": "owner",
+              "statusId": "race:elemental-mix"
+            }
+          }
+        },
+        {
+          "id": "elemental-mix-stack-poison",
+          "event": "action.used",
+          "conditions": [
+            {
+              "path": "action.id",
+              "op": "eq",
+              "value": "race:elemental-mix-poison"
+            },
+            {
+              "path": "actor.affinityElement",
+              "op": "eq",
+              "value": "poison"
+            },
+            {
+              "path": "actor.effects",
+              "op": "includes_id",
+              "value": "core:poison"
+            }
+          ],
+          "anyConditions": [
+            {
+              "path": "actor.effects",
+              "op": "not_includes_id",
+              "value": "race:elemental-mix"
+            },
+            {
+              "path": "actor.statusPotencies.race:elemental-mix",
+              "op": "lt",
+              "value": 7
+            }
+          ],
+          "interactionId": "race:elemental:mix-stack",
+          "potency": 1,
+          "priority": 150,
+          "effect": {
+            "type": "status_stack",
+            "value": {
+              "status": {
+                "id": "race:elemental-mix",
+                "category": "buff",
+                "potency": 1,
+                "counter": 0,
+                "persistent": true,
+                "combatOnly": true
+              },
+              "potencyPerTrigger": 1,
+              "maximumPotency": 7,
+              "maximumPotencyPerSource": 7,
+              "sourcePath": "actor.id",
+              "skipInitialTurnEnd": true
+            }
+          }
+        },
+        {
+          "id": "elemental-mix-immunity-poison",
+          "event": "status.incoming",
+          "conditions": [
+            {
+              "path": "defender.affinityElement",
+              "op": "eq",
+              "value": "poison"
+            },
+            {
+              "path": "defender.effects",
+              "op": "includes_id",
+              "value": "race:elemental-mix"
+            },
+            {
+              "path": "status.id",
+              "op": "eq",
+              "value": "core:poison"
+            }
+          ],
+          "interactionId": "race:elemental:mix-origin-immunity",
+          "potency": 1,
+          "priority": 150,
+          "effect": {
+            "type": "status_immunity",
+            "value": "core:poison"
+          }
+        },
+        {
+          "id": "elemental-mix-cleanup-poison",
+          "event": "status.removed",
+          "conditions": [
+            {
+              "path": "actor.affinityElement",
+              "op": "eq",
+              "value": "poison"
+            },
+            {
+              "path": "actor.effects",
+              "op": "includes_id",
+              "value": "race:elemental-mix"
+            },
+            {
+              "path": "status.id",
+              "op": "eq",
+              "value": "core:poison"
+            }
+          ],
+          "interactionId": "race:elemental:mix-ends-with-origin",
+          "potency": 1,
+          "priority": 150,
+          "effect": {
+            "type": "status_remove",
+            "value": {
+              "target": "owner",
+              "statusId": "race:elemental-mix"
+            }
+          }
+        },
+        {
+          "id": "elemental-dark-resource-cost",
+          "event": "environment.tick",
+          "conditions": [],
+          "anyConditions": [
+            {
+              "path": "environment.hazard",
+              "op": "eq",
+              "value": "darkness"
+            },
+            {
+              "path": "environment.hazards",
+              "op": "includes",
+              "value": "darkness"
+            },
+            {
+              "path": "environment.type",
+              "op": "eq_any",
+              "value": ["dark", "dark-place", "darkness"]
+            }
+          ],
+          "interactionId": "race:elemental:dark-cost",
+          "potency": 1,
+          "priority": 10,
+          "effect": {
+            "type": "environment_modifier",
+            "value": {
+              "resourceCostMultiplier": 2
+            }
+          }
         }
       ],
       "interactions": [
@@ -9551,6 +10888,26 @@
         {
           "id": "explicit-enclosed-cost",
           "counterplay": "Espaços marcados como fechados dobram o custo das ações energéticas do Elemental."
+        },
+        {
+          "id": "race:elemental:mix-stack",
+          "counterplay": "Quebre o debuff de origem ou esgote as Cargas do Elemental para encerrar o Mix."
+        },
+        {
+          "id": "race:elemental:mix-origin-immunity",
+          "counterplay": "Use outro estado: o Elemental só fica imune ao debuff de sua própria origem durante o Mix."
+        },
+        {
+          "id": "race:elemental:mix-ends-with-origin",
+          "counterplay": "Remova o debuff de origem para encerrar imediatamente o Mix Elemental."
+        },
+        {
+          "id": "race:elemental:dark-cost",
+          "counterplay": "A luz natural remove o multiplicador de custo de um local declarado escuro."
+        },
+        {
+          "id": "mix-origin",
+          "counterplay": "Remova ou evite o debuff de origem para impedir Mix Elemental."
         }
       ],
       "requirements": [],
@@ -9754,6 +11111,335 @@
         ]
       },
       {
+        "id": "race:elemental-mix-fire",
+        "name": "Mix Elemental: Fogo",
+        "description": "Quando estiver sob core:burn, gasta 12 Cargas para iniciar ou elevar Mix Elemental em 1 Potência até 7/1. Cada Potência aumenta Força, Velocidade e dano mágico em 10%; a manutenção custa 2 Cargas por turno.",
+        "origin": {
+          "kind": "race",
+          "id": "elemental"
+        },
+        "kind": "support",
+        "target": "self",
+        "intervalMs": 1000,
+        "accuracy": 1,
+        "statusCost": {
+          "statusId": "core:charge",
+          "amount": 12
+        },
+        "properties": ["racial", "energy", "elemental-mix"],
+        "requirements": [
+          {
+            "path": "actor.affinityElement",
+            "operator": "eq",
+            "value": "fire"
+          },
+          {
+            "path": "actor.effects",
+            "operator": "includes_id",
+            "value": "core:burn"
+          },
+          {
+            "path": "actor.statusPotencies.core:charge",
+            "operator": "gte",
+            "value": 12
+          }
+        ],
+        "requirementsAny": [
+          {
+            "path": "actor.effects",
+            "operator": "not_includes_id",
+            "value": "race:elemental-mix"
+          },
+          {
+            "path": "actor.statusPotencies.race:elemental-mix",
+            "operator": "lt",
+            "value": 7
+          }
+        ]
+      },
+      {
+        "id": "race:elemental-mix-water",
+        "name": "Mix Elemental: Água",
+        "description": "Quando estiver sob core:confusion, gasta 12 Cargas para iniciar ou elevar Mix Elemental em 1 Potência até 7/1. Cada Potência aumenta Força, Velocidade e dano mágico em 10%; a manutenção custa 2 Cargas por turno.",
+        "origin": {
+          "kind": "race",
+          "id": "elemental"
+        },
+        "kind": "support",
+        "target": "self",
+        "intervalMs": 1000,
+        "accuracy": 1,
+        "statusCost": {
+          "statusId": "core:charge",
+          "amount": 12
+        },
+        "properties": ["racial", "energy", "elemental-mix"],
+        "requirements": [
+          {
+            "path": "actor.affinityElement",
+            "operator": "eq",
+            "value": "water"
+          },
+          {
+            "path": "actor.effects",
+            "operator": "includes_id",
+            "value": "core:confusion"
+          },
+          {
+            "path": "actor.statusPotencies.core:charge",
+            "operator": "gte",
+            "value": 12
+          }
+        ],
+        "requirementsAny": [
+          {
+            "path": "actor.effects",
+            "operator": "not_includes_id",
+            "value": "race:elemental-mix"
+          },
+          {
+            "path": "actor.statusPotencies.race:elemental-mix",
+            "operator": "lt",
+            "value": 7
+          }
+        ]
+      },
+      {
+        "id": "race:elemental-mix-earth",
+        "name": "Mix Elemental: Terra",
+        "description": "Quando estiver sob core:fragmentation, gasta 12 Cargas para iniciar ou elevar Mix Elemental em 1 Potência até 7/1. Cada Potência aumenta Força, Velocidade e dano mágico em 10%; a manutenção custa 2 Cargas por turno.",
+        "origin": {
+          "kind": "race",
+          "id": "elemental"
+        },
+        "kind": "support",
+        "target": "self",
+        "intervalMs": 1000,
+        "accuracy": 1,
+        "statusCost": {
+          "statusId": "core:charge",
+          "amount": 12
+        },
+        "properties": ["racial", "energy", "elemental-mix"],
+        "requirements": [
+          {
+            "path": "actor.affinityElement",
+            "operator": "eq",
+            "value": "earth"
+          },
+          {
+            "path": "actor.effects",
+            "operator": "includes_id",
+            "value": "core:fragmentation"
+          },
+          {
+            "path": "actor.statusPotencies.core:charge",
+            "operator": "gte",
+            "value": 12
+          }
+        ],
+        "requirementsAny": [
+          {
+            "path": "actor.effects",
+            "operator": "not_includes_id",
+            "value": "race:elemental-mix"
+          },
+          {
+            "path": "actor.statusPotencies.race:elemental-mix",
+            "operator": "lt",
+            "value": 7
+          }
+        ]
+      },
+      {
+        "id": "race:elemental-mix-air",
+        "name": "Mix Elemental: Ar/Vento",
+        "description": "Quando estiver sob core:rupture, gasta 12 Cargas para iniciar ou elevar Mix Elemental em 1 Potência até 7/1. Cada Potência aumenta Força, Velocidade e dano mágico em 10%; a manutenção custa 2 Cargas por turno.",
+        "origin": {
+          "kind": "race",
+          "id": "elemental"
+        },
+        "kind": "support",
+        "target": "self",
+        "intervalMs": 1000,
+        "accuracy": 1,
+        "statusCost": {
+          "statusId": "core:charge",
+          "amount": 12
+        },
+        "properties": ["racial", "energy", "elemental-mix"],
+        "requirements": [
+          {
+            "path": "actor.affinityElement",
+            "operator": "eq",
+            "value": "air"
+          },
+          {
+            "path": "actor.effects",
+            "operator": "includes_id",
+            "value": "core:rupture"
+          },
+          {
+            "path": "actor.statusPotencies.core:charge",
+            "operator": "gte",
+            "value": 12
+          }
+        ],
+        "requirementsAny": [
+          {
+            "path": "actor.effects",
+            "operator": "not_includes_id",
+            "value": "race:elemental-mix"
+          },
+          {
+            "path": "actor.statusPotencies.race:elemental-mix",
+            "operator": "lt",
+            "value": 7
+          }
+        ]
+      },
+      {
+        "id": "race:elemental-mix-shadow",
+        "name": "Mix Elemental: Sombra",
+        "description": "Quando estiver sob core:slowness, gasta 12 Cargas para iniciar ou elevar Mix Elemental em 1 Potência até 7/1. Cada Potência aumenta Força, Velocidade e dano mágico em 10%; a manutenção custa 2 Cargas por turno.",
+        "origin": {
+          "kind": "race",
+          "id": "elemental"
+        },
+        "kind": "support",
+        "target": "self",
+        "intervalMs": 1000,
+        "accuracy": 1,
+        "statusCost": {
+          "statusId": "core:charge",
+          "amount": 12
+        },
+        "properties": ["racial", "energy", "elemental-mix"],
+        "requirements": [
+          {
+            "path": "actor.affinityElement",
+            "operator": "eq",
+            "value": "shadow"
+          },
+          {
+            "path": "actor.effects",
+            "operator": "includes_id",
+            "value": "core:slowness"
+          },
+          {
+            "path": "actor.statusPotencies.core:charge",
+            "operator": "gte",
+            "value": 12
+          }
+        ],
+        "requirementsAny": [
+          {
+            "path": "actor.effects",
+            "operator": "not_includes_id",
+            "value": "race:elemental-mix"
+          },
+          {
+            "path": "actor.statusPotencies.race:elemental-mix",
+            "operator": "lt",
+            "value": 7
+          }
+        ]
+      },
+      {
+        "id": "race:elemental-mix-light",
+        "name": "Mix Elemental: Luz",
+        "description": "Quando estiver sob core:fragile, gasta 12 Cargas para iniciar ou elevar Mix Elemental em 1 Potência até 7/1. Cada Potência aumenta Força, Velocidade e dano mágico em 10%; a manutenção custa 2 Cargas por turno.",
+        "origin": {
+          "kind": "race",
+          "id": "elemental"
+        },
+        "kind": "support",
+        "target": "self",
+        "intervalMs": 1000,
+        "accuracy": 1,
+        "statusCost": {
+          "statusId": "core:charge",
+          "amount": 12
+        },
+        "properties": ["racial", "energy", "elemental-mix"],
+        "requirements": [
+          {
+            "path": "actor.affinityElement",
+            "operator": "eq",
+            "value": "light"
+          },
+          {
+            "path": "actor.effects",
+            "operator": "includes_id",
+            "value": "core:fragile"
+          },
+          {
+            "path": "actor.statusPotencies.core:charge",
+            "operator": "gte",
+            "value": 12
+          }
+        ],
+        "requirementsAny": [
+          {
+            "path": "actor.effects",
+            "operator": "not_includes_id",
+            "value": "race:elemental-mix"
+          },
+          {
+            "path": "actor.statusPotencies.race:elemental-mix",
+            "operator": "lt",
+            "value": 7
+          }
+        ]
+      },
+      {
+        "id": "race:elemental-mix-poison",
+        "name": "Mix Elemental: Veneno",
+        "description": "Quando estiver sob core:poison, gasta 12 Cargas para iniciar ou elevar Mix Elemental em 1 Potência até 7/1. Cada Potência aumenta Força, Velocidade e dano mágico em 10%; a manutenção custa 2 Cargas por turno.",
+        "origin": {
+          "kind": "race",
+          "id": "elemental"
+        },
+        "kind": "support",
+        "target": "self",
+        "intervalMs": 1000,
+        "accuracy": 1,
+        "statusCost": {
+          "statusId": "core:charge",
+          "amount": 12
+        },
+        "properties": ["racial", "energy", "elemental-mix"],
+        "requirements": [
+          {
+            "path": "actor.affinityElement",
+            "operator": "eq",
+            "value": "poison"
+          },
+          {
+            "path": "actor.effects",
+            "operator": "includes_id",
+            "value": "core:poison"
+          },
+          {
+            "path": "actor.statusPotencies.core:charge",
+            "operator": "gte",
+            "value": 12
+          }
+        ],
+        "requirementsAny": [
+          {
+            "path": "actor.effects",
+            "operator": "not_includes_id",
+            "value": "race:elemental-mix"
+          },
+          {
+            "path": "actor.statusPotencies.race:elemental-mix",
+            "operator": "lt",
+            "value": 7
+          }
+        ]
+      },
+      {
         "id": "race:elemental-body-shield",
         "name": "Corpo Elementar: Escudo",
         "description": "Gasta duas Bençãos para criar Escudo 4/2 quando o HP chega a metade ou menos.",
@@ -9923,6 +11609,370 @@
               "value": "core:protection"
             }
           ]
+        },
+        {
+          "actionId": "race:elemental-mix-fire",
+          "priority": 150,
+          "conditions": [
+            {
+              "path": "actor.affinityElement",
+              "operator": "eq",
+              "value": "fire"
+            },
+            {
+              "path": "actor.effects",
+              "operator": "includes_id",
+              "value": "core:burn"
+            },
+            {
+              "path": "actor.statusPotencies.core:charge",
+              "operator": "gte",
+              "value": 12
+            },
+            {
+              "path": "actor.effects",
+              "operator": "not_includes_id",
+              "value": "race:elemental-mix"
+            }
+          ]
+        },
+        {
+          "actionId": "race:elemental-mix-fire",
+          "priority": 150,
+          "conditions": [
+            {
+              "path": "actor.affinityElement",
+              "operator": "eq",
+              "value": "fire"
+            },
+            {
+              "path": "actor.effects",
+              "operator": "includes_id",
+              "value": "core:burn"
+            },
+            {
+              "path": "actor.statusPotencies.core:charge",
+              "operator": "gte",
+              "value": 12
+            },
+            {
+              "path": "actor.statusPotencies.race:elemental-mix",
+              "operator": "lt",
+              "value": 7
+            }
+          ]
+        },
+        {
+          "actionId": "race:elemental-mix-water",
+          "priority": 150,
+          "conditions": [
+            {
+              "path": "actor.affinityElement",
+              "operator": "eq",
+              "value": "water"
+            },
+            {
+              "path": "actor.effects",
+              "operator": "includes_id",
+              "value": "core:confusion"
+            },
+            {
+              "path": "actor.statusPotencies.core:charge",
+              "operator": "gte",
+              "value": 12
+            },
+            {
+              "path": "actor.effects",
+              "operator": "not_includes_id",
+              "value": "race:elemental-mix"
+            }
+          ]
+        },
+        {
+          "actionId": "race:elemental-mix-water",
+          "priority": 150,
+          "conditions": [
+            {
+              "path": "actor.affinityElement",
+              "operator": "eq",
+              "value": "water"
+            },
+            {
+              "path": "actor.effects",
+              "operator": "includes_id",
+              "value": "core:confusion"
+            },
+            {
+              "path": "actor.statusPotencies.core:charge",
+              "operator": "gte",
+              "value": 12
+            },
+            {
+              "path": "actor.statusPotencies.race:elemental-mix",
+              "operator": "lt",
+              "value": 7
+            }
+          ]
+        },
+        {
+          "actionId": "race:elemental-mix-earth",
+          "priority": 150,
+          "conditions": [
+            {
+              "path": "actor.affinityElement",
+              "operator": "eq",
+              "value": "earth"
+            },
+            {
+              "path": "actor.effects",
+              "operator": "includes_id",
+              "value": "core:fragmentation"
+            },
+            {
+              "path": "actor.statusPotencies.core:charge",
+              "operator": "gte",
+              "value": 12
+            },
+            {
+              "path": "actor.effects",
+              "operator": "not_includes_id",
+              "value": "race:elemental-mix"
+            }
+          ]
+        },
+        {
+          "actionId": "race:elemental-mix-earth",
+          "priority": 150,
+          "conditions": [
+            {
+              "path": "actor.affinityElement",
+              "operator": "eq",
+              "value": "earth"
+            },
+            {
+              "path": "actor.effects",
+              "operator": "includes_id",
+              "value": "core:fragmentation"
+            },
+            {
+              "path": "actor.statusPotencies.core:charge",
+              "operator": "gte",
+              "value": 12
+            },
+            {
+              "path": "actor.statusPotencies.race:elemental-mix",
+              "operator": "lt",
+              "value": 7
+            }
+          ]
+        },
+        {
+          "actionId": "race:elemental-mix-air",
+          "priority": 150,
+          "conditions": [
+            {
+              "path": "actor.affinityElement",
+              "operator": "eq",
+              "value": "air"
+            },
+            {
+              "path": "actor.effects",
+              "operator": "includes_id",
+              "value": "core:rupture"
+            },
+            {
+              "path": "actor.statusPotencies.core:charge",
+              "operator": "gte",
+              "value": 12
+            },
+            {
+              "path": "actor.effects",
+              "operator": "not_includes_id",
+              "value": "race:elemental-mix"
+            }
+          ]
+        },
+        {
+          "actionId": "race:elemental-mix-air",
+          "priority": 150,
+          "conditions": [
+            {
+              "path": "actor.affinityElement",
+              "operator": "eq",
+              "value": "air"
+            },
+            {
+              "path": "actor.effects",
+              "operator": "includes_id",
+              "value": "core:rupture"
+            },
+            {
+              "path": "actor.statusPotencies.core:charge",
+              "operator": "gte",
+              "value": 12
+            },
+            {
+              "path": "actor.statusPotencies.race:elemental-mix",
+              "operator": "lt",
+              "value": 7
+            }
+          ]
+        },
+        {
+          "actionId": "race:elemental-mix-shadow",
+          "priority": 150,
+          "conditions": [
+            {
+              "path": "actor.affinityElement",
+              "operator": "eq",
+              "value": "shadow"
+            },
+            {
+              "path": "actor.effects",
+              "operator": "includes_id",
+              "value": "core:slowness"
+            },
+            {
+              "path": "actor.statusPotencies.core:charge",
+              "operator": "gte",
+              "value": 12
+            },
+            {
+              "path": "actor.effects",
+              "operator": "not_includes_id",
+              "value": "race:elemental-mix"
+            }
+          ]
+        },
+        {
+          "actionId": "race:elemental-mix-shadow",
+          "priority": 150,
+          "conditions": [
+            {
+              "path": "actor.affinityElement",
+              "operator": "eq",
+              "value": "shadow"
+            },
+            {
+              "path": "actor.effects",
+              "operator": "includes_id",
+              "value": "core:slowness"
+            },
+            {
+              "path": "actor.statusPotencies.core:charge",
+              "operator": "gte",
+              "value": 12
+            },
+            {
+              "path": "actor.statusPotencies.race:elemental-mix",
+              "operator": "lt",
+              "value": 7
+            }
+          ]
+        },
+        {
+          "actionId": "race:elemental-mix-light",
+          "priority": 150,
+          "conditions": [
+            {
+              "path": "actor.affinityElement",
+              "operator": "eq",
+              "value": "light"
+            },
+            {
+              "path": "actor.effects",
+              "operator": "includes_id",
+              "value": "core:fragile"
+            },
+            {
+              "path": "actor.statusPotencies.core:charge",
+              "operator": "gte",
+              "value": 12
+            },
+            {
+              "path": "actor.effects",
+              "operator": "not_includes_id",
+              "value": "race:elemental-mix"
+            }
+          ]
+        },
+        {
+          "actionId": "race:elemental-mix-light",
+          "priority": 150,
+          "conditions": [
+            {
+              "path": "actor.affinityElement",
+              "operator": "eq",
+              "value": "light"
+            },
+            {
+              "path": "actor.effects",
+              "operator": "includes_id",
+              "value": "core:fragile"
+            },
+            {
+              "path": "actor.statusPotencies.core:charge",
+              "operator": "gte",
+              "value": 12
+            },
+            {
+              "path": "actor.statusPotencies.race:elemental-mix",
+              "operator": "lt",
+              "value": 7
+            }
+          ]
+        },
+        {
+          "actionId": "race:elemental-mix-poison",
+          "priority": 150,
+          "conditions": [
+            {
+              "path": "actor.affinityElement",
+              "operator": "eq",
+              "value": "poison"
+            },
+            {
+              "path": "actor.effects",
+              "operator": "includes_id",
+              "value": "core:poison"
+            },
+            {
+              "path": "actor.statusPotencies.core:charge",
+              "operator": "gte",
+              "value": 12
+            },
+            {
+              "path": "actor.effects",
+              "operator": "not_includes_id",
+              "value": "race:elemental-mix"
+            }
+          ]
+        },
+        {
+          "actionId": "race:elemental-mix-poison",
+          "priority": 150,
+          "conditions": [
+            {
+              "path": "actor.affinityElement",
+              "operator": "eq",
+              "value": "poison"
+            },
+            {
+              "path": "actor.effects",
+              "operator": "includes_id",
+              "value": "core:poison"
+            },
+            {
+              "path": "actor.statusPotencies.core:charge",
+              "operator": "gte",
+              "value": 12
+            },
+            {
+              "path": "actor.statusPotencies.race:elemental-mix",
+              "operator": "lt",
+              "value": 7
+            }
+          ]
         }
       ]
     }
@@ -10011,9 +12061,18 @@
           "description": "Escolha o benefício automático. O custo base de 1 Carga é dobrado por Volátil, então são necessárias 2 Cargas.",
           "defaultValue": "attack-increase",
           "options": [
-            { "id": "protection", "name": "Proteção 4/2" },
-            { "id": "attack-increase", "name": "Aumento de Ataque 9/2" },
-            { "id": "blessing", "name": "Benção 5/2" }
+            {
+              "id": "protection",
+              "name": "Proteção 4/2"
+            },
+            {
+              "id": "attack-increase",
+              "name": "Aumento de Ataque 9/2"
+            },
+            {
+              "id": "blessing",
+              "name": "Benção 5/2"
+            }
           ]
         }
       ],
@@ -10103,8 +12162,16 @@
           "event": "damage.received",
           "conditions": [],
           "anyConditions": [
-            { "path": "damage.subtype", "op": "eq", "value": "cutting" },
-            { "path": "defender.effects", "op": "includes_id", "value": "core:bleeding" }
+            {
+              "path": "damage.subtype",
+              "op": "eq",
+              "value": "cutting"
+            },
+            {
+              "path": "defender.effects",
+              "op": "includes_id",
+              "value": "core:bleeding"
+            }
           ],
           "interactionId": "race:mutant:blood-charge",
           "potency": 1,
@@ -10112,7 +12179,12 @@
           "effect": {
             "type": "status_stack",
             "value": {
-              "status": { "id": "core:charge", "category": "buff", "potency": 2, "counter": 1 },
+              "status": {
+                "id": "core:charge",
+                "category": "buff",
+                "potency": 2,
+                "counter": 1
+              },
               "potencyPerTrigger": 2,
               "sourcePath": "defender.id"
             }
@@ -10123,8 +12195,16 @@
           "event": "damage.received",
           "conditions": [],
           "anyConditions": [
-            { "path": "damage.subtype", "op": "eq", "value": "cutting" },
-            { "path": "defender.effects", "op": "includes_id", "value": "core:bleeding" }
+            {
+              "path": "damage.subtype",
+              "op": "eq",
+              "value": "cutting"
+            },
+            {
+              "path": "defender.effects",
+              "op": "includes_id",
+              "value": "core:bleeding"
+            }
           ],
           "interactionId": "race:mutant:blood-haste",
           "potency": 1,
@@ -10132,7 +12212,12 @@
           "effect": {
             "type": "status_stack",
             "value": {
-              "status": { "id": "core:haste", "category": "buff", "potency": 1, "counter": 1 },
+              "status": {
+                "id": "core:haste",
+                "category": "buff",
+                "potency": 1,
+                "counter": 1
+              },
               "potencyPerTrigger": 2,
               "maximumPotencyPerSource": 5,
               "sourcePath": "defender.id"
@@ -10143,8 +12228,15 @@
           "id": "mutant-blood-charge-on-applied-bleeding",
           "event": "status.incoming",
           "conditions": [
-            { "path": "status.id", "op": "eq", "value": "core:bleeding" },
-            { "path": "action.damage.amount", "op": "not_truthy" }
+            {
+              "path": "status.id",
+              "op": "eq",
+              "value": "core:bleeding"
+            },
+            {
+              "path": "action.damage.amount",
+              "op": "not_truthy"
+            }
           ],
           "interactionId": "race:mutant:blood-charge",
           "potency": 1,
@@ -10152,7 +12244,12 @@
           "effect": {
             "type": "status_stack",
             "value": {
-              "status": { "id": "core:charge", "category": "buff", "potency": 2, "counter": 1 },
+              "status": {
+                "id": "core:charge",
+                "category": "buff",
+                "potency": 2,
+                "counter": 1
+              },
               "potencyPerTrigger": 2,
               "sourcePath": "actor.id"
             }
@@ -10162,8 +12259,15 @@
           "id": "mutant-blood-haste-on-applied-bleeding",
           "event": "status.incoming",
           "conditions": [
-            { "path": "status.id", "op": "eq", "value": "core:bleeding" },
-            { "path": "action.damage.amount", "op": "not_truthy" }
+            {
+              "path": "status.id",
+              "op": "eq",
+              "value": "core:bleeding"
+            },
+            {
+              "path": "action.damage.amount",
+              "op": "not_truthy"
+            }
           ],
           "interactionId": "race:mutant:blood-haste",
           "potency": 1,
@@ -10171,7 +12275,12 @@
           "effect": {
             "type": "status_stack",
             "value": {
-              "status": { "id": "core:haste", "category": "buff", "potency": 1, "counter": 1 },
+              "status": {
+                "id": "core:haste",
+                "category": "buff",
+                "potency": 1,
+                "counter": 1
+              },
               "potencyPerTrigger": 2,
               "maximumPotencyPerSource": 5,
               "sourcePath": "actor.id"
@@ -10181,7 +12290,13 @@
         {
           "id": "mutant-adaptive-protection-on-recurrent-hit",
           "event": "damage.received",
-          "conditions": [{ "path": "defender.attacksTaken", "op": "gte", "value": 1 }],
+          "conditions": [
+            {
+              "path": "defender.attacksTaken",
+              "op": "gte",
+              "value": 1
+            }
+          ],
           "interactionId": "race:mutant:adaptive-protection",
           "potency": 1,
           "priority": 40,
@@ -10198,7 +12313,13 @@
         {
           "id": "mutant-acid-blood-fragile",
           "event": "damage.received",
-          "conditions": [{ "path": "action.damage.channel", "op": "eq", "value": "physical" }],
+          "conditions": [
+            {
+              "path": "action.damage.channel",
+              "op": "eq",
+              "value": "physical"
+            }
+          ],
           "interactionId": "race:mutant:acid-blood-fragile",
           "potency": 1,
           "priority": 41,
@@ -10215,7 +12336,13 @@
         {
           "id": "mutant-acid-blood-painful-wounds",
           "event": "damage.received",
-          "conditions": [{ "path": "action.damage.channel", "op": "eq", "value": "physical" }],
+          "conditions": [
+            {
+              "path": "action.damage.channel",
+              "op": "eq",
+              "value": "physical"
+            }
+          ],
           "interactionId": "race:mutant:acid-blood-painful-wounds",
           "potency": 1,
           "priority": 42,
@@ -10232,14 +12359,25 @@
         {
           "id": "mutant-haste-after-evaded-attack",
           "event": "attack.evaded",
-          "conditions": [{ "path": "action.damage.channel", "op": "eq", "value": "physical" }],
+          "conditions": [
+            {
+              "path": "action.damage.channel",
+              "op": "eq",
+              "value": "physical"
+            }
+          ],
           "interactionId": "race:mutant:evasion-adaptation",
           "potency": 1,
           "priority": 43,
           "effect": {
             "type": "status_stack",
             "value": {
-              "status": { "id": "core:haste", "category": "buff", "potency": 1, "counter": 2 },
+              "status": {
+                "id": "core:haste",
+                "category": "buff",
+                "potency": 1,
+                "counter": 2
+              },
               "potencyPerTrigger": 4,
               "maximumPotency": 4,
               "sourcePath": "actor.id"
@@ -10271,9 +12409,19 @@
         {
           "id": "mutant-emotional-instability-after-paid-action",
           "event": "action.used",
-          "conditions": [{ "path": "action.properties", "op": "not_includes", "value": "gene-x" }],
+          "conditions": [
+            {
+              "path": "action.properties",
+              "op": "not_includes",
+              "value": "gene-x"
+            }
+          ],
           "anyConditions": [
-            { "path": "action.cost.amount", "op": "gt", "value": 0 },
+            {
+              "path": "action.cost.amount",
+              "op": "gt",
+              "value": 0
+            },
             {
               "path": "action.properties",
               "op": "includes_any",
@@ -10372,8 +12520,14 @@
               "defaultValue": "physical",
               "required": true,
               "options": [
-                { "value": "physical", "label": "Físico" },
-                { "value": "magical", "label": "Mágico" }
+                {
+                  "value": "physical",
+                  "label": "Físico"
+                },
+                {
+                  "value": "magical",
+                  "label": "Mágico"
+                }
               ]
             },
             {
@@ -10383,14 +12537,38 @@
               "defaultValue": "none",
               "required": true,
               "options": [
-                { "value": "none", "label": "Sem elemento" },
-                { "value": "fire", "label": "Fogo" },
-                { "value": "earth", "label": "Terra" },
-                { "value": "shadow", "label": "Sombra" },
-                { "value": "poison", "label": "Veneno" },
-                { "value": "light", "label": "Luz" },
-                { "value": "air", "label": "Ar/Vento" },
-                { "value": "water", "label": "Água" }
+                {
+                  "value": "none",
+                  "label": "Sem elemento"
+                },
+                {
+                  "value": "fire",
+                  "label": "Fogo"
+                },
+                {
+                  "value": "earth",
+                  "label": "Terra"
+                },
+                {
+                  "value": "shadow",
+                  "label": "Sombra"
+                },
+                {
+                  "value": "poison",
+                  "label": "Veneno"
+                },
+                {
+                  "value": "light",
+                  "label": "Luz"
+                },
+                {
+                  "value": "air",
+                  "label": "Ar/Vento"
+                },
+                {
+                  "value": "water",
+                  "label": "Água"
+                }
               ]
             }
           ]
@@ -10418,7 +12596,10 @@
         "id": "race:mutant-blood-protection",
         "name": "Sangue Alquímico: Proteção",
         "description": "Volátil dobra o custo base de 1 para 2 Cargas e aplica Proteção 4/2.",
-        "origin": { "kind": "race", "id": "mutant" },
+        "origin": {
+          "kind": "race",
+          "id": "mutant"
+        },
         "kind": "support",
         "target": "self",
         "intervalMs": 1000,
@@ -10430,15 +12611,29 @@
             "operator": "eq",
             "value": "protection"
           },
-          { "path": "actor.effects.core:charge.potency", "operator": "gte", "value": 1 }
+          {
+            "path": "actor.effects.core:charge.potency",
+            "operator": "gte",
+            "value": 1
+          }
         ],
-        "effects": [{ "id": "core:protection", "category": "buff", "potency": 4, "counter": 2 }]
+        "effects": [
+          {
+            "id": "core:protection",
+            "category": "buff",
+            "potency": 4,
+            "counter": 2
+          }
+        ]
       },
       {
         "id": "race:mutant-blood-attack-increase",
         "name": "Sangue Alquímico: Aumento de Ataque",
         "description": "Volátil dobra o custo base de 1 para 2 Cargas e aplica Aumento de Ataque 9/2.",
-        "origin": { "kind": "race", "id": "mutant" },
+        "origin": {
+          "kind": "race",
+          "id": "mutant"
+        },
         "kind": "support",
         "target": "self",
         "intervalMs": 1000,
@@ -10450,17 +12645,29 @@
             "operator": "eq",
             "value": "attack-increase"
           },
-          { "path": "actor.effects.core:charge.potency", "operator": "gte", "value": 1 }
+          {
+            "path": "actor.effects.core:charge.potency",
+            "operator": "gte",
+            "value": 1
+          }
         ],
         "effects": [
-          { "id": "core:attack-increase", "category": "buff", "potency": 9, "counter": 2 }
+          {
+            "id": "core:attack-increase",
+            "category": "buff",
+            "potency": 9,
+            "counter": 2
+          }
         ]
       },
       {
         "id": "race:mutant-blood-blessing",
         "name": "Sangue Alquímico: Benção",
         "description": "Volátil dobra o custo base de 1 para 2 Cargas e aplica Benção 5/2.",
-        "origin": { "kind": "race", "id": "mutant" },
+        "origin": {
+          "kind": "race",
+          "id": "mutant"
+        },
         "kind": "support",
         "target": "self",
         "intervalMs": 1000,
@@ -10472,9 +12679,20 @@
             "operator": "eq",
             "value": "blessing"
           },
-          { "path": "actor.effects.core:charge.potency", "operator": "gte", "value": 1 }
+          {
+            "path": "actor.effects.core:charge.potency",
+            "operator": "gte",
+            "value": 1
+          }
         ],
-        "effects": [{ "id": "core:blessing", "category": "buff", "potency": 5, "counter": 2 }]
+        "effects": [
+          {
+            "id": "core:blessing",
+            "category": "buff",
+            "potency": 5,
+            "counter": 2
+          }
+        ]
       }
     ],
     "combatPolicy": {
@@ -11276,8 +13494,14 @@
             "precision": 10,
             "strength": 10
           },
-          "hp": { "current": 100, "maximum": 100 },
-          "tenacity": { "current": 0, "maximum": 0 },
+          "hp": {
+            "current": 100,
+            "maximum": 100
+          },
+          "tenacity": {
+            "current": 0,
+            "maximum": 0
+          },
           "massKg": 1,
           "energy": {},
           "damage": {
@@ -11292,8 +13516,14 @@
           },
           "intervalMs": 1000,
           "accuracy": 1,
-          "mitigation": { "physical": 0, "magical": 0 },
-          "positionOffset": { "x": 0, "y": 0 },
+          "mitigation": {
+            "physical": 0,
+            "magical": 0
+          },
+          "positionOffset": {
+            "x": 0,
+            "y": 0
+          },
           "heightMeters": 1
         }
       }
@@ -11536,13 +13766,25 @@
         "id": "race:dragon-elemental-breath",
         "name": "Sopro Elemental",
         "description": "Consome 5 Cargas. Dragões de Mana usam uma afinidade selecionada, causam o dobro de dano mágico e avançam sua maestria; os demais escolhem um elemento inicial e causam 1,5× dano mágico.",
-        "origin": { "kind": "race", "id": "dragon" },
+        "origin": {
+          "kind": "race",
+          "id": "dragon"
+        },
         "kind": "magic",
         "target": "enemy",
         "intervalMs": 1600,
         "accuracy": 1,
-        "requirements": [{ "path": "actor.racialElement", "operator": "truthy", "value": true }],
-        "statusCost": { "statusId": "core:charge", "amount": 5 },
+        "requirements": [
+          {
+            "path": "actor.racialElement",
+            "operator": "truthy",
+            "value": true
+          }
+        ],
+        "statusCost": {
+          "statusId": "core:charge",
+          "amount": 5
+        },
         "masteryFromElementPath": "mana",
         "properties": ["racial", "energy", "elemental", "tribute", "racial-element"],
         "damage": {
@@ -11550,14 +13792,25 @@
           "channel": "magical",
           "element": "fire",
           "properties": ["energy", "elemental"],
-          "origin": { "kind": "race", "id": "dragon" },
-          "energyPathMultipliers": { "mana": 2, "*": 1.5 }
+          "origin": {
+            "kind": "race",
+            "id": "dragon"
+          },
+          "energyPathMultipliers": {
+            "mana": 2,
+            "*": 1.5
+          }
         }
       }
     ],
     "combatPolicy": {
       "id": "race:dragon-automatic-priorities",
-      "rules": [{ "actionId": "race:dragon-elemental-breath", "priority": 100 }]
+      "rules": [
+        {
+          "actionId": "race:dragon-elemental-breath",
+          "priority": 100
+        }
+      ]
     },
     "racialMechanics": {
       "features": [
@@ -11803,8 +14056,14 @@
           "description": "Escolha a Ira do Rei de Jade ou a Pele de Bronze. Na postura de Pele de Bronze, Kong gasta automaticamente quatro Cargas para receber o estado por três turnos; sem Cargas suficientes, a Ira continua ativa.",
           "defaultValue": "jade-wrath",
           "options": [
-            { "id": "jade-wrath", "name": "Ira do Rei de Jade" },
-            { "id": "bronze-skin", "name": "Pele de Bronze" }
+            {
+              "id": "jade-wrath",
+              "name": "Ira do Rei de Jade"
+            },
+            {
+              "id": "bronze-skin",
+              "name": "Pele de Bronze"
+            }
           ]
         }
       ],
@@ -11837,9 +14096,19 @@
         {
           "id": "kong-haste-on-hit",
           "event": "damage.dealt",
-          "conditions": [{ "path": "damage.channel", "op": "eq", "value": "physical" }],
+          "conditions": [
+            {
+              "path": "damage.channel",
+              "op": "eq",
+              "value": "physical"
+            }
+          ],
           "anyConditions": [
-            { "path": "defender.level", "op": "gte_field", "value": "attacker.level" },
+            {
+              "path": "defender.level",
+              "op": "gte_field",
+              "value": "attacker.level"
+            },
             {
               "path": "defender.attributes.vigor",
               "op": "gte_field",
@@ -11889,7 +14158,11 @@
           "event": "damage.received",
           "conditions": [],
           "anyConditions": [
-            { "path": "attacker.level", "op": "gte_field", "value": "defender.level" },
+            {
+              "path": "attacker.level",
+              "op": "gte_field",
+              "value": "defender.level"
+            },
             {
               "path": "attacker.attributes.vigor",
               "op": "gte_field",
@@ -11938,9 +14211,19 @@
         {
           "id": "kong-charge-on-physical-hit",
           "event": "damage.dealt",
-          "conditions": [{ "path": "damage.channel", "op": "eq", "value": "physical" }],
+          "conditions": [
+            {
+              "path": "damage.channel",
+              "op": "eq",
+              "value": "physical"
+            }
+          ],
           "anyConditions": [
-            { "path": "defender.level", "op": "gte_field", "value": "attacker.level" },
+            {
+              "path": "defender.level",
+              "op": "gte_field",
+              "value": "attacker.level"
+            },
             {
               "path": "defender.attributes.vigor",
               "op": "gte_field",
@@ -11978,7 +14261,12 @@
           "effect": {
             "type": "status_stack",
             "value": {
-              "status": { "id": "core:charge", "category": "buff", "potency": 1, "counter": 1 },
+              "status": {
+                "id": "core:charge",
+                "category": "buff",
+                "potency": 1,
+                "counter": 1
+              },
               "potencyPerTrigger": 1,
               "sourcePath": "actor.id"
             }
@@ -11988,14 +14276,23 @@
           "id": "kong-blessing-on-eligible-action",
           "event": "action.used",
           "conditions": [
-            { "path": "action.id", "op": "eq", "value": "race:kong-golden-elixir-blessing" }
+            {
+              "path": "action.id",
+              "op": "eq",
+              "value": "race:kong-golden-elixir-blessing"
+            }
           ],
           "interactionId": "race:kong:blessing",
           "potency": 1,
           "priority": 22,
           "effect": {
             "type": "on_self_effect",
-            "value": { "id": "core:blessing", "category": "buff", "potency": 4, "counter": 1 }
+            "value": {
+              "id": "core:blessing",
+              "category": "buff",
+              "potency": 4,
+              "counter": 1
+            }
           }
         }
       ],
@@ -12013,7 +14310,10 @@
         "id": "race:kong-bronze-skin",
         "name": "Pele de Bronze",
         "description": "Gasta quatro Cargas e protege Kong da Ira do Rei de Jade por três turnos.",
-        "origin": { "kind": "race", "id": "kong" },
+        "origin": {
+          "kind": "race",
+          "id": "kong"
+        },
         "kind": "support",
         "target": "self",
         "intervalMs": 1000,
@@ -12024,16 +14324,37 @@
             "operator": "eq",
             "value": "bronze-skin"
           },
-          { "path": "actor.effects.core:charge.potency", "operator": "gte", "value": 4 },
-          { "path": "actor.effects", "operator": "not_includes_id", "value": "core:bronze-skin" }
+          {
+            "path": "actor.effects.core:charge.potency",
+            "operator": "gte",
+            "value": 4
+          },
+          {
+            "path": "actor.effects",
+            "operator": "not_includes_id",
+            "value": "core:bronze-skin"
+          }
         ],
-        "statusCost": { "statusId": "core:charge", "amount": 4 },
-        "effects": [{ "id": "core:bronze-skin", "category": "buff", "potency": 1, "counter": 3 }]
+        "statusCost": {
+          "statusId": "core:charge",
+          "amount": 4
+        },
+        "effects": [
+          {
+            "id": "core:bronze-skin",
+            "category": "buff",
+            "potency": 1,
+            "counter": 3
+          }
+        ]
       },
       {
         "id": "race:kong-golden-elixir-blessing",
         "name": "Elixir Dourado: Benção",
-        "origin": { "kind": "race", "id": "kong" },
+        "origin": {
+          "kind": "race",
+          "id": "kong"
+        },
         "kind": "support",
         "target": "enemy",
         "intervalMs": 1000,
@@ -12045,11 +14366,23 @@
             "operator": "eq",
             "value": "jade-wrath"
           },
-          { "path": "actor.effects.core:charge.potency", "operator": "gte", "value": 4 },
-          { "path": "actor.effects", "operator": "not_includes_id", "value": "core:blessing" }
+          {
+            "path": "actor.effects.core:charge.potency",
+            "operator": "gte",
+            "value": 4
+          },
+          {
+            "path": "actor.effects",
+            "operator": "not_includes_id",
+            "value": "core:blessing"
+          }
         ],
         "requirementsAny": [
-          { "path": "target.level", "operator": "gte_field", "value": "actor.level" },
+          {
+            "path": "target.level",
+            "operator": "gte_field",
+            "value": "actor.level"
+          },
           {
             "path": "target.attributes.vigor",
             "operator": "gte_field",
@@ -12086,7 +14419,10 @@
         "id": "race:kong-wire-clones",
         "name": "Clones de Fio",
         "description": "Invoca uma cópia com o mesmo nome, espécie e tags, 10% dos atributos físicos e um HP; ela se dissipa ao receber qualquer ataque confirmado. Reutilizável sem limite total; cadência inicial configurável de 20 segundos.",
-        "origin": { "kind": "race", "id": "kong" },
+        "origin": {
+          "kind": "race",
+          "id": "kong"
+        },
         "kind": "summon",
         "target": "self",
         "intervalMs": 1000,
@@ -12100,7 +14436,9 @@
           "inheritActor": {
             "identity": true,
             "tags": true,
-            "attributes": { "multiplier": 0.1 }
+            "attributes": {
+              "multiplier": 0.1
+            }
           },
           "attributes": {
             "vigor": 1,
@@ -12110,42 +14448,77 @@
             "precision": 0,
             "strength": 0
           },
-          "hp": { "current": 1, "maximum": 1 },
-          "tenacity": { "current": 0, "maximum": 0 },
+          "hp": {
+            "current": 1,
+            "maximum": 1
+          },
+          "tenacity": {
+            "current": 0,
+            "maximum": 0
+          },
           "energy": {},
           "damage": {
             "amount": 0,
             "channel": "physical",
             "properties": ["racial", "clone"],
-            "origin": { "kind": "race", "id": "kong" },
-            "attributeScaling": { "attribute": "strength", "perPoint": 1, "baseValue": 0 }
+            "origin": {
+              "kind": "race",
+              "id": "kong"
+            },
+            "attributeScaling": {
+              "attribute": "strength",
+              "perPoint": 1,
+              "baseValue": 0
+            }
           },
           "intervalMs": 1000,
           "accuracy": 1,
-          "mitigation": { "physical": 0, "magical": 0 },
-          "positionOffset": { "x": 0, "y": 1 }
+          "mitigation": {
+            "physical": 0,
+            "magical": 0
+          },
+          "positionOffset": {
+            "x": 0,
+            "y": 1
+          }
         }
       },
       {
         "id": "race:kong-clone-swap",
         "name": "Troca com Clone",
         "description": "Consome seis Cargas para trocar de posição com uma cópia viva.",
-        "origin": { "kind": "race", "id": "kong" },
+        "origin": {
+          "kind": "race",
+          "id": "kong"
+        },
         "kind": "move",
         "target": "ally",
         "intervalMs": 1000,
         "accuracy": 1,
         "requirements": [
-          { "path": "target.tags", "operator": "includes", "value": "race:kong-hair-clone" }
+          {
+            "path": "target.tags",
+            "operator": "includes",
+            "value": "race:kong-hair-clone"
+          }
         ],
-        "statusCost": { "statusId": "core:charge", "amount": 6 },
-        "movement": { "kind": "swap", "distance": 0 }
+        "statusCost": {
+          "statusId": "core:charge",
+          "amount": 6
+        },
+        "movement": {
+          "kind": "swap",
+          "distance": 0
+        }
       },
       {
         "id": "race:kong-cloud-step",
         "name": "Passo das Nuvens",
         "description": "Convoca e monta Nimbus, cuja velocidade quatro vezes maior acelera a cadência de Kong e lhe concede Voo durante o combate.",
-        "origin": { "kind": "race", "id": "kong" },
+        "origin": {
+          "kind": "race",
+          "id": "kong"
+        },
         "kind": "mount",
         "target": "self",
         "intervalMs": 1000,
@@ -12177,16 +14550,32 @@
               "operator": "eq",
               "value": "jade-wrath"
             },
-            { "path": "actor.effects.core:charge.potency", "operator": "gte", "value": 4 },
-            { "path": "actor.effects", "operator": "not_includes_id", "value": "core:blessing" }
+            {
+              "path": "actor.effects.core:charge.potency",
+              "operator": "gte",
+              "value": 4
+            },
+            {
+              "path": "actor.effects",
+              "operator": "not_includes_id",
+              "value": "core:blessing"
+            }
           ]
         },
         {
           "actionId": "race:kong-clone-swap",
           "priority": 120,
           "conditions": [
-            { "path": "actor.effects.core:charge.potency", "operator": "gte", "value": 6 },
-            { "path": "target.tags", "operator": "includes", "value": "race:kong-hair-clone" }
+            {
+              "path": "actor.effects.core:charge.potency",
+              "operator": "gte",
+              "value": 6
+            },
+            {
+              "path": "target.tags",
+              "operator": "includes",
+              "value": "race:kong-hair-clone"
+            }
           ]
         },
         {
@@ -12198,8 +14587,16 @@
               "operator": "eq",
               "value": "bronze-skin"
             },
-            { "path": "actor.effects.core:charge.potency", "operator": "gte", "value": 4 },
-            { "path": "actor.effects", "operator": "not_includes_id", "value": "core:bronze-skin" }
+            {
+              "path": "actor.effects.core:charge.potency",
+              "operator": "gte",
+              "value": 4
+            },
+            {
+              "path": "actor.effects",
+              "operator": "not_includes_id",
+              "value": "core:bronze-skin"
+            }
           ]
         },
         {
@@ -12584,19 +14981,34 @@
         {
           "id": "darkin-world-destroyer-refresh-on-kill",
           "event": "combat.kill",
-          "conditions": [{ "path": "actor.racialForm", "op": "eq", "value": "world-destroyer" }],
+          "conditions": [
+            {
+              "path": "actor.racialForm",
+              "op": "eq",
+              "value": "world-destroyer"
+            }
+          ],
           "interactionId": "race:darkin:world-destroyer-refresh",
           "potency": 1,
           "priority": 100,
           "effect": {
             "type": "status_duration_refresh",
-            "value": { "statusId": "core:darkin-world-destroyer-form", "counter": 7 }
+            "value": {
+              "statusId": "core:darkin-world-destroyer-form",
+              "counter": 7
+            }
           }
         },
         {
           "id": "darkin-world-destroyer-fear-on-kill",
           "event": "combat.kill",
-          "conditions": [{ "path": "actor.racialForm", "op": "eq", "value": "world-destroyer" }],
+          "conditions": [
+            {
+              "path": "actor.racialForm",
+              "op": "eq",
+              "value": "world-destroyer"
+            }
+          ],
           "interactionId": "race:darkin:world-destroyer-fear",
           "potency": 5,
           "priority": 90,
@@ -12606,7 +15018,12 @@
               "range": 10,
               "scope": "opposing_side",
               "statuses": [
-                { "id": "core:terror", "category": "control", "potency": 5, "counter": 1 }
+                {
+                  "id": "core:terror",
+                  "category": "control",
+                  "potency": 5,
+                  "counter": 1
+                }
               ]
             }
           }
