@@ -10558,6 +10558,36 @@ describe('deterministic event combat', () => {
     },
   );
 
+  it('makes enemy actions prioritize a Giant as an obvious target', () => {
+    const content = loadOfficialContent();
+    const race = content.races.get('giant')!;
+    const fullTag = content.enemyTags.get(race.combatTag!.id)!;
+    const giantTargetRule = fullTag.modifiers.find(({ id }) => id === 'giant-force-priority')!;
+    const targetingOnlyTag: EnemyTagDefinition = { ...fullTag, modifiers: [giantTargetRule] };
+    const attack: CombatAction = { ...strike, target: 'lowest_enemy_hp' };
+    const attacker = actor('a-attacker', 'enemy', {
+      actions: [attack],
+      actionPriority: [attack.id],
+    });
+    const decoy = actor('a-decoy', 'party', {
+      hp: { current: 10, maximum: 100 },
+      actions: [],
+    });
+    const giant = actor('z-giant', 'party', {
+      tags: [targetingOnlyTag.id],
+      actions: [],
+    });
+    const result = advanceCombat(
+      createCombatState('giant-obvious-target', [attacker, decoy, giant], 744, {}, [
+        targetingOnlyTag,
+      ]),
+      0,
+    );
+
+    expect(result.actors.find(({ id }) => id === giant.id)?.hp.current).toBe(60);
+    expect(result.actors.find(({ id }) => id === decoy.id)?.hp.current).toBe(10);
+  });
+
   it('keeps normal duration when an incoming-status tag grants another effect type', () => {
     const content = loadOfficialContent();
     const tagId = 'race:test-status-immunity';

@@ -1044,6 +1044,51 @@ describe('shared character combat contract', () => {
     expect(state.actors.find(({ id }) => id === mutant.id)?.hp.current).toBe(13);
   });
 
+  it('restores the Giant two natural regeneration points on each resolved turn', () => {
+    const giantRace = content.races.get('giant')!;
+    const strike: CombatAction = {
+      id: 'test:giant-natural-regeneration',
+      name: 'Measured strike',
+      kind: 'attack',
+      target: 'enemy',
+      intervalMs: 1_000,
+      accuracy: 1,
+      damage: {
+        amount: 1,
+        channel: 'physical',
+        properties: [],
+        origin: { kind: 'ability', id: 'test:giant-natural-regeneration' },
+      },
+    };
+    const giant = {
+      ...createCharacterCombatActor(
+        { ...character(), raceId: 'giant' },
+        content.items,
+        defaults,
+        [strike],
+        giantRace,
+      ),
+      hp: { current: 50, maximum: 100 },
+      actions: [strike],
+      actionPriority: [strike.id],
+    };
+    const result = advanceCombat(
+      createCombatState('giant-natural-regeneration', [giant, targetDummy()], 745, {}, [
+        ...content.enemyTags.values(),
+      ]),
+      0,
+    );
+
+    expect(giant.regenerationPerAction).toBe(2);
+    expect(result.actors.find(({ id }) => id === giant.id)?.hp.current).toBe(52);
+    expect(
+      result.log.some(
+        ({ actorId, effectsApplied }) =>
+          actorId === giant.id && effectsApplied.includes('regeneration:2'),
+      ),
+    ).toBe(true);
+  });
+
   it('applies an authored racial talent attribute bonus to the combat actor', () => {
     const human = content.races.get('human')!;
     const talented = createRacialTalent(character(), human, content, {
