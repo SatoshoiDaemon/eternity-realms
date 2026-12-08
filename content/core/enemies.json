@@ -146,7 +146,14 @@
     "kind": "enemy",
     "name": "Sentinela Mineral",
     "description": "Golem blindado resistente a cortes e vulnerável a esmagamento.",
-    "tags": ["base:construct", "base:mineral", "base:armored", "base:slow", "base:guardian"],
+    "tags": [
+      "base:construct",
+      "base:mineral",
+      "base:armored",
+      "base:slow",
+      "base:guardian",
+      "base:monster"
+    ],
     "lootTableId": "core:construct-drops",
     "experience": 25,
     "attributes": {
@@ -212,7 +219,7 @@
     "kind": "enemy",
     "name": "Espectro do Eco",
     "description": "Entidade etérea que exige ataques espirituais, ancoragem ou revelação.",
-    "tags": ["base:ghost", "base:ethereal", "base:undead", "base:fast"],
+    "tags": ["base:ghost", "base:ethereal", "base:undead", "base:fast", "base:monster"],
     "lootTableId": "core:wraith-drops",
     "experience": 20,
     "attributes": {
@@ -274,7 +281,14 @@
     "kind": "enemy",
     "name": "Arcanista da Fenda",
     "description": "Conjurador que ataca com magia à distância e reserva mana para o feitiço mais forte.",
-    "tags": ["base:arcane", "base:caster", "base:artillery", "base:adaptive", "base:summoner"],
+    "tags": [
+      "base:arcane",
+      "base:caster",
+      "base:artillery",
+      "base:adaptive",
+      "base:summoner",
+      "base:human"
+    ],
     "lootTableId": "core:arcanist-drops",
     "experience": 28,
     "attributes": {
@@ -410,7 +424,8 @@
       "base:armored",
       "base:colossal",
       "base:berserker",
-      "base:volatile"
+      "base:volatile",
+      "base:monster"
     ],
     "lootTableId": "core:sovereign-drops",
     "experience": 100,
@@ -498,7 +513,7 @@
     "kind": "enemy",
     "name": "Clockwork Saboteur",
     "description": "Clockwork Saboteur ocupa Apexia; sua atuação de control exige abordagem própria e suas quedas fornecem recursos regionais.",
-    "tags": ["base:construct"],
+    "tags": ["base:construct", "base:monster"],
     "lootTableId": "core:p4-loot-apexia-1",
     "experience": 20,
     "attributes": {
@@ -630,7 +645,7 @@
     "kind": "enemy",
     "name": "Sentinela Cristalina",
     "description": "Sentinela Cristalina ocupa Apexia; sua atuação de guardian exige abordagem própria e suas quedas fornecem recursos regionais.",
-    "tags": ["base:mineral"],
+    "tags": ["base:mineral", "base:monster"],
     "lootTableId": "core:p4-loot-apexia-3",
     "experience": 34,
     "attributes": {
@@ -696,7 +711,7 @@
     "kind": "enemy",
     "name": "Mímico de Portal",
     "description": "Mímico de Portal ocupa Apexia; sua atuação de caster exige abordagem própria e suas quedas fornecem recursos regionais.",
-    "tags": ["base:arcane"],
+    "tags": ["base:arcane", "base:monster"],
     "lootTableId": "core:p4-loot-apexia-4",
     "experience": 41,
     "attributes": {
@@ -776,7 +791,7 @@
     "kind": "enemy",
     "name": "Núcleo Ferros",
     "description": "Chefe regional de Apexia; possui interação de area que muda a prioridade de combate.",
-    "tags": ["base:construct", "base:arcane", "base:guardian"],
+    "tags": ["base:construct", "base:arcane", "base:guardian", "base:monster"],
     "lootTableId": "core:p4-loot-boss-apexia",
     "experience": 100,
     "elite": true,
@@ -887,7 +902,7 @@
     "kind": "enemy",
     "name": "Sanguessuga Quimtec",
     "description": "Sanguessuga Quimtec ocupa Dross; sua atuação de poison exige abordagem própria e suas quedas fornecem recursos regionais.",
-    "tags": ["base:toxic"],
+    "tags": ["base:toxic", "base:monster"],
     "lootTableId": "core:p4-loot-dross-1",
     "experience": 30,
     "attributes": {
@@ -968,7 +983,7 @@
     "kind": "enemy",
     "name": "Sombra do Esgoto",
     "description": "Sombra do Esgoto ocupa Dross; sua atuação de caster exige abordagem própria e suas quedas fornecem recursos regionais.",
-    "tags": ["base:undead"],
+    "tags": ["base:undead", "base:monster"],
     "lootTableId": "core:p4-loot-dross-2",
     "experience": 37,
     "attributes": {
@@ -1047,7 +1062,7 @@
     "kind": "enemy",
     "name": "Executor de Fábrica",
     "description": "Executor de Fábrica ocupa Dross; sua atuação de guardian exige abordagem própria e suas quedas fornecem recursos regionais.",
-    "tags": ["base:construct"],
+    "tags": ["base:construct", "base:monster"],
     "lootTableId": "core:p4-loot-dross-3",
     "experience": 44,
     "attributes": {
@@ -1113,7 +1128,7 @@
     "kind": "enemy",
     "name": "Contrabandista Taumaturgo",
     "description": "Contrabandista Taumaturgo ocupa Dross; sua atuação de ranged exige abordagem própria e suas quedas fornecem recursos regionais.",
-    "tags": ["base:caster"],
+    "tags": ["base:caster", "base:human"],
     "lootTableId": "core:p4-loot-dross-4",
     "experience": 51,
     "attributes": {
@@ -1182,7 +1197,7 @@
     "kind": "enemy",
     "name": "Abominação Quimtec",
     "description": "Chefe regional de Dross; possui interação de poison que muda a prioridade de combate.",
-    "tags": ["base:toxic", "base:volatile", "base:adaptive"],
+    "tags": ["base:toxic", "base:volatile", "base:adaptive", "base:monster"],
     "lootTableId": "core:p4-loot-boss-dross",
     "experience": 150,
     "elite": true,
@@ -1417,7 +1432,7 @@
     "kind": "enemy",
     "name": "Caçador de Dragões",
     "description": "Caçador de Dragões ocupa Vaeloria; sua atuação de ranged exige abordagem própria e suas quedas fornecem recursos regionais.",
-    "tags": ["base:antimagic"],
+    "tags": ["base:antimagic", "base:human"],
     "lootTableId": "core:p4-loot-vaeloria-3",
     "experience": 54,
     "attributes": {
@@ -1485,7 +1500,7 @@
     "kind": "enemy",
     "name": "Sentinela Rúnica",
     "description": "Sentinela Rúnica ocupa Vaeloria; sua atuação de area exige abordagem própria e suas quedas fornecem recursos regionais.",
-    "tags": ["base:arcane"],
+    "tags": ["base:arcane", "base:monster"],
     "lootTableId": "core:p4-loot-vaeloria-4",
     "experience": 61,
     "attributes": {
@@ -1565,7 +1580,7 @@
     "kind": "enemy",
     "name": "Draco da Caça Real",
     "description": "Chefe regional de Vaeloria; possui interação de ranged que muda a prioridade de combate.",
-    "tags": ["base:draconic", "base:antimagic", "base:armored"],
+    "tags": ["base:draconic", "base:antimagic", "base:armored", "base:monster"],
     "lootTableId": "core:p4-loot-boss-vaeloria",
     "experience": 200,
     "elite": true,
@@ -1740,7 +1755,7 @@
     "kind": "enemy",
     "name": "Grifo Imperial",
     "description": "Grifo Imperial ocupa Vrakkas; sua atuação de ranged exige abordagem própria e suas quedas fornecem recursos regionais.",
-    "tags": ["base:flying"],
+    "tags": ["base:flying", "base:monster"],
     "lootTableId": "core:p4-loot-vrakkas-2",
     "experience": 62,
     "attributes": {
@@ -1808,7 +1823,7 @@
     "kind": "enemy",
     "name": "Larápio do Bazar",
     "description": "Larápio do Bazar ocupa Vrakkas; sua atuação de ambush exige abordagem própria e suas quedas fornecem recursos regionais.",
-    "tags": ["base:fast"],
+    "tags": ["base:fast", "base:human"],
     "lootTableId": "core:p4-loot-vrakkas-3",
     "experience": 69,
     "attributes": {
@@ -1874,7 +1889,7 @@
     "kind": "enemy",
     "name": "Campeão do Trifarix",
     "description": "Campeão do Trifarix ocupa Vrakkas; sua atuação de guardian exige abordagem própria e suas quedas fornecem recursos regionais.",
-    "tags": ["base:guardian"],
+    "tags": ["base:guardian", "base:human"],
     "lootTableId": "core:p4-loot-vrakkas-4",
     "experience": 76,
     "attributes": {
@@ -1941,7 +1956,7 @@
     "kind": "enemy",
     "name": "Executor do Trifarix",
     "description": "Chefe regional de Vrakkas; possui interação de counter que muda a prioridade de combate.",
-    "tags": ["base:berserker", "base:guardian", "base:counterattacker"],
+    "tags": ["base:berserker", "base:guardian", "base:counterattacker", "base:human"],
     "lootTableId": "core:p4-loot-boss-vrakkas",
     "experience": 275,
     "elite": true,
@@ -2116,7 +2131,7 @@
     "kind": "enemy",
     "name": "Colosso de Gelo",
     "description": "Colosso de Gelo ocupa Kryos; sua atuação de guardian exige abordagem própria e suas quedas fornecem recursos regionais.",
-    "tags": ["base:colossal"],
+    "tags": ["base:colossal", "base:monster"],
     "lootTableId": "core:p4-loot-kryos-2",
     "experience": 77,
     "attributes": {
@@ -2182,7 +2197,7 @@
     "kind": "enemy",
     "name": "Coruja da Nevasca",
     "description": "Coruja da Nevasca ocupa Kryos; sua atuação de ranged exige abordagem própria e suas quedas fornecem recursos regionais.",
-    "tags": ["base:flying"],
+    "tags": ["base:flying", "base:monster"],
     "lootTableId": "core:p4-loot-kryos-3",
     "experience": 84,
     "attributes": {
@@ -2250,7 +2265,7 @@
     "kind": "enemy",
     "name": "Revenante Congelado",
     "description": "Revenante Congelado ocupa Kryos; sua atuação de area exige abordagem própria e suas quedas fornecem recursos regionais.",
-    "tags": ["base:undead"],
+    "tags": ["base:undead", "base:monster"],
     "lootTableId": "core:p4-loot-kryos-4",
     "experience": 91,
     "attributes": {
@@ -2330,7 +2345,7 @@
     "kind": "enemy",
     "name": "Pássaro de Gelo",
     "description": "Chefe regional de Kryos; possui interação de area que muda a prioridade de combate.",
-    "tags": ["base:frostborn", "base:flying", "base:colossal"],
+    "tags": ["base:frostborn", "base:flying", "base:colossal", "base:monster"],
     "lootTableId": "core:p4-loot-boss-kryos",
     "experience": 350,
     "elite": true,
@@ -2439,7 +2454,7 @@
     "kind": "enemy",
     "name": "Tubarão de Recife",
     "description": "Tubarão de Recife ocupa Riptide; sua atuação de ambush exige abordagem própria e suas quedas fornecem recursos regionais.",
-    "tags": ["base:aquatic"],
+    "tags": ["base:aquatic", "base:monster"],
     "lootTableId": "core:p4-loot-riptide-1",
     "experience": 85,
     "attributes": {
@@ -2505,7 +2520,7 @@
     "kind": "enemy",
     "name": "Peixe Jaula Predador",
     "description": "Peixe Jaula Predador ocupa Riptide; sua atuação de guardian exige abordagem própria e suas quedas fornecem recursos regionais.",
-    "tags": ["base:armored"],
+    "tags": ["base:armored", "base:monster"],
     "lootTableId": "core:p4-loot-riptide-2",
     "experience": 92,
     "attributes": {
@@ -2571,7 +2586,7 @@
     "kind": "enemy",
     "name": "Corsário Espectral",
     "description": "Corsário Espectral ocupa Riptide; sua atuação de ranged exige abordagem própria e suas quedas fornecem recursos regionais.",
-    "tags": ["base:ethereal"],
+    "tags": ["base:ethereal", "base:monster"],
     "lootTableId": "core:p4-loot-riptide-3",
     "experience": 99,
     "attributes": {
@@ -2639,7 +2654,7 @@
     "kind": "enemy",
     "name": "Enguia de Tempestade",
     "description": "Enguia de Tempestade ocupa Riptide; sua atuação de area exige abordagem própria e suas quedas fornecem recursos regionais.",
-    "tags": ["base:stormbound"],
+    "tags": ["base:stormbound", "base:monster"],
     "lootTableId": "core:p4-loot-riptide-4",
     "experience": 106,
     "attributes": {
@@ -2719,7 +2734,7 @@
     "kind": "enemy",
     "name": "Capitã dos Doze Mares",
     "description": "Chefe regional de Riptide; possui interação de summon que muda a prioridade de combate.",
-    "tags": ["base:aquatic", "base:volatile", "base:summoner"],
+    "tags": ["base:aquatic", "base:volatile", "base:summoner", "base:human"],
     "lootTableId": "core:p4-loot-boss-riptide",
     "experience": 425,
     "elite": true,
@@ -2846,7 +2861,7 @@
     "kind": "enemy",
     "name": "Eco Temporal",
     "description": "Eco Temporal ocupa Caelum; sua atuação de fast exige abordagem própria e suas quedas fornecem recursos regionais.",
-    "tags": ["base:ethereal"],
+    "tags": ["base:ethereal", "base:monster"],
     "lootTableId": "core:p4-loot-caelum-1",
     "experience": 100,
     "attributes": {
@@ -2912,7 +2927,7 @@
     "kind": "enemy",
     "name": "Draco do Penhasco",
     "description": "Draco do Penhasco ocupa Caelum; sua atuação de ambush exige abordagem própria e suas quedas fornecem recursos regionais.",
-    "tags": ["base:draconic"],
+    "tags": ["base:draconic", "base:monster"],
     "lootTableId": "core:p4-loot-caelum-2",
     "experience": 107,
     "attributes": {
@@ -2978,7 +2993,7 @@
     "kind": "enemy",
     "name": "Sentinela das Nuvens",
     "description": "Sentinela das Nuvens ocupa Caelum; sua atuação de guardian exige abordagem própria e suas quedas fornecem recursos regionais.",
-    "tags": ["base:flying"],
+    "tags": ["base:flying", "base:monster"],
     "lootTableId": "core:p4-loot-caelum-3",
     "experience": 114,
     "attributes": {
@@ -3044,7 +3059,7 @@
     "kind": "enemy",
     "name": "Peregrino Deslocado",
     "description": "Peregrino Deslocado ocupa Caelum; sua atuação de area exige abordagem própria e suas quedas fornecem recursos regionais.",
-    "tags": ["base:arcane"],
+    "tags": ["base:arcane", "base:human"],
     "lootTableId": "core:p4-loot-caelum-4",
     "experience": 121,
     "attributes": {
@@ -3124,7 +3139,7 @@
     "kind": "enemy",
     "name": "Aspecto da Trilha Impossível",
     "description": "Chefe regional de Caelum; possui interação de fast que muda a prioridade de combate.",
-    "tags": ["base:arcane", "base:ethereal", "base:adaptive"],
+    "tags": ["base:arcane", "base:ethereal", "base:adaptive", "base:monster"],
     "lootTableId": "core:p4-loot-boss-caelum",
     "experience": 500,
     "elite": true,
@@ -3227,7 +3242,7 @@
     "kind": "enemy",
     "name": "Espectro da Névoa Negra",
     "description": "Espectro da Névoa Negra ocupa Mourland; sua atuação de area exige abordagem própria e suas quedas fornecem recursos regionais.",
-    "tags": ["base:undead"],
+    "tags": ["base:undead", "base:monster"],
     "lootTableId": "core:p4-loot-mourland-1",
     "experience": 120,
     "attributes": {
@@ -3306,7 +3321,7 @@
     "kind": "enemy",
     "name": "Monge Arruinado",
     "description": "Monge Arruinado ocupa Mourland; sua atuação de healer exige abordagem própria e suas quedas fornecem recursos regionais.",
-    "tags": ["base:celestial"],
+    "tags": ["base:celestial", "base:human"],
     "lootTableId": "core:p4-loot-mourland-2",
     "experience": 127,
     "attributes": {
@@ -3366,7 +3381,7 @@
     "kind": "enemy",
     "name": "Afogado Revenante",
     "description": "Afogado Revenante ocupa Mourland; sua atuação de poison exige abordagem própria e suas quedas fornecem recursos regionais.",
-    "tags": ["base:aquatic"],
+    "tags": ["base:aquatic", "base:monster"],
     "lootTableId": "core:p4-loot-mourland-3",
     "experience": 134,
     "attributes": {
@@ -3447,7 +3462,7 @@
     "kind": "enemy",
     "name": "Campeão do Rei Destruído",
     "description": "Campeão do Rei Destruído ocupa Mourland; sua atuação de guardian exige abordagem própria e suas quedas fornecem recursos regionais.",
-    "tags": ["base:armored"],
+    "tags": ["base:armored", "base:human"],
     "lootTableId": "core:p4-loot-mourland-4",
     "experience": 141,
     "attributes": {
@@ -3514,7 +3529,7 @@
     "kind": "enemy",
     "name": "Rainha da Névoa Negra",
     "description": "Chefe regional de Mourland; possui interação de summon que muda a prioridade de combate.",
-    "tags": ["base:undead", "base:celestial", "base:summoner"],
+    "tags": ["base:undead", "base:celestial", "base:summoner", "base:monster"],
     "lootTableId": "core:p4-loot-boss-mourland",
     "experience": 600,
     "elite": true,
@@ -3641,7 +3656,7 @@
     "kind": "enemy",
     "name": "Guardião do Templo",
     "description": "Guardião do Templo ocupa Xochitlan; sua atuação de guardian exige abordagem própria e suas quedas fornecem recursos regionais.",
-    "tags": ["base:construct"],
+    "tags": ["base:construct", "base:monster"],
     "lootTableId": "core:p4-loot-xochitlan-1",
     "experience": 140,
     "attributes": {
@@ -3707,7 +3722,7 @@
     "kind": "enemy",
     "name": "Víbora Elemental",
     "description": "Víbora Elemental ocupa Xochitlan; sua atuação de area exige abordagem própria e suas quedas fornecem recursos regionais.",
-    "tags": ["base:elemental"],
+    "tags": ["base:elemental", "base:monster"],
     "lootTableId": "core:p4-loot-xochitlan-2",
     "experience": 147,
     "attributes": {
@@ -3786,7 +3801,7 @@
     "kind": "enemy",
     "name": "Desafiante Yun Tal",
     "description": "Desafiante Yun Tal ocupa Xochitlan; sua atuação de ambush exige abordagem própria e suas quedas fornecem recursos regionais.",
-    "tags": ["base:fast"],
+    "tags": ["base:fast", "base:human"],
     "lootTableId": "core:p4-loot-xochitlan-3",
     "experience": 154,
     "attributes": {
@@ -3934,7 +3949,7 @@
     "kind": "enemy",
     "name": "Protetor da Barreira",
     "description": "Chefe regional de Xochitlan; possui interação de heal que muda a prioridade de combate.",
-    "tags": ["base:elemental", "base:armored", "base:guardian"],
+    "tags": ["base:elemental", "base:armored", "base:guardian", "base:monster"],
     "lootTableId": "core:p4-loot-boss-xochitlan",
     "experience": 700,
     "elite": true,
@@ -4020,7 +4035,7 @@
     "name": "Sora, a raposa errante",
     "description": "Uma Kitsune disfarçada vaga pelo Distrito Hextech. Um registro do templo revela o nome que seus pais lhe deram: Sora.",
     "trueName": "Sora",
-    "tags": ["base:fast", "base:arcane", "base:deceiver"],
+    "tags": ["base:fast", "base:arcane", "base:deceiver", "base:monster"],
     "lootTableId": "core:p4-loot-apexia-1",
     "experience": 35,
     "level": 1,
@@ -4033,9 +4048,17 @@
       "strength": 9,
       "spirit": 10
     },
-    "hp": { "current": 155, "maximum": 155 },
-    "tenacity": { "current": 20, "maximum": 20 },
-    "energy": { "mana": 50 },
+    "hp": {
+      "current": 155,
+      "maximum": 155
+    },
+    "tenacity": {
+      "current": 20,
+      "maximum": 20
+    },
+    "energy": {
+      "mana": 50
+    },
     "equipment": [],
     "actions": [
       {
@@ -4050,18 +4073,32 @@
           "channel": "magical",
           "element": "fire",
           "properties": ["illusion", "fire"],
-          "origin": { "kind": "ability", "id": "core:p4-kitsune-sora-illusion" }
+          "origin": {
+            "kind": "ability",
+            "id": "core:p4-kitsune-sora-illusion"
+          }
         }
       }
     ],
     "effects": [],
     "policy": {
       "id": "core:p4-kitsune-sora-policy",
-      "rules": [{ "actionId": "core:p4-kitsune-sora-illusion", "priority": 10 }]
+      "rules": [
+        {
+          "actionId": "core:p4-kitsune-sora-illusion",
+          "priority": 10
+        }
+      ]
     },
     "actionPriority": ["core:p4-kitsune-sora-illusion"],
-    "mitigation": { "physical": 0.05, "magical": 0.08 },
-    "position": { "x": 1, "y": 0 },
+    "mitigation": {
+      "physical": 0.05,
+      "magical": 0.08
+    },
+    "position": {
+      "x": 1,
+      "y": 0
+    },
     "affinityElement": "fire"
   }
 ]

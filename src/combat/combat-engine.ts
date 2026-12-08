@@ -4018,6 +4018,12 @@ function runStatusAppliedReactions(
   const applied: string[] = [];
   const used: TagEffect[] = [];
   for (const { rule, owner, counterpart, statusHolder } of rules) {
+    if (rule.type === 'provoke_source' && rule.value === true) {
+      owner.provokedBy = [...new Set([...(owner.provokedBy ?? []), counterpart.id])].sort();
+      applied.push(`provoked-by:${counterpart.id}`);
+      used.push(rule);
+      continue;
+    }
     if (rule.type === 'on_self_effects' && Array.isArray(rule.value)) {
       let appliedAny = false;
       for (const value of rule.value) {

@@ -92,7 +92,21 @@ describe('registry-backed racial combat preferences', () => {
       content.enemies.values(),
     );
 
-    expect(options.map(({ id }) => id)).toEqual(['core:p4-vrakkas-1', 'core:p4-vaeloria-2']);
+    expect(options.map(({ id }) => id)).toEqual([
+      'core:rift-arcanist',
+      'core:p4-vaeloria-3',
+      'core:p4-mourland-4',
+      'core:p4-vrakkas-4',
+      'core:p4-boss-riptide',
+      'core:p4-dross-4',
+      'core:p4-xochitlan-3',
+      'core:p4-boss-vrakkas',
+      'core:p4-vrakkas-1',
+      'core:p4-vrakkas-3',
+      'core:p4-mourland-2',
+      'core:p4-caelum-4',
+      'core:p4-vaeloria-2',
+    ]);
     expect(
       getRacialPreferenceOptions(
         { ...preference, requiredTags: undefined },
@@ -119,7 +133,7 @@ describe('registry-backed racial combat preferences', () => {
       character('intelligent-weapon'),
       weapon,
       preference.id,
-      options[1]!.id,
+      options.find(({ id }) => id === 'core:p4-vaeloria-2')!.id,
       content.enemies.values(),
     );
     expect(selected.racialPreferences).toEqual({ carrier: 'core:p4-vaeloria-2' });

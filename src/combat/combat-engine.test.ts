@@ -1925,6 +1925,102 @@ describe('deterministic event combat', () => {
     });
   });
 
+  it('keeps unprovoked monsters from targeting Elementals, then allows retaliation', () => {
+    const content = loadOfficialContent();
+    const race = content.races.get('elemental')!;
+    const elemental = actor('a-elemental', 'party', {
+      tags: [race.combatTag!.id],
+      nextEventAt: 500,
+    });
+    const human = actor('b-human', 'party', {
+      tags: ['base:human'],
+      actions: [],
+      nextEventAt: 100_000,
+    });
+    const monster = actor('z-monster', 'enemy', {
+      tags: ['base:monster'],
+      hp: { current: 1_000, maximum: 1_000 },
+      nextEventAt: 0,
+    });
+    const tags = [...content.enemyTags.values()];
+    const effects = [...content.effects.values()] as unknown as CombatStatusDefinition[];
+    const initial = advanceCombat(
+      createCombatState(
+        'elemental-monster-nonaggression',
+        [elemental, human, monster],
+        330,
+        {},
+        tags,
+        effects,
+      ),
+      0,
+    );
+
+    expect(initial.log.find(({ actorId }) => actorId === 'z-monster')).toMatchObject({
+      targetId: 'a-elemental',
+      blocked: true,
+      damageFinal: 0,
+    });
+    expect(initial.actors.find(({ id }) => id === 'a-elemental')?.hp.current).toBe(100);
+
+    const humanTarget = actor('b-human-target', 'party', {
+      tags: ['base:human'],
+      actions: [],
+      nextEventAt: 100_000,
+    });
+    const humanEncounter = advanceCombat(
+      createCombatState(
+        'elemental-monster-human-target',
+        [humanTarget, actor('z-monster', 'enemy', { tags: ['base:monster'] })],
+        331,
+        {},
+        tags,
+        effects,
+      ),
+      0,
+    );
+    expect(humanEncounter.log.find(({ actorId }) => actorId === 'z-monster')).toMatchObject({
+      targetId: 'b-human-target',
+      hit: true,
+      blocked: false,
+    });
+
+    const beastEncounter = advanceCombat(
+      createCombatState(
+        'elemental-beast-nonaggression',
+        [
+          actor('a-elemental', 'party', {
+            tags: [race.combatTag!.id],
+            nextEventAt: 100_000,
+          }),
+          actor('z-beast', 'enemy', { tags: ['base:beast'] }),
+        ],
+        332,
+        {},
+        tags,
+        effects,
+      ),
+      0,
+    );
+    expect(beastEncounter.log.find(({ actorId }) => actorId === 'z-beast')).toMatchObject({
+      blocked: true,
+      damageFinal: 0,
+    });
+
+    const provoked = advanceCombat(initial, 1_000);
+    expect(provoked.actors.find(({ id }) => id === 'z-monster')?.provokedBy).toContain(
+      'a-elemental',
+    );
+    expect(
+      provoked.log
+        .filter(({ actorId, kind }) => actorId === 'z-monster' && kind === 'attack')
+        .at(-1),
+    ).toMatchObject({
+      targetId: 'a-elemental',
+      hit: true,
+    });
+  });
+
   it('applies Fairy target gates before bestial actions without direct damage', () => {
     const content = loadOfficialContent();
     const race = content.races.get('fairy')!;

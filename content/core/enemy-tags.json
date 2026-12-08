@@ -73,6 +73,66 @@
     "properties": ["malignant"]
   },
   {
+    "id": "base:monster",
+    "category": "nature",
+    "name": "Monstro",
+    "description": "Marca entidades monstruosas que não iniciam ataques contra Elementais até receberem dano ou um status hostil aplicável.",
+    "origin": "base",
+    "activationConditions": ["entity is classified as a nonhuman monster"],
+    "eventsObserved": ["damage.received", "status.incoming"],
+    "modifiers": [
+      {
+        "id": "provoke-source",
+        "event": "damage.received",
+        "conditions": [
+          {
+            "path": "damageRatio",
+            "op": "gt",
+            "value": 0
+          }
+        ],
+        "interactionId": "behavior:monster-provocation",
+        "potency": 1,
+        "priority": 100,
+        "effect": {
+          "type": "provoke_source",
+          "value": true
+        }
+      },
+      {
+        "id": "provoke-hostile-status-source",
+        "event": "status.incoming",
+        "conditions": [
+          {
+            "path": "attacker.side",
+            "op": "neq_field",
+            "value": "target.side"
+          },
+          {
+            "path": "status.category",
+            "op": "eq_any",
+            "value": ["dot", "debuff", "control"]
+          }
+        ],
+        "interactionId": "behavior:monster-provocation",
+        "potency": 1,
+        "priority": 100,
+        "effect": {
+          "type": "provoke_source",
+          "value": true
+        }
+      }
+    ],
+    "interactions": [
+      {
+        "id": "behavior:monster-provocation",
+        "counterplay": "Receber dano ou um status hostil aplicável registra a fonte e permite que o monstro retalie contra quem o provocou."
+      }
+    ],
+    "requirements": [],
+    "properties": ["monster"]
+  },
+  {
     "id": "base:human",
     "category": "nature",
     "name": "Humano",
@@ -161,8 +221,14 @@
         "id": "spiritual-resentment",
         "event": "combat.start",
         "conditions": [
-          { "path": "environment.regionId", "op": "truthy" },
-          { "path": "actor.racialAnchorRegionId", "op": "truthy" },
+          {
+            "path": "environment.regionId",
+            "op": "truthy"
+          },
+          {
+            "path": "actor.racialAnchorRegionId",
+            "op": "truthy"
+          },
           {
             "path": "environment.regionId",
             "op": "neq_field",
@@ -190,8 +256,14 @@
         "id": "spiritual-resentment-reapplied",
         "event": "environment.tick",
         "conditions": [
-          { "path": "environment.regionId", "op": "truthy" },
-          { "path": "actor.racialAnchorRegionId", "op": "truthy" },
+          {
+            "path": "environment.regionId",
+            "op": "truthy"
+          },
+          {
+            "path": "actor.racialAnchorRegionId",
+            "op": "truthy"
+          },
           {
             "path": "environment.regionId",
             "op": "neq_field",
@@ -216,8 +288,14 @@
         "id": "spiritual-resentment-at-anchor",
         "event": "combat.start",
         "conditions": [
-          { "path": "environment.regionId", "op": "truthy" },
-          { "path": "actor.racialAnchorRegionId", "op": "truthy" },
+          {
+            "path": "environment.regionId",
+            "op": "truthy"
+          },
+          {
+            "path": "actor.racialAnchorRegionId",
+            "op": "truthy"
+          },
           {
             "path": "environment.regionId",
             "op": "eq_field",
@@ -232,14 +310,22 @@
           "value": {
             "target": "owner",
             "statusId": "core:fragile",
-            "source": { "kind": "race", "id": "base:ghost" }
+            "source": {
+              "kind": "race",
+              "id": "base:ghost"
+            }
           }
         }
       },
       {
         "id": "spiritual-resentment-cleared-without-anchor",
         "event": "combat.start",
-        "conditions": [{ "path": "actor.racialAnchorRegionId", "op": "not_truthy" }],
+        "conditions": [
+          {
+            "path": "actor.racialAnchorRegionId",
+            "op": "not_truthy"
+          }
+        ],
         "interactionId": "rancor:anchor-cleared",
         "potency": 1,
         "priority": 50,
@@ -248,7 +334,10 @@
           "value": {
             "target": "owner",
             "statusId": "core:fragile",
-            "source": { "kind": "race", "id": "base:ghost" }
+            "source": {
+              "kind": "race",
+              "id": "base:ghost"
+            }
           }
         }
       },
@@ -256,8 +345,14 @@
         "id": "spiritual-resentment-cleared-without-region",
         "event": "combat.start",
         "conditions": [
-          { "path": "actor.racialAnchorRegionId", "op": "truthy" },
-          { "path": "environment.regionId", "op": "not_truthy" }
+          {
+            "path": "actor.racialAnchorRegionId",
+            "op": "truthy"
+          },
+          {
+            "path": "environment.regionId",
+            "op": "not_truthy"
+          }
         ],
         "interactionId": "rancor:unknown-region",
         "potency": 1,
@@ -267,7 +362,10 @@
           "value": {
             "target": "owner",
             "statusId": "core:fragile",
-            "source": { "kind": "race", "id": "base:ghost" }
+            "source": {
+              "kind": "race",
+              "id": "base:ghost"
+            }
           }
         }
       },
@@ -275,8 +373,14 @@
         "id": "spiritual-resentment-cleared-at-anchor",
         "event": "environment.tick",
         "conditions": [
-          { "path": "environment.regionId", "op": "truthy" },
-          { "path": "actor.racialAnchorRegionId", "op": "truthy" },
+          {
+            "path": "environment.regionId",
+            "op": "truthy"
+          },
+          {
+            "path": "actor.racialAnchorRegionId",
+            "op": "truthy"
+          },
           {
             "path": "environment.regionId",
             "op": "eq_field",
@@ -291,14 +395,22 @@
           "value": {
             "target": "owner",
             "statusId": "core:fragile",
-            "source": { "kind": "race", "id": "base:ghost" }
+            "source": {
+              "kind": "race",
+              "id": "base:ghost"
+            }
           }
         }
       },
       {
         "id": "spiritual-resentment-cleared-without-anchor-tick",
         "event": "environment.tick",
-        "conditions": [{ "path": "actor.racialAnchorRegionId", "op": "not_truthy" }],
+        "conditions": [
+          {
+            "path": "actor.racialAnchorRegionId",
+            "op": "not_truthy"
+          }
+        ],
         "interactionId": "rancor:anchor-cleared",
         "potency": 1,
         "priority": 50,
@@ -307,7 +419,10 @@
           "value": {
             "target": "owner",
             "statusId": "core:fragile",
-            "source": { "kind": "race", "id": "base:ghost" }
+            "source": {
+              "kind": "race",
+              "id": "base:ghost"
+            }
           }
         }
       },
@@ -315,8 +430,14 @@
         "id": "spiritual-resentment-cleared-without-region-tick",
         "event": "environment.tick",
         "conditions": [
-          { "path": "actor.racialAnchorRegionId", "op": "truthy" },
-          { "path": "environment.regionId", "op": "not_truthy" }
+          {
+            "path": "actor.racialAnchorRegionId",
+            "op": "truthy"
+          },
+          {
+            "path": "environment.regionId",
+            "op": "not_truthy"
+          }
         ],
         "interactionId": "rancor:unknown-region",
         "potency": 1,
@@ -326,7 +447,10 @@
           "value": {
             "target": "owner",
             "statusId": "core:fragile",
-            "source": { "kind": "race", "id": "base:ghost" }
+            "source": {
+              "kind": "race",
+              "id": "base:ghost"
+            }
           }
         }
       }
@@ -818,7 +942,13 @@
       {
         "id": "dragon-bleeding-crown-extreme-damage",
         "event": "damage.received",
-        "conditions": [{ "path": "damageRatio", "op": "gt", "value": 1.2 }],
+        "conditions": [
+          {
+            "path": "damageRatio",
+            "op": "gt",
+            "value": 1.2
+          }
+        ],
         "interactionId": "dragon-bleeding-crown",
         "potency": 1,
         "priority": 20,
@@ -888,7 +1018,13 @@
       {
         "id": "dragon-creature-lord-first-strike",
         "event": "attack.hit",
-        "conditions": [{ "path": "attacker.tags", "op": "includes", "value": "base:beast" }],
+        "conditions": [
+          {
+            "path": "attacker.tags",
+            "op": "includes",
+            "value": "base:beast"
+          }
+        ],
         "interactionId": "dragon:creature-lord:first-strike",
         "potency": 1,
         "priority": 100,
@@ -3901,26 +4037,44 @@
         "priority": 20,
         "effect": {
           "type": "nonlethal_attack",
-          "value": { "allowLethalInDefense": true, "minimumTargetHpRatio": 0.5 }
+          "value": {
+            "allowLethalInDefense": true,
+            "minimumTargetHpRatio": 0.5
+          }
         }
       },
       {
         "id": "yordle-rejects-third-party-buff",
         "event": "status.incoming",
         "conditions": [
-          { "path": "status.category", "op": "eq", "value": "buff" },
-          { "path": "source.id", "op": "neq_field", "value": "target.id" }
+          {
+            "path": "status.category",
+            "op": "eq",
+            "value": "buff"
+          },
+          {
+            "path": "source.id",
+            "op": "neq_field",
+            "value": "target.id"
+          }
         ],
         "interactionId": "race:yordle:personal-space",
         "potency": 1,
         "priority": 100,
-        "effect": { "type": "status_immunity", "value": "buff" }
+        "effect": {
+          "type": "status_immunity",
+          "value": "buff"
+        }
       },
       {
         "id": "yordle-rejects-pacts-and-vows",
         "event": "action.select",
         "conditions": [
-          { "path": "actor.speciesId", "op": "eq", "value": "yordle" },
+          {
+            "path": "actor.speciesId",
+            "op": "eq",
+            "value": "yordle"
+          },
           {
             "path": "action.properties",
             "op": "includes_any",
@@ -4399,7 +4553,10 @@
         "interactionId": "race:kong:memorize-attack",
         "potency": 1,
         "priority": 0,
-        "effect": { "type": "memorize_action", "value": true }
+        "effect": {
+          "type": "memorize_action",
+          "value": true
+        }
       },
       {
         "id": "kong-haste-on-repeated-attack",
@@ -4450,15 +4607,30 @@
       {
         "id": "kong-golden-tiara-no-attack",
         "event": "turn.end",
-        "conditions": [{ "path": "action.damage", "op": "not_truthy" }],
+        "conditions": [
+          {
+            "path": "action.damage",
+            "op": "not_truthy"
+          }
+        ],
         "interactionId": "race:kong:golden-tiara-penalty",
         "potency": 1,
         "priority": 10,
         "effect": {
           "type": "on_self_effects",
           "value": [
-            { "id": "core:painful-wounds", "category": "debuff", "potency": 5, "counter": 3 },
-            { "id": "core:fragile", "category": "debuff", "potency": 2, "counter": 3 }
+            {
+              "id": "core:painful-wounds",
+              "category": "debuff",
+              "potency": 5,
+              "counter": 3
+            },
+            {
+              "id": "core:fragile",
+              "category": "debuff",
+              "potency": 2,
+              "counter": 3
+            }
           ]
         }
       }
@@ -4488,8 +4660,16 @@
         "id": "kong-jade-wrath-confusion",
         "event": "action.used",
         "conditions": [
-          { "path": "action.damage.element", "op": "eq_any", "value": ["holy", "profane"] },
-          { "path": "attacker.effects", "op": "not_includes_id", "value": "core:bronze-skin" }
+          {
+            "path": "action.damage.element",
+            "op": "eq_any",
+            "value": ["holy", "profane"]
+          },
+          {
+            "path": "attacker.effects",
+            "op": "not_includes_id",
+            "value": "core:bronze-skin"
+          }
         ],
         "interactionId": "race:kong:jade-wrath-confusion",
         "potency": 1,
@@ -4497,7 +4677,12 @@
         "effect": {
           "type": "on_target_effect",
           "value": {
-            "status": { "id": "core:confusion", "category": "control", "potency": 6, "counter": 6 }
+            "status": {
+              "id": "core:confusion",
+              "category": "control",
+              "potency": 6,
+              "counter": 6
+            }
           }
         }
       },
@@ -4505,8 +4690,16 @@
         "id": "kong-jade-wrath-fragile",
         "event": "action.used",
         "conditions": [
-          { "path": "action.damage.element", "op": "eq_any", "value": ["holy", "profane"] },
-          { "path": "attacker.effects", "op": "not_includes_id", "value": "core:bronze-skin" }
+          {
+            "path": "action.damage.element",
+            "op": "eq_any",
+            "value": ["holy", "profane"]
+          },
+          {
+            "path": "attacker.effects",
+            "op": "not_includes_id",
+            "value": "core:bronze-skin"
+          }
         ],
         "interactionId": "race:kong:jade-wrath-fragile",
         "potency": 1,
@@ -4514,7 +4707,12 @@
         "effect": {
           "type": "on_target_effect",
           "value": {
-            "status": { "id": "core:fragile", "category": "debuff", "potency": 4, "counter": 3 }
+            "status": {
+              "id": "core:fragile",
+              "category": "debuff",
+              "potency": 4,
+              "counter": 3
+            }
           }
         }
       },
@@ -4522,13 +4720,24 @@
         "id": "kong-jade-wrath-shortens-external-buffs",
         "event": "status.incoming",
         "conditions": [
-          { "path": "status.category", "op": "eq", "value": "buff" },
-          { "path": "source.id", "op": "neq_field", "value": "target.id" }
+          {
+            "path": "status.category",
+            "op": "eq",
+            "value": "buff"
+          },
+          {
+            "path": "source.id",
+            "op": "neq_field",
+            "value": "target.id"
+          }
         ],
         "interactionId": "race:kong:jade-wrath-external-buff",
         "potency": 1,
         "priority": 40,
-        "effect": { "type": "status_duration_multiplier", "value": 0.5 }
+        "effect": {
+          "type": "status_duration_multiplier",
+          "value": 0.5
+        }
       }
     ],
     "interactions": [
@@ -4564,7 +4773,10 @@
         "interactionId": "race:kong:hair-clone-despawn",
         "potency": 1,
         "priority": 100,
-        "effect": { "type": "despawn_on_hit", "value": true }
+        "effect": {
+          "type": "despawn_on_hit",
+          "value": true
+        }
       }
     ],
     "interactions": [

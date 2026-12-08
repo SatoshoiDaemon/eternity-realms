@@ -137,7 +137,7 @@ describe('universal timed session engine', () => {
       ...official.races.get('elemental')!,
       combatStartEffects: [
         ...(official.races.get('elemental')!.combatStartEffects ?? []),
-        { id: 'core:charge', category: 'buff', potency: 14, counter: 99 },
+        { id: 'core:charge', category: 'buff', potency: 24, counter: 99 },
       ],
     };
     const content = {
@@ -174,6 +174,67 @@ describe('universal timed session engine', () => {
       expect.objectContaining({
         actorId: 'player:offline-elemental-mix',
         effectsApplied: expect.arrayContaining(['player:offline-elemental-mix:race:elemental-mix']),
+      }),
+    );
+  }, 30_000);
+
+  it('keeps Elementals safe from unprovoked monsters in offline expedition combat', () => {
+    const official = loadOfficialContent();
+    const activity = official.activities.get('expedition:apexia:quest:1')!;
+    const baseExpedition = official.expeditions.get(activity.expeditionId!)!;
+    const monster = official.enemies.get('core:iron-sentinel')!;
+    const expedition = {
+      ...baseExpedition,
+      id: 'test:elemental-monster-offline',
+      spawnIntervalMs: 1,
+      encounters: [{ id: 'elemental-monster', enemyId: monster.id, weight: 1 }],
+    };
+    const shortActivity = {
+      ...activity,
+      cycleDurationMs: 1,
+      expeditionId: expedition.id,
+    };
+    const content = {
+      ...official,
+      activities: new Map(official.activities).set(shortActivity.id, shortActivity),
+      expeditions: new Map(official.expeditions).set(expedition.id, expedition),
+    };
+    const initial = createTestState();
+    initial.character = {
+      ...initial.character!,
+      id: 'offline-elemental-monster',
+      raceId: 'elemental',
+      racialElement: 'fire',
+    };
+    const started = enqueueSession(
+      initial,
+      { id: 'elemental-monster-offline-session', activityId: shortActivity.id, durationMs: 1 },
+      content,
+      0,
+    );
+    const completed = reconcileSessions(started, 1, content);
+    const combat = completed.combatRecords?.[0]?.combats[0];
+    const monsterActorId = combat?.log.find(
+      ({ targetId, blocked }) =>
+        targetId === 'player:offline-elemental-monster' && blocked === true,
+    )?.actorId;
+
+    expect(completed.sessions[0]?.status).toBe('completed');
+    expect(monsterActorId).toContain('enemy:1');
+    expect(combat?.log).toContainEqual(
+      expect.objectContaining({
+        actorId: monsterActorId,
+        targetId: 'player:offline-elemental-monster',
+        blocked: true,
+        damageFinal: 0,
+      }),
+    );
+    expect(combat?.log).toContainEqual(
+      expect.objectContaining({
+        actorId: monsterActorId,
+        targetId: 'player:offline-elemental-monster',
+        blocked: false,
+        hit: true,
       }),
     );
   }, 30_000);
