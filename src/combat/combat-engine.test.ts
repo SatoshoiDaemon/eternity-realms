@@ -205,6 +205,414 @@ describe('deterministic event combat', () => {
     );
   });
 
+  it('pays the Dragon elemental breath tribute and advances the selected Mana affinity', () => {
+    const content = loadOfficialContent();
+    const race = content.races.get('dragon')!;
+    const template = race.combatActions!.find(({ id }) => id === 'race:dragon-elemental-breath')!;
+    const dragon = createCharacterCombatActor(
+      {
+        ...createCharacter({
+          id: 'dragon-breath-mana',
+          name: 'Draconic mage',
+          raceId: 'dragon',
+          classId: 'wanderer',
+        }),
+        energy: { affinity: 'mana', affinities: ['fire'], reserves: { mana: 30 } },
+        racialElement: 'fire',
+      },
+      content.items,
+      { accuracy: 1, intervalMs: 1_000 },
+      [],
+      race,
+      content.systems,
+      [...content.energies.values()],
+    );
+    const breath = dragon.actions.find(({ id }) => id === template.id)!;
+    dragon.actions = [breath];
+    dragon.actionPriority = [breath.id];
+    dragon.effects = [
+      {
+        id: 'core:charge',
+        category: 'buff',
+        potency: 5,
+        counter: 99,
+        sourcePotencies: { [dragon.id]: 5 },
+        untrackedPotency: 0,
+      },
+    ];
+    const target = actor('breath-target', 'enemy', {
+      nextEventAt: 100_000,
+      hp: { current: 10_000, maximum: 10_000 },
+    });
+    const result = advanceCombat(
+      createCombatState('dragon-mana-breath', [dragon, target], 411, {}, [
+        ...content.enemyTags.values(),
+      ]),
+      0,
+    );
+    const updatedDragon = result.actors.find(({ id }) => id === dragon.id)!;
+    const attack = result.log.find(({ actionId }) => actionId === breath.id)!;
+
+    expect(attack.damageFinal).toBe(100);
+    expect(attack.effectsApplied).toEqual(
+      expect.arrayContaining(['status-consumed:core:charge', 'charge-consumed:core:charge']),
+    );
+    expect(updatedDragon.mastery?.['mana:fire']).toBe(1);
+    expect(updatedDragon.effects).toContainEqual(
+      expect.objectContaining({ id: 'core:charge', potency: 1 }),
+    );
+  });
+
+  it('uses the non-Mana Dragon multiplier and permits status costs on other actions', () => {
+    const content = loadOfficialContent();
+    const race = content.races.get('dragon')!;
+    const template = race.combatActions!.find(({ id }) => id === 'race:dragon-elemental-breath')!;
+    const dragon = createCharacterCombatActor(
+      {
+        ...createCharacter({
+          id: 'dragon-breath-unaffiliated',
+          name: 'Unaffiliated dragon',
+          raceId: 'dragon',
+          classId: 'wanderer',
+        }),
+        energy: { affinity: 'unaffiliated', reserves: {} },
+        racialElement: 'water',
+      },
+      content.items,
+      { accuracy: 1, intervalMs: 1_000 },
+      [],
+      race,
+      content.systems,
+      [...content.energies.values()],
+    );
+    const breath = dragon.actions.find(({ id }) => id === template.id)!;
+    dragon.actions = [breath];
+    dragon.actionPriority = [breath.id];
+    dragon.effects = [
+      {
+        id: 'core:charge',
+        category: 'buff',
+        potency: 5,
+        counter: 99,
+      },
+    ];
+    const target = actor('physical-breath-target', 'enemy', {
+      nextEventAt: 100_000,
+      hp: { current: 10_000, maximum: 10_000 },
+    });
+    const result = advanceCombat(
+      createCombatState('dragon-unaffiliated-breath', [dragon, target], 412, {}, [
+        ...content.enemyTags.values(),
+      ]),
+      0,
+    );
+    expect(result.log.find(({ actionId }) => actionId === breath.id)?.damageFinal).toBe(75);
+    expect(result.actors.find(({ id }) => id === dragon.id)?.mastery).not.toHaveProperty(
+      'mana:water',
+    );
+
+    const payer = actor('status-cost-payer', 'party', {
+      actions: [
+        {
+          ...strike,
+          id: 'test:status-cost-strike',
+          statusCost: { statusId: 'core:charge', amount: 2 },
+        },
+      ],
+      actionPriority: ['test:status-cost-strike'],
+      effects: [
+        {
+          id: 'core:charge',
+          category: 'buff',
+          potency: 5,
+          counter: 5,
+          sourcePotencies: { ally: 1, 'status-cost-payer': 3, 'zz-source': 1 },
+        },
+      ],
+    });
+    const payerTarget = actor('status-cost-target', 'enemy', { nextEventAt: 100_000 });
+    const payerResult = advanceCombat(
+      createCombatState('partial-status-cost', [payer, payerTarget], 413, {}, [
+        ...content.enemyTags.values(),
+      ]),
+      0,
+    );
+    expect(payerResult.actors.find(({ id }) => id === payer.id)?.effects).toContainEqual(
+      expect.objectContaining({
+        id: 'core:charge',
+        potency: 3,
+        sourcePotencies: { 'status-cost-payer': 2, 'zz-source': 1 },
+        untrackedPotency: 0,
+      }),
+    );
+    expect(payerResult.log[0]?.effectsApplied).toContain('status-consumed:core:charge');
+
+    const genericTokenAction: CombatAction = {
+      ...strike,
+      id: 'test:generic-token-strike',
+      statusCost: { statusId: 'test:token', amount: 1 },
+    };
+    const genericTokenPayer = actor('generic-token-payer', 'party', {
+      actions: [genericTokenAction],
+      actionPriority: [genericTokenAction.id],
+      effects: [{ id: 'test:token', category: 'buff', potency: 3, counter: 5 }],
+    });
+    const genericTokenTarget = actor('generic-token-target', 'enemy', { nextEventAt: 100_000 });
+    const genericTokenResult = advanceCombat(
+      createCombatState('generic-status-cost', [genericTokenPayer, genericTokenTarget], 417, {}, [
+        ...content.enemyTags.values(),
+      ]),
+      0,
+    );
+    expect(
+      genericTokenResult.actors.find(({ id }) => id === genericTokenPayer.id)?.effects,
+    ).toContainEqual(expect.objectContaining({ id: 'test:token', potency: 2 }));
+    expect(genericTokenResult.log[0]?.effectsApplied).toContain('status-consumed:test:token');
+
+    const implicitPotencyPayer = actor('implicit-potency-payer', 'party', {
+      actions: [genericTokenAction],
+      actionPriority: [genericTokenAction.id],
+      effects: [{ id: 'test:token', category: 'buff', counter: 5 }],
+    });
+    const implicitPotencyResult = advanceCombat(
+      createCombatState(
+        'implicit-status-cost-potency',
+        [implicitPotencyPayer, actor('implicit-potency-target', 'enemy', { nextEventAt: 100_000 })],
+        418,
+        {},
+        [...content.enemyTags.values()],
+      ),
+      0,
+    );
+    expect(implicitPotencyResult.log[0]?.kind).toBe('attack');
+    expect(
+      implicitPotencyResult.actors.find(({ id }) => id === implicitPotencyPayer.id)?.effects,
+    ).not.toContainEqual(expect.objectContaining({ id: 'test:token' }));
+  });
+
+  it('skips a status-cost action if its cost is removed by a pre-action reaction', () => {
+    const content = loadOfficialContent();
+    const race = content.races.get('angel')!;
+    const angelTags = [...(race.combatTags ?? []), race.combatTag!.id];
+    const costAction: CombatAction = {
+      ...strike,
+      id: 'test:hierarchy-cost-action',
+      statusCost: { statusId: 'core:charge', amount: 1 },
+    };
+    const disarmTag = reactionTag('test:disarm-status-cost', [
+      reactionRule(
+        'test:disarm-status-cost:incoming',
+        'status.incoming',
+        'status_remove',
+        { target: 'counterpart', statusId: 'core:charge' },
+        [],
+      ),
+    ]);
+    const superior = actor('a-status-cost-superior', 'party', {
+      level: 11,
+      tags: [...angelTags, disarmTag.id],
+      actions: [costAction],
+      actionPriority: [costAction.id],
+      effects: [{ id: 'core:charge', category: 'buff', potency: 1, counter: 1 }],
+    });
+    const defiant = actor('b-status-cost-defiant', 'party', {
+      level: 10,
+      tags: [...angelTags, disarmTag.id],
+      racialPreferences: { angelObedience: 'defy' },
+      actions: [strike],
+      actionPriority: [strike.id],
+      nextEventAt: 1_000,
+    });
+    const target = actor('z-status-cost-target', 'enemy', { actions: [] });
+    const result = advanceCombat(
+      createCombatState(
+        'status-cost-removed-before-use',
+        [superior, defiant, target],
+        419,
+        {},
+        [...content.enemyTags.values(), disarmTag],
+        [...content.effects.values()],
+      ),
+      0,
+    );
+
+    expect(
+      result.log.find(({ actorId, actionId }) => actorId === superior.id && actionId),
+    ).toMatchObject({
+      kind: 'action_skipped',
+      actionId: costAction.id,
+      damageFinal: 0,
+    });
+    expect(result.actors.find(({ id }) => id === superior.id)?.actionUseCounts).toBeUndefined();
+    expect(result.actors.find(({ id }) => id === target.id)?.hp.current).toBe(100);
+    expect(result.actors.find(({ id }) => id === superior.id)?.effects).not.toContainEqual(
+      expect.objectContaining({ id: 'core:charge' }),
+    );
+
+    const nonDamagingCostAction: CombatAction = {
+      ...costAction,
+      id: 'test:hierarchy-non-damaging-cost-action',
+      kind: 'guard',
+      damage: undefined,
+    };
+    const nonDamagingSuperior = actor('a-non-damaging-superior', 'party', {
+      level: 11,
+      tags: [...angelTags, disarmTag.id],
+      actions: [nonDamagingCostAction],
+      actionPriority: [nonDamagingCostAction.id],
+      effects: [{ id: 'core:charge', category: 'buff', potency: 1, counter: 1 }],
+    });
+    const nonDamagingDefiant = actor('b-non-damaging-defiant', 'party', {
+      level: 10,
+      tags: [...angelTags, disarmTag.id],
+      racialPreferences: { angelObedience: 'defy' },
+      actions: [strike],
+      actionPriority: [strike.id],
+      nextEventAt: 1_000,
+    });
+    const nonDamagingResult = advanceCombat(
+      createCombatState(
+        'non-damaging-status-cost-removed-before-use',
+        [
+          nonDamagingSuperior,
+          nonDamagingDefiant,
+          actor('z-non-damaging-target', 'enemy', { actions: [] }),
+        ],
+        422,
+        {},
+        [...content.enemyTags.values(), disarmTag],
+        [...content.effects.values()],
+      ),
+      0,
+    );
+    expect(
+      nonDamagingResult.log.find(
+        ({ actorId, actionId }) =>
+          actorId === nonDamagingSuperior.id && actionId === nonDamagingCostAction.id,
+      ),
+    ).toMatchObject({ kind: 'action_skipped', damageInitial: 0 });
+  });
+
+  it('uses wildcard damage-path multipliers when the attacker has no energy path', () => {
+    const action: CombatAction = {
+      ...strike,
+      id: 'test:unspecified-energy-path',
+      damage: {
+        ...strike.damage!,
+        energyPathMultipliers: { '*': 1.5 },
+      },
+    };
+    const attacker = actor('unspecified-energy-attacker', 'party', {
+      actions: [action],
+      actionPriority: [action.id],
+    });
+    const target = actor('unspecified-energy-target', 'enemy', { nextEventAt: 100_000 });
+    const result = advanceCombat(
+      createCombatState('unspecified-energy-path', [attacker, target], 420),
+      0,
+    );
+
+    expect(result.log[0]?.damageFinal).toBe(60);
+    expect(result.log[0]?.modifiers).toEqual(
+      expect.arrayContaining([expect.objectContaining({ id: 'energy-path:unspecified' })]),
+    );
+  });
+
+  it('rejects elemental mastery increments that exceed the safe integer range', () => {
+    const action: CombatAction = {
+      ...strike,
+      id: 'test:mastery-overflow',
+      masteryFromElementPath: 'mana',
+      damage: { ...strike.damage!, channel: 'magical', element: 'fire' },
+    };
+    const overMastered = actor('mastery-overflow', 'party', {
+      energyPath: 'mana',
+      mastery: { 'mana:fire': Number.MAX_SAFE_INTEGER },
+      actions: [action],
+      actionPriority: [action.id],
+    });
+
+    expect(() =>
+      advanceCombat(
+        createCombatState(
+          'mastery-integer-overflow',
+          [overMastered, actor('mastery-overflow-target', 'enemy')],
+          421,
+        ),
+        0,
+      ),
+    ).toThrow('Mastery exceeds the safe integer range: mana:fire.');
+  });
+
+  it('treats zero status potency as one and leaves actions unavailable without tribute', () => {
+    const content = loadOfficialContent();
+    const statusCostAction: CombatAction = {
+      ...strike,
+      id: 'test:one-charge-strike',
+      statusCost: { statusId: 'core:charge', amount: 1 },
+    };
+    const zeroCharge = actor('zero-charge', 'party', {
+      actions: [statusCostAction],
+      actionPriority: [statusCostAction.id],
+      effects: [{ id: 'core:charge', category: 'buff', potency: 0, counter: 2 }],
+    });
+    const zeroChargeTarget = actor('zero-charge-target', 'enemy', { nextEventAt: 100_000 });
+    const paid = advanceCombat(
+      createCombatState('zero-charge-is-one', [zeroCharge, zeroChargeTarget], 414, {}, [
+        ...content.enemyTags.values(),
+      ]),
+      0,
+    );
+    expect(paid.log[0]?.kind).toBe('attack');
+    expect(paid.actors.find(({ id }) => id === zeroCharge.id)?.effects).not.toContainEqual(
+      expect.objectContaining({ id: 'core:charge' }),
+    );
+
+    const empty = actor('empty-charge', 'party', {
+      actions: [statusCostAction],
+      actionPriority: [statusCostAction.id],
+    });
+    const emptyTarget = actor('empty-charge-target', 'enemy', { nextEventAt: 100_000 });
+    const skipped = advanceCombat(
+      createCombatState('missing-charge', [empty, emptyTarget], 415, {}, [
+        ...content.enemyTags.values(),
+      ]),
+      0,
+    );
+    expect(skipped.log[0]?.kind).toBe('action_skipped');
+
+    const silenced = actor('silenced-payer', 'party', {
+      actions: [statusCostAction],
+      actionPriority: [statusCostAction.id],
+      effects: [
+        {
+          id: 'core:charge',
+          category: 'buff',
+          potency: 1,
+          counter: 2,
+        },
+        {
+          id: 'core:silence',
+          category: 'control',
+          potency: 1,
+          counter: 2,
+          mechanics: { operations: [], actionRules: { blockEnergyActions: true } },
+        },
+      ],
+    });
+    const silencedTarget = actor('silenced-target', 'enemy', { nextEventAt: 100_000 });
+    const silencedResult = advanceCombat(
+      createCombatState('silence-blocks-status-tribute', [silenced, silencedTarget], 416, {}, [
+        ...content.enemyTags.values(),
+      ]),
+      0,
+    );
+    expect(silencedResult.log[0]?.kind).toBe('action_skipped');
+    expect(silencedResult.actors.find(({ id }) => id === silenced.id)?.effects).toContainEqual(
+      expect.objectContaining({ id: 'core:charge', potency: 1 }),
+    );
+  });
+
   it('resets Dragon Tyrant inactivity when a successful hit lands', () => {
     const content = loadOfficialContent();
     const dragon = createCharacterCombatActor(

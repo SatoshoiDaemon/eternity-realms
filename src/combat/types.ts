@@ -245,6 +245,8 @@ export interface CombatDamage {
   properties: string[];
   origin: CombatOrigin;
   modifiers?: DamageModifier[];
+  /** Select a damage multiplier by the actor's energy path, with `*` as the fallback. */
+  energyPathMultipliers?: Record<string, number>;
   attributeScaling?: { attribute: string; perPoint: number; baseValue: number };
 }
 
@@ -363,10 +365,14 @@ export interface CombatAction {
   requirements?: CombatPolicyCondition[];
   /** Reuses the actor's primary/default attack profile while keeping this action's effects and costs. */
   inheritBasicAttack?: boolean;
+  /** Adds `${path}:${damage.element}` mastery when the acting character follows that energy path. */
+  masteryFromElementPath?: string;
   damage?: CombatDamage;
   summon?: CombatSummonSpec;
   healing?: number;
   cost?: ResourceCost;
+  /** Consumable status potency required and spent when this action activates. */
+  statusCost?: { statusId: string; amount: number };
   effects?: AppliedCombatEffect[];
   removeEffects?: string[];
   removeEffectCategories?: string[];

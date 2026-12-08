@@ -11477,14 +11477,43 @@
       "Coroa que Sangra reage a dano extremo."
     ],
     "source": "Notion: Eternity Realms — Sistemas originais do RP (2026-11-08; atualização de Kitsune/2026-11-08)",
-    "adaptationNotes": "Coração da Besta reduz à metade a Duração de status de controle, debuffs e dano periódico no combate; a ficha canônica não fixa a fração, então 0,5 é o valor inicial configurável do jogo idle. Motim no Céu usa base:draconic para bloquear pactos divinos/profanos e buffs diretos de fontes marcadas base:divine, base:celestial, base:profane ou base:demonic, preservando cooperação indireta. Escamas do Imperador aplicam Aumento de Defesa 3/1 ao receber dano, uma vez a cada quatro turnos próprios, sem exigir Forma Completa. Coroa que Sangra reage a dano pós-mitigação acima de 120% do HP máximo com Proteção 7/1 e Sangramento 10/4; Coração da Besta reduz a Duração efetiva do Sangramento para 2. Forma Completa mantém o multiplicador físico ×2. Tirano encerra a Forma Completa após três turnos próprios sem acerto bem-sucedido, restaura os atributos e barras anteriores à forma e aplica Confusão 2/1; a operação universal guarda snapshots no combate e declara fallback para saves antigos. Lorde das Criaturas reduz o dano de ataques de adversários com base:beast em 20 durante todo o combate e cancela o primeiro ataque bestial que acerta, aplicando Terror 0/2 ao agressor; uma reação limitada a uma vez por combate. Sopro Elemental e Biblioteca Draconiana ainda precisam de execução mecânica.",
+    "adaptationNotes": "Coração da Besta reduz à metade a Duração de status de controle, debuffs e dano periódico no combate; a ficha canônica não fixa a fração, então 0,5 é o valor inicial configurável do jogo idle. Motim no Céu usa base:draconic para bloquear pactos divinos/profanos e buffs diretos de fontes marcadas base:divine, base:celestial, base:profane ou base:demonic, preservando cooperação indireta. Escamas do Imperador aplicam Aumento de Defesa 3/1 ao receber dano, uma vez a cada quatro turnos próprios, sem exigir Forma Completa. Coroa que Sangra reage a dano pós-mitigação acima de 120% do HP máximo com Proteção 7/1 e Sangramento 10/4; Coração da Besta reduz a Duração efetiva do Sangramento para 2. Forma Completa mantém o multiplicador físico ×2. Tirano encerra a Forma Completa após três turnos próprios sem acerto bem-sucedido, restaura os atributos e barras anteriores à forma e aplica Confusão 2/1; a operação universal guarda snapshots no combate e declara fallback para saves antigos. Lorde das Criaturas reduz o dano de ataques de adversários com base:beast em 20 durante todo o combate e cancela o primeiro ataque bestial que acerta, aplicando Terror 0/2 ao agressor; uma reação limitada a uma vez por combate. Adaptação de Tributo: cada acerto bem-sucedido gera 1 Carga, usada como reserva universal do Tributo; Sopro Elemental consome 5. O dano base inicial configurável é 50; Mana multiplica por 2, usa uma afinidade selecionada e cada uso avança a maestria dessa afinidade. Sem Mana, multiplica por 1,5 e a escolha do elemento inicial fica fixa. Biblioteca Draconiana ainda precisa de execução mecânica.",
     "combatTags": [
       "base:draconic",
       "base:armored",
       "base:imperial-scales",
       "base:bleeding-crown",
-      "base:creature-lord"
+      "base:creature-lord",
+      "race:dragon-tribute"
     ],
+    "combatActions": [
+      {
+        "id": "race:dragon-elemental-breath",
+        "name": "Sopro Elemental",
+        "description": "Consome 5 Cargas. Dragões de Mana usam uma afinidade selecionada, causam o dobro de dano mágico e avançam sua maestria; os demais escolhem um elemento inicial e causam 1,5× dano mágico.",
+        "origin": { "kind": "race", "id": "dragon" },
+        "kind": "magic",
+        "target": "enemy",
+        "intervalMs": 1600,
+        "accuracy": 1,
+        "requirements": [{ "path": "actor.racialElement", "operator": "truthy", "value": true }],
+        "statusCost": { "statusId": "core:charge", "amount": 5 },
+        "masteryFromElementPath": "mana",
+        "properties": ["racial", "energy", "elemental", "tribute", "racial-element"],
+        "damage": {
+          "amount": 50,
+          "channel": "magical",
+          "element": "fire",
+          "properties": ["energy", "elemental"],
+          "origin": { "kind": "race", "id": "dragon" },
+          "energyPathMultipliers": { "mana": 2, "*": 1.5 }
+        }
+      }
+    ],
+    "combatPolicy": {
+      "id": "race:dragon-automatic-priorities",
+      "rules": [{ "actionId": "race:dragon-elemental-breath", "priority": 100 }]
+    },
     "racialMechanics": {
       "features": [
         {
@@ -11607,7 +11636,10 @@
           "name": "Água",
           "description": "Água"
         }
-      ]
+      ],
+      "elementChoiceRequiresEnergyPath": "mana",
+      "elementChoiceLocksAfterSet": true,
+      "elementChoiceInstruction": "O Sopro Elemental segue uma afinidade de Mana selecionada; cada uso avança sua maestria. Sem Mana, essa escolha fica fixa."
     }
   },
   {

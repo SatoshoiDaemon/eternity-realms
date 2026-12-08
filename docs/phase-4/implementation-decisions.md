@@ -809,3 +809,10 @@ O jogo ainda não possui diálogos nem ações sociais que usem linguagem. Para 
 - Ao encerrar a Forma Completa, atributos e máximos de HP/Tenacidade retornam aos valores anteriores à transformação. O HP e a Tenacidade atuais preservam suas proporções; arredondam para baixo, conforme a regra universal.
 - A operação guarda um snapshot no ator de combate. Saves antigos sem snapshot usam os multiplicadores declarados na operação; atributos ausentes não são criados pelo caminho de fallback.
 - A penalidade Confusão 2/1 passa pelo executor comum, respeitando imunidade, precedência de efeitos e reações de aplicação. O término da forma é local ao personagem e ao combate atual.
+
+## Decisão executada — Sopro Elemental do Dragão (08/12/2026)
+
+- A ficha canônica define Tributo 5, mas o modelo atual não possui um recurso Tributo. O custo foi adaptado para cinco unidades do status `core:charge`, consumidas pela propriedade universal `statusCost`. Acertos bem-sucedidos geram uma Carga para que Dragões Mana e sem Mana consigam pagar o custo no combate automático.
+- A ficha não fixa o dano base; o valor inicial configurável é 50 de dano mágico. O elemento selecionado determina o elemento do dano. Ações Mana causam ×2 e avançam maestria da afinidade escolhida; as demais causam ×1,5 e não recebem progressão de Mana.
+- A regra é declarada por `elementChoiceRequiresEnergyPath`, `elementChoiceLocksAfterSet` e `elementChoiceInstruction` em `racialMechanics`; o seletor e a interface seguem esses campos sem identificar a raça no núcleo. Em Mana, só afinidades possuídas podem ser escolhidas e remover uma afinidade limpa a seleção racial correspondente; nos demais caminhos, a escolha inicial é fixa.
+- `masteryFromElementPath` e `energyPathMultipliers` generalizam progressão e modificadores energéticos por ação; `statusCost` faz débito parcial ou total de qualquer status, dispara os eventos de remoção pertinentes e respeita bloqueio de ações energéticas. O conteúdo não exige condicionais pelo ID da raça no motor.

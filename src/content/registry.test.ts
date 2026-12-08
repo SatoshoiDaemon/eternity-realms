@@ -256,6 +256,30 @@ describe('declarative content registry', () => {
         },
       ]),
     ).toThrow('references missing status effect "missing:status"');
+
+    const missingStatusCostSystem = {
+      ...missingStatusSystem,
+      id: 'system:test-missing-status-cost',
+      combatActions: [
+        {
+          id: 'test:missing-status-cost',
+          name: 'Missing status cost',
+          kind: 'support',
+          target: 'self',
+          intervalMs: 1_000,
+          accuracy: 1,
+          statusCost: { statusId: 'missing:tribute', amount: 2 },
+        },
+      ],
+    };
+    expect(() =>
+      loadContentPacks([
+        {
+          ...testPack,
+          records: [...testPack.records, missingStatusCostSystem],
+        },
+      ]),
+    ).toThrow('references missing status effect "missing:tribute"');
   });
 
   it('accepts universal combat actions that do not apply statuses', () => {
@@ -1445,6 +1469,32 @@ describe('declarative content registry', () => {
         consumePotencyForProperties: { 'requires-charge-6': 6, 'requires-charge-12': 12 },
       },
     });
+    expect(
+      official.races
+        .get('dragon')
+        ?.combatActions?.find(({ id }) => id === 'race:dragon-elemental-breath'),
+    ).toMatchObject({
+      statusCost: { statusId: 'core:charge', amount: 5 },
+      masteryFromElementPath: 'mana',
+      damage: {
+        amount: 50,
+        channel: 'magical',
+        energyPathMultipliers: { mana: 2, '*': 1.5 },
+      },
+    });
+    expect(official.races.get('dragon')?.racialMechanics).toMatchObject({
+      elementChoiceRequiresEnergyPath: 'mana',
+      elementChoiceLocksAfterSet: true,
+      elementChoiceInstruction: expect.stringContaining('Sopro Elemental'),
+    });
+    expect(official.enemyTags.get('race:dragon-tribute')?.modifiers).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          event: 'damage.dealt',
+          effect: expect.objectContaining({ type: 'status_stack' }),
+        }),
+      ]),
+    );
     expect(official.races.get('doll')?.racialMechanics).toMatchObject({
       blockRegeneration: true,
       forbiddenTrainingAttributes: [

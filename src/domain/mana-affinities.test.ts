@@ -155,6 +155,39 @@ describe('mana affinity progression', () => {
     ).toThrow('Select at least one Mana affinity before sealing.');
   });
 
+  it('clears a Dragon breath element when its Mana affinity is removed', () => {
+    const dragon = {
+      ...createCharacter({ id: 'dragon', name: 'Dragon', raceId: 'dragon', classId: 'wanderer' }),
+      racialElement: 'fire',
+      energy: { affinity: 'mana', affinities: ['fire'], reserves: {} },
+    };
+    const updated = selectManaAffinities(
+      dragon,
+      ['water'],
+      mana.affinities ?? [],
+      content.races.get('dragon'),
+    );
+    expect(updated.energy.affinities).toEqual(['water']);
+    expect(updated).not.toHaveProperty('racialElement');
+  });
+
+  it('clears a removed path element for a mod race using the declarative rule', () => {
+    const modRace = { ...content.races.get('dragon')!, id: 'mod:affinity-locked-race' };
+    const modCharacter = {
+      ...createCharacter({
+        id: 'mod-dragon',
+        name: 'Mod race',
+        raceId: modRace.id,
+        classId: 'wanderer',
+      }),
+      racialElement: 'fire',
+      energy: { affinity: 'mana', affinities: ['fire'], reserves: {} },
+    };
+    const updated = selectManaAffinities(modCharacter, ['water'], mana.affinities ?? [], modRace);
+
+    expect(updated).not.toHaveProperty('racialElement');
+  });
+
   it('rejects over-selection, unknown affinities, duplicates and profiles outside Mana', () => {
     const manaCharacter = { ...character(), energy: { affinity: 'mana', reserves: {} } };
     expect(() =>

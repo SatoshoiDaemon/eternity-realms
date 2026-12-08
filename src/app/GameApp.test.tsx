@@ -1536,6 +1536,84 @@ describe('Eternity Realms navigation and play flow', () => {
     expect(screen.getByRole('button', { name: 'Fogo' })).toHaveAttribute('aria-pressed', 'true');
   });
 
+  it('limits Mana Dragon breath choices to owned affinities and fixes the non-Mana choice', async () => {
+    const manaState = gameWithCharacter('Dragão de Mana');
+    manaState.character!.raceId = 'dragon';
+    manaState.character!.energy = {
+      affinity: 'mana',
+      affinities: ['fire', 'water'],
+      reserves: { mana: 100 },
+    };
+    const { repository: manaRepository } = await mountApp({
+      state: manaState,
+      content: loadOfficialContent(),
+    });
+    tab('Personagem');
+
+    const manaPicker = within(screen.getByRole('group', { name: 'Elemento racial' }));
+    expect(manaPicker.getByRole('button', { name: 'Fogo' })).toBeEnabled();
+    expect(manaPicker.getByRole('button', { name: 'Água' })).toBeEnabled();
+    expect(manaPicker.queryByRole('button', { name: 'Terra' })).not.toBeInTheDocument();
+    expect(screen.getByText(/Consome 5 Cargas/)).toBeInTheDocument();
+    fireEvent.click(manaPicker.getByRole('button', { name: 'Água' }));
+    await waitFor(() => expect(manaRepository.state?.character?.racialElement).toBe('water'));
+
+    cleanup();
+    const physicalState = gameWithCharacter('Dragão sem Mana');
+    physicalState.character!.raceId = 'dragon';
+    const { repository: physicalRepository } = await mountApp({
+      state: physicalState,
+      content: loadOfficialContent(),
+    });
+    tab('Personagem');
+    const physicalPicker = within(screen.getByRole('group', { name: 'Elemento racial' }));
+    fireEvent.click(physicalPicker.getByRole('button', { name: 'Fogo' }));
+    await waitFor(() => expect(physicalRepository.state?.character?.racialElement).toBe('fire'));
+    expect(physicalPicker.getByRole('button', { name: 'Fogo' })).toBeDisabled();
+    expect(physicalPicker.getByRole('button', { name: 'Água' })).toBeDisabled();
+    expect(screen.getByText(/Sem Mana, essa escolha fica fixa/)).toBeInTheDocument();
+
+    cleanup();
+    const unselectedManaState = gameWithCharacter('Dragão sem afinidade selada');
+    unselectedManaState.character!.raceId = 'dragon';
+    unselectedManaState.character!.energy = {
+      affinity: 'mana',
+      affinities: [],
+      reserves: { mana: 100 },
+    };
+    await mountApp({ state: unselectedManaState, content: loadOfficialContent() });
+    tab('Personagem');
+    const unselectedManaPicker = within(screen.getByRole('group', { name: 'Elemento racial' }));
+    expect(unselectedManaPicker.queryByRole('button', { name: 'Fogo' })).not.toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent(/Selecione uma afinidade/);
+
+    cleanup();
+    const modContent = loadOfficialContent();
+    const dragon = modContent.races.get('dragon')!;
+    const modRace: RaceDefinition = {
+      ...dragon,
+      id: 'mod:element-path-instruction',
+      name: 'Raça de afinidade declarativa',
+      racialMechanics: {
+        ...dragon.racialMechanics!,
+        elementChoiceInstruction: undefined,
+      },
+    };
+    modContent.races.set(modRace.id, modRace);
+    const modState = gameWithCharacter('Raça de afinidade declarativa');
+    modState.character!.raceId = modRace.id;
+    modState.character!.energy = {
+      affinity: 'mana',
+      affinities: ['fire'],
+      reserves: { mana: 100 },
+    };
+    await mountApp({ state: modState, content: modContent });
+    tab('Personagem');
+    expect(
+      screen.getByText(/A escolha de elemento acompanha afinidades de mana/),
+    ).toBeInTheDocument();
+  });
+
   it('shows Vampire hypnosis, illusions, and the level requirement on the race sheet', async () => {
     const state = gameWithCharacter('Vampire mesmerist');
     state.character!.raceId = 'vampire';
@@ -3344,6 +3422,32 @@ describe('Eternity Realms navigation and play flow', () => {
     await waitFor(() =>
       expect(screen.getByRole('status')).toHaveTextContent('tempo virtual foi processada'),
     );
+  });
+
+  it('includes persisted combat seeds in the debug inspection', async () => {
+    const state = gameWithCharacter('Debug with combat record');
+    state.combatRecords = [
+      {
+        id: 'debug-record',
+        sessionId: 'debug-session',
+        expeditionId: 'debug-expedition',
+        seed: 314159,
+        kills: 0,
+        deaths: 0,
+        experience: 0,
+        drops: [],
+        unlockedNodeIds: [],
+        virtualDurationMs: 0,
+        combats: [],
+        completedAt: 1_000,
+      },
+    ];
+    await mountApp({ state, content: loadOfficialContent() });
+    await openSettings('Desenvolvimento e debug');
+    fireEvent.click(screen.getByRole('switch', { name: 'Modo de desenvolvimento' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Inspecionar estado e RNG' }));
+
+    expect(screen.getByRole('status')).toHaveTextContent(/"rngSeeds":\s*\[\s*314159\s*\]/);
   });
 
   it('shows unknown activity, mission reward, and equipment references from older content', async () => {

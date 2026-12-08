@@ -366,7 +366,7 @@
       "decay": "Ao final: −1 Duração.",
       "engineSupport": "implemented: executable status operations, modifiers, action rules, duration limits, stacking priority, and offline combat integration",
       "source": "Notion: Eternity Realms — Sistemas originais do RP, Catálogo de efeitos de status (2026-11-08).",
-      "adaptationNotes": "Potência e Duração omitidas ou zero valem 1, frações são arredondadas para baixo, limites só se aplicam quando declarados e a prioridade de fonte é itens > habilidades > classes > raças. Silêncio também bloqueia custos declarados e propriedades energy, mana, aura, chi, tribute, tribute-* e requires-charge* antes da seleção, impedindo o consumo de Carga mesmo quando a técnica não declara custo numérico.",
+      "adaptationNotes": "Potência e Duração omitidas ou zero valem 1, frações são arredondadas para baixo, limites só se aplicam quando declarados e a prioridade de fonte é itens > habilidades > classes > raças. Silêncio também bloqueia custos declarados de recursos ou de status, além das propriedades energy, mana, aura, chi, tribute, tribute-* e requires-charge*, antes da seleção; nenhuma Carga ou Tributo é consumida.",
       "mechanics": {
         "operations": [
           {

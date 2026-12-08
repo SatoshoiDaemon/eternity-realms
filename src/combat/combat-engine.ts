@@ -146,6 +146,9 @@ function cloneActor(actor: CombatActor): CombatActor {
       damage: action.damage && {
         ...action.damage,
         properties: [...action.damage.properties],
+        energyPathMultipliers: action.damage.energyPathMultipliers && {
+          ...action.damage.energyPathMultipliers,
+        },
         modifiers: action.damage.modifiers?.map((modifier) => ({
           ...modifier,
           origin: { ...modifier.origin },
@@ -160,6 +163,7 @@ function cloneActor(actor: CombatActor): CombatActor {
       removeEffects: action.removeEffects && [...action.removeEffects],
       movement: action.movement && { ...action.movement },
       cost: action.cost && { ...action.cost },
+      statusCost: action.statusCost && { ...action.statusCost },
     })),
     effects: actor.effects.map((effect) => ({
       ...effect,
@@ -401,6 +405,7 @@ function actionBlockedByStatus(actor: CombatActor, action: CombatAction): boolea
     if (
       rules.blockEnergyActions &&
       (action.cost ||
+        action.statusCost ||
         properties.some(
           (property) =>
             ['energy', 'mana', 'aura', 'chi', 'tribute', 'tribute-charge'].includes(property) ||
@@ -573,6 +578,18 @@ function awardActionMastery(actor: CombatActor, action: CombatAction): void {
     if (!property.startsWith('mastery:')) continue;
     const key = property.slice('mastery:'.length);
     if (!key) continue;
+    const next = (mastery[key] ?? 0) + 1;
+    if (!Number.isSafeInteger(next))
+      throw new Error(`Mastery exceeds the safe integer range: ${key}.`);
+    mastery[key] = next;
+    changed = true;
+  }
+  if (
+    action.masteryFromElementPath &&
+    actor.energyPath === action.masteryFromElementPath &&
+    action.damage?.element
+  ) {
+    const key = `${action.masteryFromElementPath}:${action.damage.element}`;
     const next = (mastery[key] ?? 0) + 1;
     if (!Number.isSafeInteger(next))
       throw new Error(`Mastery exceeds the safe integer range: ${key}.`);
@@ -1648,7 +1665,13 @@ function actionScore(
 
 function affordable(actor: CombatActor, action: CombatAction): boolean {
   const cost = action.cost;
-  return !cost || (actor.energy[cost.resource] ?? 0) >= effectiveResourceCost(actor, action, cost);
+  const resourceAvailable =
+    !cost || (actor.energy[cost.resource] ?? 0) >= effectiveResourceCost(actor, action, cost);
+  const statusCost = action.statusCost;
+  const status = statusCost && actor.effects.find(({ id }) => id === statusCost.statusId);
+  const statusAvailable =
+    !statusCost || Boolean(status && Math.max(1, Math.floor(status.potency!)) >= statusCost.amount);
+  return resourceAvailable && statusAvailable;
 }
 
 function effectiveResourceCost(
@@ -3093,7 +3116,23 @@ function applyDamage(
   };
   const interactions: TagEffect[] = [];
   const initial = damage.amount;
-  const attackResult = applyModifiers(initial, damage.modifiers ?? []);
+  const energyPath = attacker.energyPath ?? '';
+  const energyPathMultiplier =
+    damage.energyPathMultipliers?.[energyPath] ?? damage.energyPathMultipliers?.['*'];
+  const damageModifiers =
+    energyPathMultiplier === undefined
+      ? (damage.modifiers ?? [])
+      : [
+          ...(damage.modifiers ?? []),
+          {
+            id: `energy-path:${energyPath || 'unspecified'}`,
+            operation: 'multiply' as const,
+            value: energyPathMultiplier,
+            potency: 1,
+            origin: damage.origin,
+          },
+        ];
+  const attackResult = applyModifiers(initial, damageModifiers);
   let modified = attackResult.amount;
   const modifierLogs = [...attackResult.records];
   const beforeStatusOutgoing = modified;
@@ -4604,6 +4643,7 @@ function runCounterattack(
       (defender.energy[cost.resource] ?? 0) - effectiveResourceCost(defender, action, cost);
   }
   awardActionMastery(defender, action);
+  const statusCost = consumeActionStatusCost(state, defender, action);
   const grantedPropertyCosts = consumeGrantedStatusProperties(state, defender, action);
   processStatusMechanics(state, defender, 'action_start', action);
   if (defender.state !== 'alive') return;
@@ -4650,12 +4690,14 @@ function runCounterattack(
       tagInteractions: interactionLogs([
         ...triggers,
         ...grantedPropertyCosts.rules,
+        ...statusCost.rules,
         ...failureReactions.rules,
       ]),
       resourceChanges: [],
       effectsApplied: [
         ...grantedPropertyCosts.consumed.map((id) => `charge-consumed:${id}`),
         ...grantedPropertyCosts.applied,
+        ...statusCost.applied,
         ...failureReactions.applied,
         `failed:${forcedFailure.id}`,
       ],
@@ -4686,7 +4728,9 @@ function runCounterattack(
   entry.effectsApplied.push(
     ...grantedPropertyCosts.consumed.map((id) => `charge-consumed:${id}`),
     ...grantedPropertyCosts.applied,
+    ...statusCost.applied,
   );
+  entry.tagInteractions.push(...interactionLogs(statusCost.rules));
   entry.message = `${defender.name} contra-ataca ${attacker.name}: ${entry.message}`;
   createLog(state, {
     ...entry,
@@ -6367,6 +6411,53 @@ function runStatusRemovedReactions(
   };
 }
 
+function consumeActionStatusCost(
+  state: CombatState,
+  actor: CombatActor,
+  action: CombatAction,
+): { applied: string[]; rules: TagEffect[] } {
+  const cost = action.statusCost;
+  if (!cost) return { applied: [], rules: [] };
+  const status = actor.effects.find(({ id }) => id === cost.statusId)!;
+  const available = Math.max(1, Math.floor(status.potency!));
+  const applied = [`status-consumed:${status.id}`];
+  if (status.id === 'core:charge') applied.push('charge-consumed:core:charge');
+  const remaining = available - cost.amount;
+  if (remaining <= 0) {
+    const removed = removeActorEffects(actor, (candidate) => candidate === status);
+    const reactions = runStatusRemovedReactions(
+      state,
+      actor,
+      actor,
+      action,
+      removed,
+      'action_status_cost',
+      'consumed',
+    );
+    return { applied: [...applied, ...reactions.applied], rules: reactions.rules };
+  }
+  status.potency = remaining;
+  if (status.sourcePotencies) {
+    let amountToRemove = cost.amount;
+    const untracked = status.untrackedPotency ?? 0;
+    const untrackedRemoved = Math.min(untracked, amountToRemove);
+    status.untrackedPotency = untracked - untrackedRemoved;
+    amountToRemove -= untrackedRemoved;
+    const sourcePotencies = { ...status.sourcePotencies };
+    for (const sourceId of Object.keys(sourcePotencies).sort()) {
+      if (amountToRemove <= 0) break;
+      const sourcePotency = sourcePotencies[sourceId]!;
+      const sourceRemoved = Math.min(sourcePotency, amountToRemove);
+      const sourceRemaining = sourcePotency - sourceRemoved;
+      if (sourceRemaining > 0) sourcePotencies[sourceId] = sourceRemaining;
+      else delete sourcePotencies[sourceId];
+      amountToRemove -= sourceRemoved;
+    }
+    status.sourcePotencies = sourcePotencies;
+  }
+  return { applied, rules: [] };
+}
+
 function runOutgoingStatusReactions(
   state: CombatState,
   actor: CombatActor,
@@ -6527,9 +6618,32 @@ function processAction(state: CombatState, actor: CombatActor): void {
   }
   const { action, target } = selected;
   actor.lastTargetId = target.id;
-  recordActionUse(actor, target, action);
   const superiorDefiance = runSuperiorDefianceReactions(state, actor, target, action);
   environmentalTags.push(...superiorDefiance.applied);
+  if (!affordable(actor, action) || actionBlockedByStatus(actor, action)) {
+    createLog(state, {
+      timeMs: state.nowMs,
+      kind: 'action_skipped',
+      actorId: actor.id,
+      targetId: target.id,
+      actionId: action.id,
+      hit: false,
+      evaded: false,
+      blocked: false,
+      damageInitial: action.damage?.amount ?? 0,
+      damageFinal: 0,
+      modifiers: [],
+      tagInteractions: interactionLogs(superiorDefiance.rules),
+      resourceChanges: [],
+      effectsApplied: environmentalTags,
+      killed: false,
+      message: `${actor.name} perde a condição necessária para executar ${action.name}.`,
+    });
+    actor.actionsTaken = (actor.actionsTaken ?? 0) + 1;
+    scheduleNext(state, actor, action);
+    return;
+  }
+  recordActionUse(actor, target, action);
   const resourceChanges: CombatLogEntry['resourceChanges'] = [];
   if (action.cost) {
     const cost = action.cost;
@@ -6539,10 +6653,12 @@ function processAction(state: CombatState, actor: CombatActor): void {
     resourceChanges.push({ actorId: actor.id, resource: cost.resource, before, after });
   }
   awardActionMastery(actor, action);
+  const statusCost = consumeActionStatusCost(state, actor, action);
   const grantedPropertyCosts = consumeGrantedStatusProperties(state, actor, action);
   environmentalTags.push(
     ...grantedPropertyCosts.consumed.map((effectId) => `charge-consumed:${effectId}`),
     ...grantedPropertyCosts.applied,
+    ...statusCost.applied,
   );
   processStatusMechanics(state, actor, 'action_start', action);
   if (actor.state !== 'alive') {
@@ -6594,7 +6710,11 @@ function processAction(state: CombatState, actor: CombatActor): void {
       damageInitial: action.damage?.amount ?? 0,
       damageFinal: 0,
       modifiers: [],
-      tagInteractions: interactionLogs([...grantedPropertyCosts.rules, ...failureReactions.rules]),
+      tagInteractions: interactionLogs([
+        ...grantedPropertyCosts.rules,
+        ...statusCost.rules,
+        ...failureReactions.rules,
+      ]),
       resourceChanges,
       effectsApplied: [
         ...environmentalTags,
@@ -6611,6 +6731,7 @@ function processAction(state: CombatState, actor: CombatActor): void {
   const actionUsed = runActionUsedReactions(state, actor, target, action);
   actionUsed.rules.push(...superiorDefiance.rules);
   actionUsed.rules.push(...grantedPropertyCosts.rules);
+  actionUsed.rules.push(...statusCost.rules);
   environmentalTags.push(...actionUsed.applied);
   if (action.damage) {
     actor.attacksTaken = (actor.attacksTaken ?? 0) + 1;

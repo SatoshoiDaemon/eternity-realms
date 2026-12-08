@@ -31,6 +31,9 @@ const damageSchema = z.object({
   properties: z.array(z.string()),
   origin: originSchema,
   modifiers: z.array(damageModifierSchema).optional(),
+  energyPathMultipliers: z
+    .record(z.string().trim().min(1), z.number().finite().nonnegative())
+    .optional(),
   attributeScaling: z
     .object({
       attribute: id,
@@ -192,9 +195,11 @@ const combatActionSchema = z
     requiredLevel: z.number().int().positive().safe().optional(),
     requirements: z.array(combatConditionSchema).optional(),
     inheritBasicAttack: z.boolean().optional(),
+    masteryFromElementPath: id.optional(),
     damage: damageSchema.optional(),
     healing: z.number().int().nonnegative().safe().optional(),
     cost: z.object({ resource: id, amount: z.number().int().nonnegative().safe() }).optional(),
+    statusCost: z.object({ statusId: id, amount: z.number().int().positive().safe() }).optional(),
     effects: z.array(appliedEffectSchema).optional(),
     properties: z.array(z.string()).optional(),
     environmentChanges: z
@@ -984,6 +989,9 @@ const racialMechanicsSchema = z.object({
     )
     .default([]),
   elementChoiceRequiredLevel: z.number().int().positive().safe().optional(),
+  elementChoiceRequiresEnergyPath: id.optional(),
+  elementChoiceLocksAfterSet: z.boolean().optional(),
+  elementChoiceInstruction: z.string().trim().min(1).optional(),
   sacrificialWishes: z
     .object({
       wingCount: z.number().int().positive().safe(),

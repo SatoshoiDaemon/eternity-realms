@@ -2236,6 +2236,22 @@ export function GameApp({
       ? (character.inventory[racialTeleportConfig.maskItemId] ?? 0)
       : 0;
     const racialElementChoices = activeRace?.racialMechanics?.elementChoices ?? [];
+    const racialElementEnergyPath = activeRace?.racialMechanics?.elementChoiceRequiresEnergyPath;
+    const racialElementUsesPathAffinity =
+      racialElementEnergyPath !== undefined &&
+      character.energy.affinity === racialElementEnergyPath;
+    const displayedRacialElementChoices = racialElementUsesPathAffinity
+      ? racialElementChoices.filter(({ id }) => character.energy.affinities?.includes(id))
+      : racialElementChoices;
+    const racialElementLocked =
+      activeRace?.racialMechanics?.elementChoiceLocksAfterSet === true &&
+      !racialElementUsesPathAffinity &&
+      character.racialElement !== undefined;
+    const racialElementInstruction =
+      activeRace?.racialMechanics?.elementChoiceInstruction ??
+      (racialElementEnergyPath
+        ? `A escolha de elemento acompanha afinidades de ${racialElementEnergyPath} quando esse caminho está ativo.`
+        : 'O elemento selecionado participa das interações elementais em combate.');
     const racialDerivedTechniques = activeRace?.racialMechanics?.derivedTechniques ?? [];
     const racialTagDetails = (activeRace?.combatTags ?? [])
       .map((tagId) => activeContent.enemyTags.get(tagId))
@@ -3262,21 +3278,22 @@ export function GameApp({
                   <fieldset className="energy-choice-group racial-form-picker">
                     <legend>Elemento racial</legend>
                     <p className="muted">
-                      O elemento selecionado participa das interações elementais em combate.
+                      {racialElementInstruction}
                       {racialElementChoiceRequiredLevel
                         ? ` Desbloqueia no nível ${racialElementChoiceRequiredLevel}.`
                         : ''}
                     </p>
                     <div className="category-rail">
-                      {racialElementChoices.map((choice) => (
+                      {displayedRacialElementChoices.map((choice) => (
                         <button
                           className="category-chip"
                           type="button"
                           key={choice.id}
                           aria-pressed={character.racialElement === choice.id}
                           disabled={
-                            racialElementChoiceRequiredLevel !== undefined &&
-                            character.level < racialElementChoiceRequiredLevel
+                            (racialElementChoiceRequiredLevel !== undefined &&
+                              character.level < racialElementChoiceRequiredLevel) ||
+                            racialElementLocked
                           }
                           onClick={() =>
                             void updateCharacterAction((current) =>
@@ -3293,6 +3310,13 @@ export function GameApp({
                         </button>
                       ))}
                     </div>
+                    {racialElementUsesPathAffinity &&
+                      displayedRacialElementChoices.length === 0 && (
+                        <p className="muted" role="status">
+                          Selecione uma afinidade na progressão energética para liberar esta
+                          escolha.
+                        </p>
+                      )}
                     {character.racialElement && (
                       <p className="muted">
                         {
@@ -3462,6 +3486,7 @@ export function GameApp({
                                   current,
                                   nextSelection,
                                   manaAffinityDefinitions,
+                                  activeRace,
                                 );
                               })
                             }

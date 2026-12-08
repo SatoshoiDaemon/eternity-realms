@@ -345,6 +345,47 @@ describe('racial elemental identity', () => {
     );
   });
 
+  it('lets Mana Dragons use owned affinities and fixes a non-Mana Dragon to its initial element', () => {
+    const dragon = content.races.get('dragon')!;
+    const manaDragon = {
+      ...character('dragon'),
+      energy: { affinity: 'mana', affinities: ['fire', 'water'], reserves: {} },
+    };
+    expect(selectRacialElement(manaDragon, dragon, 'water').racialElement).toBe('water');
+    expect(() => selectRacialElement(manaDragon, dragon, 'earth')).toThrow(
+      'selected for their current energy path',
+    );
+    expect(
+      selectRacialElement({ ...manaDragon, racialElement: 'fire' }, dragon, 'water').racialElement,
+    ).toBe('water');
+
+    const nonManaDragon = selectRacialElement(character('dragon'), dragon, 'fire');
+    expect(() => selectRacialElement(nonManaDragon, dragon, 'water')).toThrow(
+      'initial element for this energy path cannot be changed',
+    );
+    expect(() => selectRacialElement(nonManaDragon, dragon, undefined)).toThrow(
+      'initial element for this energy path cannot be changed',
+    );
+  });
+
+  it('applies element affinity and lock rules to mod races from racial mechanics', () => {
+    const dragon = content.races.get('dragon')!;
+    const modRace = { ...dragon, id: 'mod:affinity-locked-race' };
+    const manaCharacter = {
+      ...character(modRace.id),
+      energy: { affinity: 'mana', affinities: ['fire', 'water'], reserves: {} },
+    };
+
+    expect(selectRacialElement(manaCharacter, modRace, 'water').racialElement).toBe('water');
+    expect(() => selectRacialElement(manaCharacter, modRace, 'earth')).toThrow(
+      'selected for their current energy path',
+    );
+    const unaffiliated = selectRacialElement(character(modRace.id), modRace, 'fire');
+    expect(() => selectRacialElement(unaffiliated, modRace, 'water')).toThrow(
+      'initial element for this energy path cannot be changed',
+    );
+  });
+
   it('honors a reduced effective unlock level when a Prodigy modifies requirements', () => {
     const kitsune = content.races.get('kitsune')!;
     const prodigy = {

@@ -210,8 +210,23 @@ export function loadContentPacks(inputs: unknown[]): ContentCatalog {
     }
   }
 
+  const validateActionStatusCost = (
+    action: { id: string; statusCost?: { statusId: string } },
+    owner: string,
+  ) => {
+    const statusId = action.statusCost?.statusId;
+    if (!statusId) return;
+    const definition = effectRecords.get(statusId);
+    if (!definition || definition.payload.system !== 'status-effect') {
+      throw new Error(
+        `${owner} action "${action.id}" references missing status effect "${statusId}".`,
+      );
+    }
+  };
+
   for (const system of systems.values()) {
     for (const action of system.combatActions ?? []) {
+      validateActionStatusCost(action, `System "${system.id}"`);
       for (const status of action.effects ?? []) {
         const definition = effectRecords.get(status.id);
         if (!definition || definition.payload.system !== 'status-effect') {
@@ -225,6 +240,9 @@ export function loadContentPacks(inputs: unknown[]): ContentCatalog {
 
   for (const race of races.values()) {
     const sourceActionIds = new Set((race.combatActions ?? []).map(({ id }) => id));
+    for (const action of race.combatActions ?? []) {
+      validateActionStatusCost(action, `Race "${race.id}"`);
+    }
     const maskItemId = race.racialMechanics?.globalTeleport?.maskItemId;
     if (maskItemId && !itemRecords.has(maskItemId)) {
       throw new Error(

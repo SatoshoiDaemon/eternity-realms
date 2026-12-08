@@ -368,7 +368,14 @@ export function selectRacialElement(
   ) {
     throw new Error(`Racial element choice requires level ${effectiveRequiredLevel}.`);
   }
+  const requiredEnergyPath = race.racialMechanics?.elementChoiceRequiresEnergyPath;
+  const selectingRequiredEnergyPath =
+    requiredEnergyPath !== undefined && character.energy.affinity === requiredEnergyPath;
+  const locksAfterSet = race.racialMechanics?.elementChoiceLocksAfterSet === true;
   if (elementId === undefined) {
+    if (locksAfterSet && !selectingRequiredEnergyPath && character.racialElement !== undefined) {
+      throw new Error('The initial element for this energy path cannot be changed.');
+    }
     const updated = { ...character };
     delete updated.racialElement;
     return updated;
@@ -377,6 +384,17 @@ export function selectRacialElement(
     (candidate) => candidate.id === elementId,
   );
   if (!choice) throw new Error(`Unknown racial element: ${elementId}.`);
+  if (selectingRequiredEnergyPath && !character.energy.affinities?.includes(elementId)) {
+    throw new Error('A character can only use an affinity selected for their current energy path.');
+  }
+  if (
+    locksAfterSet &&
+    !selectingRequiredEnergyPath &&
+    character.racialElement !== undefined &&
+    character.racialElement !== elementId
+  ) {
+    throw new Error('The initial element for this energy path cannot be changed.');
+  }
   return { ...character, racialElement: elementId };
 }
 

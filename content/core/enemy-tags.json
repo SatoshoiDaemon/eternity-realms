@@ -4342,5 +4342,45 @@
       "status-exchange",
       "nonlethal-opening"
     ]
+  },
+  {
+    "id": "race:dragon-tribute",
+    "category": "behavior",
+    "name": "Tributo Dracônico",
+    "description": "Acertos bem-sucedidos concedem Carga para pagar o Tributo do Sopro Elemental.",
+    "origin": "Notion: Eternity Realms — Sistemas originais do RP",
+    "activationConditions": ["acerto bem-sucedido"],
+    "eventsObserved": ["damage.dealt"],
+    "modifiers": [
+      {
+        "id": "dragon-tribute-on-hit",
+        "event": "damage.dealt",
+        "conditions": [],
+        "interactionId": "race:dragon:tribute-on-hit",
+        "potency": 1,
+        "priority": 20,
+        "effect": {
+          "type": "status_stack",
+          "value": {
+            "status": {
+              "id": "core:charge",
+              "category": "buff",
+              "potency": 1,
+              "counter": 99
+            },
+            "potencyPerTrigger": 1,
+            "sourcePath": "actor.id"
+          }
+        }
+      }
+    ],
+    "interactions": [
+      {
+        "id": "race:dragon:tribute-on-hit",
+        "counterplay": "Evite acertos do Dragão para reduzir a Carga disponível para o Sopro Elemental."
+      }
+    ],
+    "requirements": [],
+    "properties": ["racial", "combat-reaction"]
   }
 ]
