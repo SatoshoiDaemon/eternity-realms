@@ -9082,7 +9082,7 @@
       "impulso de proteger a natureza."
     ],
     "source": "Notion: Eternity Realms — Sistemas originais do RP (2026-11-08; atualização de Kitsune/2026-11-08)",
-    "adaptationNotes": "O elemento selecionado entra na afinidade de combate e governa a vulnerabilidade ao elemento oposto. Acertos energizados acumulam Carga 2, e quatro Cargas acionam automaticamente o efeito canônico do elemento escolhido. Corpo Elementar usa a Benção disponível para gerar Escudo 4/2 quando o HP chega a 50% ou menos, ou Proteção 4/2 quando não há uma Proteção ativa; esse custo de duas Bençãos é consumido pelo motor universal. Forma verdadeira, voo, ausência de necessidades biológicas, Mix Elemental, Explosão Elemental, custos ambientais e as demais regras ainda estão pendentes.",
+    "adaptationNotes": "O elemento selecionado entra na afinidade de combate e governa a vulnerabilidade ao elemento oposto. Acertos energizados acumulam Carga 2, e quatro Cargas acionam automaticamente o efeito canônico do elemento escolhido. Corpo Elementar usa a Benção disponível para gerar Escudo 4/2 quando o HP chega a 50% ou menos, ou Proteção 4/2 quando não há uma Proteção ativa; esse custo de duas Bençãos é consumido pelo motor universal. Explosão Elemental e custos energéticos ambientais estão integrados: ambiente urbano ou cidade imperial dobra custos de Mana e de status, cavernas e espaços marcados como fechados também dobram, e regras independentes se acumulam (por exemplo, urbano e fechado multiplicam por quatro). A cobrança é aplicada pelo motor universal às ações e aos custos declarados de status. Forma verdadeira, voo, ausência de necessidades biológicas, Mix Elemental e as demais regras ainda estão pendentes.",
     "combatTags": ["base:elemental"],
     "racialMechanics": {
       "features": [
@@ -9114,7 +9114,7 @@
         {
           "id": "disadvantage-2",
           "name": "Desvantagem",
-          "description": "ambientes urbanos e fechados dobram custos"
+          "description": "ambientes urbanos e espaços fechados dobram os custos energéticos de ações e habilidades; se ambas as condições ocorrerem, os multiplicadores se acumulam."
         },
         {
           "id": "disadvantage-3",
@@ -9179,10 +9179,10 @@
       "id": "race:elemental-single-origin",
       "name": "Trava Elemental",
       "category": "affinity",
-      "description": "A afinidade escolhida reduz dano do mesmo elemento e dobra dano do elemento oposto. Explosão Elemental: acertos com o elemento de origem aplicam Redução de Defesa 6/1 e concedem Aumento de Ataque 4/1, Pressa 4/2 e Benção 4/2, com intervalo de quatro ações. Ao receber dano pesado (ao menos 20% do HP máximo) ou chegar a 30% do HP, consome 8 Cargas para explodir em raio 1, aplicar o efeito do elemento de origem aos inimigos próximos e ganhar Escudo 10/4 e Benção 4/4.",
+      "description": "A afinidade escolhida reduz dano do mesmo elemento e dobra dano do elemento oposto. Em áreas urbanas/imperiais e ambientes fechados declarados, o motor universal dobra custos de recursos e status; multiplicadores de condições simultâneas se acumulam. Explosão Elemental: acertos com o elemento de origem aplicam Redução de Defesa 6/1 e concedem Aumento de Ataque 4/1, Pressa 4/2 e Benção 4/2, com intervalo de quatro ações. Ao receber dano pesado (ao menos 20% do HP máximo) ou chegar a 30% do HP, consome 8 Cargas para explodir em raio 1, aplicar o efeito do elemento de origem aos inimigos próximos e ganhar Escudo 10/4 e Benção 4/4.",
       "origin": "Notion: Sistemas originais do RP — Elementais",
       "activationConditions": ["recebe dano elemental"],
-      "eventsObserved": ["damage.incoming", "damage.dealt", "damage.received"],
+      "eventsObserved": ["damage.incoming", "damage.dealt", "damage.received", "environment.tick"],
       "modifiers": [
         {
           "id": "elemental-opposed-vulnerability",
@@ -9492,6 +9492,39 @@
               "cost": { "statusId": "core:charge", "amount": 8 }
             }
           }
+        },
+        {
+          "id": "elemental-urban-resource-cost",
+          "event": "environment.tick",
+          "conditions": [
+            { "path": "environment.type", "op": "eq_any", "value": ["urban", "imperial-city"] }
+          ],
+          "interactionId": "race:elemental:urban-cost",
+          "potency": 1,
+          "priority": 10,
+          "effect": { "type": "environment_modifier", "value": { "resourceCostMultiplier": 2 } }
+        },
+        {
+          "id": "elemental-enclosed-resource-cost",
+          "event": "environment.tick",
+          "conditions": [
+            { "path": "environment.type", "op": "eq_any", "value": ["cavern", "volcanic_cavern"] }
+          ],
+          "interactionId": "race:elemental:enclosed-cost",
+          "potency": 1,
+          "priority": 10,
+          "effect": { "type": "environment_modifier", "value": { "resourceCostMultiplier": 2 } }
+        },
+        {
+          "id": "elemental-explicit-enclosed-resource-cost",
+          "event": "environment.tick",
+          "conditions": [
+            { "path": "environment.hazards", "op": "includes", "value": "enclosed-space" }
+          ],
+          "interactionId": "race:elemental:explicit-enclosed-cost",
+          "potency": 1,
+          "priority": 10,
+          "effect": { "type": "environment_modifier", "value": { "resourceCostMultiplier": 2 } }
         }
       ],
       "interactions": [
@@ -9506,6 +9539,18 @@
         {
           "id": "explosion-emergency",
           "counterplay": "Mantenha HP acima de 30% e evite golpes pesados enquanto o Elemental acumula oito Cargas."
+        },
+        {
+          "id": "urban-cost",
+          "counterplay": "Leve o Elemental para ambientes naturais e abertos para reduzir o custo de suas ações energéticas."
+        },
+        {
+          "id": "enclosed-cost",
+          "counterplay": "Leve o Elemental para fora de cavernas ou espaços fechados para reduzir o custo de suas ações energéticas."
+        },
+        {
+          "id": "explicit-enclosed-cost",
+          "counterplay": "Espaços marcados como fechados dobram o custo das ações energéticas do Elemental."
         }
       ],
       "requirements": [],

@@ -26,6 +26,75 @@ import { consumeItem } from './item-use';
 import { getBiologicalAgeYears, initializeBiologicalAge } from './biological-age';
 
 describe('universal timed session engine', () => {
+  it('charges Elemental Mana spells twice during an urban offline expedition', () => {
+    const official = loadOfficialContent();
+    const activity = official.activities.get('expedition:apexia:quest:1')!;
+    const baseExpedition = official.expeditions.get(activity.expeditionId!)!;
+    const enemyId = baseExpedition.encounters[0]!.enemyId;
+    const baseEnemy = official.enemies.get(enemyId)!;
+    const enemy = {
+      ...baseEnemy,
+      hp: { current: 1_000, maximum: 1_000 },
+      actions: [],
+    };
+    const expedition = {
+      ...baseExpedition,
+      id: 'test:elemental-urban-cost',
+      spawnIntervalMs: 1,
+      environment: { type: 'urban' },
+      encounters: [{ id: 'urban-spell-cost', enemyId, weight: 1 }],
+    };
+    const shortActivity = {
+      ...activity,
+      cycleDurationMs: 1,
+      expeditionId: expedition.id,
+    };
+    const content = {
+      ...official,
+      activities: new Map(official.activities).set(shortActivity.id, shortActivity),
+      expeditions: new Map(official.expeditions).set(expedition.id, expedition),
+      enemies: new Map(official.enemies).set(enemy.id, enemy),
+    };
+    const initial = createTestState();
+    initial.character = {
+      ...initial.character!,
+      id: 'urban-elemental',
+      raceId: 'elemental',
+      racialElement: 'fire',
+      attributes: {
+        ...initial.character!.attributes,
+        energetic: { mana: 21 },
+      },
+      energy: {
+        affinity: 'mana',
+        affinities: ['fire'],
+        reserves: { mana: 201 },
+      },
+      extensions: {
+        ...initial.character!.extensions,
+        learnedEnergyTechniqueIds: ['mana:fire-basic'],
+      },
+    };
+    const started = enqueueSession(
+      initial,
+      { id: 'elemental-urban-offline', activityId: shortActivity.id, durationMs: 1 },
+      content,
+      0,
+    );
+    const completed = reconcileSessions(started, 1, content);
+    const combat = completed.combatRecords?.[0]?.combats[0];
+
+    expect(completed.sessions[0]?.status).toBe('completed');
+    expect(combat?.environment.type).toBe('urban');
+    expect(combat?.log).toContainEqual(
+      expect.objectContaining({
+        actorId: 'player:urban-elemental',
+        actionId: 'mana:fire-basic',
+        resourceChanges: [expect.objectContaining({ resource: 'mana', before: 201, after: 1 })],
+      }),
+    );
+  }, 30_000);
+
   it('persists a Warforged shutdown from offline combat and cancels queued work inside the lockout', () => {
     const official = loadOfficialContent();
     const activity = official.activities.get('expedition:apexia:quest:1')!;

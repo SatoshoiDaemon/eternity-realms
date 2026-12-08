@@ -396,7 +396,11 @@ function statusActionRules(
   );
 }
 
-function actionBlockedByStatus(actor: CombatActor, action: CombatAction): boolean {
+function actionBlockedByStatus(
+  state: CombatState,
+  actor: CombatActor,
+  action: CombatAction,
+): boolean {
   const properties = actionProperties(action);
   if (
     properties.some((property) => property.startsWith('requires-')) &&
@@ -404,7 +408,7 @@ function actionBlockedByStatus(actor: CombatActor, action: CombatAction): boolea
       (property) =>
         property.startsWith('requires-') &&
         !actor.effects.some(
-          (effect) => statusGrantCost(effect, property, action, actor) !== undefined,
+          (effect) => statusGrantCost(state, effect, property, action, actor) !== undefined,
         ),
     )
   ) {
@@ -516,7 +520,7 @@ function consumeGrantedStatusProperties(
           (effect.mechanics?.actionRules?.consumePotencyForProperties?.[left] ?? 1),
       )[0];
     if (!property) continue;
-    const amount = statusGrantCost(effect, property, action, actor);
+    const amount = statusGrantCost(state, effect, property, action, actor);
     if (amount === undefined) continue;
     effect.potency = (effect.potency ?? 1) - amount;
     consumed.push(effect.id);
@@ -539,6 +543,7 @@ function consumeGrantedStatusProperties(
 }
 
 function statusGrantCost(
+  state: CombatState,
   effect: AppliedCombatEffect,
   property: string,
   action: CombatAction,
@@ -549,7 +554,9 @@ function statusGrantCost(
   const racialMultiplier = actionProperties(action).includes('gene-x')
     ? 1
     : (actor.resourceCostMultiplier ?? 1);
-  const cost = Math.floor(declaredCost * racialMultiplier);
+  const cost = Math.floor(
+    declaredCost * racialMultiplier * environmentalResourceCostMultiplier(state, actor, action),
+  );
   return (effect.potency ?? 1) >= cost ? cost : undefined;
 }
 
@@ -1702,18 +1709,66 @@ function actionScore(
   return policyScore + declaredScore + getTagBonus(tagEffects, action) + rangeScore;
 }
 
-function affordable(actor: CombatActor, action: CombatAction): boolean {
+function environmentalResourceCostMultiplier(
+  state: CombatState,
+  actor: CombatActor,
+  action?: CombatAction,
+): number {
+  return evaluateTagEffects(
+    actor.tags,
+    'environment.tick',
+    { actor: actorView(actor, state.actors), action, environment: state.environment },
+    state.tagRegistry,
+  )
+    .filter((effect) => {
+      if (
+        effect.type !== 'environment_modifier' ||
+        typeof effect.value !== 'object' ||
+        effect.value === null
+      ) {
+        return false;
+      }
+      return (
+        typeof (effect.value as { resourceCostMultiplier?: unknown }).resourceCostMultiplier ===
+        'number'
+      );
+    })
+    .reduce(
+      (multiplier, effect) =>
+        multiplier *
+        Number((effect.value as { resourceCostMultiplier: number }).resourceCostMultiplier),
+      1,
+    );
+}
+
+function effectiveStatusCost(
+  state: CombatState,
+  actor: CombatActor,
+  action: CombatAction | undefined,
+  amount: number,
+): number {
+  return Math.floor(amount * environmentalResourceCostMultiplier(state, actor, action));
+}
+
+function affordable(state: CombatState, actor: CombatActor, action: CombatAction): boolean {
   const cost = action.cost;
   const resourceAvailable =
-    !cost || (actor.energy[cost.resource] ?? 0) >= effectiveResourceCost(actor, action, cost);
+    !cost ||
+    (actor.energy[cost.resource] ?? 0) >= effectiveResourceCost(state, actor, action, cost);
   const statusCost = action.statusCost;
   const status = statusCost && actor.effects.find(({ id }) => id === statusCost.statusId);
+  const effectiveCost = statusCost
+    ? effectiveStatusCost(state, actor, action, statusCost.amount)
+    : 0;
   const statusAvailable =
-    !statusCost || Boolean(status && Math.max(1, Math.floor(status.potency!)) >= statusCost.amount);
+    !statusCost ||
+    effectiveCost === 0 ||
+    Boolean(status && Math.max(1, Math.floor(status.potency!)) >= effectiveCost);
   return resourceAvailable && statusAvailable;
 }
 
 function effectiveResourceCost(
+  state: CombatState,
   actor: CombatActor,
   action: CombatAction,
   cost: NonNullable<CombatAction['cost']>,
@@ -1727,24 +1782,26 @@ function effectiveResourceCost(
       1)
     : 1;
   return Math.floor(
-    statusModifiedValue(actor, 'resource_cost', cost.amount) * racialMultiplier * elementMultiplier,
+    statusModifiedValue(actor, 'resource_cost', cost.amount) *
+      racialMultiplier *
+      elementMultiplier *
+      environmentalResourceCostMultiplier(state, actor, action),
   );
 }
 
 function chooseAction(
   actor: CombatActor,
-  actors: CombatActor[],
-  tagRegistry?: EnemyTagDefinition[],
-  environment: CombatEnvironment = {},
+  state: CombatState,
   nowMs = 0,
 ): { action: CombatAction; target: CombatActor } | undefined {
+  const { actors, tagRegistry, environment } = state;
   const candidates = actor.actions.flatMap((action) => {
     const target = targetFor(action, actor, actors, tagRegistry, environment);
     if (
       !target ||
       !actionAvailable(actor, target, action, actors, nowMs) ||
-      !affordable(actor, action) ||
-      actionBlockedByStatus(actor, action)
+      !affordable(state, actor, action) ||
+      actionBlockedByStatus(state, actor, action)
     ) {
       return [];
     }
@@ -2719,7 +2776,11 @@ function applyAreaEffect(
     ? source.effects.find(({ id }) => id === configuration.cost!.statusId)
     : undefined;
   const availableCost = costStatus ? Math.max(1, costStatus.potency ?? 1) : 0;
-  if (configuration.cost && (!costStatus || availableCost < configuration.cost.amount)) return [];
+  const effectiveCost = configuration.cost
+    ? effectiveStatusCost(state, source, action, configuration.cost.amount)
+    : 0;
+  if (configuration.cost && effectiveCost > 0 && (!costStatus || availableCost < effectiveCost))
+    return [];
   const sourceStatus = configuration.sourcePotencyStatusId
     ? source.effects.find(({ id }) => id === configuration.sourcePotencyStatusId)
     : undefined;
@@ -2838,8 +2899,8 @@ function applyAreaEffect(
       applied.push(...reactions.applied);
     }
   }
-  if (applied.length > 0 && configuration.cost && costStatus) {
-    const remaining = Math.floor(availableCost - configuration.cost.amount);
+  if (applied.length > 0 && configuration.cost && costStatus && effectiveCost > 0) {
+    const remaining = Math.floor(availableCost - effectiveCost);
     if (remaining <= 0) {
       const removed = removeActorEffects(source, (candidate) => candidate === costStatus);
       const costAction =
@@ -4084,9 +4145,13 @@ function runStatusAppliedReactions(
         ? owner.effects.find((effect) => effect.id === value.cost!.statusId)
         : undefined;
       const availableCost = costStatus ? Math.max(1, costStatus.potency ?? 1) : 0;
-      if (value.cost && (!costStatus || availableCost < value.cost.amount)) continue;
-      if (value.cost && costStatus) {
-        const remaining = Math.floor(availableCost - value.cost.amount);
+      const effectiveCost = value.cost
+        ? effectiveStatusCost(state, owner, action, value.cost.amount)
+        : 0;
+      if (value.cost && effectiveCost > 0 && (!costStatus || availableCost < effectiveCost))
+        continue;
+      if (value.cost && costStatus && effectiveCost > 0) {
+        const remaining = Math.floor(availableCost - effectiveCost);
         if (remaining <= 0) {
           removeActorEffects(owner, (effect) => effect === costStatus);
           const reactions = runStatusAppliedReactions(
@@ -4368,7 +4433,11 @@ function processDamageReactions(
         ? attacker.effects.find((candidate) => candidate.id === payload.cost!.statusId)
         : undefined;
       const availableCost = costStatus ? Math.max(1, costStatus.potency ?? 1) : 0;
-      if (payload.cost && (!costStatus || availableCost < payload.cost.amount)) continue;
+      const effectiveCost = payload.cost
+        ? effectiveStatusCost(state, attacker, action, payload.cost.amount)
+        : 0;
+      if (payload.cost && effectiveCost > 0 && (!costStatus || availableCost < effectiveCost))
+        continue;
       const applications =
         defender.effects.find((active) => active.id === payload.status!.id)?.potency ?? 0;
       const status = sourcedStatus(
@@ -4394,8 +4463,8 @@ function processDamageReactions(
           state,
         )
       ) {
-        if (payload.cost && costStatus) {
-          const remaining = Math.floor(availableCost - payload.cost.amount);
+        if (payload.cost && costStatus && effectiveCost > 0) {
+          const remaining = Math.floor(availableCost - effectiveCost);
           if (remaining <= 0) {
             const removed = removeActorEffects(attacker, (candidate) => candidate === costStatus);
             const reactions = runStatusRemovedReactions(
@@ -4708,8 +4777,8 @@ function runCounterattack(
     .filter(
       (candidate): candidate is DamagingCombatAction =>
         Boolean(candidate.damage) &&
-        affordable(defender, candidate) &&
-        !actionBlockedByStatus(defender, candidate),
+        affordable(state, defender, candidate) &&
+        !actionBlockedByStatus(state, defender, candidate),
     )
     .sort(
       (left, right) =>
@@ -4721,7 +4790,7 @@ function runCounterattack(
   if (action.cost) {
     const cost = action.cost;
     defender.energy[cost.resource] =
-      (defender.energy[cost.resource] ?? 0) - effectiveResourceCost(defender, action, cost);
+      (defender.energy[cost.resource] ?? 0) - effectiveResourceCost(state, defender, action, cost);
   }
   awardActionMastery(defender, action);
   const statusCost = consumeActionStatusCost(state, defender, action);
@@ -6290,6 +6359,7 @@ function runTagStatusReactions(
     let statusOwner: CombatActor;
     let payloads: AppliedCombatEffect[];
     let cost: { statusId: string; amount: number } | undefined;
+    let effectiveCost = 0;
     if (
       effect.type === 'on_self_effect' &&
       typeof effect.value === 'object' &&
@@ -6336,7 +6406,8 @@ function runTagStatusReactions(
       cost = value.cost;
       const costStatus = cost ? actor.effects.find((status) => status.id === cost!.statusId) : null;
       const availableCost = costStatus ? Math.max(1, costStatus.potency ?? 1) : 0;
-      if (cost && (!costStatus || availableCost < cost.amount)) continue;
+      effectiveCost = cost ? effectiveStatusCost(state, actor, action, cost.amount) : 0;
+      if (cost && effectiveCost > 0 && (!costStatus || availableCost < effectiveCost)) continue;
       const applications =
         target.effects.find((status) => status.id === value.status.id)?.potency ?? 0;
       payloads = [
@@ -6382,11 +6453,11 @@ function runTagStatusReactions(
     }
     if (!appliedAny) continue;
     if (hasTagUsageConstraint(effect)) recordTagEffectUse(actor, effect);
-    if (cost) {
+    if (cost && effectiveCost > 0) {
       // The preflight above proves the cost exists, and applying a status can only add or
       // replace effects. Resolve again by ID in case the granted status replaced this one.
       const costStatus = actor.effects.find((status) => status.id === cost.statusId)!;
-      const remaining = Math.floor(Math.max(1, costStatus.potency ?? 1) - cost.amount);
+      const remaining = Math.floor(Math.max(1, costStatus.potency ?? 1) - effectiveCost);
       if (remaining <= 0) {
         removeActorEffects(actor, (status) => status === costStatus);
         const reactions = runStatusAppliedReactions(
@@ -6599,11 +6670,13 @@ function consumeActionStatusCost(
 ): { applied: string[]; rules: TagEffect[] } {
   const cost = action.statusCost;
   if (!cost) return { applied: [], rules: [] };
+  const effectiveCost = effectiveStatusCost(state, actor, action, cost.amount);
+  if (effectiveCost <= 0) return { applied: [], rules: [] };
   const status = actor.effects.find(({ id }) => id === cost.statusId)!;
   const available = Math.max(1, Math.floor(status.potency!));
   const applied = [`status-consumed:${status.id}`];
   if (status.id === 'core:charge') applied.push('charge-consumed:core:charge');
-  const remaining = available - cost.amount;
+  const remaining = available - effectiveCost;
   if (remaining <= 0) {
     const removed = removeActorEffects(actor, (candidate) => candidate === status);
     const reactions = runStatusRemovedReactions(
@@ -6619,7 +6692,7 @@ function consumeActionStatusCost(
   }
   status.potency = remaining;
   if (status.sourcePotencies) {
-    let amountToRemove = cost.amount;
+    let amountToRemove = effectiveCost;
     const untracked = status.untrackedPotency ?? 0;
     const untrackedRemoved = Math.min(untracked, amountToRemove);
     status.untrackedPotency = untracked - untrackedRemoved;
@@ -6775,13 +6848,7 @@ function runSuperiorDefianceReactions(
 
 function processAction(state: CombatState, actor: CombatActor): CombatAction | undefined {
   const environmentalTags = applyEnvironmentalEffects(state, actor);
-  const selected = chooseAction(
-    actor,
-    state.actors,
-    state.tagRegistry,
-    state.environment,
-    actionWorldTime(state),
-  );
+  const selected = chooseAction(actor, state, actionWorldTime(state));
   if (!selected) {
     createLog(state, {
       timeMs: state.nowMs,
@@ -6807,7 +6874,7 @@ function processAction(state: CombatState, actor: CombatActor): CombatAction | u
   actor.lastTargetId = target.id;
   const superiorDefiance = runSuperiorDefianceReactions(state, actor, target, action);
   environmentalTags.push(...superiorDefiance.applied);
-  if (!affordable(actor, action) || actionBlockedByStatus(actor, action)) {
+  if (!affordable(state, actor, action) || actionBlockedByStatus(state, actor, action)) {
     createLog(state, {
       timeMs: state.nowMs,
       kind: 'action_skipped',
@@ -6835,7 +6902,7 @@ function processAction(state: CombatState, actor: CombatActor): CombatAction | u
   if (action.cost) {
     const cost = action.cost;
     const before = actor.energy[cost.resource] ?? 0;
-    const after = before - effectiveResourceCost(actor, action, cost);
+    const after = before - effectiveResourceCost(state, actor, action, cost);
     actor.energy[cost.resource] = after;
     resourceChanges.push({ actorId: actor.id, resource: cost.resource, before, after });
   }

@@ -2065,6 +2065,9 @@ describe('data driven enemy tags', () => {
     expect(
       loadTagRegistry([tagWithHealingModifier({ movementDistanceMultiplier: 0.5 })]),
     ).toHaveLength(1);
+    expect(loadTagRegistry([tagWithHealingModifier({ resourceCostMultiplier: 2 })])).toHaveLength(
+      1,
+    );
     for (const invalidValue of [
       null,
       [],
@@ -2073,6 +2076,8 @@ describe('data driven enemy tags', () => {
       { ignoreActionIntervalMultiplier: 'yes' },
       { actionIntervalMultiplier: 0 },
       { movementDistanceMultiplier: -1 },
+      { resourceCostMultiplier: 0 },
+      { resourceCostMultiplier: Number.NaN },
     ]) {
       expect(() => loadTagRegistry([tagWithHealingModifier(invalidValue)])).toThrow(
         'Invalid enemy tag rule',

@@ -130,6 +130,191 @@ function reactionTag(id: string, modifiers: TagRule[]): EnemyTagDefinition {
 }
 
 describe('deterministic event combat', () => {
+  it.each([
+    { name: 'urban', environment: { type: 'urban' }, multiplier: 2 },
+    { name: 'imperial city', environment: { type: 'imperial-city' }, multiplier: 2 },
+    { name: 'cavern', environment: { type: 'cavern' }, multiplier: 2 },
+    { name: 'volcanic cavern', environment: { type: 'volcanic_cavern' }, multiplier: 2 },
+    {
+      name: 'declared enclosed space',
+      environment: { hazards: ['enclosed-space'] },
+      multiplier: 2,
+    },
+    {
+      name: 'urban enclosed space',
+      environment: { type: 'urban', hazards: ['enclosed-space'] },
+      multiplier: 4,
+    },
+    { name: 'open terrain', environment: { type: 'plains' }, multiplier: 1 },
+  ])('doubles Elemental resource costs in $name environments', ({ environment, multiplier }) => {
+    const content = loadOfficialContent();
+    const race = content.races.get('elemental')!;
+    const tagRegistry = [
+      ...content.enemyTags.values(),
+      race.combatTag! as unknown as EnemyTagDefinition,
+    ];
+    const action: CombatAction = {
+      ...strike,
+      id: 'test:elemental-paid-spell',
+      kind: 'magic',
+      damage: {
+        ...strike.damage!,
+        amount: 1,
+        channel: 'magical',
+        element: 'fire',
+        properties: ['energy'],
+      },
+      cost: { resource: 'mana', amount: 3 },
+      properties: ['energy', 'requires-charge-4'],
+    };
+    const elemental = actor('elemental-caster', 'party', {
+      tags: [...race.combatTags!, race.combatTag!.id],
+      actions: [action],
+      actionPriority: [action.id],
+      energy: { mana: 100 },
+      effects: [{ id: 'core:charge', category: 'buff', potency: 4 * multiplier, counter: 99 }],
+    });
+    const target = actor('elemental-cost-target', 'enemy', {
+      hp: { current: 1_000, maximum: 1_000 },
+      nextEventAt: 10_000,
+    });
+    const result = advanceCombat(
+      createCombatState(
+        `elemental-cost:${multiplier}:${environment.type ?? 'hazard'}`,
+        [elemental, target],
+        9_180 + multiplier,
+        environment,
+        tagRegistry,
+      ),
+      0,
+    );
+
+    expect(result.actors.find(({ id }) => id === elemental.id)?.energy.mana).toBe(
+      100 - 3 * multiplier,
+    );
+    expect(result.log[0]?.resourceChanges).toContainEqual(
+      expect.objectContaining({
+        actorId: elemental.id,
+        resource: 'mana',
+        before: 100,
+        after: 100 - 3 * multiplier,
+      }),
+    );
+    expect(result.actors.find(({ id }) => id === elemental.id)?.effects).toContainEqual(
+      expect.objectContaining({ id: 'core:charge', potency: 2 }),
+    );
+  });
+
+  it('doubles Elemental action status costs in urban and enclosed environments', () => {
+    const content = loadOfficialContent();
+    const race = content.races.get('elemental')!;
+    const action: CombatAction = {
+      ...strike,
+      id: 'test:elemental-charge-paid-spell',
+      kind: 'magic',
+      statusCost: { statusId: 'core:charge', amount: 3 },
+      damage: { ...strike.damage!, amount: 1, channel: 'magical', element: 'fire' },
+    };
+    const run = (environment: CombatEnvironment) => {
+      const caster = actor('elemental-charge-caster', 'party', {
+        tags: [race.combatTag!.id],
+        actions: [action],
+        actionPriority: [action.id],
+        effects: [{ id: 'core:charge', category: 'buff', potency: 6, counter: 99 }],
+      });
+      const target = actor('elemental-charge-target', 'enemy', {
+        hp: { current: 1_000, maximum: 1_000 },
+        nextEventAt: 10_000,
+      });
+      return advanceCombat(
+        createCombatState(
+          `elemental-status-cost:${environment.type ?? 'open'}`,
+          [caster, target],
+          9_185,
+          environment,
+          [...content.enemyTags.values()],
+          [...content.effects.values()] as unknown as CombatStatusDefinition[],
+        ),
+        0,
+      );
+    };
+
+    const urban = run({ type: 'urban' });
+    const open = run({ type: 'plains' });
+    expect(urban.log[0]?.actionId).toBe(action.id);
+    expect(
+      urban.actors.find(({ id }) => id === 'elemental-charge-caster')?.effects,
+    ).not.toContainEqual(expect.objectContaining({ id: 'core:charge' }));
+    expect(open.actors.find(({ id }) => id === 'elemental-charge-caster')?.effects).toContainEqual(
+      expect.objectContaining({ id: 'core:charge', potency: 3 }),
+    );
+  });
+
+  it('rounds fractional environmental status costs down without requiring a zero-cost status', () => {
+    const content = loadOfficialContent();
+    const costTag: EnemyTagDefinition = {
+      id: 'mod:half-status-cost',
+      category: 'behavior',
+      name: 'Half status costs',
+      description: 'Reduces declared status costs by half.',
+      origin: 'test',
+      activationConditions: ['a combat action is evaluated'],
+      eventsObserved: ['environment.tick'],
+      modifiers: [
+        {
+          id: 'mod:half-status-cost:environment',
+          event: 'environment.tick',
+          conditions: [],
+          interactionId: 'mod:half-status-cost:environment',
+          potency: 1,
+          priority: 1,
+          effect: {
+            type: 'environment_modifier',
+            value: { resourceCostMultiplier: 0.5 },
+          },
+        },
+      ],
+      interactions: [
+        {
+          id: 'mod:half-status-cost:environment',
+          counterplay: 'The status cost rounds down to zero.',
+        },
+      ],
+      requirements: [],
+      properties: ['modded'],
+    };
+    const action: CombatAction = {
+      ...strike,
+      id: 'test:zero-status-cost',
+      statusCost: { statusId: 'core:charge', amount: 1 },
+    };
+    const caster = actor('fractional-cost-caster', 'party', {
+      tags: [costTag.id],
+      actions: [action],
+      actionPriority: [action.id],
+      effects: [],
+    });
+    const target = actor('fractional-cost-target', 'enemy', {
+      hp: { current: 1_000, maximum: 1_000 },
+      actions: [],
+      nextEventAt: 10_000,
+    });
+    const result = advanceCombat(
+      createCombatState(
+        'fractional-status-cost-floor',
+        [caster, target],
+        9_190,
+        { type: 'plains' },
+        [...content.enemyTags.values(), costTag],
+      ),
+      0,
+    );
+
+    expect(result.log[0]?.actionId).toBe(action.id);
+    expect(result.actors.find(({ id }) => id === caster.id)?.effects).toEqual([]);
+    expect(result.log[0]?.effectsApplied).not.toContain('status-consumed:core:charge');
+  });
+
   it('ends Dragon complete form after three turns without a successful hit', () => {
     const content = loadOfficialContent();
     const dragon = createCharacterCombatActor(
@@ -7449,7 +7634,7 @@ describe('deterministic event combat', () => {
   it('requires eight Carga and an emergency trigger before Elemental explosion', () => {
     const content = loadOfficialContent();
     const race = content.races.get('elemental')!;
-    const resolve = (charges: number, damage: number) =>
+    const resolve = (charges: number, damage: number, environment: CombatEnvironment = {}) =>
       advanceCombat(
         createCombatState(
           `elemental-explosion-gate:${charges}:${damage}`,
@@ -7474,7 +7659,7 @@ describe('deterministic event combat', () => {
             }),
           ],
           85 + charges + damage,
-          {},
+          environment,
           [...content.enemyTags.values()],
           [...content.effects.values()] as unknown as CombatStatusDefinition[],
         ),
@@ -7484,7 +7669,9 @@ describe('deterministic event combat', () => {
     const insufficientCharge = resolve(7, 40);
     const safeHit = resolve(8, 10);
     const missingCharge = resolve(0, 40);
-    for (const result of [insufficientCharge, safeHit, missingCharge]) {
+    const insufficientUrbanCharge = resolve(8, 40, { type: 'urban' });
+    const sufficientUrbanCharge = resolve(16, 40, { type: 'urban' });
+    for (const result of [insufficientCharge, safeHit, missingCharge, insufficientUrbanCharge]) {
       expect(result.actors.find(({ id }) => id === 'a-elemental')?.effects).not.toEqual(
         expect.arrayContaining([expect.objectContaining({ id: 'core:shield' })]),
       );
@@ -7501,6 +7688,15 @@ describe('deterministic event combat', () => {
     expect(missingCharge.actors.find(({ id }) => id === 'a-elemental')?.effects).not.toEqual(
       expect.arrayContaining([expect.objectContaining({ id: 'core:charge' })]),
     );
+    expect(
+      insufficientUrbanCharge.actors.find(({ id }) => id === 'a-elemental')?.effects,
+    ).toContainEqual(expect.objectContaining({ id: 'core:charge', potency: 8 }));
+    expect(sufficientUrbanCharge.actors.find(({ id }) => id === 'a-elemental')?.effects).toEqual(
+      expect.arrayContaining([expect.objectContaining({ id: 'core:shield', potency: 10 })]),
+    );
+    expect(
+      sufficientUrbanCharge.actors.find(({ id }) => id === 'a-elemental')?.effects,
+    ).not.toEqual(expect.arrayContaining([expect.objectContaining({ id: 'core:charge' })]));
   });
 
   it.each([
@@ -8195,7 +8391,7 @@ describe('deterministic event combat', () => {
     expect(effects).toContainEqual(expect.objectContaining({ id: 'core:burn' }));
     expect(effects).toContainEqual(expect.objectContaining({ id: 'core:confusion', potency: 3 }));
     expect(result.actors.find((entry) => entry.id === 'a-source')?.effects).toContainEqual(
-      expect.objectContaining({ id: 'mod:token', potency: 2 }),
+      expect.objectContaining({ id: 'mod:token', potency: 3 }),
     );
     expect(result.actors.find((entry) => entry.id === 'a-source')?.effects).not.toContainEqual(
       expect.objectContaining({ id: 'core:charge' }),

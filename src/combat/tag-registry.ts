@@ -354,6 +354,7 @@ const environmentModifierValueSchema = z
     healingBlocked: z.boolean().optional(),
     actionIntervalMultiplier: z.number().finite().positive().optional(),
     movementDistanceMultiplier: z.number().finite().nonnegative().optional(),
+    resourceCostMultiplier: z.number().finite().positive().optional(),
     ignoreActionIntervalMultiplier: z.boolean().optional(),
     ignoreMovementDistanceMultiplier: z.boolean().optional(),
   })
