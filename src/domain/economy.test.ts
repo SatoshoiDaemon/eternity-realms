@@ -233,6 +233,21 @@ describe('offline economy', () => {
     expect((purchase.extensions.wallet as Record<string, number>).fragments).toBe(0);
   });
 
+  it('sells the human heart required for the Doll level-101 transition', () => {
+    const buyer = {
+      ...createTestState().character!,
+      level: 101,
+      extensions: { wallet: { fragments: 100 } },
+    };
+    const purchase = buyFromShop(buyer, content, 'shop:fragments', 'human-heart', 1, 0);
+
+    expect(purchase.inventory['human-heart']).toBe(1);
+    expect((purchase.extensions.wallet as Record<string, number>).fragments).toBe(0);
+    expect(() =>
+      buyFromShop({ ...buyer, level: 100 }, content, 'shop:fragments', 'human-heart', 1, 0),
+    ).toThrow('Shop item requires character level 101.');
+  });
+
   it('reports current stock, unlimited stock, and period boundaries', () => {
     const character = {
       ...createTestState().character!,

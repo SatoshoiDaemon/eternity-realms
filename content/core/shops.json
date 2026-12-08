@@ -211,6 +211,13 @@
         "sellPrice": 0
       },
       {
+        "itemId": "human-heart",
+        "currency": "fragments",
+        "price": 100,
+        "stock": -1,
+        "requiredLevel": 101
+      },
+      {
         "itemId": "apexia-ferros-invitation",
         "currency": "fragments",
         "price": 50,

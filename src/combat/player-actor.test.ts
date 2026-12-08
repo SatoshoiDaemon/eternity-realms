@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createCharacter } from '../domain/model';
 import { createFeralProfile } from '../domain/feral-profile';
-import { selectRacialAttribute } from '../domain/racial-progression';
+import { applyRacialTransition, selectRacialAttribute } from '../domain/racial-progression';
 import { createRacialTalent } from '../domain/racial-talents';
 import { saveAuraEgoManifestation } from '../domain/energy-progression';
 import { loadOfficialContent } from '../content/registry';
@@ -2021,7 +2021,7 @@ describe('shared character combat contract', () => {
       id: 'test:doll-blessing',
       name: 'Blessing',
       kind: 'support',
-      target: 'ally',
+      target: 'lowest_ally_hp',
       intervalMs: 1_000,
       accuracy: 1,
       effects: [{ id: 'core:blessing', category: 'buff', potency: 2, counter: 3 }],
@@ -2071,6 +2071,44 @@ describe('shared character combat contract', () => {
     expect(selfResult.actors.find(({ id }) => id === selfDoll.id)?.effects).toContainEqual(
       expect.objectContaining({ id: 'core:blessing', potency: 2, counter: 3 }),
     );
+
+    const characterWithTransplant = applyRacialTransition(
+      {
+        ...character(),
+        id: 'transplanted-doll',
+        raceId: 'doll',
+        level: 101,
+        inventory: { 'human-heart': 1 },
+      },
+      race,
+      'heart-transplant',
+    );
+    const transplantedDoll = createCharacterCombatActor(
+      characterWithTransplant,
+      content.items,
+      defaults,
+      [],
+      race,
+    );
+    transplantedDoll.hp.current -= 1;
+    transplantedDoll.nextEventAt = 1_000;
+    const transplantedResult = advanceCombat(
+      createCombatState('doll-heart-transplant', [supporter, transplantedDoll, enemy], 322, {}, [
+        ...content.enemyTags.values(),
+      ]),
+      0,
+    );
+
+    expect(transplantedDoll.statusImmunities).not.toContain('core:confusion');
+    expect(transplantedDoll.statusImmunities).not.toContain('core:charm');
+    expect(transplantedDoll.disabledInteractionIds).toEqual(
+      expect.arrayContaining(['race:doll:external-buff-immunity']),
+    );
+    expect(transplantedDoll.blockRegeneration).toBe(false);
+    expect(transplantedDoll.actions.map(({ id }) => id)).toContain('race:doll-puppeteer-toy');
+    expect(
+      transplantedResult.actors.find(({ id }) => id === transplantedDoll.id)?.effects,
+    ).toContainEqual(expect.objectContaining({ id: 'core:blessing', potency: 2, counter: 3 }));
   });
 
   it('makes a Fada’s chosen element and its combinations effective on magical attacks', () => {

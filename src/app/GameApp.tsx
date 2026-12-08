@@ -45,7 +45,12 @@ import {
   getRacialPermanentEffectMilestones,
   getRacialSummonSize,
   getAvailableRacialForms,
+  getDeactivatedRacialFeatureIds,
+  getEffectiveRacialMechanics,
+  getRacialFeatureDeactivation,
   getRacialPreferenceOptions,
+  getRacialTransitionProgress,
+  applyRacialTransition,
   selectRacialAttribute,
   selectRacialAnchorRegion,
   selectRacialElement,
@@ -2222,12 +2227,15 @@ export function GameApp({
       `energy:${character.energy.affinity}`,
     );
     const activeRace = activeContent.races.get(character.raceId);
+    const effectiveRacialMechanics = activeRace
+      ? getEffectiveRacialMechanics(character, activeRace)
+      : undefined;
     const racialStatusImmunityLabels = activeRace
       ? [
-          ...(activeRace.racialMechanics?.statusImmunities ?? []).map(
+          ...(effectiveRacialMechanics?.statusImmunities ?? []).map(
             (id) => activeContent.effects.get(id)?.name ?? id,
           ),
-          ...(activeRace.racialMechanics?.statusImmunityCategories ?? []).map((category) =>
+          ...(effectiveRacialMechanics?.statusImmunityCategories ?? []).map((category) =>
             category === 'disease' ? 'Doenças' : `Categoria ${category}`,
           ),
         ]
@@ -2307,6 +2315,12 @@ export function GameApp({
     const racialRestStatusEffects = activeRace
       ? getRacialRestStatusEffects(character, activeRace)
       : [];
+    const racialTransitionProgress = activeRace
+      ? getRacialTransitionProgress(character, activeRace)
+      : [];
+    const deactivatedRacialFeatureIds = new Set(
+      activeRace ? getDeactivatedRacialFeatureIds(character, activeRace) : [],
+    );
     const racialRestDeadline =
       racialRestState && racialRestNeed
         ? racialRestState.restedAt + racialRestNeed.graceDurationMs
@@ -2939,13 +2953,77 @@ export function GameApp({
                       }
                     />
                   )}
+                {activeRace && racialTransitionProgress.length > 0 && (
+                  <div className="racial-trait-group">
+                    <h3>Transformações raciais</h3>
+                    {racialTransitionProgress.map((progress) => {
+                      const transition = activeRace.racialMechanics!.transitions.find(
+                        ({ id }) => id === progress.transitionId,
+                      )!;
+                      return (
+                        <article className="authored-action-summary" key={transition.id}>
+                          <h4>{transition.name}</h4>
+                          <p>{transition.description}</p>
+                          {progress.selected ? (
+                            <p className="muted">Concluída e salva no personagem.</p>
+                          ) : !progress.unlocked ? (
+                            <p className="muted">
+                              Desbloqueia no nível {progress.requiredLevel} (após o nível{' '}
+                              {progress.requiredLevel - 1}).
+                            </p>
+                          ) : progress.missingItems.length > 0 ? (
+                            <p className="muted">
+                              Requer:{' '}
+                              {progress.missingItems
+                                .map(({ itemId, required, owned }) => {
+                                  const itemName = activeContent.items.get(itemId)?.name ?? itemId;
+                                  return `${itemName} ${owned}/${required}`;
+                                })
+                                .join(' · ')}
+                              .
+                            </p>
+                          ) : (
+                            <button
+                              className="primary-button"
+                              type="button"
+                              onClick={() =>
+                                void runSafely(() =>
+                                  updateCharacterAction((current) =>
+                                    applyRacialTransition(current, activeRace, transition.id),
+                                  ),
+                                )
+                              }
+                            >
+                              Realizar transformação
+                            </button>
+                          )}
+                        </article>
+                      );
+                    })}
+                  </div>
+                )}
                 {!!activeRace?.racialMechanics?.features.length && (
                   <div className="racial-trait-group">
                     <h3>Características mecânicas</h3>
                     <ul>
                       {activeRace.racialMechanics.features.map((feature) => (
                         <li key={feature.id}>
-                          <strong>{feature.name}:</strong> {feature.description}
+                          <strong>
+                            {feature.name}
+                            {deactivatedRacialFeatureIds.has(feature.id) ? ' · inativa' : ''}:
+                          </strong>{' '}
+                          {feature.description}
+                          {getRacialFeatureDeactivation(character, activeRace, feature.id) && (
+                            <span className="muted">
+                              {' '}
+                              Desativada por{' '}
+                              {
+                                getRacialFeatureDeactivation(character, activeRace, feature.id)!
+                                  .name
+                              }
+                              .
+                            </span>
+                          )}
                         </li>
                       ))}
                     </ul>

@@ -2099,6 +2099,58 @@ describe('Eternity Realms navigation and play flow', () => {
     );
   });
 
+  it('shows the Doll heart transplant threshold and human-heart requirement', async () => {
+    const state = gameWithCharacter('Waiting for a heart');
+    state.character!.raceId = 'doll';
+    state.character!.level = 101;
+    const { repository } = await mountApp({ state, content: loadOfficialContent() });
+    tab('Personagem');
+
+    expect(screen.getByRole('heading', { name: 'Transformações raciais' })).toBeInTheDocument();
+    expect(screen.getByText(/Coração humano 0\/1/)).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Realizar transformação' }),
+    ).not.toBeInTheDocument();
+    expect(repository.state?.character?.extensions.racialTransitions).toBeUndefined();
+  });
+
+  it('falls back to the item ID when a modded catalog omits a transition item name', async () => {
+    const state = gameWithCharacter('Missing item metadata');
+    state.character!.raceId = 'doll';
+    state.character!.level = 101;
+    const content = loadOfficialContent();
+    content.items.delete('human-heart');
+    await mountApp({ state, content });
+    tab('Personagem');
+
+    expect(screen.getByText(/human-heart 0\/1/)).toBeInTheDocument();
+  });
+
+  it('lets an eligible Doll consume a human heart and shows the changed racial features', async () => {
+    const state = gameWithCharacter('Heart transplant');
+    state.character!.raceId = 'doll';
+    state.character!.level = 101;
+    state.character!.inventory['human-heart'] = 1;
+    const { repository } = await mountApp({ state, content: loadOfficialContent() });
+    tab('Personagem');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Realizar transformação' }));
+
+    await waitFor(() => {
+      expect(repository.state?.character?.extensions.racialTransitions).toEqual({
+        doll: ['heart-transplant'],
+      });
+    });
+    expect(repository.state?.character?.inventory).not.toHaveProperty('human-heart');
+    expect(screen.getByText(/Ser Artificial · inativa/)).toBeInTheDocument();
+    expect(screen.getByText(/Sem Coração · inativa/)).toBeInTheDocument();
+    expect(screen.getAllByText(/Desativada por Transplante de coração humano/)).toHaveLength(2);
+    expect(
+      screen.queryByRole('button', { name: 'Realizar transformação' }),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Imunidades de status' })).not.toBeInTheDocument();
+  });
+
   it('explains pending and accumulated Doll fatigue from mod-declared data', async () => {
     const content = loadOfficialContent();
     const doll = content.races.get('doll')!;

@@ -7,7 +7,7 @@ import type {
   RegionDefinition,
 } from '../content/schema';
 import { createTestState } from '../test/fixtures';
-import { selectRacialForm } from './racial-progression';
+import { applyRacialTransition, selectRacialForm } from './racial-progression';
 import {
   getActivityAccessError,
   getCharacterTraversalCapabilities,
@@ -31,6 +31,23 @@ describe('activity and region progression access', () => {
     expect(
       getActivityAccessError(human, { ...activity, requiredRaceId: 'missing-race' }, content),
     ).toBe('Activity requires race missing-race.');
+  });
+
+  it('unlocks physical training after the Doll heart transplant', () => {
+    const race = content.races.get('doll')!;
+    const training = content.activities.get('train-vigor')!;
+    const doll = { ...createTestState().character!, raceId: 'doll', level: 101 };
+    const transplanted = applyRacialTransition(
+      { ...doll, inventory: { 'human-heart': 1 } },
+      race,
+      'heart-transplant',
+    );
+
+    expect(training.trainingEffect?.attributeId).toBe('physical:vigor');
+    expect(getActivityAccessError(doll, training, content)).toBe(
+      'Race Boneco cannot train physical:vigor.',
+    );
+    expect(getActivityAccessError(transplanted, training, content)).toBeUndefined();
   });
 
   it('blocks Warforged activities while the saved shutdown deadline is in the future', () => {

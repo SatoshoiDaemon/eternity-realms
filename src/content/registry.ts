@@ -263,6 +263,23 @@ export function loadContentPacks(inputs: unknown[]): ContentCatalog {
         }
       }
     }
+    const racialFeatureIds = new Set((race.racialMechanics?.features ?? []).map(({ id }) => id));
+    for (const transition of race.racialMechanics?.transitions ?? []) {
+      for (const { itemId } of transition.requiredItems) {
+        if (!itemRecords.has(itemId)) {
+          throw new Error(
+            `Race "${race.id}" transition "${transition.id}" references missing item "${itemId}".`,
+          );
+        }
+      }
+      for (const featureId of transition.deactivatedFeatureIds) {
+        if (!racialFeatureIds.has(featureId)) {
+          throw new Error(
+            `Race "${race.id}" transition "${transition.id}" references missing feature "${featureId}".`,
+          );
+        }
+      }
+    }
     const restNeed = race.racialMechanics?.restNeed;
     if (restNeed) {
       const activity = activityRecords.get(restNeed.activityId);
@@ -430,6 +447,20 @@ export function loadContentPacks(inputs: unknown[]): ContentCatalog {
     for (const bonus of race.activityBonuses ?? []) {
       if (!skillRecords.has(bonus.skillId)) {
         throw new Error(`Race "${race.id}" references missing skill "${bonus.skillId}".`);
+      }
+    }
+    const racialInteractionIds = new Set(
+      [...(race.combatTags ?? []), ...(race.combatTag ? [race.combatTag.id] : [])].flatMap(
+        (tagId) => enemyTags.get(tagId)!.modifiers.map(({ interactionId }) => interactionId),
+      ),
+    );
+    for (const transition of race.racialMechanics?.transitions ?? []) {
+      for (const interactionId of transition.disabledInteractionIds) {
+        if (!racialInteractionIds.has(interactionId)) {
+          throw new Error(
+            `Race "${race.id}" transition "${transition.id}" references missing interaction "${interactionId}".`,
+          );
+        }
       }
     }
   }

@@ -35,6 +35,8 @@ import {
   getRacialSummonSize,
   getRacialAttributeMultipliers,
   getRacialPermanentEffects,
+  getDisabledRacialInteractions,
+  getEffectiveRacialMechanics,
 } from '../domain/racial-progression';
 import type { CombatAction, CombatActor, CombatDamage } from './types';
 
@@ -205,7 +207,7 @@ export function createCharacterCombatActor(
   const auraBenefits = getAuraBenefits(character, auraDefinition);
   const prodigyBenefits = getProdigyBenefits(character, systems ?? new Map());
   const racialTalentBonuses = getRacialTalentBonuses(character);
-  const racialMechanics = race?.racialMechanics;
+  const racialMechanics = race ? getEffectiveRacialMechanics(character, race) : undefined;
   const racialHeight = race ? getRacialHeight(character, race) : undefined;
   const racialPreferences = Object.fromEntries(
     (racialMechanics?.combatPreferences ?? []).flatMap(({ id, defaultValue }) =>
@@ -655,7 +657,12 @@ export function createCharacterCombatActor(
         ...(unaffiliated.canAbsorbVitality ? ['energy:unaffiliated-vitality-drain'] : []),
       ]),
     ],
-    disabledInteractionIds: racialNeedPenalties.suppressedPowerIds,
+    disabledInteractionIds: [
+      ...new Set([
+        ...racialNeedPenalties.suppressedPowerIds,
+        ...(race ? getDisabledRacialInteractions(character, race) : []),
+      ]),
+    ],
     ...(feralProfile
       ? {
           feralAnimalGroup: normalizeFeralAnimalGroup(feralProfile.animal),

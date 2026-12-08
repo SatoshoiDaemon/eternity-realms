@@ -224,9 +224,12 @@ function normalizeInitialStatusEffects(
       (actor.statusPersistenceIds ?? []).includes(effect.id) ||
       Boolean(
         tagRegistry?.length &&
-        evaluateTagEffects(actor.tags, 'status.incoming', { status: effect }, tagRegistry).some(
-          (rule) => rule.type === 'status_persistence' && rule.value === effect.id,
-        ),
+        evaluateTagEffects(
+          actor.tags,
+          'status.incoming',
+          { status: effect, actor, tagOwner: actor },
+          tagRegistry,
+        ).some((rule) => rule.type === 'status_persistence' && rule.value === effect.id),
       );
     const rawCounter = effect.counter ?? 1;
     const maxDuration = Math.min(
@@ -2090,7 +2093,7 @@ function applyStatus(
   const incomingEffects = evaluateTagEffects(
     target.tags,
     'status.incoming',
-    statusContext,
+    { ...statusContext, tagOwner: target },
     tagRegistry,
   );
   if (originalMechanics?.modifiers?.length) {
@@ -2108,7 +2111,7 @@ function applyStatus(
   const appliedEffects = evaluateTagEffects(
     sourceActor.tags,
     'status.applied',
-    statusContext,
+    { ...statusContext, tagOwner: sourceActor },
     tagRegistry,
   );
   const statusRules = [...incomingEffects, ...appliedEffects];
@@ -2489,6 +2492,7 @@ function statusIsImmune(
     {
       status: mechanics ? { ...effect, mechanics } : effect,
       actor: sourceActor,
+      tagOwner: target,
       source: sourceActor,
       attacker: sourceActor,
       defender: target,

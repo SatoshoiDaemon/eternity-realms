@@ -1060,6 +1060,16 @@ describe('data driven enemy tags', () => {
       },
       [vampireTag],
     );
+    const disabledTagOwner = evaluateTagEffects(
+      [vampireTag.id],
+      'environment.tick',
+      {
+        actor: { disabledInteractionIds: [] },
+        tagOwner: { disabledInteractionIds: ['race:vampire:base-regeneration'] },
+        environment: { timeOfDay: 'day' },
+      },
+      [vampireTag],
+    );
 
     expect(
       fed.some(({ interactionId }) => interactionId === 'race:vampire:base-regeneration'),
@@ -1070,6 +1080,11 @@ describe('data driven enemy tags', () => {
     expect(hungry.some(({ interactionId }) => interactionId === 'race:vampire:sunlight')).toBe(
       true,
     );
+    expect(
+      disabledTagOwner.some(
+        ({ interactionId }) => interactionId === 'race:vampire:base-regeneration',
+      ),
+    ).toBe(false);
   });
 
   it('makes an unanchored ghost intangible to ordinary physical attacks', () => {

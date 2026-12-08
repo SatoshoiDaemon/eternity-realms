@@ -12,6 +12,105 @@ import { loadContentPacks, loadOfficialContent } from './registry';
 import { testPack } from '../test/fixtures';
 
 describe('declarative content registry', () => {
+  it('validates racial transition costs, deactivated features, and disabled interactions', () => {
+    const doll = loadOfficialContent().races.get('doll')!;
+    const transition = doll.racialMechanics!.transitions[0]!;
+    expect(transition).toMatchObject({
+      id: 'heart-transplant',
+      requiredLevel: 101,
+      requiredItems: [{ itemId: 'human-heart', quantity: 1 }],
+      deactivatedFeatureIds: ['artificial-being', 'heartless'],
+    });
+    expect(RaceSchema.safeParse(doll).success).toBe(true);
+    expect(
+      RaceSchema.safeParse({
+        ...doll,
+        racialMechanics: {
+          ...doll.racialMechanics,
+          transitions: [
+            {
+              ...transition,
+              requiredItems: [
+                { itemId: 'human-heart', quantity: 1 },
+                { itemId: 'human-heart', quantity: 2 },
+              ],
+            },
+          ],
+        },
+      }).success,
+    ).toBe(false);
+    expect(
+      RaceSchema.safeParse({
+        ...doll,
+        racialMechanics: {
+          ...doll.racialMechanics,
+          transitions: [
+            {
+              ...transition,
+              disabledInteractionIds: ['duplicate:interaction', 'duplicate:interaction'],
+              deactivatedFeatureIds: ['duplicate:feature', 'duplicate:feature'],
+            },
+          ],
+        },
+      }).success,
+    ).toBe(false);
+
+    const makeRacePack = (nextTransition: Record<string, unknown>) => ({
+      manifest: { id: 'test.racial-transitions', name: 'Transition references', version: '1.0.0' },
+      records: [
+        {
+          id: 'human',
+          kind: 'race',
+          name: 'Human',
+          description: 'A test race.',
+          racialMechanics: {
+            features: [{ id: 'test:feature', name: 'Feature', description: '' }],
+            transitions: [nextTransition],
+          },
+        },
+      ],
+    });
+    const baseTransition = {
+      id: 'test:transition',
+      name: 'Transition',
+      description: '',
+      requiredLevel: 1,
+      requiredItems: [],
+      disabledInteractionIds: [],
+      deactivatedFeatureIds: [],
+    };
+
+    expect(() =>
+      loadContentPacks([
+        testPack,
+        makeRacePack({
+          ...baseTransition,
+          requiredItems: [{ itemId: 'missing', quantity: 1 }],
+        }),
+      ]),
+    ).toThrow('Race "human" transition "test:transition" references missing item "missing".');
+    expect(() =>
+      loadContentPacks([
+        testPack,
+        makeRacePack({
+          ...baseTransition,
+          deactivatedFeatureIds: ['missing'],
+        }),
+      ]),
+    ).toThrow('Race "human" transition "test:transition" references missing feature "missing".');
+    expect(() =>
+      loadContentPacks([
+        testPack,
+        makeRacePack({
+          ...baseTransition,
+          disabledInteractionIds: ['missing'],
+        }),
+      ]),
+    ).toThrow(
+      'Race "human" transition "test:transition" references missing interaction "missing".',
+    );
+  });
+
   it('validates default racial forms against the declared form registry', () => {
     const dragon = loadOfficialContent().races.get('dragon')!;
 

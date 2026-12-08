@@ -1260,7 +1260,9 @@ export function evaluateTagEffects(
       throw new Error(`Unknown enemy tag: ${tagId}`);
     }
     for (const rule of tag.modifiers) {
-      const disabledInteractions = readPath(context, 'actor.disabledInteractionIds');
+      const disabledInteractions =
+        readPath(context, 'tagOwner.disabledInteractionIds') ??
+        readPath(context, 'actor.disabledInteractionIds');
       if (
         rule.event !== event ||
         (Array.isArray(disabledInteractions) &&

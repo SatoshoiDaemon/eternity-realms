@@ -11,6 +11,20 @@ export type RacialCombatPreference = NonNullable<
 export type RacialSummonSizeControl = NonNullable<
   RaceDefinition['racialMechanics']
 >['summonSizeControls'][number];
+export type RacialTransition = NonNullable<
+  RaceDefinition['racialMechanics']
+>['transitions'][number];
+
+export interface RacialTransitionProgress {
+  transitionId: string;
+  name: string;
+  description: string;
+  requiredLevel: number;
+  selected: boolean;
+  unlocked: boolean;
+  canApply: boolean;
+  missingItems: Array<{ itemId: string; required: number; owned: number }>;
+}
 
 export interface RacialPreferenceOption {
   id: string;
@@ -155,6 +169,153 @@ export function selectRacialPreferenceFromRegistry(
       controlledEntities: [...retained, carrier],
     },
   };
+}
+
+function savedRacialTransitionIds(character: Character, race: RaceDefinition): Set<string> {
+  if (character.raceId !== race.id) return new Set();
+  const saved = character.extensions.racialTransitions;
+  if (typeof saved !== 'object' || saved === null || Array.isArray(saved)) return new Set();
+  const raceTransitions = (saved as Record<string, unknown>)[race.id];
+  if (!Array.isArray(raceTransitions)) return new Set();
+  const configured = new Set((race.racialMechanics?.transitions ?? []).map(({ id }) => id));
+  return new Set(
+    raceTransitions.filter(
+      (value): value is string => typeof value === 'string' && configured.has(value),
+    ),
+  );
+}
+
+function selectedRacialTransitions(character: Character, race: RaceDefinition): RacialTransition[] {
+  const selected = savedRacialTransitionIds(character, race);
+  return (race.racialMechanics?.transitions ?? []).filter(({ id }) => selected.has(id));
+}
+
+export function getRacialTransitionProgress(
+  character: Character,
+  race: RaceDefinition,
+): RacialTransitionProgress[] {
+  const ownsRace = character.raceId === race.id;
+  const selected = savedRacialTransitionIds(character, race);
+  return (race.racialMechanics?.transitions ?? []).map((transition) => {
+    const missingItems = transition.requiredItems.flatMap(({ itemId, quantity }) => {
+      const inventoryValue = character.inventory[itemId];
+      const owned =
+        typeof inventoryValue === 'number' && Number.isSafeInteger(inventoryValue)
+          ? Math.max(0, inventoryValue)
+          : 0;
+      return owned >= quantity ? [] : [{ itemId, required: quantity, owned }];
+    });
+    const unlocked = ownsRace && character.level >= transition.requiredLevel;
+    const isSelected = ownsRace && selected.has(transition.id);
+    return {
+      transitionId: transition.id,
+      name: transition.name,
+      description: transition.description,
+      requiredLevel: transition.requiredLevel,
+      selected: isSelected,
+      unlocked,
+      canApply: unlocked && !isSelected && missingItems.length === 0,
+      missingItems,
+    };
+  });
+}
+
+export function applyRacialTransition(
+  character: Character,
+  race: RaceDefinition,
+  transitionId: string,
+): Character {
+  if (character.raceId !== race.id) {
+    throw new Error('A character can only apply transitions registered for their own race.');
+  }
+  const transition = race.racialMechanics?.transitions.find(({ id }) => id === transitionId);
+  if (!transition) throw new Error(`Unknown racial transition: ${transitionId}.`);
+  if (savedRacialTransitionIds(character, race).has(transition.id)) {
+    throw new Error(`Racial transition ${transition.id} was already completed.`);
+  }
+  if (character.level < transition.requiredLevel) {
+    throw new Error(
+      `Racial transition ${transition.id} requires level ${transition.requiredLevel}.`,
+    );
+  }
+  const missingItems = getRacialTransitionProgress(character, race).find(
+    ({ transitionId: candidateId }) => candidateId === transition.id,
+  )!.missingItems;
+  if (missingItems.length > 0) {
+    const { itemId, required, owned } = missingItems[0]!;
+    throw new Error(
+      `Racial transition ${transition.id} requires ${itemId} x ${required}; owned ${owned}.`,
+    );
+  }
+  const inventory = { ...character.inventory };
+  for (const { itemId, quantity } of transition.requiredItems) {
+    const remaining = inventory[itemId]! - quantity;
+    if (remaining === 0) delete inventory[itemId];
+    else inventory[itemId] = remaining;
+  }
+  const saved = character.extensions.racialTransitions;
+  const savedByRace =
+    typeof saved === 'object' && saved !== null && !Array.isArray(saved)
+      ? (saved as Record<string, unknown>)
+      : {};
+  const selected = savedRacialTransitionIds(character, race);
+  selected.add(transition.id);
+  return {
+    ...character,
+    inventory,
+    extensions: {
+      ...character.extensions,
+      racialTransitions: { ...savedByRace, [race.id]: [...selected] },
+    },
+  };
+}
+
+export function getEffectiveRacialMechanics(
+  character: Character,
+  race: RaceDefinition,
+): RaceDefinition['racialMechanics'] {
+  const mechanics = race.racialMechanics;
+  if (!mechanics || character.raceId !== race.id) return mechanics;
+  return selectedRacialTransitions(character, race).reduce(
+    (effective, transition) => ({ ...effective, ...transition.mechanicOverrides }),
+    mechanics,
+  );
+}
+
+export function getDisabledRacialInteractions(
+  character: Character,
+  race: RaceDefinition,
+): string[] {
+  return [
+    ...new Set(
+      selectedRacialTransitions(character, race).flatMap(
+        ({ disabledInteractionIds }) => disabledInteractionIds,
+      ),
+    ),
+  ];
+}
+
+export function getDeactivatedRacialFeatureIds(
+  character: Character,
+  race: RaceDefinition,
+): string[] {
+  return [
+    ...new Set(
+      selectedRacialTransitions(character, race).flatMap(
+        ({ deactivatedFeatureIds }) => deactivatedFeatureIds,
+      ),
+    ),
+  ];
+}
+
+export function getRacialFeatureDeactivation(
+  character: Character,
+  race: RaceDefinition,
+  featureId: string,
+): RacialTransition | undefined {
+  return selectedRacialTransitions(character, race).find(({ deactivatedFeatureIds }) =>
+    deactivatedFeatureIds.includes(featureId),
+  );
 }
 
 function savedRacialSummonSizes(character: Character): Record<string, unknown> {

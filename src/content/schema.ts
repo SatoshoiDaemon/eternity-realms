@@ -874,6 +874,40 @@ const racialRestNeedSchema = z
       });
     }
   });
+const racialTransitionSchema = z
+  .object({
+    id,
+    name: z.string().trim().min(1),
+    description: z.string(),
+    requiredLevel: z.number().int().positive().safe(),
+    requiredItems: z
+      .array(z.object({ itemId: id, quantity: z.number().int().positive().safe() }))
+      .default([]),
+    disabledInteractionIds: z.array(id).default([]),
+    deactivatedFeatureIds: z.array(id).default([]),
+    mechanicOverrides: z
+      .object({
+        statusImmunities: z.array(id).optional(),
+        statusImmunityCategories: z.array(id).optional(),
+        blockRegeneration: z.boolean().optional(),
+        forbiddenTrainingAttributes: z.array(id).optional(),
+      })
+      .optional(),
+  })
+  .superRefine((transition, context) => {
+    const requiredItems = transition.requiredItems.map(({ itemId }) => itemId);
+    if (new Set(requiredItems).size !== requiredItems.length) {
+      context.addIssue({ code: 'custom', message: 'Racial transition item costs must be unique.' });
+    }
+    for (const [name, values] of [
+      ['disabled interactions', transition.disabledInteractionIds],
+      ['deactivated features', transition.deactivatedFeatureIds],
+    ] as const) {
+      if (new Set(values).size !== values.length) {
+        context.addIssue({ code: 'custom', message: `Racial transition ${name} must be unique.` });
+      }
+    }
+  });
 const racialMechanicsSchema = z.object({
   trueNameIdentity: z
     .object({
@@ -1022,6 +1056,7 @@ const racialMechanicsSchema = z.object({
     )
     .default([]),
   restNeed: racialRestNeedSchema.optional(),
+  transitions: z.array(racialTransitionSchema).default([]),
   attributeMilestones: z.array(racialAttributeMilestoneSchema).default([]),
   talentSlots: z.array(racialTalentSlotSchema).default([]),
   prodigyTalentSlot: racialTalentSlotSchema.optional(),

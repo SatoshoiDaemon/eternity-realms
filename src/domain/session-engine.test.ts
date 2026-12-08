@@ -14,7 +14,11 @@ import { testPack } from '../test/fixtures';
 import { equipConstruction, saveConstruction, unlockNodes } from '../nodes/library';
 import type { NodeGraph } from '../nodes/graph';
 import { selectEnergyPath } from './mana-affinities';
-import { selectRacialPreferenceFromRegistry } from './racial-progression';
+import {
+  applyRacialTransition,
+  getEffectiveRacialMechanics,
+  selectRacialPreferenceFromRegistry,
+} from './racial-progression';
 import { buyFromShop } from './economy';
 import { getRacialNeedPenalties, getRacialNeedStatusEffects } from './racial-needs';
 import { createRacialTalent } from './racial-talents';
@@ -29,6 +33,47 @@ import { learnAdditionalRacialLanguage } from './racial-languages';
 import { getRacialRestState } from './racial-rest';
 
 describe('universal timed session engine', () => {
+  it('rechecks racial training restrictions offline and tolerates removed legacy races', () => {
+    const official = loadOfficialContent();
+    const baseActivity = official.activities.get('train-physical')!;
+    const activity = {
+      ...baseActivity,
+      cycleDurationMs: 1,
+      trainingEffect: { attributeId: 'physical:strength' as const, amount: 5 },
+    };
+    const content = {
+      ...official,
+      activities: new Map(official.activities).set(activity.id, activity),
+    };
+    const human = createTestState();
+    const queuedAsHuman = enqueueSession(
+      human,
+      { id: 'queued-before-racial-change', activityId: activity.id, durationMs: 1 },
+      content,
+      0,
+    );
+    const doll = {
+      ...queuedAsHuman,
+      character: { ...queuedAsHuman.character!, raceId: 'doll' },
+    };
+    const originalStrength = doll.character!.attributes.physical.strength;
+    const blocked = reconcileSessions(doll, 1, content);
+    expect(blocked.sessions[0]?.status).toBe('cancelled');
+    expect(blocked.character!.attributes.physical.strength).toBe(originalStrength);
+
+    const legacy = createTestState();
+    legacy.character = { ...legacy.character!, raceId: 'removed-mod-race' };
+    const queuedLegacy = enqueueSession(
+      legacy,
+      { id: 'removed-race-training', activityId: activity.id, durationMs: 1 },
+      content,
+      0,
+    );
+    const legacyStrength = queuedLegacy.character!.attributes.physical.strength;
+    const reconciledLegacy = reconcileSessions(queuedLegacy, 1, content);
+    expect(reconciledLegacy.character!.attributes.physical.strength).toBe(legacyStrength + 5);
+  });
+
   it('charges Elemental Mana spells twice during an urban offline expedition', () => {
     const official = loadOfficialContent();
     const activity = official.activities.get('expedition:apexia:quest:1')!;
@@ -2868,7 +2913,7 @@ describe('universal timed session engine', () => {
     );
   });
 
-  it('honors racial restrictions on training attributes when an offline activity completes', () => {
+  it('persists the Doll heart transplant and restores offline physical training', () => {
     const dollRace = loadOfficialContent().races.get('doll')!;
     const content = {
       ...testCatalog,
@@ -2880,17 +2925,46 @@ describe('universal timed session engine', () => {
     };
     const initial = createTestState();
     initial.character!.raceId = 'doll';
+    initial.character!.level = 101;
+    initial.character = { ...initial.character!, inventory: { 'human-heart': 1 } };
+    expect(() =>
+      enqueueSession(initial, newTestSession('before-heart-transplant', 10), content, 0),
+    ).toThrow('Race Boneco cannot train physical:strength.');
+    initial.character = applyRacialTransition(initial.character!, dollRace, 'heart-transplant');
     const started = enqueueSession(
       initial,
-      newTestSession('forbidden-race-training', 10),
+      newTestSession('after-heart-transplant', 10),
       content,
       0,
     );
     const completed = reconcileSessions(started, 10, content);
 
-    expect(completed.character?.attributes.physical.strength).toBe(1);
-    expect(completed.events).not.toContainEqual(
-      expect.objectContaining({ type: 'attribute.increased', attributeId: 'physical:strength' }),
+    expect(completed.character?.attributes.physical.strength).toBe(11);
+    expect(completed.events).toContainEqual(
+      expect.objectContaining({
+        type: 'attribute.increased',
+        attributeId: 'physical:strength',
+        amount: 10,
+        total: 11,
+      }),
+    );
+    expect(completed.character?.inventory).not.toHaveProperty('human-heart');
+    expect(completed.character?.extensions.racialTransitions).toEqual({
+      doll: ['heart-transplant'],
+    });
+    const reopened = parseSaveFile(
+      createSaveFile(completed, {
+        applicationVersion: '0.1.0',
+        databaseVersion: 2,
+        exportedAt: 10,
+        modDependencies: [],
+      }),
+    ).gameState;
+    expect(reopened.character?.extensions.racialTransitions).toEqual({
+      doll: ['heart-transplant'],
+    });
+    expect(getEffectiveRacialMechanics(reopened.character!, dollRace)?.blockRegeneration).toBe(
+      false,
     );
   });
 

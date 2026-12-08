@@ -10,6 +10,7 @@ import { getRacialNeedPenalties } from './racial-needs';
 import { getActiveRacialTeleportMasks } from './racial-teleport-masks';
 import { getActiveRacialCombatShutdown } from './racial-combat-shutdown';
 import { canSpeakRacialLanguage, canUnderstandRacialLanguage } from './racial-languages';
+import { getEffectiveRacialMechanics } from './racial-progression';
 
 export function getUnlockedRegionIds(
   character: Character,
@@ -98,6 +99,12 @@ export function getActivityAccessError(
     return `Activity requires race ${raceName}.`;
   }
   const race = content.races.get(character.raceId);
+  const forbiddenTraining = race
+    ? getEffectiveRacialMechanics(character, race)?.forbiddenTrainingAttributes
+    : undefined;
+  if (activity.trainingEffect && forbiddenTraining?.includes(activity.trainingEffect.attributeId)) {
+    return `Race ${race!.name} cannot train ${activity.trainingEffect.attributeId}.`;
+  }
   const racialShutdown = race ? getActiveRacialCombatShutdown(character, race, now) : undefined;
   if (racialShutdown) {
     return `${racialShutdown.label}: personagem inativo até ${new Date(racialShutdown.untilMs).toISOString()}.`;

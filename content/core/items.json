@@ -826,6 +826,15 @@
     }
   },
   {
+    "id": "human-heart",
+    "kind": "item",
+    "name": "Coração humano",
+    "description": "Um órgão humano saudável, necessário para o transplante racial que o Boneco pode realizar após o nível 100.",
+    "stackable": true,
+    "properties": ["human-organ", "transplant-material"],
+    "source": "Adaptação jogável Fase 4.1; adquirido na Loja de Fragmentos por valor inicial configurável."
+  },
+  {
     "id": "healing-potion",
     "kind": "item",
     "name": "Poção de cura",

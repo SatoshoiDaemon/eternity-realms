@@ -6,8 +6,13 @@ import { createCharacter } from './model';
 import {
   getRacialAttributeChoices,
   getRacialAttributeMultipliers,
+  getDeactivatedRacialFeatureIds,
+  getDisabledRacialInteractions,
+  getEffectiveRacialMechanics,
   getRacialPermanentEffectMilestones,
   getRacialPermanentEffects,
+  getRacialTransitionProgress,
+  getRacialFeatureDeactivation,
   getAvailableRacialForms,
   getRacialPreferenceOptions,
   getRacialPreferenceStatusOptions,
@@ -18,6 +23,7 @@ import {
   selectRacialForm,
   selectRacialPreference,
   selectRacialPreferenceFromRegistry,
+  applyRacialTransition,
   setRacialSummonSize,
 } from './racial-progression';
 
@@ -79,6 +85,149 @@ describe('racial transformations', () => {
     expect(() => selectRacialForm(hungry, vampire, 'bat')).toThrow(
       'suppressed by an unmet racial need',
     );
+  });
+});
+
+describe('declarative racial transitions', () => {
+  const doll = content.races.get('doll')!;
+  const eligibleDoll = (items: Record<string, number> = {}) => ({
+    ...character('doll', 101),
+    inventory: items,
+  });
+
+  it('reports level, item, and completion requirements from race content', () => {
+    expect(getRacialTransitionProgress(character('doll', 100), doll)).toMatchObject([
+      { transitionId: 'heart-transplant', requiredLevel: 101, unlocked: false, canApply: false },
+    ]);
+    expect(getRacialTransitionProgress(eligibleDoll(), doll)).toMatchObject([
+      {
+        transitionId: 'heart-transplant',
+        unlocked: true,
+        canApply: false,
+        missingItems: [{ itemId: 'human-heart', required: 1, owned: 0 }],
+      },
+    ]);
+    expect(getRacialTransitionProgress(eligibleDoll({ 'human-heart': 1 }), doll)).toMatchObject([
+      { unlocked: true, canApply: true, missingItems: [] },
+    ]);
+    expect(getRacialTransitionProgress(character('human', 101), doll)).toEqual([
+      expect.objectContaining({ unlocked: false, canApply: false }),
+    ]);
+    expect(getRacialTransitionProgress(eligibleDoll({ 'human-heart': -1 }), doll)[0]).toMatchObject(
+      { canApply: false, missingItems: [{ owned: 0 }] },
+    );
+  });
+
+  it('applies the heart transplant once and consumes its declared item cost', () => {
+    const before = eligibleDoll({ 'human-heart': 2, 'healing-potion': 3 });
+    const after = applyRacialTransition(before, doll, 'heart-transplant');
+
+    expect(after.inventory).toEqual({ 'human-heart': 1, 'healing-potion': 3 });
+    expect(after.extensions.racialTransitions).toEqual({ doll: ['heart-transplant'] });
+    expect(getRacialTransitionProgress(after, doll)).toMatchObject([
+      { selected: true, canApply: false },
+    ]);
+    expect(() => applyRacialTransition(after, doll, 'heart-transplant')).toThrow(
+      'already completed',
+    );
+  });
+
+  it('enforces race, unlock, content, and inventory gates without mutating the save', () => {
+    expect(() => applyRacialTransition(eligibleDoll(), doll, 'unknown')).toThrow(
+      'Unknown racial transition',
+    );
+    expect(() => applyRacialTransition(character('human', 101), doll, 'heart-transplant')).toThrow(
+      'own race',
+    );
+    expect(() => applyRacialTransition(character('doll', 100), doll, 'heart-transplant')).toThrow(
+      'requires level 101',
+    );
+    const noHeart = eligibleDoll();
+    expect(() => applyRacialTransition(noHeart, doll, 'heart-transplant')).toThrow('human-heart');
+    expect(noHeart.inventory).toEqual({});
+  });
+
+  it('changes only the declared racial mechanics and keeps unrelated Doll powers active', () => {
+    const before = eligibleDoll({ 'human-heart': 1 });
+    const after = applyRacialTransition(before, doll, 'heart-transplant');
+    const original = getEffectiveRacialMechanics(before, doll)!;
+    const transplanted = getEffectiveRacialMechanics(after, doll)!;
+
+    expect(original.blockRegeneration).toBe(true);
+    expect(original.forbiddenTrainingAttributes).toContain('physical:strength');
+    expect(original.statusImmunities).toEqual(['core:confusion', 'core:charm']);
+    expect(transplanted.blockRegeneration).toBe(false);
+    expect(transplanted.forbiddenTrainingAttributes).toEqual([]);
+    expect(transplanted.statusImmunities).toEqual([]);
+    expect(getDisabledRacialInteractions(after, doll)).toEqual(
+      expect.arrayContaining([
+        'race:doll:confusion-immunity',
+        'race:doll:charm-immunity',
+        'race:doll:external-buff-immunity',
+      ]),
+    );
+    expect(getDisabledRacialInteractions(after, doll)).not.toEqual(
+      expect.arrayContaining(['race:doll:puppeteer-strings', 'race:doll:magic-charge']),
+    );
+    expect(getDeactivatedRacialFeatureIds(after, doll)).toEqual(
+      expect.arrayContaining(['artificial-being', 'heartless']),
+    );
+    expect(getRacialFeatureDeactivation(after, doll, 'heartless')?.id).toBe('heart-transplant');
+    expect(getRacialFeatureDeactivation(before, doll, 'heartless')).toBeUndefined();
+  });
+
+  it('ignores malformed and unknown persisted transition IDs and races without transition content', () => {
+    const malformed = {
+      ...eligibleDoll(),
+      extensions: { racialTransitions: { doll: ['missing-transition', 5, null] } },
+    };
+    expect(getRacialTransitionProgress(malformed, doll)).toMatchObject([
+      { selected: false, canApply: false },
+    ]);
+    expect(getDeactivatedRacialFeatureIds(malformed, doll)).toEqual([]);
+    expect(getDisabledRacialInteractions(malformed, doll)).toEqual([]);
+    expect(getEffectiveRacialMechanics(malformed, doll)?.blockRegeneration).toBe(true);
+
+    const nonArray = {
+      ...eligibleDoll(),
+      extensions: { racialTransitions: { doll: 'heart-transplant' } },
+    };
+    expect(getRacialTransitionProgress(nonArray, doll)).toMatchObject([
+      { selected: false, canApply: false },
+    ]);
+
+    const noMechanics = { ...doll, racialMechanics: undefined };
+    expect(getRacialTransitionProgress(eligibleDoll(), noMechanics)).toEqual([]);
+    expect(
+      getRacialTransitionProgress(
+        {
+          ...eligibleDoll(),
+          extensions: { racialTransitions: { doll: [] } },
+        },
+        noMechanics,
+      ),
+    ).toEqual([]);
+    expect(getDeactivatedRacialFeatureIds(eligibleDoll(), noMechanics)).toEqual([]);
+    expect(getDisabledRacialInteractions(eligibleDoll(), noMechanics)).toEqual([]);
+    expect(getEffectiveRacialMechanics(eligibleDoll(), noMechanics)).toBeUndefined();
+  });
+
+  it('repairs null and array transition extension values when a transformation is saved', () => {
+    for (const malformed of [null, [], { otherRace: ['preserved-transition'] }]) {
+      const before = {
+        ...eligibleDoll({ 'human-heart': 1 }),
+        extensions: { racialTransitions: malformed },
+      };
+
+      expect(
+        applyRacialTransition(before, doll, 'heart-transplant').extensions.racialTransitions,
+      ).toEqual({
+        ...(typeof malformed === 'object' && malformed !== null && !Array.isArray(malformed)
+          ? malformed
+          : {}),
+        doll: ['heart-transplant'],
+      });
+    }
   });
 });
 

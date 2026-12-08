@@ -225,9 +225,6 @@ function activityTrainingEffect(
   if (isCharacterProgressionLocked(character)) return undefined;
   const trainingEffect = activity.trainingEffect;
   if (!trainingEffect) return trainingEffect;
-  const forbiddenTraining = content.races.get(character.raceId)?.racialMechanics
-    ?.forbiddenTrainingAttributes;
-  if (forbiddenTraining?.includes(trainingEffect.attributeId)) return undefined;
   const skill = activity.skillId ? content.skills.get(activity.skillId) : undefined;
   const skillLevel = activity.skillId ? (character.skills[activity.skillId]?.level ?? 1) : 1;
   const skillMultiplier = (skill?.milestones ?? [])

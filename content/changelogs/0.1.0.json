@@ -260,7 +260,9 @@
       "Checkpoint Facilidade linguística do Tritão (08/12/2026): 1.806 testes passaram em 81 arquivos; cobertura V8 100% — statements 9.313/9.313, branches 10.262/10.262, functions 2.099/2.099 e lines 8.436/8.436 (87 arquivos cobertos, três vazios ignorados). Typecheck, ESLint, Prettier, 52 testes de registry/conteúdo, changelog, build web, `assembleDebug` e `lintDebug` com Gradle 8.14.3 passaram localmente. APK local 15.765.187 bytes; SHA-256 `47ebe0a9a424baef0e1c3f7ce2247e001a150119ebde9e95837175a4665212d2`. A Fase 4.1 continua em andamento.",
       "Sentidos Imprecisos do Tritão agora reduzem a precisão dos ataques em terra por um status racial declarativo; underwater e freshwater preservam a precisão.",
       "Fadas recebem Aumento de Ataque 3/1 em ambientes do elemento escolhido; expedições oficiais declaram elementos ambientais e a regra funciona no combate offline.",
-      "O repouso do Boneco agora funciona: depois de quatro dias, cada combate acumula Frágil e Redução de Ataque; a atividade racial de três horas recupera o desgaste e persiste entre sessões offline."
+      "O repouso do Boneco agora funciona: depois de quatro dias, cada combate acumula Frágil e Redução de Ataque; a atividade racial de três horas recupera o desgaste e persiste entre sessões offline.",
+      "Transplante racial do Boneco disponível após o nível 100: o jogador compra e consome um Coração Humano para recuperar treino físico e regeneração, perdendo as imunidades e a rejeição de buffs de Ser Artificial; Titeleiro e Encanto Mágico permanecem ativos.",
+      "Checkpoint Transplante de coração do Boneco (08/12/2026): 1.859 testes em 82 arquivos; cobertura V8 100% — statements 9.543/9.543, branches 10.552/10.552, functions 2.157/2.157 e lines 8.643/8.643. Typecheck, ESLint, Prettier, registry, build web, APK debug e lintDebug Gradle 8.14.3 passaram. APK local 15.773.688 bytes; SHA-256 dcd370d273638146e5467f4ce3f05bc66589ec9f5c1e9c603b90d1ad27e159aa. A Fase 4.1 continua em andamento."
     ],
     "improved": [
       "Interface adaptada para telas Android e áreas seguras do sistema.",
