@@ -4546,13 +4546,13 @@
       "Barganha amplia idiomas e concede Pressa a aliados."
     ],
     "disadvantages": [
-      "Ambientes áridos causam Lentidão e Confusão",
+      "Ambientes áridos causam Lentidão e Confusão e dobram Potência/Duração de Queimadura",
       "água doce acumula Confusão",
       "Terra e vertentes são efetivas",
       "sentidos são imprecisos em terra."
     ],
     "source": "Notion: Eternity Realms — Sistemas originais do RP (2026-11-08; atualização de Kitsune/2026-11-08)",
-    "adaptationNotes": "Ficha e ações raciais são visíveis na ficha do personagem e usam combate automático. Tuba-tubarão concede Pressa 5/1 ao Tritão durante toda luta submersa e acrescenta +2 Potência de Pressa ao primeiro dano causado por ataque de Água, uma vez por combate; a persistência de combate adapta o benefício enquanto estiver nadando e a quantidade de usos segue a única ativação descrita. Barganha concede Pressa 2/1 aos aliados no início de qualquer combate. O Karatê dos Homens-Peixe sempre usa Água em qualquer caminho energético; com 6 Cargas, o Golpe de Maré recebe prioridade e substitui os efeitos base. A Lentidão conserva o limite global de Potência 9 declarado no catálogo de status, inclusive quando a técnica declara Potência 12 ou 24. Em água doce, Confusão começa em Potência 1 no primeiro fim de turno e acumula +1 por fim de turno enquanto durar o combate; ela é persistente apenas dentro do combate e removida na saída.",
+    "adaptationNotes": "Ficha e ações raciais são visíveis na ficha do personagem e usam combate automático. Tuba-tubarão concede Pressa 5/1 ao Tritão durante toda luta submersa e acrescenta +2 Potência de Pressa ao primeiro dano causado por ataque de Água, uma vez por combate; a persistência de combate adapta o benefício enquanto estiver nadando e a quantidade de usos segue a única ativação descrita. Peixe Fora d'Água dobra Potência e Duração de Queimadura recebida em ambientes com condition desert; Queimadura é o status de fogo registrado no catálogo, e a regra pode incluir outros status de fogo quando forem registrados. Barganha concede Pressa 2/1 aos aliados no início de qualquer combate. O Karatê dos Homens-Peixe sempre usa Água em qualquer caminho energético; com 6 Cargas, o Golpe de Maré recebe prioridade e substitui os efeitos base. A Lentidão conserva o limite global de Potência 9 declarado no catálogo de status, inclusive quando a técnica declara Potência 12 ou 24. Em água doce, Confusão começa em Potência 1 no primeiro fim de turno e acumula +1 por fim de turno enquanto durar o combate; ela é persistente apenas dentro do combate e removida na saída.",
     "combatTags": ["base:aquatic"],
     "racialMechanics": {
       "features": [
@@ -4579,7 +4579,7 @@
         {
           "id": "disadvantage-1",
           "name": "Desvantagem",
-          "description": "Ambientes áridos causam Lentidão e Confusão"
+          "description": "Desertos causam Lentidão 7/1 e Confusão 7/1; Queimadura recebida tem Potência e Duração dobradas."
         },
         {
           "id": "disadvantage-2",
@@ -4622,6 +4622,7 @@
       "activationConditions": [
         "Tuba-tubarão: combate submerso",
         "Tuba-tubarão: primeiro acerto de Água, uma vez por luta",
+        "Peixe Fora d'Água: Queimadura recebida em deserto",
         "Barganha: início do combate"
       ],
       "eventsObserved": [
@@ -4629,7 +4630,8 @@
         "environment.tick",
         "turn.end",
         "damage.dealt",
-        "damage.incoming"
+        "damage.incoming",
+        "status.incoming"
       ],
       "modifiers": [
         {
@@ -4713,6 +4715,52 @@
                 "counter": 1
               }
             }
+          }
+        },
+        {
+          "id": "triton-desert-burn-potency",
+          "event": "status.incoming",
+          "conditions": [
+            {
+              "path": "environment.condition",
+              "op": "eq",
+              "value": "desert"
+            },
+            {
+              "path": "status.id",
+              "op": "eq",
+              "value": "core:burn"
+            }
+          ],
+          "interactionId": "race:triton:desert-fire-potency",
+          "potency": 1,
+          "priority": 30,
+          "effect": {
+            "type": "status_potency_multiplier",
+            "value": 2
+          }
+        },
+        {
+          "id": "triton-desert-burn-duration",
+          "event": "status.incoming",
+          "conditions": [
+            {
+              "path": "environment.condition",
+              "op": "eq",
+              "value": "desert"
+            },
+            {
+              "path": "status.id",
+              "op": "eq",
+              "value": "core:burn"
+            }
+          ],
+          "interactionId": "race:triton:desert-fire-duration",
+          "potency": 1,
+          "priority": 30,
+          "effect": {
+            "type": "status_duration_multiplier",
+            "value": 2
           }
         },
         {
@@ -4810,6 +4858,10 @@
         }
       ],
       "interactions": [
+        {
+          "id": "desert-fire-debuffs",
+          "counterplay": "Em desertos, a Queimadura recebida pelo Tritão tem Potência e Duração ×2."
+        },
         {
           "id": "aquatic-haste",
           "counterplay": "Tuba-tubarão só se ativa em combate submerso; Barganha funciona em qualquer ambiente."

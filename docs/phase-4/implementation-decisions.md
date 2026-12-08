@@ -960,3 +960,10 @@ Consumos parciais alteram o status existente e não emitem `status.removed`; qua
 - `damage.dealt` agora recebe `environment` no contexto declarativo compartilhado. Isso permite que tags e mods condicionem reações de dano à situação ambiental sem ramificação especial para Tritões.
 - `core:p4-riptide-dungeon-3` é uma incursão adaptada aos naufrágios submersos de Riptide, cuja geografia canônica registra naufrágios e caça aos doze mares; o texto da atividade e `environment.condition = underwater` deixam a condição alcançável no jogo.
 - Testes comportamentais verificam Pressa inicial 5, aumento até 7 no primeiro acerto, ausência de acúmulo em ataques seguintes e a ativação na simulação da masmorra oficial.
+
+## Peixe Fora d'Água do Tritão — 08/12/2026
+
+- A ficha canônica dobra Potência e Duração de “debuffs de fogo” em desertos/ambientes áridos. O catálogo atual registra Queimadura (`core:burn`) como único status de fogo; até que outros status de fogo sejam registrados, a regra declarativa amplia somente Queimadura recebida. Ela atua sobre Potência e Duração na aplicação, preservando limites explícitos do status e o arredondamento universal.
+- `status.incoming` agora recebe o ambiente atual no contexto comum de regras. O tag do Tritão aplica os multiplicadores universais `status_potency_multiplier` e `status_duration_multiplier` quando `environment.condition = desert` e `status.id = core:burn`; não há ramificação racial no pipeline.
+- O ambiente temperado mantém a aplicação sem amplificação. Testes comportamentais verificam as duas condições através da ação de combate de um inimigo.
+- As nove localidades canônicas atuais não descrevem deserto ou ambiente árido, e as atividades oficiais não declaram `condition = desert`. O traço está funcional no motor e na ficha; uma atividade oficial que torne essa condição alcançável permanece pendente, sem inventar geografia para habilitá-lo.

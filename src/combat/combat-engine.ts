@@ -2079,6 +2079,7 @@ function applyStatus(
   const originalMechanics = resolveStatusMechanics(effect, statusRegistry);
   const statusContext = {
     status: originalMechanics ? { ...effect, mechanics: originalMechanics } : effect,
+    environment: state.environment,
     actor: sourceActor,
     source: sourceActor,
     attacker: sourceActor,

@@ -3699,6 +3699,52 @@ describe('deterministic event combat', () => {
     );
   });
 
+  it.each([
+    { condition: 'desert', expectedPotency: 6, expectedDuration: 8 },
+    { condition: 'temperate', expectedPotency: 3, expectedDuration: 4 },
+  ])(
+    'doubles only incoming fire debuff potency and duration for Tritons in $condition environments',
+    ({ condition, expectedPotency, expectedDuration }) => {
+      const content = loadOfficialContent();
+      const triton = content.races.get('triton')!;
+      const fireAttack: CombatAction = {
+        ...strike,
+        id: `test:fire-debuff-${condition}`,
+        kind: 'magic',
+        damage: { ...strike.damage!, amount: 1, channel: 'magical', element: 'fire' },
+        effects: [{ id: 'core:burn', category: 'dot', potency: 3, counter: 4 }],
+      };
+      const state = createCombatState(
+        `triton-fire-debuff-${condition}`,
+        [
+          actor('a-fire-source', 'enemy', {
+            actions: [fireAttack],
+            actionPriority: [fireAttack.id],
+          }),
+          actor('z-triton', 'party', {
+            tags: [triton.combatTag!.id],
+            actions: [],
+            nextEventAt: 10_000,
+          }),
+        ],
+        922,
+        { condition },
+        [...content.enemyTags.values()],
+        [...content.effects.values()],
+      );
+
+      const result = advanceCombat(state, 0);
+
+      expect(result.actors.find(({ id }) => id === 'z-triton')?.effects).toContainEqual(
+        expect.objectContaining({
+          id: 'core:burn',
+          potency: expectedPotency,
+          counter: expectedDuration,
+        }),
+      );
+    },
+  );
+
   it.each(['earth', 'ice'])('treats %s damage as effective against Tritons', (element) => {
     const content = loadOfficialContent();
     const triton = content.races.get('triton')!;
