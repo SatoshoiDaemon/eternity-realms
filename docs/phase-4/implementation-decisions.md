@@ -829,3 +829,10 @@ O jogo ainda não possui diálogos nem ações sociais que usem linguagem. Para 
 - A ficha canônica nomeia formas humanoide, parcial e completa, informa ×2 para a completa, mas não define multiplicador para a parcial. A forma humanoide foi declarada como padrão ×1, a Forma Completa conserva ×2 e a Forma Parcial recebe ×1,5 como valor intermediário inicial configurável.
 - O campo universal `racialMechanics.defaultFormId` deixa formas-padrão explícitas em conteúdo oficial e de mods. Personagens legados sem `racialForm` resolvem a forma padrão declarada sem regravar ou migrar o save.
 - A seleção de Forma Parcial altera os seis atributos físicos projetados no combate, incluindo os máximos de HP e Tenacidade. As Escamas do Imperador não dependem da forma, conforme a regra canônica já adaptada.
+
+## Decisão executada — Iluminação nos Olhos do Kong (08/12/2026)
+
+- A ficha diz que um ataque observado é memorizado e que rever a mesma ação concede Pressa 4/1 para reagir/desviar, sem definir retenção entre lutas. A memória é limitada ao combate atual; assim, a ação repetida concede Pressa antes da rolagem de acerto/evasão, enquanto outra expedição começa sem conhecimento presumido.
+- O registro usa o ID estável da ação recebida. A operação universal `memorize_action` e a condição `includes_field` permitem a mesma regra em conteúdo oficial ou mod, sem guardar lógica de Kong no núcleo; Pressa usa o status universal e seus modificadores normais de Velocidade.
+- A lista de IDs faz parte do estado do ator e é copiada ao pausar/retomar a simulação. Arena e expedições offline percorrem o mesmo evento `attack.incoming`; a tela racial descreve o gatilho e a recompensa.
+- `attack.incoming` aceita apenas operações que o resolvedor executa nesse ponto: memória da ação e aplicação de status próprios (`on_self_effect`/`on_self_effects`). O registry valida o formato de lista, e o motor aplica cada payload válido pelo pipeline normal de imunidade, prioridade e substituição, ignorando entradas malformadas com segurança.

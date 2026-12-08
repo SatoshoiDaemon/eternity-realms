@@ -1492,6 +1492,81 @@ describe('universal timed session engine', () => {
     });
   });
 
+  it('keeps Kong attack memory and its repeated-attack response in an offline expedition', () => {
+    const official = loadOfficialContent();
+    const state = createTestState();
+    state.character = { ...state.character!, id: 'offline-kong-eyes', raceId: 'kong' };
+    const activityId = 'expedition:apexia:quest:1';
+    const activity = { ...official.activities.get(activityId)!, expeditionId: 'test:kong-eyes' };
+    const sourceEnemy = official.enemies.get('core:quarry-stalker')!;
+    const repeatedAttack: CombatAction = {
+      id: 'test:kong-eyes-repeated-strike',
+      name: 'Golpe memorizável',
+      kind: 'attack',
+      target: 'enemy',
+      intervalMs: 1,
+      accuracy: 1,
+      maxUsesPerCombat: 2,
+      damage: {
+        amount: 1,
+        channel: 'physical',
+        properties: [],
+        origin: { kind: 'ability', id: 'test:kong-eyes-repeated-strike' },
+      },
+    };
+    const enemy = {
+      ...sourceEnemy,
+      id: 'test:kong-eyes-enemy',
+      name: 'Alvo repetitivo',
+      level: 1,
+      hp: { current: 20, maximum: 20 },
+      actions: [repeatedAttack],
+      actionPriority: [repeatedAttack.id],
+    } as typeof sourceEnemy;
+    const expedition = {
+      ...official.expeditions.get('expedition:apexia:quest:1')!,
+      id: 'test:kong-eyes',
+      name: 'Iluminação nos Olhos',
+      description: 'Teste de repetição de ataque em combate offline.',
+      activityKind: 'quest' as const,
+      spawnIntervalMs: 1,
+      deathRewardRetention: 1,
+      environment: {},
+      encounters: [{ id: 'kong-eyes-target', enemyId: enemy.id, weight: 1 }],
+    };
+    const content = {
+      ...official,
+      activities: new Map(official.activities).set(activityId, activity),
+      expeditions: new Map(official.expeditions).set(expedition.id, expedition),
+      enemies: new Map(official.enemies).set(enemy.id, enemy),
+    };
+    const started = enqueueSession(
+      state,
+      { id: 'offline-kong-eyes-session', activityId, durationMs: 1 },
+      content,
+      0,
+    );
+    const completed = reconcileSessions(started, 1, content);
+    const combat = completed.combatRecords?.[0]?.combats[0];
+    const kong = combat?.actors.find(
+      ({ speciesId, side }) => speciesId === 'kong' && side === 'party',
+    );
+
+    expect(completed.sessions[0]?.status).toBe('completed');
+    expect(combat?.log.filter(({ actionId }) => actionId === repeatedAttack.id)).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          effectsApplied: expect.arrayContaining([`memorized-action:${repeatedAttack.id}`]),
+        }),
+        expect.objectContaining({
+          targetId: kong?.id,
+          effectsApplied: expect.arrayContaining([`${kong?.id}:core:haste`]),
+        }),
+      ]),
+    );
+    expect(kong?.rememberedActionIds).toContain(repeatedAttack.id);
+  });
+
   it('persists an Intelligent Weapon carrier through successive offline expedition sessions', () => {
     const content = loadOfficialContent();
     const state = createTestState();

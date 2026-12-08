@@ -131,6 +131,7 @@ function cloneActor(actor: CombatActor): CombatActor {
     tagHitCounts: actor.tagHitCounts && { ...actor.tagHitCounts },
     nonlethalTargets: actor.nonlethalTargets && { ...actor.nonlethalTargets },
     hostileAggressorIds: actor.hostileAggressorIds && [...actor.hostileAggressorIds],
+    rememberedActionIds: actor.rememberedActionIds && [...actor.rememberedActionIds],
     actionUseCounts: actor.actionUseCounts && { ...actor.actionUseCounts },
     elementalCostMultipliers: actor.elementalCostMultipliers && {
       ...actor.elementalCostMultipliers,
@@ -5785,6 +5786,87 @@ function sensedCombatStrength(
   return Math.floor(physicalStrength + energyPower);
 }
 
+function reactToIncomingAttack(
+  state: CombatState,
+  attacker: CombatActor,
+  defender: CombatActor,
+  action: DamagingCombatAction,
+): { applied: string[]; rules: TagEffect[] } {
+  const defenderView = actorView(defender, state.actors);
+  const effects = onlyAvailableTagEffects(
+    defender,
+    evaluateTagEffects(
+      defender.tags,
+      'attack.incoming',
+      {
+        actor: defenderView,
+        source: actorView(attacker, state.actors),
+        attacker: actorView(attacker, state.actors),
+        defender: defenderView,
+        target: defenderView,
+        action,
+        attack: { channel: action.damage.channel, properties: actionProperties(action) },
+      },
+      state.tagRegistry,
+    ),
+  );
+  const applied: string[] = [];
+  const usedRules: TagEffect[] = [];
+  for (const effect of effects) {
+    if (effect.type === 'memorize_action') {
+      const remembered = defender.rememberedActionIds ?? [];
+      if (remembered.includes(action.id)) continue;
+      defender.rememberedActionIds = [...remembered, action.id];
+      applied.push(`memorized-action:${action.id}`);
+      if (hasTagUsageConstraint(effect)) recordTagEffectUse(defender, effect);
+      usedRules.push(effect);
+      continue;
+    }
+    const payloads =
+      effect.type === 'on_self_effect'
+        ? [effect.value as AppliedCombatEffect]
+        : (effect.value as AppliedCombatEffect[]);
+    let effectApplied = false;
+    for (const status of payloads) {
+      if (typeof status !== 'object' || status === null || !('id' in status)) continue;
+      const payload = sourcedStatus(status, { kind: 'race', id: effect.tagId });
+      if (
+        typeof payload.id !== 'string' ||
+        statusIsImmune(
+          defender,
+          payload,
+          state.tagRegistry,
+          attacker,
+          state.statusRegistry ?? CORE_STATUS_REGISTRY,
+        ) ||
+        !applyStatus(
+          defender,
+          payload,
+          state.nowMs,
+          defender,
+          state.tagRegistry,
+          state.statusRegistry ?? CORE_STATUS_REGISTRY,
+          state.resolvingActorId,
+          1,
+          state,
+        )
+      ) {
+        continue;
+      }
+      effectApplied = true;
+      applied.push(`${defender.id}:${payload.id}`);
+      const reactions = runStatusAppliedReactions(state, defender, defender, action, payload);
+      applied.push(...reactions.applied);
+      usedRules.push(...reactions.rules);
+    }
+    if (effectApplied) {
+      if (hasTagUsageConstraint(effect)) recordTagEffectUse(defender, effect);
+      usedRules.push(effect);
+    }
+  }
+  return { applied, rules: usedRules };
+}
+
 function resolveDamageAction(
   state: CombatState,
   actor: CombatActor,
@@ -5818,6 +5900,7 @@ function resolveDamageAction(
       message: `${target.name} não pode ser alcançado por esta ação.`,
     });
   }
+  const incomingReactions = reactToIncomingAttack(state, actor, target, action);
   const result = rollAttack(state, actor, target, action);
   if (!result.hit || result.evaded) {
     if (result.evaded) processStatusMechanics(state, target, 'action_start', action);
@@ -5832,9 +5915,9 @@ function resolveDamageAction(
       damageInitial: action.damage.amount,
       damageFinal: 0,
       modifiers: [],
-      tagInteractions: [],
+      tagInteractions: interactionLogs(incomingReactions.rules),
       resourceChanges,
-      effectsApplied: environmentalTags,
+      effectsApplied: [...environmentalTags, ...incomingReactions.applied],
       killed: false,
       message: result.perceived
         ? `${outcomeMessage} ${target.name} percebe o ataque acelerado.`
@@ -5851,9 +5934,13 @@ function resolveDamageAction(
       damageInitial: action.damage.amount,
       damageFinal: 0,
       modifiers: [],
-      tagInteractions: interactionLogs(reactiveEvasion.rules),
+      tagInteractions: interactionLogs([...incomingReactions.rules, ...reactiveEvasion.rules]),
       resourceChanges,
-      effectsApplied: [...environmentalTags, ...reactiveEvasion.applied],
+      effectsApplied: [
+        ...environmentalTags,
+        ...incomingReactions.applied,
+        ...reactiveEvasion.applied,
+      ],
       killed: false,
       message: reactiveEvasion.message
         ? `${target.name}: ${reactiveEvasion.message}`
@@ -5906,6 +5993,8 @@ function resolveDamageAction(
     };
   }
   const entry = applyDamage(state, actor, target, resolvingAction);
+  entry.effectsApplied.push(...incomingReactions.applied);
+  entry.tagInteractions.push(...interactionLogs(incomingReactions.rules));
   entry.effectsApplied.push(...outgoingStatusReactions.applied);
   entry.tagInteractions.push(...interactionLogs(outgoingStatusReactions.rules));
   if (result.perceived) {

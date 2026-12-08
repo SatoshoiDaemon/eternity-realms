@@ -538,6 +538,8 @@ export interface CombatActor {
   attacksTaken?: number;
   /** Number of successful hits landed by damaging actions. */
   successfulHits?: number;
+  /** Attack action IDs this actor has observed during the current combat. */
+  rememberedActionIds?: string[];
   revealed?: boolean;
   summonCount?: number;
   summonedBy?: string;

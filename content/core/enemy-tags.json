@@ -4382,5 +4382,60 @@
     ],
     "requirements": [],
     "properties": ["racial", "combat-reaction"]
+  },
+  {
+    "id": "race:kong-illumination",
+    "category": "behavior",
+    "name": "Iluminação nos Olhos",
+    "description": "Memoriza ataques vistos nesta luta e ganha Pressa ao reconhecer uma repetição.",
+    "origin": "Notion: Eternity Realms — Sistemas originais do RP — Kong",
+    "activationConditions": ["a entidade vê um ataque recebido", "um ataque memorizado se repete"],
+    "eventsObserved": ["attack.incoming"],
+    "modifiers": [
+      {
+        "id": "kong-memorize-incoming-attack",
+        "event": "attack.incoming",
+        "conditions": [],
+        "interactionId": "race:kong:memorize-attack",
+        "potency": 1,
+        "priority": 0,
+        "effect": { "type": "memorize_action", "value": true }
+      },
+      {
+        "id": "kong-haste-on-repeated-attack",
+        "event": "attack.incoming",
+        "conditions": [
+          {
+            "path": "defender.rememberedActionIds",
+            "op": "includes_field",
+            "value": "action.id"
+          }
+        ],
+        "interactionId": "race:kong:anticipate-repeated-attack",
+        "potency": 1,
+        "priority": 10,
+        "effect": {
+          "type": "on_self_effect",
+          "value": {
+            "id": "core:haste",
+            "category": "buff",
+            "potency": 4,
+            "counter": 1
+          }
+        }
+      }
+    ],
+    "interactions": [
+      {
+        "id": "race:kong:memorize-attack",
+        "counterplay": "Varie as ações para não repetir uma técnica já vista durante a luta."
+      },
+      {
+        "id": "race:kong:anticipate-repeated-attack",
+        "counterplay": "Varie as ações para não repetir uma técnica já vista durante a luta."
+      }
+    ],
+    "requirements": [],
+    "properties": ["racial", "combat-reaction"]
   }
 ]

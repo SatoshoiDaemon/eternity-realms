@@ -14652,6 +14652,224 @@ describe('deterministic event combat', () => {
     );
   });
 
+  it('lets the Kong remember an incoming attack and gain haste when the same action returns', () => {
+    const content = loadOfficialContent();
+    const repeatedAttack: CombatAction = {
+      ...strike,
+      id: 'enemy:repeatable-heavy-swing',
+      intervalMs: 1_000,
+      damage: { ...strike.damage!, amount: 1 },
+    };
+    const kong = actor('z-kong', 'party', {
+      tags: ['race:kong-illumination'],
+      actions: [
+        {
+          ...strike,
+          id: 'kong:wait',
+          intervalMs: 10_000,
+          damage: { ...strike.damage!, amount: 0 },
+        },
+      ],
+      actionPriority: ['kong:wait'],
+    });
+    const attacker = actor('a-attacker', 'enemy', {
+      hp: { current: 10_000, maximum: 10_000 },
+      actions: [repeatedAttack],
+      actionPriority: [repeatedAttack.id],
+    });
+    const started = createCombatState('kong-repeated-attack-memory', [kong, attacker], 8_321, {}, [
+      ...content.enemyTags.values(),
+    ]);
+    const opening = advanceCombat(started, 0);
+    const result = advanceCombat(opening, 1_000);
+    const incomingAttacks = result.log.filter(({ actorId }) => actorId === attacker.id);
+    const finalKong = result.actors.find(({ id }) => id === kong.id)!;
+
+    expect(incomingAttacks).toHaveLength(2);
+    expect(incomingAttacks[0]?.effectsApplied).toContain(`memorized-action:${repeatedAttack.id}`);
+    expect(incomingAttacks[1]?.effectsApplied).toContain(`${kong.id}:core:haste`);
+    expect(finalKong.rememberedActionIds).toEqual([repeatedAttack.id]);
+    expect(finalKong.effects).toContainEqual(
+      expect.objectContaining({ id: 'core:haste', potency: 4, counter: 1 }),
+    );
+  });
+
+  it('respects status immunity and stronger duplicate haste during Kong attack anticipation', () => {
+    const content = loadOfficialContent();
+    const action: CombatAction = {
+      ...strike,
+      id: 'enemy:repeated-arcane-swipe',
+      intervalMs: 1_000,
+      damage: { ...strike.damage!, amount: 1 },
+    };
+    const run = (id: string, overrides: Partial<CombatActor>) => {
+      const kong = actor(id, 'party', {
+        tags: ['race:kong-illumination'],
+        actions: [
+          {
+            ...strike,
+            id: `${id}:wait`,
+            intervalMs: 10_000,
+            damage: { ...strike.damage!, amount: 0 },
+          },
+        ],
+        actionPriority: [`${id}:wait`],
+        ...overrides,
+      });
+      const attacker = actor(`${id}:attacker`, 'enemy', {
+        actions: [action],
+        actionPriority: [action.id],
+      });
+      const state = createCombatState(`${id}:anticipation`, [kong, attacker], 8_322, {}, [
+        ...content.enemyTags.values(),
+      ]);
+      return advanceCombat(advanceCombat(state, 0), 1_000).actors.find(
+        ({ id: actorId }) => actorId === id,
+      )!;
+    };
+    const immuneKong = run('immune-kong', { statusImmunities: ['core:haste'] });
+    const strongerKong = run('stronger-kong', {
+      effects: [{ id: 'core:haste', category: 'buff', potency: 7, counter: 4 }],
+    });
+
+    expect(immuneKong.rememberedActionIds).toEqual([action.id]);
+    expect(immuneKong.effects).not.toContainEqual(expect.objectContaining({ id: 'core:haste' }));
+    expect(strongerKong.effects).toContainEqual(
+      expect.objectContaining({ id: 'core:haste', potency: 7 }),
+    );
+  });
+
+  it('applies bundled incoming statuses and records their constrained rule use', () => {
+    const content = loadOfficialContent();
+    const action: CombatAction = {
+      ...strike,
+      id: 'enemy:repeated-bundled-swipe',
+      intervalMs: 1_000,
+      damage: { ...strike.damage!, amount: 1 },
+    };
+    const bundledResponse: EnemyTagDefinition = {
+      id: 'mod:kong-bundled-response',
+      category: 'behavior',
+      name: 'Bundled response',
+      description: 'Applies two statuses to a repeated attack.',
+      origin: 'mod:test',
+      activationConditions: [],
+      eventsObserved: ['attack.incoming'],
+      modifiers: [
+        {
+          id: 'kong-bundled-response',
+          event: 'attack.incoming',
+          conditions: [
+            {
+              path: 'defender.rememberedActionIds',
+              op: 'includes_field',
+              value: 'action.id',
+            },
+          ],
+          interactionId: 'kong-bundled-response',
+          potency: 1,
+          priority: 1,
+          maxUsesPerCombat: 1,
+          effect: {
+            type: 'on_self_effects',
+            value: [
+              null,
+              'ignored',
+              {},
+              { id: 'core:haste', category: 'buff', potency: 2, counter: 2 },
+              { id: 'core:shield', category: 'buff', potency: 1, counter: 2 },
+            ],
+          },
+        },
+      ],
+      interactions: [],
+      requirements: [],
+      properties: [],
+    };
+    const kong = actor('z-kong-bundled', 'party', {
+      tags: ['race:kong-illumination', bundledResponse.id],
+      actions: [],
+      actionPriority: [],
+    });
+    const attacker = actor('a-bundled-attacker', 'enemy', {
+      actions: [action],
+      actionPriority: [action.id],
+    });
+    const state = createCombatState('kong-bundled-incoming-response', [kong, attacker], 8_324, {}, [
+      ...content.enemyTags.values(),
+      bundledResponse,
+    ]);
+    state.statusRegistry = undefined;
+
+    const result = advanceCombat(advanceCombat(state, 0), 1_000);
+    const finalKong = result.actors.find(({ id }) => id === kong.id)!;
+    const repeatedAttack = result.log.find(
+      ({ actorId, effectsApplied }) =>
+        actorId === attacker.id && effectsApplied.includes(`${kong.id}:core:shield`),
+    );
+
+    expect(repeatedAttack?.effectsApplied).toContain(`${kong.id}:core:haste`);
+    expect(repeatedAttack?.effectsApplied).toContain(`${kong.id}:core:shield`);
+    expect(finalKong.effects).toContainEqual(expect.objectContaining({ id: 'core:shield' }));
+    expect(finalKong.tagUseCounts?.['kong-bundled-response']).toBe(1);
+  });
+
+  it('records use constraints for declarative incoming-action memory', () => {
+    const tag: EnemyTagDefinition = {
+      id: 'mod:limited-action-memory',
+      category: 'behavior',
+      name: 'Limited action memory',
+      description: 'Memorize one incoming action.',
+      origin: 'mod:test',
+      activationConditions: [],
+      eventsObserved: ['attack.incoming'],
+      modifiers: [
+        {
+          id: 'limited-memory',
+          event: 'attack.incoming',
+          conditions: [],
+          interactionId: 'limited-memory',
+          potency: 1,
+          priority: 1,
+          maxUsesPerCombat: 1,
+          effect: { type: 'memorize_action', value: true },
+        },
+      ],
+      interactions: [],
+      requirements: [],
+      properties: [],
+    };
+    const firstAction = { ...strike, id: 'enemy:first-observed-action', maxUsesPerCombat: 1 };
+    const secondAction = { ...strike, id: 'enemy:second-observed-action', maxUsesPerCombat: 1 };
+    const observer = actor('z-limited-observer', 'party', {
+      tags: [tag.id],
+      actions: [],
+      actionPriority: [],
+    });
+    const firstEnemy = actor('a-first-enemy', 'enemy', {
+      actions: [firstAction],
+      actionPriority: [firstAction.id],
+    });
+    const secondEnemy = actor('b-second-enemy', 'enemy', {
+      actions: [secondAction],
+      actionPriority: [secondAction.id],
+    });
+    const result = advanceCombat(
+      createCombatState(
+        'limited-action-memory',
+        [observer, firstEnemy, secondEnemy],
+        8_323,
+        {},
+        loadTagRegistry([...BASE_ENEMY_TAGS, tag]),
+      ),
+      0,
+    );
+
+    expect(result.actors.find(({ id }) => id === observer.id)?.rememberedActionIds).toEqual([
+      firstAction.id,
+    ]);
+  });
+
   it('reacts when a charged area effect consumes its status cost', () => {
     const tagId = 'test:charged-area-cost-removal';
     const costStatusId = 'test:area-cost-charge';

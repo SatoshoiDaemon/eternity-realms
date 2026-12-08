@@ -11698,8 +11698,8 @@
       "Ira do Rei de Jade pune energia sagrada ou profana."
     ],
     "source": "Notion: Eternity Realms — Sistemas originais do RP (2026-11-08; atualização de Kitsune/2026-11-08)",
-    "adaptationNotes": "Texto canônico resumido; os efeitos marcados como incompletos ou ambíguos permanecem sem valores inventados. A adaptação mecânica aparece em combatTags e activityBonuses. Ficha da raça exposta no perfil e mecânicas quantitativas implementadas em racialMechanics, combatTag e efeitos universais. Elixir Dourado dá imunidade a Veneno e, em acertos físicos, concede Pressa 1/1 e Carga 1/1; a Potência de Carga persiste enquanto Kong continuar acertando e pode ser gasta para Benção 4/1. Proteção 4/1 ao receber dano respeita a cadência de quatro turnos. Envelhecimento e doenças não possuem subsistema de atividade no idle; Tédio do Mais Forte, Clones de Fio, Iluminação nos Olhos, Passo das Nuvens, Tiara Dourada e Ira do Rei de Jade ainda não foram adaptados.",
-    "combatTags": ["base:fast", "base:regenerative"],
+    "adaptationNotes": "Texto canônico resumido; os efeitos marcados como incompletos ou ambíguos permanecem sem valores inventados. A adaptação mecânica aparece em combatTags e activityBonuses. Ficha da raça exposta no perfil e mecânicas quantitativas implementadas em racialMechanics, combatTag e efeitos universais. Elixir Dourado dá imunidade a Veneno e, em acertos físicos, concede Pressa 1/1 e Carga 1/1; a Potência de Carga persiste enquanto Kong continuar acertando e pode ser gasta para Benção 4/1. Proteção 4/1 ao receber dano respeita a cadência de quatro turnos. Iluminação nos Olhos memoriza IDs de ações inimigas observadas durante o combate; ao receber a mesma ação novamente, aplica Pressa 4/1 antes da resolução para melhorar a reação e a evasão automáticas. A memória vale para a luta atual; o cânone não define retenção entre combates. Envelhecimento e doenças não possuem subsistema de atividade no idle; Tédio do Mais Forte, Clones de Fio, Passo das Nuvens, Tiara Dourada e Ira do Rei de Jade ainda não foram adaptados.",
+    "combatTags": ["base:fast", "base:regenerative", "race:kong-illumination"],
     "racialMechanics": {
       "features": [
         {
@@ -11715,7 +11715,7 @@
         {
           "id": "advantage-3",
           "name": "Vantagem",
-          "description": "Iluminação nos Olhos antecipa ações"
+          "description": "Iluminação nos Olhos memoriza ações inimigas vistas e concede Pressa 4/1 quando a mesma ação se repete na luta."
         },
         {
           "id": "advantage-4",

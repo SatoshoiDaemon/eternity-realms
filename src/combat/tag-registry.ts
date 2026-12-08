@@ -9,6 +9,7 @@ const conditionOperator = z.enum([
   'eq_field',
   'neq_field',
   'includes',
+  'includes_field',
   'includes_id',
   'has_equipment_property',
   'has_status_modifier',
@@ -51,6 +52,12 @@ const conditionSchema = z
       });
     }
     if (condition.op === 'not_includes_field' && typeof condition.value !== 'string') {
+      context.addIssue({
+        code: 'custom',
+        message: 'Field-based array comparisons must name a context path.',
+      });
+    }
+    if (condition.op === 'includes_field' && typeof condition.value !== 'string') {
       context.addIssue({
         code: 'custom',
         message: 'Field-based array comparisons must name a context path.',
@@ -128,6 +135,7 @@ const effectType = z.enum([
   'on_combat_start_effect',
   'resource_absorption',
   'forced_evasion',
+  'memorize_action',
   'status_duration_refresh',
   'status_modify',
   'status_remove',
@@ -538,6 +546,9 @@ const tagEffectSchema = z
     if (effect.type === 'on_self_effect' && !supportStatusSchema.safeParse(effect.value).success) {
       context.addIssue({ code: 'custom', message: 'Self effect must contain a valid status' });
     }
+    if (effect.type === 'on_self_effects' && !Array.isArray(effect.value)) {
+      context.addIssue({ code: 'custom', message: 'Self effects must contain a status list' });
+    }
     if (effect.type === 'on_target_effect' && !targetStatusSchema.safeParse(effect.value).success) {
       context.addIssue({ code: 'custom', message: 'Target effect must define a valid status.' });
     }
@@ -584,6 +595,12 @@ const tagEffectSchema = z
       context.addIssue({
         code: 'custom',
         message: 'Forced evasion must declare both status cost fields or neither.',
+      });
+    }
+    if (effect.type === 'memorize_action' && effect.value !== true) {
+      context.addIssue({
+        code: 'custom',
+        message: 'Action memory must be explicitly enabled.',
       });
     }
     if (
@@ -737,6 +754,23 @@ const tagRuleSchema = z
     effect: tagEffectSchema,
   })
   .superRefine((rule, context) => {
+    if (rule.effect.type === 'memorize_action' && rule.event !== 'attack.incoming') {
+      context.addIssue({
+        code: 'custom',
+        message: 'Action memory must react to incoming attacks.',
+      });
+    }
+    if (
+      rule.event === 'attack.incoming' &&
+      rule.effect.type !== 'memorize_action' &&
+      rule.effect.type !== 'on_self_effect' &&
+      rule.effect.type !== 'on_self_effects'
+    ) {
+      context.addIssue({
+        code: 'custom',
+        message: 'Incoming-attack reactions must remember actions or apply self statuses.',
+      });
+    }
     if (
       rule.effect.type === 'status_remove' &&
       (rule.event === 'combat.start' || rule.event === 'environment.tick') &&
@@ -1031,6 +1065,8 @@ function matchesCondition(condition: TagCondition, context: unknown): boolean {
       return actual !== readPath(context, String(condition.value ?? ''));
     case 'includes':
       return Array.isArray(actual) && actual.includes(condition.value);
+    case 'includes_field':
+      return Array.isArray(actual) && actual.includes(readPath(context, String(condition.value)));
     case 'includes_id':
       return (
         Array.isArray(actual) &&

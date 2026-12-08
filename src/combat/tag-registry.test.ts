@@ -38,6 +38,9 @@ function matchingContext(conditions: TagCondition[]): Record<string, unknown> {
       );
     } else if (condition.op === 'includes') {
       setPath(context, condition.path, [condition.value]);
+    } else if (condition.op === 'includes_field') {
+      setPath(context, condition.path, ['matched']);
+      setPath(context, String(condition.value), 'matched');
     } else if (condition.op === 'includes_id') {
       setPath(context, condition.path, [{ id: condition.value }]);
     } else if (condition.op === 'has_equipment_property') {
@@ -81,11 +84,11 @@ function matchingContext(conditions: TagCondition[]): Record<string, unknown> {
 const registry = loadTagRegistry(BASE_ENEMY_TAGS);
 
 describe('data driven enemy tags', () => {
-  it('loads the complete namespaced 77 tag core registry including declarative markers', () => {
-    expect(registry).toHaveLength(77);
+  it('loads the complete namespaced 78 tag core registry including declarative markers', () => {
+    expect(registry).toHaveLength(78);
     expect(registry.every((tag) => tag.id.includes(':'))).toBe(true);
     expect(registry.find(({ id }) => id === 'base:malignant')?.modifiers).toEqual([]);
-    expect(new Set(registry.map((tag) => tag.id)).size).toBe(77);
+    expect(new Set(registry.map((tag) => tag.id)).size).toBe(78);
     expect(registry.find(({ id }) => id === 'base:divine')?.properties).toContain('divine-source');
     expect(registry.find(({ id }) => id === 'base:profane')?.properties).toContain(
       'profane-source',
@@ -206,6 +209,141 @@ describe('data driven enemy tags', () => {
         {
           ...exchangeTag,
           modifiers: [{ ...exchangeTag.modifiers[0]!, event: 'combat.start' }],
+        },
+      ]),
+    ).toThrow('Invalid enemy tag rule');
+  });
+
+  it('validates attack-memory reactions and field-aware array conditions', () => {
+    const template = registry[0]!;
+    const tagId = 'mod:attack-memory';
+    const memoryTag: EnemyTagDefinition = {
+      ...template,
+      id: tagId,
+      eventsObserved: ['attack.incoming'],
+      modifiers: [
+        {
+          ...template.modifiers[0]!,
+          id: `${tagId}:remember`,
+          event: 'attack.incoming',
+          interactionId: `${tagId}:remember`,
+          effect: { type: 'memorize_action', value: true },
+        },
+      ],
+    };
+    expect(loadTagRegistry([memoryTag])).toHaveLength(1);
+    expect(() =>
+      loadTagRegistry([
+        {
+          ...memoryTag,
+          modifiers: [
+            {
+              ...memoryTag.modifiers[0]!,
+              effect: { type: 'memorize_action', value: false },
+            },
+          ],
+        },
+      ]),
+    ).toThrow('Invalid enemy tag rule');
+    expect(() =>
+      loadTagRegistry([
+        {
+          ...memoryTag,
+          modifiers: [
+            {
+              ...memoryTag.modifiers[0]!,
+              event: 'damage.received',
+            },
+          ],
+        },
+      ]),
+    ).toThrow('Invalid enemy tag rule');
+    expect(() =>
+      loadTagRegistry([
+        {
+          ...memoryTag,
+          modifiers: [
+            {
+              ...memoryTag.modifiers[0]!,
+              effect: { type: 'on_self_effects', value: 'core:haste' },
+            },
+          ],
+        },
+      ]),
+    ).toThrow('Invalid enemy tag rule');
+    expect(() =>
+      loadTagRegistry([
+        {
+          ...memoryTag,
+          modifiers: [
+            {
+              ...memoryTag.modifiers[0]!,
+              effect: { type: 'damage_multiplier', value: 2 },
+            },
+          ],
+        },
+      ]),
+    ).toThrow('Invalid enemy tag rule');
+
+    const repeatedActionTag: EnemyTagDefinition = {
+      ...memoryTag,
+      modifiers: [
+        {
+          ...memoryTag.modifiers[0]!,
+          id: `${tagId}:repeat`,
+          conditions: [
+            {
+              path: 'defender.rememberedActionIds',
+              op: 'includes_field',
+              value: 'action.id',
+            },
+          ],
+          effect: {
+            type: 'on_self_effect',
+            value: { id: 'core:haste', category: 'buff', potency: 4, counter: 1 },
+          },
+        },
+      ],
+    };
+    const repeatedActionRegistry = loadTagRegistry([repeatedActionTag]);
+    expect(
+      evaluateTagEffects(
+        [tagId],
+        'attack.incoming',
+        {
+          defender: { rememberedActionIds: ['enemy:slash'] },
+          action: { id: 'enemy:slash' },
+        },
+        repeatedActionRegistry,
+      ),
+    ).toHaveLength(1);
+    expect(
+      evaluateTagEffects(
+        [tagId],
+        'attack.incoming',
+        {
+          defender: { rememberedActionIds: ['enemy:slash'] },
+          action: { id: 'enemy:other' },
+        },
+        repeatedActionRegistry,
+      ),
+    ).toHaveLength(0);
+    expect(() =>
+      loadTagRegistry([
+        {
+          ...repeatedActionTag,
+          modifiers: [
+            {
+              ...repeatedActionTag.modifiers[0]!,
+              conditions: [
+                {
+                  path: 'defender.rememberedActionIds',
+                  op: 'includes_field',
+                  value: 12,
+                },
+              ],
+            },
+          ],
         },
       ]),
     ).toThrow('Invalid enemy tag rule');

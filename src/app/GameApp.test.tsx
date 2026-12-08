@@ -229,6 +229,20 @@ describe('Eternity Realms navigation and play flow', () => {
     );
   });
 
+  it('explains the Kong repeated-attack response on the character sheet', async () => {
+    const state = gameWithCharacter('Wukong');
+    state.character!.raceId = 'kong';
+    await mountApp({ state });
+    tab('Personagem');
+
+    expect(screen.getByRole('heading', { name: 'Kong' })).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        /memoriza ações inimigas vistas e concede Pressa 4\/1 quando a mesma ação se repete na luta/i,
+      ),
+    ).toBeInTheDocument();
+  });
+
   it('makes every loaded race selectable and creates the chosen race', async () => {
     const content = loadOfficialContent();
     const modRace = {
