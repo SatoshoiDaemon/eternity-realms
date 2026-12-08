@@ -1687,6 +1687,69 @@ describe('universal timed session engine', () => {
     );
   });
 
+  it('summons Kong hair clones offline and keeps their cooldown across encounters', () => {
+    const official = loadOfficialContent();
+    const state = createTestState();
+    state.character = { ...state.character!, id: 'offline-kong-clone', raceId: 'kong' };
+    const activityId = 'expedition:apexia:quest:1';
+    const baseActivity = official.activities.get(activityId)!;
+    const sourceEnemy = official.enemies.get('core:quarry-stalker')!;
+    const enemy = {
+      ...sourceEnemy,
+      id: 'test:kong-clone-dummy',
+      name: 'Alvo de expedição',
+      hp: { current: 1, maximum: 1 },
+      actions: [],
+      actionPriority: [],
+    } as typeof sourceEnemy;
+    const expedition = {
+      ...official.expeditions.get(baseActivity.expeditionId!)!,
+      id: 'test:kong-clone-expedition',
+      name: 'Teste dos Clones de Fio',
+      description: 'Confirma a invocação automática em sessão offline.',
+      spawnIntervalMs: 5_000,
+      encounters: [{ id: 'kong-clone-target', enemyId: enemy.id, weight: 1 }],
+      environment: {},
+    };
+    const activity = { ...baseActivity, expeditionId: expedition.id };
+    const content = {
+      ...official,
+      activities: new Map(official.activities).set(activityId, activity),
+      expeditions: new Map(official.expeditions).set(expedition.id, expedition),
+      enemies: new Map(official.enemies).set(enemy.id, enemy),
+    };
+
+    const started = enqueueSession(
+      state,
+      { id: 'offline-kong-clone-session', activityId, durationMs: 10_000 },
+      content,
+      0,
+    );
+    const completed = reconcileSessions(started, 10_000, content);
+    const combats = completed.combatRecords?.[0]?.combats ?? [];
+    const firstCombat = combats[0];
+    const secondCombat = combats[1];
+    const clone = firstCombat?.actors.find(
+      ({ summonedByActionId }) => summonedByActionId === 'race:kong-wire-clones',
+    );
+
+    expect(completed.sessions[0]?.status).toBe('completed');
+    expect(combats).toHaveLength(2);
+    expect(clone).toMatchObject({
+      name: state.character?.name,
+      speciesId: 'kong',
+      tags: expect.arrayContaining(['race:kong-hair-clone']),
+      hp: { current: 1, maximum: 1 },
+      summonedByActionId: 'race:kong-wire-clones',
+    });
+    expect(firstCombat?.log.some(({ actionId }) => actionId === 'race:kong-wire-clones')).toBe(
+      true,
+    );
+    expect(secondCombat?.log.some(({ actionId }) => actionId === 'race:kong-wire-clones')).toBe(
+      false,
+    );
+  });
+
   it('persists an Intelligent Weapon carrier through successive offline expedition sessions', () => {
     const content = loadOfficialContent();
     const state = createTestState();

@@ -11698,7 +11698,7 @@
       "Ira do Rei de Jade pune energia sagrada ou profana."
     ],
     "source": "Notion: Eternity Realms — Sistemas originais do RP (2026-11-08; atualização de Kitsune/2026-11-08)",
-    "adaptationNotes": "Texto canônico resumido; os efeitos marcados como incompletos ou ambíguos permanecem sem valores inventados. A adaptação mecânica aparece em combatTags e activityBonuses. Ficha da raça exposta no perfil e mecânicas quantitativas implementadas em racialMechanics, combatTag e efeitos universais. Elixir Dourado dá imunidade a Veneno e, em acertos físicos, concede Pressa 1/1 e Carga 1/1; a Potência de Carga persiste enquanto Kong continuar acertando e pode ser gasta para Benção 4/1. Proteção 4/1 ao receber dano respeita a cadência de quatro turnos. Iluminação nos Olhos memoriza IDs de ações inimigas observadas durante o combate; ao receber a mesma ação novamente, aplica Pressa 4/1 antes da resolução para melhorar a reação e a evasão automáticas. A memória vale para a luta atual; o cânone não define retenção entre combates. A Tiara Dourada reage no encerramento de cada turno sem ação com dano e aplica Feridas Dolorosas 5/3 e Frágil 2/3, mesmo se nenhuma ação executável for selecionada. Ira do Rei de Jade aplica Confusão 6/6 e Frágil 4/3 quando Kong executa uma ação com dano de elemento holy ou profane, mesmo se o ataque errar; o status core:bronze-skin no Kong suprime esses efeitos. Buffs da categoria buff recebidos de outro ator têm sua duração reduzida pela metade; buffs próprios mantêm a duração. Envelhecimento e doenças não possuem subsistema de atividade no idle; Tédio do Mais Forte, Clones de Fio e Passo das Nuvens ainda não foram adaptados.",
+    "adaptationNotes": "Texto canônico resumido; os efeitos marcados como incompletos ou ambíguos permanecem sem valores inventados. A adaptação mecânica aparece em combatTags, combatActions e activityBonuses. Ficha da raça exposta no perfil e mecânicas quantitativas implementadas em racialMechanics, combatTag e efeitos universais. Elixir Dourado dá imunidade a Veneno e, em acertos físicos, concede Pressa 1/1 e Carga 1/1; a Potência de Carga persiste enquanto Kong continuar acertando e pode ser gasta para Benção 4/1. Proteção 4/1 ao receber dano respeita a cadência de quatro turnos. Iluminação nos Olhos memoriza IDs de ações inimigas observadas durante o combate; ao receber a mesma ação novamente, aplica Pressa 4/1 antes da resolução para melhorar a reação e a evasão automáticas. A memória vale para a luta atual; o cânone não define retenção entre combates. A Tiara Dourada reage no encerramento de cada turno sem ação com dano e aplica Feridas Dolorosas 5/3 e Frágil 2/3, mesmo se nenhuma ação executável for selecionada. Ira do Rei de Jade aplica Confusão 6/6 e Frágil 4/3 quando Kong executa uma ação com dano de elemento holy ou profane, mesmo se o ataque errar; o status core:bronze-skin no Kong suprime esses efeitos. Buffs da categoria buff recebidos de outro ator têm sua duração reduzida pela metade; buffs próprios mantêm a duração. Clones de Fio invoca cópias com nome, espécie e tags do Kong, atributos físicos ×0,1 e um HP; qualquer ataque confirmado as dissipa. O cooldown configurável inicial de 20 segundos limita a cadência, não a quantidade total de clones. Troca com Clone consome seis Cargas e permuta as posições com uma cópia viva. Envelhecimento e doenças não possuem subsistema de atividade no idle; Tédio do Mais Forte e Passo das Nuvens ainda não foram adaptados.",
     "combatTags": [
       "base:fast",
       "base:regenerative",
@@ -11716,7 +11716,7 @@
         {
           "id": "advantage-2",
           "name": "Vantagem",
-          "description": "Clones de Fio criam cópias"
+          "description": "Clones de Fio invoca cópias com seus atributos físicos a 10%, que desaparecem ao serem atingidas; Troca com Clone consome seis Cargas e troca de posição com uma cópia viva."
         },
         {
           "id": "advantage-3",
@@ -11845,6 +11845,65 @@
           { "path": "actor.effects", "operator": "not_includes_id", "value": "core:blessing" }
         ],
         "effects": [{ "id": "core:blessing", "category": "buff", "potency": 4, "counter": 1 }]
+      },
+      {
+        "id": "race:kong-wire-clones",
+        "name": "Clones de Fio",
+        "description": "Invoca uma cópia com o mesmo nome, espécie e tags, 10% dos atributos físicos e um HP; ela se dissipa ao receber qualquer ataque confirmado. Reutilizável sem limite total; cadência inicial configurável de 20 segundos.",
+        "origin": { "kind": "race", "id": "kong" },
+        "kind": "summon",
+        "target": "self",
+        "intervalMs": 1000,
+        "cooldownMs": 20000,
+        "accuracy": 1,
+        "summon": {
+          "id": "race:kong-hair-clone",
+          "name": "Kong",
+          "speciesId": "kong",
+          "tags": ["race:kong-hair-clone"],
+          "inheritActor": {
+            "identity": true,
+            "tags": true,
+            "attributes": { "multiplier": 0.1 }
+          },
+          "attributes": {
+            "vigor": 1,
+            "resistance": 0,
+            "speed": 1,
+            "dexterity": 0,
+            "precision": 0,
+            "strength": 0
+          },
+          "hp": { "current": 1, "maximum": 1 },
+          "tenacity": { "current": 0, "maximum": 0 },
+          "energy": {},
+          "damage": {
+            "amount": 0,
+            "channel": "physical",
+            "properties": ["racial", "clone"],
+            "origin": { "kind": "race", "id": "kong" },
+            "attributeScaling": { "attribute": "strength", "perPoint": 1, "baseValue": 0 }
+          },
+          "intervalMs": 1000,
+          "accuracy": 1,
+          "mitigation": { "physical": 0, "magical": 0 },
+          "positionOffset": { "x": 0, "y": 1 }
+        }
+      },
+      {
+        "id": "race:kong-clone-swap",
+        "name": "Troca com Clone",
+        "description": "Consome seis Cargas para trocar de posição com uma cópia viva.",
+        "origin": { "kind": "race", "id": "kong" },
+        "kind": "move",
+        "target": "ally",
+        "intervalMs": 1000,
+        "accuracy": 1,
+        "requirements": [
+          { "path": "target.tags", "operator": "includes", "value": "race:kong-hair-clone" }
+        ],
+        "statusCost": { "statusId": "core:charge", "amount": 6 },
+        "movement": { "kind": "swap", "distance": 0 }
       }
     ],
     "combatPolicy": {
@@ -11857,6 +11916,19 @@
             { "path": "actor.effects.core:charge.potency", "operator": "gte", "value": 4 },
             { "path": "actor.effects", "operator": "not_includes_id", "value": "core:blessing" }
           ]
+        },
+        {
+          "actionId": "race:kong-clone-swap",
+          "priority": 120,
+          "conditions": [
+            { "path": "actor.effects.core:charge.potency", "operator": "gte", "value": 6 },
+            { "path": "target.tags", "operator": "includes", "value": "race:kong-hair-clone" }
+          ]
+        },
+        {
+          "actionId": "race:kong-wire-clones",
+          "priority": 100,
+          "conditions": []
         }
       ]
     }

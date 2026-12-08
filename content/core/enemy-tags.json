@@ -4547,5 +4547,33 @@
     ],
     "requirements": [],
     "properties": ["racial", "combat-reaction", "holy-profane"]
+  },
+  {
+    "id": "race:kong-hair-clone",
+    "category": "behavior",
+    "name": "Clone de Fio",
+    "description": "Cópia indistinguível do Kong, com um décimo de seus atributos, que se dissipa quando recebe um ataque confirmado.",
+    "origin": "Notion: Eternity Realms — Sistemas originais do RP — Kong",
+    "activationConditions": ["recebe um ataque confirmado"],
+    "eventsObserved": ["damage.received"],
+    "modifiers": [
+      {
+        "id": "kong-hair-clone-despawn-on-hit",
+        "event": "damage.received",
+        "conditions": [],
+        "interactionId": "race:kong:hair-clone-despawn",
+        "potency": 1,
+        "priority": 100,
+        "effect": { "type": "despawn_on_hit", "value": true }
+      }
+    ],
+    "interactions": [
+      {
+        "id": "race:kong:hair-clone-despawn",
+        "counterplay": "Um ataque confirmado dissipa a cópia, mesmo quando a mitigação reduz o dano a zero."
+      }
+    ],
+    "requirements": [],
+    "properties": ["racial", "summoned-clone", "single-hit"]
   }
 ]

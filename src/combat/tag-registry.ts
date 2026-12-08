@@ -150,6 +150,7 @@ const effectType = z.enum([
   'area_effect',
   'nonlethal_target',
   'nonlethal_attack',
+  'despawn_on_hit',
 ]);
 
 const statusCostSchema = z.object({
@@ -616,6 +617,12 @@ const tagEffectSchema = z
       context.addIssue({
         code: 'custom',
         message: 'Revival prevention must explicitly be enabled.',
+      });
+    }
+    if (effect.type === 'despawn_on_hit' && effect.value !== true) {
+      context.addIssue({
+        code: 'custom',
+        message: 'Despawn-on-hit reactions must explicitly be enabled.',
       });
     }
     if (

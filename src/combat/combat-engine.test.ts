@@ -18403,6 +18403,9 @@ describe('deterministic event combat', () => {
       [{ actions: [{ ...strike, id: ' ', accuracy: 1 }] }, 'invalid action'],
       [{ actions: [{ ...strike, intervalMs: 0 }] }, 'invalid action'],
       [{ actions: [{ ...strike, accuracy: 2 }] }, 'invalid action'],
+      [{ actions: [{ ...strike, cooldownMs: -1 }] }, 'invalid action'],
+      [{ actions: [{ ...strike, cooldownMs: Number.NaN }] }, 'invalid action'],
+      [{ actionCooldowns: { 'base:strike': Number.NaN } }, 'invalid action cooldowns'],
       [
         { actions: [{ ...strike, damage: { ...strike.damage!, amount: -1 } }] },
         'invalid attack damage',
@@ -19568,6 +19571,222 @@ describe('deterministic event combat', () => {
       physicalResult.actors.find((candidate) => candidate.summonedBy === 'summoner')?.actions[0]
         ?.kind,
     ).toBe('attack');
+  });
+
+  it('can summon an identity and attribute-scaled copy of its actor', () => {
+    const cloneAction: CombatAction = {
+      id: 'race:kong-wire-clones',
+      name: 'Clones de Fio',
+      kind: 'summon',
+      target: 'self',
+      intervalMs: 3_700,
+      cooldownMs: 2_000,
+      accuracy: 1,
+      summon: {
+        id: 'race:kong-wire-clone',
+        name: 'Clone',
+        speciesId: 'race:kong-wire-clone',
+        tags: ['race:kong-hair-clone'],
+        inheritActor: {
+          identity: true,
+          tags: true,
+          attributes: { multiplier: 0.1 },
+        },
+        attributes: {
+          vigor: 1,
+          resistance: 0,
+          speed: 1,
+          dexterity: 0,
+          precision: 0,
+          strength: 0,
+        },
+        hp: { current: 1, maximum: 1 },
+        tenacity: { current: 0, maximum: 0 },
+        energy: {},
+        damage: {
+          amount: 0,
+          channel: 'physical',
+          properties: ['racial', 'clone'],
+          origin: { kind: 'race', id: 'kong' },
+          attributeScaling: { attribute: 'strength', perPoint: 1, baseValue: 0 },
+        },
+        intervalMs: 10_000,
+        accuracy: 1,
+        mitigation: { physical: 0, magical: 0 },
+        positionOffset: { x: 0, y: 1 },
+      },
+    };
+    const source = actor('a-kong', 'party', {
+      name: 'Kong',
+      speciesId: 'kong',
+      tags: ['race:kong-illumination'],
+      massKg: 96,
+      heightMeters: 2.15,
+      attributes: {
+        vigor: 51,
+        resistance: 29,
+        speed: 37,
+        dexterity: 22,
+        precision: 18,
+        strength: 43,
+      },
+      actions: [cloneAction, { ...strike, intervalMs: 3_700, cooldownMs: 0 }],
+      actionPriority: [cloneAction.id, strike.id],
+      policy: {
+        id: 'test:kong-clone-priority',
+        rules: [{ actionId: cloneAction.id, priority: 100, conditions: [] }],
+      },
+    });
+    const targetClone: CombatAction = {
+      ...strike,
+      id: 'test:hit-clone-with-zero-damage',
+      requirements: [{ path: 'target.tags', operator: 'includes', value: 'race:kong-hair-clone' }],
+      damage: { ...strike.damage!, amount: 0 },
+    };
+    const enemy = actor('z-target', 'enemy', {
+      hp: { current: 10_000, maximum: 10_000 },
+      actions: [targetClone],
+      actionPriority: [targetClone.id],
+    });
+    const content = loadOfficialContent();
+    const initial = createCombatState('kong-identity-clone', [source, enemy], 13, {}, [
+      ...content.enemyTags.values(),
+    ]);
+    const complete = advanceCombat(initial, 2_500);
+    const resumed = advanceCombat(
+      advanceCombat(
+        createCombatState('kong-identity-clone', [source, enemy], 13, {}, [
+          ...content.enemyTags.values(),
+        ]),
+        1_250,
+      ),
+      2_500,
+    );
+    const clones = complete.actors.filter(
+      ({ summonedByActionId }) => summonedByActionId === cloneAction.id,
+    );
+    const clone = clones[0];
+
+    expect(resumed).toEqual(complete);
+    expect(clones).toHaveLength(2);
+    expect(clones.every(({ state }) => state === 'dead')).toBe(true);
+    expect(clone).toMatchObject({
+      name: 'Kong',
+      speciesId: 'kong',
+      tags: expect.arrayContaining(['race:kong-illumination', 'race:kong-hair-clone']),
+      attributes: { vigor: 5, resistance: 2, speed: 3, dexterity: 2, precision: 1, strength: 4 },
+      hp: { current: 0, maximum: 1 },
+      summonedBy: source.id,
+      massKg: 96,
+      heightMeters: 2.15,
+    });
+    expect(clone?.actions[0]?.damage?.attributeScaling).toEqual({
+      attribute: 'strength',
+      perPoint: 1,
+      baseValue: 0,
+    });
+    expect(complete.log).toContainEqual(
+      expect.objectContaining({
+        actorId: enemy.id,
+        targetId: clone?.id,
+        hit: true,
+        damageFinal: 0,
+        killed: true,
+        effectsApplied: expect.arrayContaining([`despawned:${clone?.id}`]),
+      }),
+    );
+    expect(complete.actors.find(({ id }) => id === source.id)?.actionCooldowns).toEqual({
+      [cloneAction.id]: 4_000,
+    });
+  });
+
+  it('swaps positions with a marked ally and consumes the declared status cost', () => {
+    const swap: CombatAction = {
+      id: 'race:kong-clone-swap',
+      name: 'Troca com o clone',
+      kind: 'move',
+      target: 'ally',
+      intervalMs: 1_000,
+      accuracy: 1,
+      requirements: [{ path: 'target.tags', operator: 'includes', value: 'race:kong-hair-clone' }],
+      statusCost: { statusId: 'core:charge', amount: 6 },
+      movement: { kind: 'swap', distance: 0 },
+    };
+    const kong = actor('a-kong', 'party', {
+      actions: [swap],
+      actionPriority: [swap.id],
+      effects: [{ id: 'core:charge', category: 'buff', potency: 6, counter: 1 }],
+      position: { x: 1, y: 2 },
+    });
+    const clone = actor('b-clone', 'party', {
+      tags: ['race:kong-hair-clone'],
+      actions: [],
+      actionPriority: [],
+      position: { x: -3, y: 8 },
+      nextEventAt: 10_000,
+    });
+
+    const content = loadOfficialContent();
+    const result = advanceCombat(
+      createCombatState(
+        'kong-clone-position-swap',
+        [kong, clone, actor('z-enemy', 'enemy')],
+        14,
+        {},
+        [...content.enemyTags.values()],
+      ),
+      0,
+    );
+
+    expect(result.actors.find(({ id }) => id === kong.id)).toMatchObject({
+      position: clone.position,
+      movementState: 'swapped',
+      effects: [],
+    });
+    expect(result.actors.find(({ id }) => id === clone.id)).toMatchObject({
+      position: kong.position,
+      movementState: 'swapped',
+    });
+    expect(result.log[0]).toMatchObject({
+      actionId: swap.id,
+      targetId: clone.id,
+      effectsApplied: expect.arrayContaining(['movement:swap:0', 'charge-consumed:core:charge']),
+    });
+  });
+
+  it('keeps a hair clone when an incoming attack misses', () => {
+    const content = loadOfficialContent();
+    const missedAttack: CombatAction = {
+      ...strike,
+      id: 'test:miss-clone',
+      accuracy: 0,
+      requirements: [{ path: 'target.tags', operator: 'includes', value: 'race:kong-hair-clone' }],
+    };
+    const clone = actor('a-clone', 'party', {
+      tags: ['race:kong-hair-clone'],
+      actions: [],
+      actionPriority: [],
+      hp: { current: 1, maximum: 1 },
+    });
+    const attacker = actor('z-attacker', 'enemy', {
+      actions: [missedAttack],
+      actionPriority: [missedAttack.id],
+    });
+    const result = advanceCombat(
+      createCombatState('kong-clone-missed-attack', [clone, attacker], 15, {}, [
+        ...content.enemyTags.values(),
+      ]),
+      0,
+    );
+
+    expect(result.log.find(({ actionId }) => actionId === missedAttack.id)).toMatchObject({
+      hit: false,
+      targetId: clone.id,
+    });
+    expect(result.actors.find(({ id }) => id === clone.id)).toMatchObject({
+      state: 'alive',
+      hp: { current: 1, maximum: 1 },
+    });
   });
 
   it('rejects missing summon profiles and summon profiles attached to other action kinds', () => {

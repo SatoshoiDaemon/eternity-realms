@@ -247,6 +247,9 @@ describe('Eternity Realms navigation and play flow', () => {
     expect(
       screen.getByText(/Ira do Rei de Jade aplica Confusão 6\/6 e Frágil 4\/3/i),
     ).toBeInTheDocument();
+    expect(
+      screen.getByText(/Troca com Clone consome seis Cargas e troca de posição/i),
+    ).toBeInTheDocument();
   });
 
   it('makes every loaded race selectable and creates the chosen race', async () => {

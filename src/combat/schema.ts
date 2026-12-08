@@ -44,6 +44,13 @@ export const CombatSummonSpecSchema = z
     name: z.string().trim().min(1),
     speciesId: z.string().trim().min(1),
     tags: z.array(z.string().trim().min(1)),
+    inheritActor: z
+      .object({
+        identity: z.boolean().optional(),
+        tags: z.boolean().optional(),
+        attributes: z.object({ multiplier: z.number().finite().nonnegative() }).optional(),
+      })
+      .optional(),
     attributes: z
       .object({
         vigor: z.number().finite(),

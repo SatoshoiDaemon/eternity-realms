@@ -133,6 +133,7 @@ function cloneActor(actor: CombatActor): CombatActor {
     hostileAggressorIds: actor.hostileAggressorIds && [...actor.hostileAggressorIds],
     rememberedActionIds: actor.rememberedActionIds && [...actor.rememberedActionIds],
     actionUseCounts: actor.actionUseCounts && { ...actor.actionUseCounts },
+    actionCooldowns: actor.actionCooldowns && { ...actor.actionCooldowns },
     elementalCostMultipliers: actor.elementalCostMultipliers && {
       ...actor.elementalCostMultipliers,
     },
@@ -676,7 +677,9 @@ function validateActor(actor: CombatActor): void {
         action.intervalMs <= 0 ||
         !Number.isSafeInteger(action.intervalMs) ||
         action.accuracy < 0 ||
-        action.accuracy > 1,
+        action.accuracy > 1 ||
+        (action.cooldownMs !== undefined &&
+          (!Number.isSafeInteger(action.cooldownMs) || action.cooldownMs < 0)),
     )
   ) {
     throw new Error(`Combat actor ${actor.id} has an invalid action.`);
@@ -706,6 +709,13 @@ function validateActor(actor: CombatActor): void {
     )
   ) {
     throw new Error(`Combat actor ${actor.id} has an invalid movement action.`);
+  }
+  if (
+    Object.values(actor.actionCooldowns ?? {}).some(
+      (deadline) => !Number.isSafeInteger(deadline) || deadline < 0,
+    )
+  ) {
+    throw new Error(`Combat actor ${actor.id} has invalid action cooldowns.`);
   }
 }
 
@@ -1698,12 +1708,13 @@ function chooseAction(
   actors: CombatActor[],
   tagRegistry?: EnemyTagDefinition[],
   environment: CombatEnvironment = {},
+  nowMs = 0,
 ): { action: CombatAction; target: CombatActor } | undefined {
   const candidates = actor.actions.flatMap((action) => {
     const target = targetFor(action, actor, actors, tagRegistry, environment);
     if (
       !target ||
-      !actionAvailable(actor, target, action, actors) ||
+      !actionAvailable(actor, target, action, actors, nowMs) ||
       !affordable(actor, action) ||
       actionBlockedByStatus(actor, action)
     ) {
@@ -1751,14 +1762,20 @@ function actionCombatUseKey(action: CombatAction): string {
   return `combat:${action.id}`;
 }
 
+function actionWorldTime(state: CombatState): number {
+  return (state.worldTimeStartMs ?? 0) + state.nowMs;
+}
+
 function actionAvailable(
   actor: CombatActor,
   target: CombatActor,
   action: CombatAction,
   actors: CombatActor[],
+  nowMs: number,
 ): boolean {
   return (
     (action.requiredLevel === undefined || (actor.level ?? 1) >= action.requiredLevel) &&
+    (action.cooldownMs === undefined || (actor.actionCooldowns?.[action.id] ?? 0) <= nowMs) &&
     (action.maxUsesPerCombat === undefined ||
       (actor.actionUseCounts?.[actionCombatUseKey(action)] ?? 0) < action.maxUsesPerCombat) &&
     (action.maxUsesPerTarget === undefined ||
@@ -1769,7 +1786,12 @@ function actionAvailable(
   );
 }
 
-function recordActionUse(actor: CombatActor, target: CombatActor, action: CombatAction): void {
+function recordActionUse(
+  actor: CombatActor,
+  target: CombatActor,
+  action: CombatAction,
+  nowMs: number,
+): void {
   const key = actionUseKey(action, target);
   const combatKey = actionCombatUseKey(action);
   actor.actionUseCounts = {
@@ -1777,6 +1799,12 @@ function recordActionUse(actor: CombatActor, target: CombatActor, action: Combat
     [key]: (actor.actionUseCounts?.[key] ?? 0) + 1,
     [combatKey]: (actor.actionUseCounts?.[combatKey] ?? 0) + 1,
   };
+  if (action.cooldownMs !== undefined && action.cooldownMs > 0) {
+    actor.actionCooldowns = {
+      ...(actor.actionCooldowns ?? {}),
+      [action.id]: Math.min(Number.MAX_SAFE_INTEGER, nowMs + action.cooldownMs),
+    };
+  }
 }
 
 function nextRandom(state: CombatState): number {
@@ -3618,6 +3646,18 @@ function runEffects(
         )
       : [];
   for (const effect of reactiveEffects) {
+    if (effect.type === 'despawn_on_hit' && effect.value === true) {
+      defender.state = 'dead';
+      defender.hp.current = 0;
+      defender.tenacity.current = 0;
+      entry.killed = true;
+      entry.hpChange!.after = 0;
+      entry.tenacityChange!.after = 0;
+      applied.push(`despawned:${defender.id}`);
+      entry.message = `${defender.name} se dissipa ao ser atingido.`;
+      entry.tagInteractions.push(...interactionLogs([effect]));
+      continue;
+    }
     if (effect.type === 'status_stack') {
       const configuration = effect.value as StatusStackConfiguration;
       if (applyStatusStackReaction(state, defender, defender, effect, reactiveContext)) {
@@ -4822,6 +4862,18 @@ function applyMovement(
   const forced = movement.kind === 'push' || movement.kind === 'pull';
   const mover = forced ? target : actor;
   const anchor = forced ? actor : target;
+  if (movement.kind === 'swap') {
+    const actorPosition = { ...actor.position };
+    actor.position = { ...target.position };
+    target.position = actorPosition;
+    actor.movementState = 'swapped';
+    target.movementState = 'swapped';
+    return {
+      message: `${actor.name} troca de posição com ${target.name}.`,
+      effect: 'movement:swap:0',
+      tagInteractions: [],
+    };
+  }
   const effects = forced
     ? evaluateTagEffects(
         mover.tags,
@@ -6683,7 +6735,13 @@ function runSuperiorDefianceReactions(
 
 function processAction(state: CombatState, actor: CombatActor): CombatAction | undefined {
   const environmentalTags = applyEnvironmentalEffects(state, actor);
-  const selected = chooseAction(actor, state.actors, state.tagRegistry, state.environment);
+  const selected = chooseAction(
+    actor,
+    state.actors,
+    state.tagRegistry,
+    state.environment,
+    actionWorldTime(state),
+  );
   if (!selected) {
     createLog(state, {
       timeMs: state.nowMs,
@@ -6732,7 +6790,7 @@ function processAction(state: CombatState, actor: CombatActor): CombatAction | u
     scheduleNext(state, actor, action);
     return action;
   }
-  recordActionUse(actor, target, action);
+  recordActionUse(actor, target, action, actionWorldTime(state));
   const resourceChanges: CombatLogEntry['resourceChanges'] = [];
   if (action.cost) {
     const cost = action.cost;
@@ -6995,19 +7053,34 @@ function processAction(state: CombatState, actor: CombatActor): CombatAction | u
     }
   } else if (action.kind === 'summon' && action.summon) {
     const spec = action.summon;
+    const inheritActor = spec.inheritActor;
+    const inheritsIdentity = inheritActor?.identity === true;
+    const inheritedAttributes = { ...spec.attributes };
+    if (inheritActor?.attributes) {
+      for (const attribute of Object.keys(actor.attributes)) {
+        const scaled = Math.floor(
+          effectiveAttribute(actor, attribute) * inheritActor.attributes.multiplier,
+        );
+        inheritedAttributes[attribute] = attribute === 'speed' ? Math.max(1, scaled) : scaled;
+      }
+    }
     const summonedId = `${actor.id}:summon:${spec.id}:${(actor.actionsTaken ?? 0) + 1}`;
     const summonAttackId = `${spec.id}:attack`;
     const summoned: CombatActor = {
       id: summonedId,
-      name: spec.name,
-      speciesId: spec.speciesId,
-      tags: [...spec.tags],
+      name: inheritsIdentity ? actor.name : spec.name,
+      speciesId: inheritsIdentity ? actor.speciesId : spec.speciesId,
+      tags: [...new Set([...spec.tags, ...(inheritActor?.tags === true ? actor.tags : [])])],
       side: actor.side,
-      ...(spec.heightMeters !== undefined ? { heightMeters: spec.heightMeters } : {}),
-      attributes: { ...spec.attributes },
+      ...(inheritsIdentity && actor.heightMeters !== undefined
+        ? { heightMeters: actor.heightMeters }
+        : spec.heightMeters !== undefined
+          ? { heightMeters: spec.heightMeters }
+          : {}),
+      attributes: inheritedAttributes,
       hp: { ...spec.hp },
       tenacity: { ...spec.tenacity },
-      massKg: spec.massKg ?? 70,
+      massKg: inheritsIdentity && actor.massKg !== undefined ? actor.massKg : (spec.massKg ?? 70),
       energy: { ...spec.energy },
       equipment: [],
       actions: [

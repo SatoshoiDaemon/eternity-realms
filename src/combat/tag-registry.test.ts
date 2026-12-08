@@ -84,11 +84,11 @@ function matchingContext(conditions: TagCondition[]): Record<string, unknown> {
 const registry = loadTagRegistry(BASE_ENEMY_TAGS);
 
 describe('data driven enemy tags', () => {
-  it('loads the complete namespaced 80 tag core registry including declarative markers', () => {
-    expect(registry).toHaveLength(80);
+  it('loads the complete namespaced 81 tag core registry including declarative markers', () => {
+    expect(registry).toHaveLength(81);
     expect(registry.every((tag) => tag.id.includes(':'))).toBe(true);
     expect(registry.find(({ id }) => id === 'base:malignant')?.modifiers).toEqual([]);
-    expect(new Set(registry.map((tag) => tag.id)).size).toBe(80);
+    expect(new Set(registry.map((tag) => tag.id)).size).toBe(81);
     expect(registry.find(({ id }) => id === 'base:divine')?.properties).toContain('divine-source');
     expect(registry.find(({ id }) => id === 'base:profane')?.properties).toContain(
       'profane-source',
@@ -1493,6 +1493,27 @@ describe('data driven enemy tags', () => {
 
     expect(loadTagRegistry([revivalRule(true)])).toHaveLength(1);
     expect(() => loadTagRegistry([revivalRule(false)])).toThrow('Invalid enemy tag rule');
+  });
+
+  it('requires hit-triggered despawning to be explicitly enabled', () => {
+    const cloneRule = (value: unknown) => ({
+      ...registry[0]!,
+      id: 'test:one-hit-clone',
+      modifiers: [
+        {
+          ...registry[0]!.modifiers[0]!,
+          id: 'test:one-hit-clone:rule',
+          event: 'damage.received',
+          conditions: [],
+          effect: { type: 'despawn_on_hit', value },
+        },
+      ],
+    });
+
+    expect(loadTagRegistry([cloneRule(true)])).toHaveLength(1);
+    for (const invalid of [false, undefined]) {
+      expect(() => loadTagRegistry([cloneRule(invalid)])).toThrow('Invalid enemy tag rule');
+    }
   });
 
   it('validates declarative status modifications and their resource costs', () => {

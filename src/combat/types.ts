@@ -255,6 +255,11 @@ export interface CombatSummonSpec {
   name: string;
   speciesId: string;
   tags: string[];
+  inheritActor?: {
+    identity?: boolean;
+    tags?: boolean;
+    attributes?: { multiplier: number };
+  };
   attributes: CombatAttributes;
   hp: { current: number; maximum: number };
   tenacity: { current: number; maximum: number };
@@ -360,6 +365,8 @@ export interface CombatAction {
   /** Optional limit shared across all targets for the current combat. */
   maxUsesPerCombat?: number;
   maxUsesPerTarget?: number;
+  /** Minimum world time between this action's uses; other actions remain available meanwhile. */
+  cooldownMs?: number;
   /** Optional content unlock level, evaluated against the acting character. */
   requiredLevel?: number;
   requirements?: CombatPolicyCondition[];
@@ -383,7 +390,7 @@ export interface CombatAction {
     multiplier: number;
   }>;
   movement?: {
-    kind: 'advance' | 'retreat' | 'push' | 'pull' | 'burrow' | 'emerge' | 'teleport';
+    kind: 'advance' | 'retreat' | 'push' | 'pull' | 'burrow' | 'emerge' | 'teleport' | 'swap';
     distance: number;
   };
 }
@@ -502,6 +509,8 @@ export interface CombatActor {
   tagUseAtActionCounts?: Record<string, number>;
   tagHitCounts?: Record<string, number>;
   actionUseCounts?: Record<string, number>;
+  /** World-time deadlines for declarative action cooldowns. */
+  actionCooldowns?: Record<string, number>;
   resourceCostMultiplier?: number;
   elementalCostMultipliers?: Record<string, number>;
   blockRegeneration?: boolean;

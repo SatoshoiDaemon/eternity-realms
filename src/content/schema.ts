@@ -192,6 +192,7 @@ const combatActionSchema = z
     accuracy: z.number().finite().min(0).max(1),
     maxUsesPerCombat: z.number().int().positive().safe().optional(),
     maxUsesPerTarget: z.number().int().positive().safe().optional(),
+    cooldownMs: z.number().int().nonnegative().safe().optional(),
     requiredLevel: z.number().int().positive().safe().optional(),
     requirements: z.array(combatConditionSchema).optional(),
     inheritBasicAttack: z.boolean().optional(),
@@ -214,7 +215,16 @@ const combatActionSchema = z
     removeEffectCategories: z.array(z.string().trim().min(1)).optional(),
     movement: z
       .object({
-        kind: z.enum(['advance', 'retreat', 'push', 'pull', 'burrow', 'emerge', 'teleport']),
+        kind: z.enum([
+          'advance',
+          'retreat',
+          'push',
+          'pull',
+          'burrow',
+          'emerge',
+          'teleport',
+          'swap',
+        ]),
         distance: z.number().finite().nonnegative(),
       })
       .optional(),
