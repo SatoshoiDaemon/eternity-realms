@@ -14728,6 +14728,129 @@ describe('deterministic event combat', () => {
     );
   });
 
+  it('applies Jade King wrath to sacred attacks and halves external buffs on Kong', () => {
+    const content = loadOfficialContent();
+    const race = content.races.get('kong')!;
+    const attackEffects = (element: string, properties: string[] = [], bronzeSkin = false) => {
+      const action: CombatAction = {
+        ...strike,
+        id: `kong:${element}:${properties.join('-') || 'element'}`,
+        accuracy: 0,
+        damage: {
+          ...strike.damage!,
+          amount: 1,
+          channel: 'magical',
+          element,
+          properties,
+        },
+      };
+      const kong = actor('a-kong', 'party', {
+        tags: race.combatTags,
+        actions: [action],
+        actionPriority: [action.id],
+        effects: bronzeSkin
+          ? [{ id: 'core:bronze-skin', category: 'buff', potency: 1, counter: 1 }]
+          : [],
+      });
+      const target = actor('z-target', 'enemy', {
+        hp: { current: 10_000, maximum: 10_000 },
+        actions: [],
+        nextEventAt: 10_000,
+      });
+      const state = createCombatState(`kong-jade-wrath:${action.id}`, [kong, target], 8_327, {}, [
+        ...content.enemyTags.values(),
+      ]);
+      const result = advanceCombat(state, 0);
+      return {
+        effects: result.actors.find(({ id }) => id === target.id)!.effects,
+        log: result.log,
+      };
+    };
+
+    for (const element of ['holy', 'profane']) {
+      const result = attackEffects(element);
+      expect(result.log).toContainEqual(
+        expect.objectContaining({
+          hit: false,
+          effectsApplied: expect.arrayContaining(['z-target:core:confusion']),
+        }),
+      );
+      expect(result.effects).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ id: 'core:confusion', potency: 6, counter: 6 }),
+          expect.objectContaining({ id: 'core:fragile', potency: 4, counter: 3 }),
+        ]),
+      );
+    }
+    expect(attackEffects('holy', [], true).effects).not.toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: 'core:confusion' }),
+        expect.objectContaining({ id: 'core:fragile' }),
+      ]),
+    );
+
+    const protection: AppliedCombatEffect = {
+      id: 'core:protection',
+      category: 'buff',
+      potency: 4,
+      counter: 8,
+    };
+    const externalSupport: CombatAction = {
+      id: 'test:external-protection',
+      name: 'External protection',
+      kind: 'support',
+      target: 'ally',
+      intervalMs: 1_000,
+      accuracy: 1,
+      effects: [protection],
+    };
+    const caster = actor('a-caster', 'party', {
+      actions: [externalSupport],
+      actionPriority: [externalSupport.id],
+    });
+    const protectedKong = actor('b-protected-kong', 'party', {
+      tags: race.combatTags,
+      actions: [],
+      actionPriority: [],
+      nextEventAt: 10_000,
+    });
+    const enemy = actor('z-enemy', 'enemy', { actions: [], nextEventAt: 10_000 });
+    const externalState = createCombatState(
+      'kong-external-buff-duration',
+      [caster, protectedKong, enemy],
+      8_328,
+      {},
+      [...content.enemyTags.values()],
+    );
+    const externallyBuffed = advanceCombat(externalState, 0).actors.find(
+      ({ id }) => id === protectedKong.id,
+    )!;
+    expect(externallyBuffed.effects).toContainEqual(
+      expect.objectContaining({ id: 'core:protection', potency: 4, counter: 4 }),
+    );
+
+    const selfSupport: CombatAction = {
+      ...externalSupport,
+      id: 'kong:self-protection',
+      target: 'self',
+    };
+    const selfBuffedKong = actor('a-self-kong', 'party', {
+      tags: race.combatTags,
+      actions: [selfSupport],
+      actionPriority: [selfSupport.id],
+    });
+    const selfState = createCombatState(
+      'kong-self-buff-duration',
+      [selfBuffedKong, actor('z-self-enemy', 'enemy', { actions: [], nextEventAt: 10_000 })],
+      8_329,
+      {},
+      [...content.enemyTags.values()],
+    );
+    expect(
+      advanceCombat(selfState, 0).actors.find(({ id }) => id === selfBuffedKong.id)?.effects,
+    ).toContainEqual(expect.objectContaining({ id: 'core:protection', potency: 4, counter: 8 }));
+  });
+
   it('does not trigger the Kong golden tiara when an attack is attempted or the actor is idle', () => {
     const content = loadOfficialContent();
     const race = content.races.get('kong')!;

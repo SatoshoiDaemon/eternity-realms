@@ -4471,5 +4471,81 @@
     ],
     "requirements": [],
     "properties": ["racial", "combat-reaction"]
+  },
+  {
+    "id": "race:kong-jade-wrath",
+    "category": "behavior",
+    "name": "Ira do Rei de Jade",
+    "description": "Ataques sagrados e profanos aplicam Confusão 6/6 e Frágil 4/3; Pele de Bronze ativa impede esses efeitos. Buffs recebidos de outros atores duram metade.",
+    "origin": "Notion: Eternity Realms — Sistemas originais do RP — Kong",
+    "activationConditions": [
+      "executa um ataque com elemento sagrado ou profano",
+      "recebe um buff de outro ator"
+    ],
+    "eventsObserved": ["action.used", "status.incoming"],
+    "modifiers": [
+      {
+        "id": "kong-jade-wrath-confusion",
+        "event": "action.used",
+        "conditions": [
+          { "path": "action.damage.element", "op": "eq_any", "value": ["holy", "profane"] },
+          { "path": "attacker.effects", "op": "not_includes_id", "value": "core:bronze-skin" }
+        ],
+        "interactionId": "race:kong:jade-wrath-confusion",
+        "potency": 1,
+        "priority": 40,
+        "effect": {
+          "type": "on_target_effect",
+          "value": {
+            "status": { "id": "core:confusion", "category": "control", "potency": 6, "counter": 6 }
+          }
+        }
+      },
+      {
+        "id": "kong-jade-wrath-fragile",
+        "event": "action.used",
+        "conditions": [
+          { "path": "action.damage.element", "op": "eq_any", "value": ["holy", "profane"] },
+          { "path": "attacker.effects", "op": "not_includes_id", "value": "core:bronze-skin" }
+        ],
+        "interactionId": "race:kong:jade-wrath-fragile",
+        "potency": 1,
+        "priority": 41,
+        "effect": {
+          "type": "on_target_effect",
+          "value": {
+            "status": { "id": "core:fragile", "category": "debuff", "potency": 4, "counter": 3 }
+          }
+        }
+      },
+      {
+        "id": "kong-jade-wrath-shortens-external-buffs",
+        "event": "status.incoming",
+        "conditions": [
+          { "path": "status.category", "op": "eq", "value": "buff" },
+          { "path": "source.id", "op": "neq_field", "value": "target.id" }
+        ],
+        "interactionId": "race:kong:jade-wrath-external-buff",
+        "potency": 1,
+        "priority": 40,
+        "effect": { "type": "status_duration_multiplier", "value": 0.5 }
+      }
+    ],
+    "interactions": [
+      {
+        "id": "race:kong:jade-wrath-confusion",
+        "counterplay": "A Pele de Bronze protege o alvo da Confusão causada pela Ira do Rei de Jade."
+      },
+      {
+        "id": "race:kong:jade-wrath-fragile",
+        "counterplay": "A Pele de Bronze protege o alvo dos estados da Ira do Rei de Jade."
+      },
+      {
+        "id": "race:kong:jade-wrath-external-buff",
+        "counterplay": "Aplique o benefício pelo próprio Kong para manter sua duração integral."
+      }
+    ],
+    "requirements": [],
+    "properties": ["racial", "combat-reaction", "holy-profane"]
   }
 ]

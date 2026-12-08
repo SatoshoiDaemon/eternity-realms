@@ -1611,6 +1611,82 @@ describe('universal timed session engine', () => {
     ).toBe(true);
   });
 
+  it('applies Kong Jade King wrath to holy attacks in offline combat', () => {
+    const official = loadOfficialContent();
+    const state = createTestState();
+    state.character = { ...state.character!, id: 'offline-kong-jade', raceId: 'kong' };
+    const race = official.races.get('kong')!;
+    const holyStrike: CombatAction = {
+      id: 'test:kong-offline-holy-strike',
+      name: 'Golpe sagrado',
+      kind: 'magic',
+      target: 'enemy',
+      intervalMs: 100_000,
+      accuracy: 1,
+      damage: {
+        amount: 10,
+        channel: 'magical',
+        element: 'holy',
+        properties: [],
+        origin: { kind: 'ability', id: 'test:kong-offline-holy-strike' },
+      },
+    };
+    const activeKong = {
+      ...race,
+      combatActions: [...(race.combatActions ?? []), holyStrike],
+      combatPolicy: {
+        id: 'test:kong-offline-holy-priority',
+        rules: [{ actionId: holyStrike.id, priority: 10_000, conditions: [] }],
+      },
+    } as typeof race;
+    const activityId = 'expedition:apexia:quest:1';
+    const baseActivity = official.activities.get(activityId)!;
+    const sourceEnemy = official.enemies.get('core:quarry-stalker')!;
+    const enemy = {
+      ...sourceEnemy,
+      id: 'test:kong-jade-enemy',
+      name: 'Alvo da Ira do Rei de Jade',
+      hp: { current: 1, maximum: 1 },
+      actions: [],
+      actionPriority: [],
+    } as typeof sourceEnemy;
+    const expedition = {
+      ...official.expeditions.get(baseActivity.expeditionId!)!,
+      id: 'test:kong-jade-expedition',
+      name: 'Ira do Rei de Jade',
+      description: 'Teste da reação sagrada em uma expedição offline.',
+      spawnIntervalMs: 100_000,
+      deathRewardRetention: 1,
+      encounters: [{ id: 'kong-jade-target', enemyId: enemy.id, weight: 1 }],
+      environment: {},
+    };
+    const activity = { ...baseActivity, expeditionId: expedition.id };
+    const content = {
+      ...official,
+      activities: new Map(official.activities).set(activityId, activity),
+      expeditions: new Map(official.expeditions).set(expedition.id, expedition),
+      enemies: new Map(official.enemies).set(enemy.id, enemy),
+      races: new Map(official.races).set('kong', activeKong),
+    };
+    const started = enqueueSession(
+      state,
+      { id: 'offline-kong-jade-session', activityId, durationMs: 1 },
+      content,
+      0,
+    );
+    const completed = reconcileSessions(started, 1, content);
+    const combat = completed.combatRecords?.[0]?.combats[0];
+
+    expect(completed.sessions[0]?.status).toBe('completed');
+    const holyStrikeLog = combat?.log.find(({ actionId }) => actionId === holyStrike.id);
+    expect(holyStrikeLog?.effectsApplied).toEqual(
+      expect.arrayContaining([
+        `${holyStrikeLog?.targetId}:core:confusion`,
+        `${holyStrikeLog?.targetId}:core:fragile`,
+      ]),
+    );
+  });
+
   it('persists an Intelligent Weapon carrier through successive offline expedition sessions', () => {
     const content = loadOfficialContent();
     const state = createTestState();

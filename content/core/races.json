@@ -11698,12 +11698,13 @@
       "Ira do Rei de Jade pune energia sagrada ou profana."
     ],
     "source": "Notion: Eternity Realms — Sistemas originais do RP (2026-11-08; atualização de Kitsune/2026-11-08)",
-    "adaptationNotes": "Texto canônico resumido; os efeitos marcados como incompletos ou ambíguos permanecem sem valores inventados. A adaptação mecânica aparece em combatTags e activityBonuses. Ficha da raça exposta no perfil e mecânicas quantitativas implementadas em racialMechanics, combatTag e efeitos universais. Elixir Dourado dá imunidade a Veneno e, em acertos físicos, concede Pressa 1/1 e Carga 1/1; a Potência de Carga persiste enquanto Kong continuar acertando e pode ser gasta para Benção 4/1. Proteção 4/1 ao receber dano respeita a cadência de quatro turnos. Iluminação nos Olhos memoriza IDs de ações inimigas observadas durante o combate; ao receber a mesma ação novamente, aplica Pressa 4/1 antes da resolução para melhorar a reação e a evasão automáticas. A memória vale para a luta atual; o cânone não define retenção entre combates. A Tiara Dourada reage no encerramento de cada turno sem ação com dano e aplica Feridas Dolorosas 5/3 e Frágil 2/3, mesmo se nenhuma ação executável for selecionada. Envelhecimento e doenças não possuem subsistema de atividade no idle; Tédio do Mais Forte, Clones de Fio, Passo das Nuvens e Ira do Rei de Jade ainda não foram adaptados.",
+    "adaptationNotes": "Texto canônico resumido; os efeitos marcados como incompletos ou ambíguos permanecem sem valores inventados. A adaptação mecânica aparece em combatTags e activityBonuses. Ficha da raça exposta no perfil e mecânicas quantitativas implementadas em racialMechanics, combatTag e efeitos universais. Elixir Dourado dá imunidade a Veneno e, em acertos físicos, concede Pressa 1/1 e Carga 1/1; a Potência de Carga persiste enquanto Kong continuar acertando e pode ser gasta para Benção 4/1. Proteção 4/1 ao receber dano respeita a cadência de quatro turnos. Iluminação nos Olhos memoriza IDs de ações inimigas observadas durante o combate; ao receber a mesma ação novamente, aplica Pressa 4/1 antes da resolução para melhorar a reação e a evasão automáticas. A memória vale para a luta atual; o cânone não define retenção entre combates. A Tiara Dourada reage no encerramento de cada turno sem ação com dano e aplica Feridas Dolorosas 5/3 e Frágil 2/3, mesmo se nenhuma ação executável for selecionada. Ira do Rei de Jade aplica Confusão 6/6 e Frágil 4/3 quando Kong executa uma ação com dano de elemento holy ou profane, mesmo se o ataque errar; o status core:bronze-skin no Kong suprime esses efeitos. Buffs da categoria buff recebidos de outro ator têm sua duração reduzida pela metade; buffs próprios mantêm a duração. Envelhecimento e doenças não possuem subsistema de atividade no idle; Tédio do Mais Forte, Clones de Fio e Passo das Nuvens ainda não foram adaptados.",
     "combatTags": [
       "base:fast",
       "base:regenerative",
       "race:kong-illumination",
-      "race:kong-golden-tiara"
+      "race:kong-golden-tiara",
+      "race:kong-jade-wrath"
     ],
     "racialMechanics": {
       "features": [
@@ -11740,7 +11741,7 @@
         {
           "id": "disadvantage-3",
           "name": "Desvantagem",
-          "description": "Ira do Rei de Jade pune energia sagrada ou profana."
+          "description": "Ira do Rei de Jade aplica Confusão 6/6 e Frágil 4/3 em ataques sagrados ou profanos, salvo quando Pele de Bronze está ativa; buffs de outros atores duram metade."
         }
       ],
       "attributeBonuses": {},

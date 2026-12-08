@@ -228,7 +228,8 @@
       "O Sopro Elemental do Dragão usa o elemento racial, custa cinco Cargas geradas por acertos e causa dano mágico ×2 com Mana ou ×1,5 nos demais caminhos; Mana avança a maestria elemental.",
       "A Biblioteca Draconiana permite aprender um feitiço de afinidade possuída por semana; o aprendizado ignora maestria, conserva nível/afinidades como requisitos, persiste e libera a técnica no combate automático.",
       "Dragões podem selecionar a Forma Parcial (atributos físicos ×1,5 configuráveis) entre as formas humanoide padrão e Completa (×2); a escolha participa dos atributos e barras do combate e funciona em expedições offline.",
-      "A Tiara Dourada do Kong agora aplica Feridas Dolorosas 5/3 e Frágil 2/3 no fim de turnos sem ataque; a regra universal distingue ataques tentados de ações de suporte e turnos sem ação executável, e funciona em expedições offline."
+      "A Tiara Dourada do Kong agora aplica Feridas Dolorosas 5/3 e Frágil 2/3 no fim de turnos sem ataque; a regra universal distingue ataques tentados de ações de suporte e turnos sem ação executável, e funciona em expedições offline.",
+      "Ira do Rei de Jade do Kong agora aplica Confusão 6/6 e Frágil 4/3 ao executar ataques com elemento holy/profane, exceto com core:bronze-skin ativo; buffs recebidos de outros atores duram metade e a ficha racial explica a mecânica."
     ],
     "improved": [
       "Interface adaptada para telas Android e áreas seguras do sistema.",

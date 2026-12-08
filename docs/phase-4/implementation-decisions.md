@@ -842,3 +842,11 @@ O jogo ainda não possui diálogos nem ações sociais que usem linguagem. Para 
 - O gatilho é o evento universal `turn.end`. Uma ação selecionada com dano conta como tentativa mesmo que seja bloqueada, falhe ou erre; uma ação de suporte e um turno sem ação selecionável não contam como ataque. Assim, o comportamento não depende de uma condição de acerto.
 - O motor passa a incluir a ação selecionada no contexto de encerramento. Quando nenhuma ação foi selecionada, usa um contexto sintético sem dano; o mesmo resolvedor universal executa reações declarativas para os demais conteúdos e mods.
 - Após as mecânicas de status do fim do turno, a Tiara aplica Feridas Dolorosas 5/3 e Frágil 2/3 pelo pipeline comum. Imunidades, precedência, resistências e expiração continuam seguindo o catálogo universal de status. Os efeitos começam sua duração a partir do fim do turno em que foram aplicados.
+
+## Decisão executada — Ira do Rei de Jade do Kong (08/12/2026)
+
+- Como a ficha diz “ataque sagrado/profano” sem exigir acerto, a adaptação dispara em `action.used`, após custos e falhas da ação serem resolvidos e antes da rolagem de acerto. Uma ação sagrada/profana executada aplica Confusão 6/6 e Frágil 4/3 mesmo se errar; uma ação impedida ou que falha antes de `action.used` não aplica os status.
+- Elemento `holy` ou `profane` identifica a propriedade elemental do ataque. Essa comparação em JSON pode ser reutilizada por qualquer raça, item, habilidade ou mod.
+- A ficha cita Pele de Bronze ativa como exceção, sem definir ID, obtenção, custo ou duração. O conteúdo usa o marcador `core:bronze-skin` presente no Kong para suprimir os dois status; não cria um botão, custo ou fonte oficial de obtenção sem suporte canônico.
+- “Buff externo” significa um status da categoria `buff` aplicado ao Kong por outro ator de combate (`source.id != target.id`). O status do próprio Kong conserva a duração. O multiplicador 0,5 usa o pipeline de status vigente, com arredondamento para baixo e duração mínima universal de um turno.
+- Confusão e Frágil têm `interactionId` separados: o runtime limita aplicações por interação e descartaria uma das duas operações se compartilhassem o mesmo ID. Ambas continuam declaradas em uma única tag racial e passam pelo pipeline universal de imunidade, potência, duração e duplicatas.
