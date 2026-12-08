@@ -972,6 +972,7 @@ const racialMechanicsSchema = z.object({
   statusCapMilestones: z.array(racialStatusCapMilestoneSchema).default([]),
   combatTagMilestones: z.array(racialCombatTagMilestoneSchema).default([]),
   forms: z.array(racialFormSchema).default([]),
+  defaultFormId: id.optional(),
   innateCombatAffinities: z.array(id).default([]),
   elementChoices: z
     .array(z.object({ id, name: z.string().trim().min(1), description: z.string() }))
@@ -1038,7 +1039,20 @@ export const RaceSchema = z
       .optional(),
     racialMechanics: racialMechanicsSchema.optional(),
   })
-  .passthrough();
+  .passthrough()
+  .superRefine((race, context) => {
+    const mechanics = race.racialMechanics;
+    if (
+      mechanics?.defaultFormId &&
+      !mechanics.forms.some(({ id: formId }) => formId === mechanics.defaultFormId)
+    ) {
+      context.addIssue({
+        code: 'custom',
+        path: ['racialMechanics', 'defaultFormId'],
+        message: 'Default racial form must match a declared form.',
+      });
+    }
+  });
 export const ClassSchema = z.object({ ...baseRecord, kind: z.literal('class') }).passthrough();
 export const ItemSchema = z
   .object({

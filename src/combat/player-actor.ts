@@ -232,9 +232,10 @@ export function createCharacterCombatActor(
     }
   }
   const racialAttributeMultipliers = race ? getRacialAttributeMultipliers(character, race) : {};
+  const selectedRacialFormId = character.racialForm ?? racialMechanics?.defaultFormId;
   const racialForm = racialMechanics?.forms.find(
     (form) =>
-      form.id === character.racialForm &&
+      form.id === selectedRacialFormId &&
       character.level >= form.requiredLevel &&
       !suppressedRacialPowers.has(`racial-form:${form.id}`),
   );

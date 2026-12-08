@@ -12,6 +12,22 @@ import { loadContentPacks, loadOfficialContent } from './registry';
 import { testPack } from '../test/fixtures';
 
 describe('declarative content registry', () => {
+  it('validates default racial forms against the declared form registry', () => {
+    const dragon = loadOfficialContent().races.get('dragon')!;
+
+    expect(dragon.racialMechanics?.defaultFormId).toBe('humanoid');
+    expect(RaceSchema.safeParse(dragon).success).toBe(true);
+    expect(
+      RaceSchema.safeParse({
+        ...dragon,
+        racialMechanics: {
+          ...dragon.racialMechanics,
+          defaultFormId: 'missing-form',
+        },
+      }).success,
+    ).toBe(false);
+  });
+
   it('validates Warforged shutdown ratio and duration from racial content', () => {
     const warforged = loadOfficialContent().races.get('warforged')!;
     const shutdown = warforged.racialMechanics!.combatShutdown!;

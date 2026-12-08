@@ -823,3 +823,9 @@ O jogo ainda não possui diálogos nem ações sociais que usem linguagem. Para 
 - Uma semana é identificada pelo início de segunda-feira em UTC, seguindo o calendário semanal já usado na economia. Isso torna uso e reconciliação determinísticos entre sessões offline.
 - O registry declara `techniqueLibrary` com ID estável, caminho, fonte da afinidade, limite semanal e opção de bypass. O serviço não identifica `dragon`; o mesmo conteúdo pode declarar a operação em raças e mods.
 - O save armazena IDs em `learnedEnergyTechniqueIds` e usos da semana em `racialTechniqueLibraryUses`. A progressão energética incorpora as técnicas aprendidas, disponibilizando suas ações no combate automático sem criar uma lista de combate separada.
+
+## Decisão executada — forma parcial do Dragão (08/12/2026)
+
+- A ficha canônica nomeia formas humanoide, parcial e completa, informa ×2 para a completa, mas não define multiplicador para a parcial. A forma humanoide foi declarada como padrão ×1, a Forma Completa conserva ×2 e a Forma Parcial recebe ×1,5 como valor intermediário inicial configurável.
+- O campo universal `racialMechanics.defaultFormId` deixa formas-padrão explícitas em conteúdo oficial e de mods. Personagens legados sem `racialForm` resolvem a forma padrão declarada sem regravar ou migrar o save.
+- A seleção de Forma Parcial altera os seis atributos físicos projetados no combate, incluindo os máximos de HP e Tenacidade. As Escamas do Imperador não dependem da forma, conforme a regra canônica já adaptada.

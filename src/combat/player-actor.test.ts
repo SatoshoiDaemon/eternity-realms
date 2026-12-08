@@ -5714,6 +5714,40 @@ describe('shared character combat contract', () => {
     expect(dragonCombatant?.hp.maximum).toBe(60);
     expect(dragonCombatant?.tenacity.maximum).toBe(160);
     expect(dragonState.log.find(({ actorId }) => actorId === dragon.id)?.damageInitial).toBe(70);
+
+    const partialDragon = createCharacterCombatActor(
+      { ...character(), raceId: 'dragon', racialForm: 'partial' },
+      content.items,
+      defaults,
+      [],
+      content.races.get('dragon'),
+    );
+    expect(partialDragon.attributes).toMatchObject({
+      vigor: 9,
+      resistance: 12,
+      speed: 18,
+      dexterity: 9,
+      precision: 6,
+      strength: 15,
+    });
+    expect(partialDragon.hp.maximum).toBe(45);
+    expect(partialDragon.tenacity.maximum).toBe(120);
+
+    const humanoidDragon = createCharacterCombatActor(
+      { ...character(), raceId: 'dragon' },
+      content.items,
+      defaults,
+      [],
+      content.races.get('dragon'),
+    );
+    expect(humanoidDragon.attributes).toMatchObject({
+      vigor: 6,
+      resistance: 8,
+      speed: 12,
+      dexterity: 6,
+      precision: 4,
+      strength: 10,
+    });
   });
 
   it('expresses Mutant emotional instability through a declarative response to non-Gene-X costs', () => {

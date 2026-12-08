@@ -779,6 +779,23 @@ describe('Eternity Realms navigation and play flow', () => {
     expect(screen.getByRole('heading', { name: 'Imunidades de status' })).toBeInTheDocument();
 
     cleanup();
+    const dragon = gameWithCharacter('Ignis');
+    dragon.character!.raceId = 'dragon';
+    const { repository: dragonRepository } = await mountApp({
+      state: dragon,
+      content: loadOfficialContent(),
+    });
+    tab('Personagem');
+    expect(screen.getByText(/Ativa: Forma humanoide/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Forma humanoide' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Forma parcial' }));
+    await waitFor(() => expect(dragonRepository.state?.character?.racialForm).toBe('partial'));
+    expect(screen.getByText(/Ativa: Forma parcial/)).toBeInTheDocument();
+
+    cleanup();
     const dragonborn = gameWithCharacter('Saphira');
     dragonborn.character!.raceId = 'dragonborn';
     const { repository: dragonbornRepository } = await mountApp({

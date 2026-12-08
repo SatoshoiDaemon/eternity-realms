@@ -42,6 +42,16 @@ describe('racial transformations', () => {
     expect(getAvailableRacialForms(character('vampire'), legacyRace)).toEqual([]);
   });
 
+  it('makes the humanoid default and partial dragon form available and persists the choice', () => {
+    const dragon = content.races.get('dragon')!;
+    expect(getAvailableRacialForms(character('dragon'), dragon).map(({ id }) => id)).toEqual([
+      'humanoid',
+      'partial',
+      'complete',
+    ]);
+    expect(selectRacialForm(character('dragon'), dragon, 'partial').racialForm).toBe('partial');
+  });
+
   it('selects and clears a form while rejecting races, unknown forms, and locked forms', () => {
     const vampire = content.races.get('vampire')!;
     expect(selectRacialForm(character('vampire'), vampire, 'wolf').racialForm).toBe('wolf');

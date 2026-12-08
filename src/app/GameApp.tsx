@@ -2223,7 +2223,8 @@ export function GameApp({
     const racialPermanentEffectMilestones = activeRace
       ? getRacialPermanentEffectMilestones(character, activeRace)
       : [];
-    const selectedRacialForm = racialForms.find((form) => form.id === character.racialForm);
+    const activeRacialFormId = character.racialForm ?? activeRace?.racialMechanics?.defaultFormId;
+    const selectedRacialForm = racialForms.find((form) => form.id === activeRacialFormId);
     const racialAnchorRegions = [...activeContent.regions.values()].sort((left, right) =>
       left.name.localeCompare(right.name, 'pt-BR'),
     );
@@ -3131,7 +3132,7 @@ export function GameApp({
                             className="category-chip"
                             type="button"
                             key={form.id}
-                            aria-pressed={character.racialForm === form.id}
+                            aria-pressed={activeRacialFormId === form.id}
                             disabled={!unlocked || suppressed}
                             onClick={() =>
                               void runSafely(() =>
@@ -3139,7 +3140,10 @@ export function GameApp({
                                   selectRacialForm(
                                     current,
                                     activeRace,
-                                    current.racialForm === form.id ? undefined : form.id,
+                                    (current.racialForm ??
+                                      activeRace.racialMechanics?.defaultFormId) === form.id
+                                      ? undefined
+                                      : form.id,
                                   ),
                                 ),
                               )
