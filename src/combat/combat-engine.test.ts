@@ -19850,6 +19850,167 @@ describe('deterministic event combat', () => {
     );
   });
 
+  it('resolves equal-time actors with declared last combat order after ordinary actors', () => {
+    const state = createCombatState(
+      'last-combat-order',
+      [actor('a-kong', 'party', { combatOrder: 'last' }), actor('z-enemy', 'enemy')],
+      9,
+    );
+
+    const result = advanceCombat(state, 1);
+
+    expect(result.log.slice(0, 2).map(({ actorId }) => actorId)).toEqual(['z-enemy', 'a-kong']);
+  });
+
+  it('suppresses the Kong Elixir against weaker opponents and allows it against stronger attributes', () => {
+    const kongRace = loadOfficialContent().races.get('kong')!;
+    const elixir = kongRace.combatTag!;
+    const tagRegistry = loadTagRegistry([...BASE_ENEMY_TAGS, elixir]);
+    const hit = (id: string): CombatAction => ({
+      ...strike,
+      id,
+      name: id,
+      damage: {
+        ...strike.damage!,
+        amount: 1,
+        origin: { kind: 'ability', id },
+      },
+    });
+    const kongStrike = hit('test:kong-elixir-strike');
+    const enemyStrike = hit('test:opponent-strike');
+    const physical = {
+      vigor: 20,
+      resistance: 20,
+      speed: 10,
+      dexterity: 20,
+      precision: 20,
+      strength: 20,
+    };
+    const kong = actor('a-kong', 'party', {
+      level: 20,
+      tags: [elixir.id],
+      attributes: physical,
+      actions: [kongStrike],
+      actionPriority: [kongStrike.id],
+      combatOrder: 'last',
+    });
+    const target = (id: string, strength: number) =>
+      actor(id, 'enemy', {
+        level: 1,
+        attributes: {
+          vigor: 1,
+          resistance: 1,
+          speed: 1,
+          dexterity: 1,
+          precision: 1,
+          strength,
+        },
+        actions: [enemyStrike],
+        actionPriority: [enemyStrike.id],
+      });
+
+    const weakResult = advanceCombat(
+      createCombatState('kong-elixir-vs-weaker', [kong, target('z-weak', 1)], 1, {}, tagRegistry),
+      1,
+    );
+    const weakKong = weakResult.actors.find(({ id }) => id === kong.id)!;
+    expect(weakKong.effects.map(({ id }) => id)).not.toEqual(
+      expect.arrayContaining(['core:haste', 'core:charge', 'core:protection']),
+    );
+
+    const strongResult = advanceCombat(
+      createCombatState(
+        'kong-elixir-vs-stronger-attribute',
+        [kong, target('z-stronger-attribute', 21)],
+        1,
+        {},
+        tagRegistry,
+      ),
+      1,
+    );
+    const strongKong = strongResult.actors.find(({ id }) => id === kong.id)!;
+    expect(strongKong.effects.map(({ id }) => id)).toEqual(
+      expect.arrayContaining(['core:haste', 'core:charge']),
+    );
+    expect(
+      strongResult.log.some(
+        ({ targetId, effectsApplied }) =>
+          targetId === kong.id && effectsApplied.includes('core:protection'),
+      ),
+    ).toBe(true);
+  });
+
+  it('requires a non-weaker opponent before spending the Kong Elixir blessing', () => {
+    const kongRace = loadOfficialContent().races.get('kong')!;
+    const blessing = kongRace.combatActions!.find(
+      ({ id }) => id === 'race:kong-golden-elixir-blessing',
+    )!;
+    const tagRegistry = loadTagRegistry([...BASE_ENEMY_TAGS, kongRace.combatTag!]);
+    const enemyStrike: CombatAction = {
+      ...strike,
+      id: 'test:blessing-opponent-strike',
+      damage: {
+        ...strike.damage!,
+        amount: 1,
+        origin: { kind: 'ability', id: 'test:blessing-opponent-strike' },
+      },
+    };
+    const kong = actor('a-kong', 'party', {
+      level: 20,
+      attributes: {
+        vigor: 10,
+        resistance: 10,
+        speed: 10,
+        dexterity: 10,
+        precision: 10,
+        strength: 10,
+      },
+      actions: [blessing],
+      actionPriority: [blessing.id],
+      tags: [kongRace.combatTag!.id],
+      effects: [{ id: 'core:charge', category: 'buff', potency: 4, counter: 99 }],
+    });
+    const target = (id: string, strength: number) =>
+      actor(id, 'enemy', {
+        level: 1,
+        attributes: {
+          vigor: 1,
+          resistance: 1,
+          speed: 1,
+          dexterity: 1,
+          precision: 1,
+          strength,
+        },
+        actions: [enemyStrike],
+        actionPriority: [enemyStrike.id],
+      });
+
+    const weakResult = advanceCombat(
+      createCombatState('kong-blessing-vs-weaker', [kong, target('z-weak', 1)], 1, {}, tagRegistry),
+      1,
+    );
+    expect(weakResult.actors.find(({ id }) => id === kong.id)?.effects).toEqual(
+      expect.arrayContaining([expect.objectContaining({ id: 'core:charge', potency: 4 })]),
+    );
+    expect(weakResult.log.some(({ actionId }) => actionId === blessing.id)).toBe(false);
+
+    const strongResult = advanceCombat(
+      createCombatState(
+        'kong-blessing-vs-stronger-attribute',
+        [kong, target('z-strong', 21)],
+        1,
+        {},
+        tagRegistry,
+      ),
+      1,
+    );
+    const blessedKong = strongResult.actors.find(({ id }) => id === kong.id)!;
+    expect(blessedKong.effects).toEqual(
+      expect.arrayContaining([expect.objectContaining({ id: 'core:blessing', potency: 4 })]),
+    );
+    expect(blessedKong.effects.some(({ id }) => id === 'core:charge')).toBe(false);
+  });
+
   it('swaps positions with a marked ally and consumes the declared status cost', () => {
     const swap: CombatAction = {
       id: 'race:kong-clone-swap',

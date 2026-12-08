@@ -387,6 +387,8 @@ export interface CombatAction {
   /** Optional content unlock level, evaluated against the acting character. */
   requiredLevel?: number;
   requirements?: CombatPolicyCondition[];
+  /** At least one condition must match when this target gate is declared. */
+  requirementsAny?: CombatPolicyCondition[];
   /** Reuses the actor's primary/default attack profile while keeping this action's effects and costs. */
   inheritBasicAttack?: boolean;
   /** Adds `${path}:${damage.element}` mastery when the acting character follows that energy path. */
@@ -456,6 +458,7 @@ export interface CombatPolicy {
 
 export interface CombatActor {
   id: string;
+  combatOrder?: 'default' | 'last';
   level?: number;
   name: string;
   speciesId: string;

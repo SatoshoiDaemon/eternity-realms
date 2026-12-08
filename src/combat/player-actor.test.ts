@@ -52,6 +52,19 @@ const targetDummy = (id = 'z-dummy', damage?: CombatAction): CombatActor => ({
 });
 
 describe('shared character combat contract', () => {
+  it('projects the race-declared last combat order into the player actor', () => {
+    const kong = content.races.get('kong')!;
+    const actor = createCharacterCombatActor(
+      { ...character(), raceId: 'kong' },
+      content.items,
+      defaults,
+      [],
+      kong,
+    );
+
+    expect(actor.combatOrder).toBe('last');
+  });
+
   it('projects a saved racial height profile into a combat actor', () => {
     const dwarf = content.races.get('dwarf')!;
     const defaultDwarf = createCharacterCombatActor(
@@ -399,7 +412,7 @@ describe('shared character combat contract', () => {
       state.log.some(
         (entry) =>
           entry.actionId === 'race:kong-golden-elixir-blessing' &&
-          entry.effectsApplied.includes('core:blessing'),
+          entry.effectsApplied.includes(`${actor.id}:core:blessing`),
       ),
     ).toBe(true);
     expect(finalActor.effects.some(({ id }) => id === 'core:charge')).toBe(true);

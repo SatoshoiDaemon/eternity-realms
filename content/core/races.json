@@ -11698,7 +11698,7 @@
       "Ira do Rei de Jade pune energia sagrada ou profana."
     ],
     "source": "Notion: Eternity Realms — Sistemas originais do RP (2026-11-08; atualização de Kitsune/2026-11-08)",
-    "adaptationNotes": "Texto canônico resumido; os efeitos marcados como incompletos ou ambíguos permanecem sem valores inventados. A adaptação mecânica aparece em combatTags, combatActions e activityBonuses. Ficha da raça exposta no perfil e mecânicas quantitativas implementadas em racialMechanics, combatTag e efeitos universais. Elixir Dourado dá imunidade a Veneno e, em acertos físicos, concede Pressa 1/1 e Carga 1/1; a Potência de Carga persiste enquanto Kong continuar acertando e pode ser gasta para Benção 4/1. Proteção 4/1 ao receber dano respeita a cadência de quatro turnos. Iluminação nos Olhos memoriza IDs de ações inimigas observadas durante o combate; ao receber a mesma ação novamente, aplica Pressa 4/1 antes da resolução para melhorar a reação e a evasão automáticas. A memória vale para a luta atual; o cânone não define retenção entre combates. A Tiara Dourada reage no encerramento de cada turno sem ação com dano e aplica Feridas Dolorosas 5/3 e Frágil 2/3, mesmo se nenhuma ação executável for selecionada. Ira do Rei de Jade aplica Confusão 6/6 e Frágil 4/3 quando Kong executa uma ação com dano de elemento holy ou profane, mesmo se o ataque errar; o status core:bronze-skin no Kong suprime esses efeitos. Buffs da categoria buff recebidos de outro ator têm sua duração reduzida pela metade; buffs próprios mantêm a duração. Clones de Fio invoca cópias com nome, espécie e tags do Kong, atributos físicos ×0,1 e um HP; qualquer ataque confirmado as dissipa. O cooldown configurável inicial de 20 segundos limita a cadência, não a quantidade total de clones. Troca com Clone consome seis Cargas e permuta as posições com uma cópia viva. Envelhecimento e doenças não possuem subsistema de atividade no idle; Tédio do Mais Forte e Passo das Nuvens ainda não foram adaptados.",
+    "adaptationNotes": "Texto canônico resumido; os efeitos marcados como incompletos ou ambíguos permanecem sem valores inventados. A adaptação mecânica aparece em combatTags, combatActions e activityBonuses. Ficha da raça exposta no perfil e mecânicas quantitativas implementadas em racialMechanics, combatTag e efeitos universais. Elixir Dourado dá imunidade a Veneno e, em acertos físicos, concede Pressa 1/1 e Carga 1/1; a Potência de Carga persiste enquanto Kong continuar acertando e pode ser gasta para Benção 4/1. Proteção 4/1 ao receber dano respeita a cadência de quatro turnos. Iluminação nos Olhos memoriza IDs de ações inimigas observadas durante o combate; ao receber a mesma ação novamente, aplica Pressa 4/1 antes da resolução para melhorar a reação e a evasão automáticas. A memória vale para a luta atual; o cânone não define retenção entre combates. A Tiara Dourada reage no encerramento de cada turno sem ação com dano e aplica Feridas Dolorosas 5/3 e Frágil 2/3, mesmo se nenhuma ação executável for selecionada. Ira do Rei de Jade aplica Confusão 6/6 e Frágil 4/3 quando Kong executa uma ação com dano de elemento holy ou profane, mesmo se o ataque errar; o status core:bronze-skin no Kong suprime esses efeitos. Buffs da categoria buff recebidos de outro ator têm sua duração reduzida pela metade; buffs próprios mantêm a duração. Clones de Fio invoca cópias com nome, espécie e tags do Kong, atributos físicos ×0,1 e um HP; qualquer ataque confirmado as dissipa. O cooldown configurável inicial de 20 segundos limita a cadência, não a quantidade total de clones. Troca com Clone consome seis Cargas e permuta as posições com uma cópia viva. Envelhecimento e doenças não possuem subsistema de atividade no idle; Tédio do Mais Forte resolve por último em empates de evento e bloqueia o Elixir contra alvos inferiores em nível e atributos; Passo das Nuvens convoca Nimbus e habilita voo.",
     "combatTags": [
       "base:fast",
       "base:regenerative",
@@ -11707,6 +11707,7 @@
       "race:kong-jade-wrath"
     ],
     "traversalCapabilities": ["flight"],
+    "combatOrder": "last",
     "racialMechanics": {
       "features": [
         {
@@ -11770,15 +11771,48 @@
       "id": "race:kong-golden-elixir",
       "name": "Elixir Dourado",
       "category": "behavior",
-      "description": "Acertos físicos concedem Pressa 1/1 e Carga 1/1; dano recebido concede Proteção 4/1 a cada quatro turnos.",
+      "description": "Acertos físicos concedem Pressa 1/1 e Carga 1/1; dano recebido concede Proteção 4/1 a cada quatro turnos. Tédio do Mais Forte suprime o Elixir contra adversários inferiores em nível e atributos.",
       "origin": "Notion: Sistemas originais do RP — Kong",
       "activationConditions": ["acerta ataque ou recebe dano"],
-      "eventsObserved": ["damage.dealt", "damage.received"],
+      "eventsObserved": ["damage.dealt", "damage.received", "action.used"],
       "modifiers": [
         {
           "id": "kong-haste-on-hit",
           "event": "damage.dealt",
           "conditions": [{ "path": "damage.channel", "op": "eq", "value": "physical" }],
+          "anyConditions": [
+            { "path": "defender.level", "op": "gte_field", "value": "attacker.level" },
+            {
+              "path": "defender.attributes.vigor",
+              "op": "gte_field",
+              "value": "attacker.attributes.vigor"
+            },
+            {
+              "path": "defender.attributes.resistance",
+              "op": "gte_field",
+              "value": "attacker.attributes.resistance"
+            },
+            {
+              "path": "defender.attributes.speed",
+              "op": "gte_field",
+              "value": "attacker.attributes.speed"
+            },
+            {
+              "path": "defender.attributes.dexterity",
+              "op": "gte_field",
+              "value": "attacker.attributes.dexterity"
+            },
+            {
+              "path": "defender.attributes.precision",
+              "op": "gte_field",
+              "value": "attacker.attributes.precision"
+            },
+            {
+              "path": "defender.attributes.strength",
+              "op": "gte_field",
+              "value": "attacker.attributes.strength"
+            }
+          ],
           "interactionId": "race:kong:haste",
           "potency": 1,
           "priority": 20,
@@ -11796,6 +11830,39 @@
           "id": "kong-protection-on-hit",
           "event": "damage.received",
           "conditions": [],
+          "anyConditions": [
+            { "path": "attacker.level", "op": "gte_field", "value": "defender.level" },
+            {
+              "path": "attacker.attributes.vigor",
+              "op": "gte_field",
+              "value": "defender.attributes.vigor"
+            },
+            {
+              "path": "attacker.attributes.resistance",
+              "op": "gte_field",
+              "value": "defender.attributes.resistance"
+            },
+            {
+              "path": "attacker.attributes.speed",
+              "op": "gte_field",
+              "value": "defender.attributes.speed"
+            },
+            {
+              "path": "attacker.attributes.dexterity",
+              "op": "gte_field",
+              "value": "defender.attributes.dexterity"
+            },
+            {
+              "path": "attacker.attributes.precision",
+              "op": "gte_field",
+              "value": "defender.attributes.precision"
+            },
+            {
+              "path": "attacker.attributes.strength",
+              "op": "gte_field",
+              "value": "defender.attributes.strength"
+            }
+          ],
           "interactionId": "race:kong:protection",
           "potency": 1,
           "priority": 20,
@@ -11814,6 +11881,39 @@
           "id": "kong-charge-on-physical-hit",
           "event": "damage.dealt",
           "conditions": [{ "path": "damage.channel", "op": "eq", "value": "physical" }],
+          "anyConditions": [
+            { "path": "defender.level", "op": "gte_field", "value": "attacker.level" },
+            {
+              "path": "defender.attributes.vigor",
+              "op": "gte_field",
+              "value": "attacker.attributes.vigor"
+            },
+            {
+              "path": "defender.attributes.resistance",
+              "op": "gte_field",
+              "value": "attacker.attributes.resistance"
+            },
+            {
+              "path": "defender.attributes.speed",
+              "op": "gte_field",
+              "value": "attacker.attributes.speed"
+            },
+            {
+              "path": "defender.attributes.dexterity",
+              "op": "gte_field",
+              "value": "attacker.attributes.dexterity"
+            },
+            {
+              "path": "defender.attributes.precision",
+              "op": "gte_field",
+              "value": "attacker.attributes.precision"
+            },
+            {
+              "path": "defender.attributes.strength",
+              "op": "gte_field",
+              "value": "attacker.attributes.strength"
+            }
+          ],
           "interactionId": "race:kong:charge",
           "potency": 1,
           "priority": 21,
@@ -11824,6 +11924,20 @@
               "potencyPerTrigger": 1,
               "sourcePath": "actor.id"
             }
+          }
+        },
+        {
+          "id": "kong-blessing-on-eligible-action",
+          "event": "action.used",
+          "conditions": [
+            { "path": "action.id", "op": "eq", "value": "race:kong-golden-elixir-blessing" }
+          ],
+          "interactionId": "race:kong:blessing",
+          "potency": 1,
+          "priority": 22,
+          "effect": {
+            "type": "on_self_effect",
+            "value": { "id": "core:blessing", "category": "buff", "potency": 4, "counter": 1 }
           }
         }
       ],
@@ -11842,7 +11956,7 @@
         "name": "Elixir Dourado: Benção",
         "origin": { "kind": "race", "id": "kong" },
         "kind": "support",
-        "target": "self",
+        "target": "enemy",
         "intervalMs": 1000,
         "accuracy": 1,
         "properties": ["racial", "requires-charge-4"],
@@ -11850,7 +11964,39 @@
           { "path": "actor.effects.core:charge.potency", "operator": "gte", "value": 4 },
           { "path": "actor.effects", "operator": "not_includes_id", "value": "core:blessing" }
         ],
-        "effects": [{ "id": "core:blessing", "category": "buff", "potency": 4, "counter": 1 }]
+        "requirementsAny": [
+          { "path": "target.level", "operator": "gte_field", "value": "actor.level" },
+          {
+            "path": "target.attributes.vigor",
+            "operator": "gte_field",
+            "value": "actor.attributes.vigor"
+          },
+          {
+            "path": "target.attributes.resistance",
+            "operator": "gte_field",
+            "value": "actor.attributes.resistance"
+          },
+          {
+            "path": "target.attributes.speed",
+            "operator": "gte_field",
+            "value": "actor.attributes.speed"
+          },
+          {
+            "path": "target.attributes.dexterity",
+            "operator": "gte_field",
+            "value": "actor.attributes.dexterity"
+          },
+          {
+            "path": "target.attributes.precision",
+            "operator": "gte_field",
+            "value": "actor.attributes.precision"
+          },
+          {
+            "path": "target.attributes.strength",
+            "operator": "gte_field",
+            "value": "actor.attributes.strength"
+          }
+        ]
       },
       {
         "id": "race:kong-wire-clones",

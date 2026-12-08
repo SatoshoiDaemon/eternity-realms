@@ -150,6 +150,8 @@ function cloneActor(actor: CombatActor): CombatActor {
       ...action,
       origin: action.origin && { ...action.origin },
       properties: action.properties && [...action.properties],
+      requirements: action.requirements?.map((condition) => ({ ...condition })),
+      requirementsAny: action.requirementsAny?.map((condition) => ({ ...condition })),
       damage: action.damage && {
         ...action.damage,
         properties: [...action.damage.properties],
@@ -1287,6 +1289,10 @@ function targetFor(
         (action.requirements ?? []).every((condition) =>
           comparePolicyCondition(condition, conditionContext(actor, candidate, actors, action)),
         ) &&
+        (action.requirementsAny === undefined ||
+          action.requirementsAny.some((condition) =>
+            comparePolicyCondition(condition, conditionContext(actor, candidate, actors, action)),
+          )) &&
         (allies ||
           action.damage ||
           isTargetBlocked(candidate, action, actor, tagRegistry, environment).length === 0) &&
@@ -1805,7 +1811,11 @@ function actionAvailable(
     (action.kind !== 'mount' || actor.mount === undefined) &&
     (action.requirements ?? []).every((condition) =>
       comparePolicyCondition(condition, conditionContext(actor, target, actors, action)),
-    )
+    ) &&
+    (action.requirementsAny === undefined ||
+      action.requirementsAny.some((condition) =>
+        comparePolicyCondition(condition, conditionContext(actor, target, actors, action)),
+      ))
   );
 }
 
@@ -7547,7 +7557,10 @@ export function advanceCombat(state: CombatState, untilMs: number): CombatState 
     const actor = next.actors
       .filter((candidate) => candidate.state === 'alive' && candidate.nextEventAt <= untilMs)
       .sort(
-        (left, right) => left.nextEventAt - right.nextEventAt || left.id.localeCompare(right.id),
+        (left, right) =>
+          left.nextEventAt - right.nextEventAt ||
+          Number(left.combatOrder === 'last') - Number(right.combatOrder === 'last') ||
+          left.id.localeCompare(right.id),
       )[0];
     const statusAt = nextStatusTickAt(next);
     if (

@@ -360,6 +360,25 @@ describe('declarative content registry', () => {
     }
   });
 
+  it('validates the Kong last-order rule and compound Elixir strength gates', () => {
+    const kong = loadOfficialContent().races.get('kong')!;
+    const blessing = kong.combatActions!.find(
+      ({ id }) => id === 'race:kong-golden-elixir-blessing',
+    )!;
+
+    expect(kong.combatOrder).toBe('last');
+    expect(blessing.requirementsAny).toHaveLength(7);
+    expect(RaceSchema.safeParse(kong).success).toBe(true);
+    expect(
+      RaceSchema.safeParse({
+        ...kong,
+        combatActions: kong.combatActions!.map((action) =>
+          action.id === blessing.id ? { ...action, requirementsAny: [] } : action,
+        ),
+      }).success,
+    ).toBe(false);
+  });
+
   it('validates mod-declared authored combat action fields before runtime use', () => {
     const mutant = loadOfficialContent().races.get('mutant')!;
     const action = mutant.combatActions!.find(({ id }) => id === 'race:mutant-gene-x')!;

@@ -196,6 +196,7 @@ const combatActionSchema = z
     cooldownMs: z.number().int().nonnegative().safe().optional(),
     requiredLevel: z.number().int().positive().safe().optional(),
     requirements: z.array(combatConditionSchema).optional(),
+    requirementsAny: z.array(combatConditionSchema).min(1).optional(),
     inheritBasicAttack: z.boolean().optional(),
     masteryFromElementPath: id.optional(),
     damage: damageSchema.optional(),
@@ -401,6 +402,7 @@ const enemySchema = z
     lootTableId: id.optional(),
     experience: z.number().int().nonnegative().safe(),
     level: z.number().int().positive().safe().optional(),
+    combatOrder: z.enum(['default', 'last']).optional(),
     massKg: z.number().finite().nonnegative().safe().optional(),
     attributes: z
       .object({
@@ -1057,6 +1059,7 @@ export const RaceSchema = z
     advantages: z.array(z.string()).optional(),
     disadvantages: z.array(z.string()).optional(),
     combatTags: z.array(id).optional(),
+    combatOrder: z.enum(['default', 'last']).optional(),
     traversalCapabilities: z.array(id).optional(),
     combatTag: racialCombatTagSchema.optional(),
     combatActions: z.array(combatActionSchema).optional(),

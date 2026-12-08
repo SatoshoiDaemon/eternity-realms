@@ -253,6 +253,11 @@ describe('Eternity Realms navigation and play flow', () => {
     expect(
       screen.getByText(/Nimbus voadora, que acompanha Kong com velocidade quatro vezes maior/i),
     ).toBeInTheDocument();
+    expect(
+      screen.getAllByText(
+        /Tédio do Mais Forte age por último e bloqueia o Elixir contra oponentes mais fracos/i,
+      ),
+    ).toHaveLength(2);
     expect(screen.getByText('Voo')).toBeInTheDocument();
   });
 
