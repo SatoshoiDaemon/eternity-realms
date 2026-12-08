@@ -294,7 +294,7 @@
       "Checkpoint Submundo e Pavor (07/12/2026): CI aprovado no run 47727645537; Android aprovado no run 47727645547 e APK debug publicado no artefato 16020870023 (10.648.513 bytes compactados; SHA-256 e0aa1bbc69c6d216f1087e06f6a35a3f99534f06e28294629e8bb283b812865b; disponível até 21/12/2026).",
       "O motor de combate debita custos de status declarados em ações e aplica multiplicadores de dano por caminho energético antes dos modificadores de estado e da defesa.",
       "`racialMechanics.techniqueLibrary` e `learnedEnergyTechniqueIds` generalizam aprendizado semanal de técnicas energéticas para raças e mods, com disponibilidade automática no combate.",
-      "Consumos parciais, trocas, decaimentos e modificações de status agora mantêm Potência e contribuições por fonte consistentes; snapshots de combate antigos são reconciliados ao iniciar ou retomar o combate, preservando reações de remoção somente quando o status desaparece por completo."
+      "Consumos parciais, trocas, decaimentos e modificações de status agora mantêm Potência e contribuições por fonte consistentes; snapshots de combate antigos são reconciliados ao iniciar ou retomar o combate, preservando reações de remoção somente quando o status desaparece por completo. CI aprovado em https://github.com/SatoshoiDaemon/eternity-realms/actions/runs/48077408928; Android aprovado e APK debug publicado no artefato 16174936637 (10.719.712 bytes compactados, SHA-256 3be685eb10a6ef3885df45fa570331897d1b43fe38acdfd9edef2457a38681d1, disponível até 22/12/2026)."
     ],
     "removed": [],
     "technical": [
