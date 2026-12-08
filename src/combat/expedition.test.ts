@@ -99,7 +99,7 @@ describe('expedition combat integration', () => {
         {
           ...strike,
           id: 'test:triton-freshwater-victory',
-          damage: { ...strike.damage!, amount: 1_000_000 },
+          damage: { ...strike.damage!, amount: 1_000_000, element: 'water' },
         },
       ],
     };
@@ -123,6 +123,12 @@ describe('expedition combat integration', () => {
           actorId === triton.id && effectsApplied.includes(`${triton.id}:core:confusion`),
       ),
     ).toBe(true);
+    expect(
+      combat.log.filter(
+        ({ actorId, effectsApplied }) =>
+          actorId === triton.id && effectsApplied.includes('core:haste'),
+      ),
+    ).toHaveLength(2);
   });
 
   it('runs Tuba-tubarão in the submerged Riptide wreck expedition', () => {

@@ -998,3 +998,11 @@ Consumos parciais alteram o status existente e não emitem `status.removed`; qua
 - O jogo não possui medidor de oxigênio ou regra canônica de sufocamento. Em vez de inventar um cronômetro ou dano, a capacidade habilita a atividade cujo ambiente exige respiração subaquática. A regra usa o gate universal de travessia e permanece extensível a futuras raças, formas e energias.
 - Testes verificam a capacidade da raça, a tradução para interface, o bloqueio de personagens humanos e a entrada do Tritão pela fila de sessões offline.
 - Registro correspondente no Notion: [Respiração subaquática do Tritão](https://app.notion.com/p/43040b2cc8878167b81fc178042d5930).
+
+## Tuba-tubarão em ambientes de natação — 08/12/2026
+
+- A ficha concede Pressa 5/1 “ao nadar” e +2 Potência de Pressa ao primeiro ataque na água que cause dano, uma vez por luta. O jogo representa água doce da travessia de Dross por `environment.condition = freshwater` e a incursão submersa de Riptide por `underwater`; ambos são ambientes aquáticos existentes e alcançáveis.
+- Tuba-tubarão agora usa `anyConditions` para atuar nos dois ambientes, tanto em `combat.start` quanto em `damage.dealt`. A Pressa 5 persiste durante a luta, e apenas o primeiro ataque de Água que causa dano adiciona +2; `maxUsesPerCombat` continua aplicado pelo motor universal.
+- Não foi criado um simulador de natação fora de combate. O benefício é executável nas atividades oficiais que põem o Tritão na água e entra na simulação comum online/offline; a ficha e os ambientes existentes comunicam a condição.
+- Testes cobrem os dois ambientes no combate e a interação com a travessia oficial de Dross, incluindo o acerto de Água e a limpeza dos efeitos no encerramento da luta.
+- Fonte canônica: [Sistemas originais do RP — Tritões](https://app.notion.com/p/41240b2cc887814fa8f6e5c75c191289). Decisão registrada no Notion: [Tuba-tubarão durante natação em Dross e Riptide](https://app.notion.com/p/43040b2cc8878136b307db8a19483c4e).

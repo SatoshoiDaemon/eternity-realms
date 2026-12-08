@@ -4555,7 +4555,7 @@
       "Terrenos de montanha/fortaleza e ações de estilo rígido causam 1,5× dano"
     ],
     "source": "Notion: Eternity Realms — Sistemas originais do RP (2026-11-08; atualização de Kitsune/2026-11-08)",
-    "adaptationNotes": "Ficha e ações raciais são visíveis na ficha do personagem e usam combate automático. Tuba-tubarão concede Pressa 5/1 ao Tritão durante toda luta submersa e acrescenta +2 Potência de Pressa ao primeiro dano causado por ataque de Água, uma vez por combate; a persistência de combate adapta o benefício enquanto estiver nadando e a quantidade de usos segue a única ativação descrita. Peixe Fora d'Água dobra Potência e Duração de Queimadura recebida em ambientes com condition desert; Queimadura é o status de fogo registrado no catálogo, e a regra pode incluir outros status de fogo quando forem registrados. Necessidade de Ritmo dobra a Duração recebida de Atordoamento, Congelamento, Lentidão, Paralisia, Terror e Hipotermia quando aplicados por outra entidade; Enraizamento não tem contador de Duração canônico e não é alterado. Como adaptação inicial, ambientes `mountain` e `fortress` e ataques com propriedade `rigid-style` causam dano ×1,5 ao Tritão, usando a efetividade canônica de +50%; Caelum e Vaeloria contêm terrenos oficiais desses tipos. Barganha concede Pressa 2/1 aos aliados no início de qualquer combate. O Karatê dos Homens-Peixe sempre usa Água em qualquer caminho energético; com 6 Cargas, o Golpe de Maré recebe prioridade e substitui os efeitos base. A Lentidão conserva o limite global de Potência 9 declarado no catálogo de status, inclusive quando a técnica declara Potência 12 ou 24. Em água doce, Confusão começa em Potência 1 no primeiro fim de turno e acumula +1 por fim de turno enquanto durar o combate; ela é persistente apenas dentro do combate e removida na saída. O Canto da Sereia foi adaptado para personagens Tritões com identidade de gênero Mulher: cada acerto confirmado de `water-martial-art` concede 1 Carga com Duração inicial configurável de 99 turnos, sem teto de Potência e com decaimento universal normal. A habilidade automática gasta 4 Cargas, escolhe alvos sem Charme, aplica Charme 20/4 e concede Frágil 7/1 somente quando Charme é aplicado com sucesso; Golpe de Maré conserva prioridade com 6 Cargas. Identidade ausente em saves antigos equivale a Não informado.",
+    "adaptationNotes": "Ficha e ações raciais são visíveis na ficha do personagem e usam combate automático. Tuba-tubarão concede Pressa 5/1 ao Tritão em combates de natação representados por `underwater` ou `freshwater` e acrescenta +2 Potência de Pressa ao primeiro dano de Água em qualquer um desses ambientes, uma vez por luta; o efeito persiste apenas durante o combate. Peixe Fora d'Água dobra Potência e Duração de Queimadura recebida em ambientes com condition desert; Queimadura é o status de fogo registrado no catálogo, e a regra pode incluir outros status de fogo quando forem registrados. Necessidade de Ritmo dobra a Duração recebida de Atordoamento, Congelamento, Lentidão, Paralisia, Terror e Hipotermia quando aplicados por outra entidade; Enraizamento não tem contador de Duração canônico e não é alterado. Como adaptação inicial, ambientes `mountain` e `fortress` e ataques com propriedade `rigid-style` causam dano ×1,5 ao Tritão, usando a efetividade canônica de +50%; Caelum e Vaeloria contêm terrenos oficiais desses tipos. Barganha concede Pressa 2/1 aos aliados no início de qualquer combate. O Karatê dos Homens-Peixe sempre usa Água em qualquer caminho energético; com 6 Cargas, o Golpe de Maré recebe prioridade e substitui os efeitos base. A Lentidão conserva o limite global de Potência 9 declarado no catálogo de status, inclusive quando a técnica declara Potência 12 ou 24. Em água doce, Confusão começa em Potência 1 no primeiro fim de turno e acumula +1 por fim de turno enquanto durar o combate; ela é persistente apenas dentro do combate e removida na saída. O Canto da Sereia foi adaptado para personagens Tritões com identidade de gênero Mulher: cada acerto confirmado de `water-martial-art` concede 1 Carga com Duração inicial configurável de 99 turnos, sem teto de Potência e com decaimento universal normal. A habilidade automática gasta 4 Cargas, escolhe alvos sem Charme, aplica Charme 20/4 e concede Frágil 7/1 somente quando Charme é aplicado com sucesso; Golpe de Maré conserva prioridade com 6 Cargas. Identidade ausente em saves antigos equivale a Não informado.",
     "combatTags": ["base:aquatic"],
     "traversalCapabilities": ["underwater-breathing"],
     "racialMechanics": {
@@ -4563,7 +4563,7 @@
         {
           "id": "advantage-1",
           "name": "Tuba-tubarão",
-          "description": "Respira indefinidamente debaixo d'água. Durante combates submersos, mantém Pressa 5/1; o primeiro acerto de Água aumenta Pressa em +2 Potência uma vez por luta."
+          "description": "Respira indefinidamente debaixo d'água. Ao nadar em ambientes `underwater` ou `freshwater`, mantém Pressa 5/1; o primeiro ataque de Água que causa dano aumenta Pressa em +2 Potência uma vez por luta."
         },
         {
           "id": "advantage-2",
@@ -4643,11 +4643,11 @@
       "id": "race:triton-aquatic-bargain",
       "name": "Tuba-tubarão e Barganha",
       "category": "behavior",
-      "description": "Tuba-tubarão concede Pressa contínua em combates submersos e reforça o primeiro acerto de Água; Barganha concede Pressa aos aliados no início do combate; acertos do Karatê geram Carga para Golpe de Maré e Canto da Sereia.",
+      "description": "Tuba-tubarão concede Pressa ao nadar em `underwater` ou `freshwater` e reforça o primeiro acerto de Água nesses ambientes; Barganha concede Pressa aos aliados no início do combate; acertos do Karatê geram Carga para Golpe de Maré e Canto da Sereia.",
       "origin": "Notion: Sistemas originais do RP — Tritões",
       "activationConditions": [
-        "Tuba-tubarão: combate submerso",
-        "Tuba-tubarão: primeiro acerto de Água, uma vez por luta",
+        "Tuba-tubarão: natação em ambiente underwater ou freshwater",
+        "Tuba-tubarão: primeiro acerto que cause dano de Água em ambiente underwater ou freshwater, uma vez por luta",
         "Karatê dos Homens-Peixe: cada ataque corporal acertado, desde que não sofra dano antes do próximo acerto",
         "Karatê dos Homens-Peixe: cada acerto concede 1 Carga, que decai normalmente ao fim do turno",
         "Canto da Sereia: identidade de gênero Mulher e pelo menos 4 Cargas; consome 4 Cargas",
@@ -4672,11 +4672,17 @@
         {
           "id": "triton-underwater-haste",
           "event": "combat.start",
-          "conditions": [
+          "conditions": [],
+          "anyConditions": [
             {
               "path": "environment.condition",
               "op": "eq",
               "value": "underwater"
+            },
+            {
+              "path": "environment.condition",
+              "op": "eq",
+              "value": "freshwater"
             }
           ],
           "interactionId": "race:triton:underwater-haste",
@@ -4702,14 +4708,21 @@
           "event": "damage.dealt",
           "conditions": [
             {
+              "path": "damage.element",
+              "op": "eq",
+              "value": "water"
+            }
+          ],
+          "anyConditions": [
+            {
               "path": "environment.condition",
               "op": "eq",
               "value": "underwater"
             },
             {
-              "path": "damage.element",
+              "path": "environment.condition",
               "op": "eq",
-              "value": "water"
+              "value": "freshwater"
             }
           ],
           "interactionId": "race:triton:underwater-water-attack-haste",
@@ -5140,11 +5153,11 @@
         },
         {
           "id": "aquatic-haste",
-          "counterplay": "Tuba-tubarão só se ativa em combate submerso; Barganha funciona em qualquer ambiente."
+          "counterplay": "Tuba-tubarão ativa em ambientes underwater e freshwater, que representam natação nas atividades existentes; Barganha funciona em qualquer ambiente."
         },
         {
           "id": "underwater-water-attack-haste",
-          "counterplay": "O primeiro ataque elemental de Água que causa dano em uma luta submersa concede +2 Potência de Pressa, uma única vez por combate."
+          "counterplay": "O primeiro ataque elemental de Água que causa dano durante natação em underwater ou freshwater concede +2 Potência de Pressa, uma única vez por combate."
         },
         {
           "id": "freshwater-confusion",
