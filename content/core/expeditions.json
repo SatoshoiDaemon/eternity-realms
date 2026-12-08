@@ -1335,14 +1335,14 @@
     "id": "core:p4-riptide-dungeon-3",
     "kind": "expedition",
     "name": "Riptide: masmorra regional",
-    "description": "Dungeon em Riptide com encontros, risco, ambiente e loot regional próprios.",
+    "description": "Dungeon submersa nos naufrágios de Riptide; os combates ocorrem debaixo d'água.",
     "activityKind": "dungeon",
     "spawnIntervalMs": 60000,
     "deathRewardRetention": 0.25,
     "environment": {
       "regionId": "riptide",
       "type": "island",
-      "condition": "tropical",
+      "condition": "underwater",
       "hazard": "storm-tide",
       "timeOfDay": "day",
       "elementOpposites": {

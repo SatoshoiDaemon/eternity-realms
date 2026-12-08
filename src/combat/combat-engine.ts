@@ -4382,6 +4382,7 @@ function processDamageReactions(
       'damage.dealt',
       {
         damage: action.damage,
+        environment: state.environment,
         attacker: attackerContext,
         defender: actorView(defender, state.actors),
         action,

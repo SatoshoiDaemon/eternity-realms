@@ -125,6 +125,45 @@ describe('expedition combat integration', () => {
     ).toBe(true);
   });
 
+  it('runs Tuba-tubarão in the submerged Riptide wreck expedition', () => {
+    const tritonTag = officialContent.races.get('triton')!.combatTag!.id;
+    const triton: CombatActor = {
+      ...player,
+      id: 'player:underwater-triton',
+      name: 'Underwater Triton',
+      tags: [tritonTag],
+      hp: { current: 1_000_000, maximum: 1_000_000 },
+      attributes: { ...player.attributes, speed: 1_000, strength: 1_000 },
+      actions: [
+        {
+          ...strike,
+          id: 'test:triton-underwater-strike',
+          damage: { ...strike.damage!, amount: 1_000_000, element: 'water' },
+        },
+      ],
+    };
+    const result = simulateExpedition({
+      sessionId: 'triton-riptide-underwater',
+      player: triton,
+      expedition: officialContent.expeditions.get('core:p4-riptide-dungeon-3')!,
+      enemies: [...officialContent.enemies.values()],
+      lootTables: [...officialContent.lootTables.values()],
+      durationMs: 1,
+      seed: 921,
+      tagRegistry: [...officialContent.enemyTags.values()],
+      statusRegistry: [...officialContent.effects.values()] as unknown as CombatStatusDefinition[],
+    });
+    const combat = result.combats[0]!;
+
+    expect(combat.environment.condition).toBe('underwater');
+    expect(
+      combat.log.some(
+        ({ actorId, effectsApplied }) =>
+          actorId === triton.id && effectsApplied.includes(`${triton.id}:core:haste`),
+      ),
+    ).toBe(true);
+  });
+
   it('shuts down a configured Warforged after losing more than 80% of maximum HP in one fight', () => {
     const overloadAttack: CombatAction = {
       id: 'test:warforged-overload',

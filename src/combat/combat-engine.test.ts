@@ -3596,7 +3596,13 @@ describe('deterministic event combat', () => {
 
     const underwater = initialize('underwater');
     expect(underwater.actors.find(({ id }) => id === 'a-triton')?.effects).toContainEqual(
-      expect.objectContaining({ id: 'core:haste', potency: 5, counter: 1 }),
+      expect.objectContaining({
+        id: 'core:haste',
+        potency: 5,
+        counter: 0,
+        persistent: true,
+        combatOnly: true,
+      }),
     );
     expect(underwater.actors.find(({ id }) => id === 'b-ally')?.effects).toContainEqual(
       expect.objectContaining({ id: 'core:haste', potency: 2, counter: 1 }),
@@ -3641,6 +3647,55 @@ describe('deterministic event combat', () => {
     const tritonAfterSeveralTurns = laterTurn.actors.find(({ id }) => id === 'a-triton')!;
     expect(tritonAfterSeveralTurns.effects.find(({ id }) => id === 'core:confusion')?.potency).toBe(
       tritonAfterSeveralTurns.actionsTaken,
+    );
+  });
+
+  it('keeps Tuba-tubarão Haste active and adds its one-use water strike bonus', () => {
+    const content = loadOfficialContent();
+    const triton = content.races.get('triton')!;
+    const waterStrike: CombatAction = {
+      ...strike,
+      id: 'test:triton-water-strike',
+      damage: { ...strike.damage!, amount: 1, element: 'water' },
+    };
+    const state = createCombatState(
+      'triton-underwater-haste',
+      [
+        actor('a-triton', 'party', {
+          tags: [triton.combatTag!.id],
+          actions: [waterStrike],
+          actionPriority: [waterStrike.id],
+        }),
+        actor('z-target', 'enemy', {
+          hp: { current: 1_000, maximum: 1_000 },
+          actions: [],
+        }),
+      ],
+      920,
+      { condition: 'underwater' },
+      [...content.enemyTags.values()],
+      [...content.effects.values()],
+    );
+    const swimmer = state.actors.find(({ id }) => id === 'a-triton')!;
+    expect(swimmer.effects).toContainEqual(
+      expect.objectContaining({
+        id: 'core:haste',
+        potency: 5,
+        persistent: true,
+        combatOnly: true,
+      }),
+    );
+
+    const firstHit = advanceCombat(state, 0);
+    expect(firstHit.actors.find(({ id }) => id === 'a-triton')?.effects).toContainEqual(
+      expect.objectContaining({ id: 'core:haste', potency: 7, persistent: true }),
+    );
+
+    const laterTurns = advanceCombat(firstHit, 10_000);
+    const swimmerAfterRepeatedAttacks = laterTurns.actors.find(({ id }) => id === 'a-triton')!;
+    expect(swimmerAfterRepeatedAttacks.actionsTaken).toBeGreaterThan(1);
+    expect(swimmerAfterRepeatedAttacks.effects.find(({ id }) => id === 'core:haste')?.potency).toBe(
+      7,
     );
   });
 
