@@ -981,3 +981,10 @@ Consumos parciais alteram o status existente e não emitem `status.removed`; qua
 - A partir do nível 100, o Tritão pode escolher uma única língua registrada que ainda não compreenda e fale. A escolha concede compreensão e fala, persiste na extensão `tritonAdditionalLanguage` e permanece fixa; não há regra canônica para trocar o aprendizado.
 - O jogo ainda não tinha diálogos oficiais. Foram adicionados dois estudos em Caelum, um Draconiano e outro Demoníaco, para que as exceções e a escolha tenham consequência jogável. Nível, ciclo de cinco minutos, 45 XP e 4 Fragmentos são valores iniciais configuráveis.
 - Testes cobrem exceções, desbloqueio por nível, escolha única, save, interface e bloqueio/liberação das atividades.
+
+## Sequência de golpes do Karatê dos Homens-Peixe — 08/12/2026
+
+- A ficha concede +1 Potência a Aumento de Ataque e Aumento de Defesa por acerto do Karatê dos Homens-Peixe, com teto explícito 99/99. O benefício usa o evento universal `attack.landed`, filtrado pela propriedade reutilizável `water-martial-art`.
+- Dano real recebido remove os dois acúmulos por `damage.received`; ataques errados e golpes comuns não os aumentam. Um acerto mitigado até zero não conta como dano sofrido e preserva a sequência.
+- A adaptação mantém cada buff por até 99 turnos, conforme o limite canônico, e deixa a regra de ataque acessível a conteúdo/mod que reutilize a propriedade. O combate executa ambos os eventos no pipeline padrão usado por expedições e sessões offline.
+- Testes comportamentais verificam dois acertos consecutivos, teto de Potência 99, erro, ataque comum, remoção por dano e preservação sob mitigação total.

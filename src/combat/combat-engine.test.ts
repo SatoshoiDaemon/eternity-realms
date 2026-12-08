@@ -3576,6 +3576,110 @@ describe('deterministic event combat', () => {
     );
   });
 
+  it('builds Fish-Man Karate attack and defense stacks while unhurt, then resets them on damage', () => {
+    const content = loadOfficialContent();
+    const triton = content.races.get('triton')!;
+    const kata = triton.combatActions!.find(({ id }) => id === 'race:triton-fish-karate')!;
+    const tag = triton.combatTag!.id;
+    const create = (
+      id: string,
+      enemyNextEventAt = Number.POSITIVE_INFINITY,
+      tritonOverrides: Partial<CombatActor> = {},
+    ) =>
+      createCombatState(
+        id,
+        [
+          actor('a-triton-flow', 'party', {
+            tags: [tag],
+            actions: [kata],
+            actionPriority: [kata.id],
+            ...tritonOverrides,
+          }),
+          actor('z-flow-target', 'enemy', {
+            hp: { current: 1_000, maximum: 1_000 },
+            actions: enemyNextEventAt < Number.POSITIVE_INFINITY ? [strike] : [],
+            actionPriority: enemyNextEventAt < Number.POSITIVE_INFINITY ? [strike.id] : [],
+            nextEventAt: enemyNextEventAt,
+          }),
+        ],
+        47,
+        {},
+        [...content.enemyTags.values()],
+        [...content.effects.values()],
+      );
+
+    const firstHit = advanceCombat(create('triton-unhurt-first-hit'), 0);
+    expect(firstHit.actors.find(({ id }) => id === 'a-triton-flow')?.effects).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: 'core:attack-increase', potency: 1 }),
+        expect.objectContaining({ id: 'core:defense-increase', potency: 1 }),
+      ]),
+    );
+
+    const secondHit = advanceCombat(firstHit, 1_300);
+    expect(secondHit.actors.find(({ id }) => id === 'a-triton-flow')?.effects).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: 'core:attack-increase', potency: 2 }),
+        expect.objectContaining({ id: 'core:defense-increase', potency: 2 }),
+      ]),
+    );
+
+    const capped = advanceCombat(
+      create('triton-unhurt-stacks-cap', Number.POSITIVE_INFINITY, {
+        effects: [
+          { id: 'core:attack-increase', category: 'buff', potency: 98, counter: 99 },
+          { id: 'core:defense-increase', category: 'buff', potency: 98, counter: 99 },
+        ],
+      }),
+      0,
+    );
+    expect(capped.actors.find(({ id }) => id === 'a-triton-flow')?.effects).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: 'core:attack-increase', potency: 99 }),
+        expect.objectContaining({ id: 'core:defense-increase', potency: 99 }),
+      ]),
+    );
+
+    const miss = advanceCombat(
+      create('triton-unhurt-missed-strike', Number.POSITIVE_INFINITY, {
+        actions: [{ ...kata, accuracy: 0 }],
+      }),
+      0,
+    );
+    expect(miss.actors.find(({ id }) => id === 'a-triton-flow')?.effects).toEqual([]);
+
+    const ordinaryStrike = advanceCombat(
+      create('triton-unhurt-ordinary-strike', Number.POSITIVE_INFINITY, {
+        actions: [strike],
+        actionPriority: [strike.id],
+      }),
+      0,
+    );
+    expect(ordinaryStrike.actors.find(({ id }) => id === 'a-triton-flow')?.effects).toEqual([]);
+
+    const exposed = advanceCombat(create('triton-hit-breaks-flow', 500), 0);
+    const struck = advanceCombat(exposed, 500);
+    expect(struck.actors.find(({ id }) => id === 'a-triton-flow')?.effects).not.toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: 'core:attack-increase' }),
+        expect.objectContaining({ id: 'core:defense-increase' }),
+      ]),
+    );
+
+    const unhurtByNoDamage = advanceCombat(
+      create('triton-no-damage-keeps-flow', 500, {
+        mitigation: { physical: 0.999, magical: 0.999 },
+      }),
+      500,
+    );
+    expect(unhurtByNoDamage.actors.find(({ id }) => id === 'a-triton-flow')?.effects).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: 'core:attack-increase', potency: 1 }),
+        expect.objectContaining({ id: 'core:defense-increase', potency: 1 }),
+      ]),
+    );
+  });
+
   it('applies Triton bargain and swimming haste separately, plus desert status penalties', () => {
     const content = loadOfficialContent();
     const triton = content.races.get('triton')!;

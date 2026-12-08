@@ -6301,6 +6301,15 @@ function resolveDamageAction(
   entry.resourceChanges.push(...resourceChanges);
   entry.effectsApplied.push(...environmentalTags);
   runEffects(state, actor, target, action, entry);
+  const landedReactions = runTagStatusReactions(
+    state,
+    actor,
+    target,
+    resolvingAction,
+    'attack.landed',
+  );
+  entry.effectsApplied.push(...landedReactions.applied);
+  entry.tagInteractions.push(...interactionLogs(landedReactions.rules));
   if (action.movement) {
     const movement = applyMovement(state, actor, target, action.movement);
     entry.message += ` ${movement.message}`;
