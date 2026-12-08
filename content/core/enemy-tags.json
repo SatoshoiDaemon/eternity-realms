@@ -807,6 +807,50 @@
     "properties": ["racial", "draconic"]
   },
   {
+    "id": "base:bleeding-crown",
+    "category": "anatomy",
+    "name": "Coroa que Sangra",
+    "description": "Ao receber dano superior a 120% do HP máximo, o Dragão recebe Proteção 7/1 e Sangramento 10/4.",
+    "origin": "base",
+    "activationConditions": ["O dano recebido excede 120% do HP máximo do Dragão."],
+    "eventsObserved": ["damage.received"],
+    "modifiers": [
+      {
+        "id": "dragon-bleeding-crown-extreme-damage",
+        "event": "damage.received",
+        "conditions": [{ "path": "damageRatio", "op": "gt", "value": 1.2 }],
+        "interactionId": "dragon-bleeding-crown",
+        "potency": 1,
+        "priority": 20,
+        "effect": {
+          "type": "on_self_effects",
+          "value": [
+            {
+              "id": "core:protection",
+              "category": "buff",
+              "potency": 7,
+              "counter": 1
+            },
+            {
+              "id": "core:bleeding",
+              "category": "dot",
+              "potency": 10,
+              "counter": 4
+            }
+          ]
+        }
+      }
+    ],
+    "interactions": [
+      {
+        "id": "dragon-bleeding-crown",
+        "counterplay": "O efeito exige que um único golpe cause estritamente mais de 120% do HP máximo do Dragão."
+      }
+    ],
+    "requirements": [],
+    "properties": ["racial", "draconic"]
+  },
+  {
     "id": "base:beast",
     "category": "nature",
     "name": "Bestial",

@@ -789,3 +789,9 @@ O jogo ainda não possui diálogos nem ações sociais que usem linguagem. Para 
 
 - Receber dano ativa `core:defense-increase` 3/1, no máximo uma vez a cada quatro turnos próprios. Como o texto canônico não limita a proteção à Forma Completa, a reação funciona em qualquer forma do Dragão.
 - A tag de capacidade `base:imperial-scales` compartilha o cooldown universal do motor de eventos; outros conteúdos podem reutilizá-la sem identificar a raça Dragão no núcleo.
+
+## Decisão executada — Coroa que Sangra (08/12/2026)
+
+- A reação compara o dano final após os estágios de dano, estado e defesa do pipeline com 120% do HP máximo; o texto canônico não fixa o estágio de comparação. A fronteira é estrita: exatamente 120% não ativa, dano maior ativa.
+- Um golpe qualificado aplica `core:protection` 7/1 e `core:bleeding` 10/4 por operações reutilizáveis da tag `base:bleeding-crown`. O Coração da Besta do próprio Dragão reduz a Duração do Sangramento para 2 pela regra racial universal de dano periódico.
+- A adaptação mantém a escala de redução de dano já canônica em Proteção (10% por Potência), sem introduzir um novo efeito de status nem uma condição especial do Dragão no núcleo.

@@ -81,11 +81,11 @@ function matchingContext(conditions: TagCondition[]): Record<string, unknown> {
 const registry = loadTagRegistry(BASE_ENEMY_TAGS);
 
 describe('data driven enemy tags', () => {
-  it('loads the complete namespaced 74 tag core registry including declarative markers', () => {
-    expect(registry).toHaveLength(74);
+  it('loads the complete namespaced 75 tag core registry including declarative markers', () => {
+    expect(registry).toHaveLength(75);
     expect(registry.every((tag) => tag.id.includes(':'))).toBe(true);
     expect(registry.find(({ id }) => id === 'base:malignant')?.modifiers).toEqual([]);
-    expect(new Set(registry.map((tag) => tag.id)).size).toBe(74);
+    expect(new Set(registry.map((tag) => tag.id)).size).toBe(75);
     expect(registry.find(({ id }) => id === 'base:divine')?.properties).toContain('divine-source');
     expect(registry.find(({ id }) => id === 'base:profane')?.properties).toContain(
       'profane-source',

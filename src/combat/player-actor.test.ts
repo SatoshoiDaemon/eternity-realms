@@ -1460,6 +1460,75 @@ describe('shared character combat contract', () => {
     );
   });
 
+  it.each([
+    { attackDamage: 49, damageAfterMitigation: 36, expected: false },
+    { attackDamage: 50, damageAfterMitigation: 37, expected: true },
+  ])(
+    'activates the Dragon Bleeding Crown only above 120% of its maximum HP ($attackDamage attack damage)',
+    ({ attackDamage, damageAfterMitigation, expected }) => {
+      const dragonRace = content.races.get('dragon')!;
+      const dragon = createCharacterCombatActor(
+        { ...character(), id: 'dragon-bleeding-crown', raceId: 'dragon' },
+        content.items,
+        defaults,
+        [],
+        dragonRace,
+        content.systems,
+        [...content.energies.values()],
+      );
+      dragon.actions = [];
+      dragon.actionPriority = [];
+      dragon.nextEventAt = 10_000;
+      const impact: CombatAction = {
+        id: 'test:dragon-bleeding-crown-impact',
+        name: 'Impact',
+        kind: 'attack',
+        target: 'enemy',
+        intervalMs: 1_000,
+        accuracy: 1,
+        damage: {
+          amount: attackDamage,
+          channel: 'physical',
+          subtype: 'crushing',
+          properties: [],
+          origin: { kind: 'ability', id: 'test:dragon-bleeding-crown-impact' },
+        },
+      };
+      const attacker = targetDummy('z-bleeding-crown-attacker', impact);
+      attacker.side = 'enemy';
+      const result = advanceCombat(
+        createCombatState(
+          'dragon-bleeding-crown',
+          [attacker, dragon],
+          500,
+          {},
+          [...content.enemyTags.values()],
+          [...content.effects.values()] as unknown as CombatStatusDefinition[],
+        ),
+        500,
+      );
+      const protectedDragon = result.actors.find(({ id }) => id === dragon.id)!;
+      expect(
+        result.log.find(({ actorId, damageFinal }) => actorId === attacker.id && damageFinal > 0)
+          ?.damageFinal,
+      ).toBe(damageAfterMitigation);
+      const protection = protectedDragon.effects.find(({ id }) => id === 'core:protection');
+      const bleeding = protectedDragon.effects.find(({ id }) => id === 'core:bleeding');
+
+      expect(Boolean(protection && bleeding)).toBe(expected);
+      if (expected) {
+        expect(protection).toMatchObject({ potency: 7, counter: 1 });
+        expect(bleeding).toMatchObject({ potency: 10, counter: 2 });
+        expect(content.enemyTags.get('base:bleeding-crown')?.modifiers[0]?.effect).toMatchObject({
+          type: 'on_self_effects',
+          value: expect.arrayContaining([
+            expect.objectContaining({ id: 'core:bleeding', potency: 10, counter: 4 }),
+          ]),
+        });
+      }
+    },
+  );
+
   it('prevents a Ghost from equipping corporeal weapons and armor while keeping compatible accessories', () => {
     const ghost = content.races.get('ghost')!;
     const ghostCharacter = {
