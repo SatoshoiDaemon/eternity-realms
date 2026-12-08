@@ -19,6 +19,12 @@ import {
 import { getProdigyBenefits } from './prodigies';
 import { getRacialTalentBonuses } from './racial-talents';
 import { reconcileRacialNeeds, satisfyRacialNeed } from './racial-needs';
+import {
+  getRacialRestCombatConfiguration,
+  reconcileRacialRest,
+  recordRacialRestCombats,
+  satisfyRacialRest,
+} from './racial-rest';
 import { isCharacterProgressionLocked, reconcileSacrificialWishes } from './sacrificial-wishes';
 import { loadControlledCombatants } from './controlled-entities';
 import type { CombatAction, CombatStatusDefinition } from '../combat/types';
@@ -427,6 +433,7 @@ export function reconcileSessions(
   if (race) {
     reconciledCharacter = reconcileSacrificialWishes(reconciledCharacter, race, now);
     reconciledCharacter = reconcileRacialNeeds(reconciledCharacter, race, now);
+    reconciledCharacter = reconcileRacialRest(reconciledCharacter, race, now);
   }
   let next =
     reconciledCharacter === state.character ? state : { ...state, character: reconciledCharacter };
@@ -547,6 +554,7 @@ export function reconcileSessions(
           enemyBanishments: next.enemyBanishments,
           racialCombatShutdown: content.races.get(character.raceId)?.racialMechanics
             ?.combatShutdown,
+          racialRestPenalty: race ? getRacialRestCombatConfiguration(character, race) : undefined,
         })
       : undefined;
     const withLoot = simulation
@@ -686,6 +694,32 @@ export function reconcileSessions(
       activity.fragmentReward ?? 0,
       session.id,
     );
+    const restRace = content.races.get(currencyUpdate.character.raceId);
+    const afterRacialRestCombats =
+      simulation && restRace
+        ? recordRacialRestCombats(currencyUpdate.character, restRace, simulation.racialRestCombats)
+        : currencyUpdate.character;
+    const restUpdate = restRace
+      ? satisfyRacialRest(
+          afterRacialRestCombats,
+          restRace,
+          activity.id,
+          session.durationMs,
+          completedAt,
+        )
+      : { character: afterRacialRestCombats, satisfied: false };
+    const characterAfterRacialRest = restUpdate.character;
+    const racialRestEvents: DomainEvent[] =
+      restUpdate.satisfied && restRace?.racialMechanics?.restNeed
+        ? [
+            {
+              id: `${session.id}:racial.rest.satisfied:${restRace.racialMechanics.restNeed.id}`,
+              type: 'racial.rest.satisfied',
+              occurredAt: completedAt,
+              needId: restRace.racialMechanics.restNeed.id,
+            },
+          ]
+        : [];
     const destinationRegionId = activity.regionId;
     const firstCombatTime = simulation?.combats[0]?.worldTimeStartMs ?? session.startedAt;
     const travelRace = content.races.get(character.raceId);
@@ -698,12 +732,12 @@ export function reconcileSessions(
     const characterAfterTeleport =
       usesTeleportMask && destinationRegionId && travelRace
         ? consumeRacialTeleportDestinationMask(
-            currencyUpdate.character,
+            characterAfterRacialRest,
             travelRace,
             destinationRegionId,
             firstCombatTime,
           )
-        : currencyUpdate.character;
+        : characterAfterRacialRest;
     const previouslyUnlocked = new Set(
       Array.isArray(character.extensions.unlockedRegions)
         ? character.extensions.unlockedRegions.filter((id): id is string => typeof id === 'string')
@@ -788,6 +822,7 @@ export function reconcileSessions(
       ...eventTime(combatEnergyRewardEvents, completedAt),
       ...eventTime(devouringEvents, completedAt),
       ...devouringNeedsEvents,
+      ...racialRestEvents,
       ...eventTime(skillUpdate.events, completedAt),
       ...eventTime(trainingUpdate.events, completedAt),
       ...eventTime(withExperience.events, completedAt),

@@ -1215,5 +1215,13 @@
     "description": "Recolhe alimento mágico no Bandobosque por meio de portal Yordle.",
     "experience": 0,
     "items": [{ "itemId": "yordle-purple-food", "quantity": 1 }]
+  },
+  {
+    "id": "reward:doll-rest",
+    "kind": "reward",
+    "name": "Repouso reparador",
+    "description": "Pausa de três horas para zerar o desgaste de combate do Boneco.",
+    "experience": 0,
+    "items": []
   }
 ]

@@ -20,6 +20,19 @@ import { learnAdditionalRacialLanguage } from './racial-languages';
 const content = loadOfficialContent();
 
 describe('activity and region progression access', () => {
+  it('makes the Doll rest activity available only to its declared race', () => {
+    const activity = content.activities.get('activity:doll-rest')!;
+    const doll = { ...createTestState().character!, raceId: 'doll' };
+    const human = createTestState().character!;
+
+    expect(activity.requiredRaceId).toBe('doll');
+    expect(getActivityAccessError(doll, activity, content)).toBeUndefined();
+    expect(getActivityAccessError(human, activity, content)).toBe('Activity requires race Boneco.');
+    expect(
+      getActivityAccessError(human, { ...activity, requiredRaceId: 'missing-race' }, content),
+    ).toBe('Activity requires race missing-race.');
+  });
+
   it('blocks Warforged activities while the saved shutdown deadline is in the future', () => {
     const warforged = {
       ...createTestState().character!,

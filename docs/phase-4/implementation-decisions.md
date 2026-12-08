@@ -1025,3 +1025,13 @@ Consumos parciais alteram o status existente e não emitem `status.removed`; qua
 - `CombatEnvironment.elements` é validado pelo schema de expedições e clonado na criação e continuação do combate. Como as sessões offline executam o mesmo motor, a regra e o campo ambiental são persistidos nos registros da expedição.
 - A ficha racial expõe o bônus. Testes cobrem todas as quatro escolhas, divergência de elemento, mudança de dano, ficha e uma expedição offline real.
 - Fonte canônica: [Sistemas originais do RP — Fadas](https://app.notion.com/p/41240b2cc887814fa8f6e5c75c191289).
+
+## Necessidade de repouso do Boneco — 08/12/2026
+
+- **Escopo:** executar a necessidade de descanso do Boneco na rotina offline, sem marcar a raça inteira como concluída.
+- **Regra adaptada:** mais de quatro dias desde o último repouso habilitam o desgaste no próximo combate. Cada combate elegível reaplica `core:fragile` 1/1 e `core:attack-reduction` 5/1; a Potência aumenta por combate concluído e fica registrada em `Character.extensions.racialRestNeeds` até o repouso.
+- **Leitura na ficha:** antes da primeira luta pós-prazo, mostrar o estágio que será aplicado no próximo combate; depois de cada luta, mostrar a Potência acumulada que será aplicada na seguinte. Isso evita descrever um efeito pendente como se já estivesse ativo fora de combate.
+- **Recuperação:** `activity:doll-rest` é uma atividade declarativa exclusiva do Boneco. Sua duração canônica inicial configurável é três horas; só a conclusão com duração igual ou maior que o requisito zera a contagem. O seletor preenche 180 minutos ao escolher essa atividade.
+- **Reconcile e saves:** saves sem histórico inicializam o relógio no primeiro reconcile para evitar desgaste retroativo. O prazo é estritamente maior que quatro dias. A contagem sobrevive a round-trip do save e é incrementada pelo número real de combates resolvidos numa sessão offline.
+- **Arquitetura:** `racialMechanics.restNeed` declara IDs, prazo, atividade, recuperação e status. O registry valida atividade racial e efeitos registrados; o activity gate, o simulador de expedições e a ficha racial consomem os mesmos dados genéricos.
+- **Fonte:** [Sistemas originais do RP — Bonecos](https://app.notion.com/p/41240b2cc887814fa8f6e5c75c191289). Reconstrução corporal e transplante de coração continuam pendentes.

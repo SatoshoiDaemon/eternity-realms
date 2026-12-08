@@ -19,6 +19,7 @@ import { getSkillAndTechniqueRequirementMultiplier } from '../domain/character-r
 import { getAuraBenefits, getAvailableEnergyTechniques } from '../domain/energy-progression';
 import { getProdigyBenefits } from '../domain/prodigies';
 import { getRacialNeedPenalties, getRacialNeedStatusEffects } from '../domain/racial-needs';
+import { getRacialRestStatusEffects } from '../domain/racial-rest';
 import { getRacialTalentBonuses } from '../domain/racial-talents';
 import { getRacialCombatActionPriority } from '../domain/racial-action-priority';
 import { resolveAuthoredCombatAction } from '../domain/combat-action-authoring';
@@ -710,6 +711,7 @@ export function createCharacterCombatActor(
         ...(race?.combatStartEffects ?? []),
         ...(race ? getHeightScaledEffects(character, race) : []),
         ...(race ? getRacialNeedStatusEffects(character, race) : []),
+        ...(race ? getRacialRestStatusEffects(character, race) : []),
         ...(race
           ? getRacialPermanentEffects(character, race).filter(
               (effect) => !suppressedRacialPowers.has(effect.id),

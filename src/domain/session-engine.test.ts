@@ -26,6 +26,7 @@ import { createSaveFile, parseSaveFile } from '../persistence/save-format';
 import { consumeItem } from './item-use';
 import { getBiologicalAgeYears, initializeBiologicalAge } from './biological-age';
 import { learnAdditionalRacialLanguage } from './racial-languages';
+import { getRacialRestState } from './racial-rest';
 
 describe('universal timed session engine', () => {
   it('charges Elemental Mana spells twice during an urban offline expedition', () => {
@@ -3699,5 +3700,143 @@ describe('universal timed session engine', () => {
     expect(() => reconcileSessions(overflowStarted, 10, overflowContent)).toThrow(
       'Activity output exceeds the safe integer range for iron-ore.',
     );
+  });
+
+  it('accumulates Doll combat fatigue offline, persists it, and clears it only after a full rest', () => {
+    const official = loadOfficialContent();
+    const activity = official.activities.get('lost-foundry')!;
+    const baseExpedition = official.expeditions.get(activity.expeditionId!)!;
+    const baseEnemy = official.enemies.get(baseExpedition.encounters[0]!.enemyId)!;
+    const enemy = {
+      ...baseEnemy,
+      id: 'test:doll-rest-enemy',
+      name: 'Rest Test Dummy',
+      tags: ['base:construct'],
+      hp: { current: 1, maximum: 1 },
+      tenacity: { current: 0, maximum: 0 },
+      attributes: { ...baseEnemy.attributes, speed: 1 },
+      actions: [],
+      actionPriority: [],
+      lootTableId: undefined,
+      experience: 0,
+    };
+    const expedition = {
+      ...baseExpedition,
+      id: 'test:doll-rest-expedition',
+      spawnIntervalMs: 60_000,
+      encounters: [{ id: 'rest-dummy', enemyId: enemy.id, weight: 1 }],
+    };
+    const combatActivity = { ...activity, expeditionId: expedition.id };
+    const content = {
+      ...official,
+      activities: new Map(official.activities).set(activity.id, combatActivity),
+      expeditions: new Map(official.expeditions).set(expedition.id, expedition),
+      enemies: new Map(official.enemies).set(enemy.id, enemy),
+    };
+    const doll = official.races.get('doll')!;
+    const restNeed = doll.racialMechanics!.restNeed!;
+    const initial = createTestState();
+    initial.character = {
+      ...initial.character!,
+      raceId: doll.id,
+      attributes: {
+        physical: {
+          vigor: 100,
+          resistance: 100,
+          speed: 100,
+          dexterity: 100,
+          precision: 100,
+          strength: 100,
+        },
+        energetic: {},
+      },
+    };
+    const atRestStart = reconcileSessions(initial, 0, content);
+    const started = enqueueSession(
+      atRestStart,
+      { id: 'doll-fatigue-expedition', activityId: activity.id, durationMs: 300_000 },
+      content,
+      5 * 86_400_000,
+    );
+    const completedAt = 5 * 86_400_000 + 300_000;
+    const fatigued = reconcileSessions(started, completedAt, content);
+    const storedFatigue = getRacialRestState(fatigued.character!, doll)!;
+    const reopenedFatigue = parseSaveFile(
+      createSaveFile(fatigued, {
+        applicationVersion: '0.1.0',
+        databaseVersion: 2,
+        exportedAt: completedAt,
+        modDependencies: [],
+      }),
+    ).gameState;
+
+    expect(fatigued.sessions[0]?.status).toBe('completed');
+    expect(fatigued.combatRecords?.[0]?.combats.length).toBeGreaterThan(1);
+    expect(storedFatigue.combatsSinceRest).toBe(fatigued.combatRecords?.[0]?.combats.length);
+    expect(getRacialRestState(reopenedFatigue.character!, doll)).toEqual(storedFatigue);
+
+    const shortRestStarted = enqueueSession(
+      fatigued,
+      {
+        id: 'doll-short-rest',
+        activityId: restNeed.activityId,
+        durationMs: restNeed.recoveryDurationMs - 1,
+      },
+      content,
+      completedAt,
+    );
+    const shortRestCompletedAt = completedAt + restNeed.recoveryDurationMs - 1;
+    const stillFatigued = reconcileSessions(shortRestStarted, shortRestCompletedAt, content);
+    expect(getRacialRestState(stillFatigued.character!, doll)?.combatsSinceRest).toBe(
+      storedFatigue.combatsSinceRest,
+    );
+
+    const fullRestStarted = enqueueSession(
+      stillFatigued,
+      {
+        id: 'doll-full-rest',
+        activityId: restNeed.activityId,
+        durationMs: restNeed.recoveryDurationMs,
+      },
+      content,
+      shortRestCompletedAt,
+    );
+    const fullyRested = reconcileSessions(
+      fullRestStarted,
+      shortRestCompletedAt + restNeed.recoveryDurationMs,
+      content,
+    );
+
+    expect(getRacialRestState(fullyRested.character!, doll)).toEqual({
+      restedAt: shortRestCompletedAt + restNeed.recoveryDurationMs,
+      observedAt: shortRestCompletedAt + restNeed.recoveryDurationMs,
+      combatsSinceRest: 0,
+    });
+    expect(fullyRested.events.map(({ type }) => type)).toContain('racial.rest.satisfied');
+  }, 30_000);
+
+  it('reconciles expedition sessions safely when a legacy save references an unknown race', () => {
+    const official = loadOfficialContent();
+    const expeditionId = official.expeditions.keys().next().value as string;
+    const activity = {
+      ...official.activities.get('mining')!,
+      id: 'test:unknown-race-expedition',
+      expeditionId,
+    };
+    const content = {
+      ...official,
+      activities: new Map(official.activities).set(activity.id, activity),
+      races: new Map([...official.races].filter(([raceId]) => raceId !== 'human')),
+    };
+    const started = enqueueSession(
+      createTestState(),
+      { id: 'unknown-race-expedition', activityId: activity.id, durationMs: 1 },
+      content,
+      0,
+    );
+    const completed = reconcileSessions(started, 1, content);
+
+    expect(completed.sessions[0]?.status).toBe('completed');
+    expect(completed.combatRecords?.[0]?.combats.length).toBeGreaterThan(0);
   });
 });

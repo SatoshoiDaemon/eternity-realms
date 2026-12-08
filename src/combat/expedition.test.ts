@@ -1359,6 +1359,82 @@ describe('expedition combat integration', () => {
     ).toThrow('Expedition world time exceeds the safe integer range.');
   });
 
+  it('applies cumulative racial rest penalties to every post-grace offline encounter', () => {
+    const heavyPlayer = {
+      ...player,
+      actions: [{ ...strike, damage: { ...strike.damage!, amount: 1_000 } }],
+      effects: [
+        { id: 'core:fragile', category: 'debuff', potency: 99, counter: 1 },
+        { id: 'core:haste', category: 'buff', potency: 1, counter: 1 },
+      ],
+    };
+    const result = simulateExpedition({
+      sessionId: 'doll-rest-fatigue',
+      player: heavyPlayer,
+      expedition: { ...expedition, spawnIntervalMs: 60_000 },
+      enemies: [{ ...enemy, hp: { current: 50, maximum: 50 }, actions: [] }],
+      lootTables,
+      durationMs: 120_000,
+      seed: 34,
+      statusRegistry: [...officialContent.effects.values()],
+      worldTimeStartMs: 5 * 86_400_000,
+      racialRestPenalty: {
+        afterWorldTimeMs: 4 * 86_400_000,
+        previousCombats: 2,
+        penaltyEffects: [
+          { id: 'core:fragile', category: 'debuff', potency: 0, counter: 0 },
+          { id: 'core:attack-reduction', category: 'debuff', potency: 5, counter: 1 },
+        ],
+      },
+    });
+    const attackPenalties = result.combats.map(
+      (combat) =>
+        combat.log
+          .find((entry) => entry.actorId === player.id && entry.actionId === strike.id)
+          ?.modifiers.find(({ id }) => id === 'status-outgoing-damage')?.value,
+    );
+
+    expect(result.combats).toHaveLength(2);
+    expect(result.racialRestCombats).toBe(2);
+    expect(attackPenalties).toEqual([-150, -200]);
+  });
+
+  it('validates racial rest simulation configuration and preserves the grace period', () => {
+    const input = {
+      sessionId: 'doll-rest-validation',
+      player,
+      expedition,
+      enemies: [enemy],
+      lootTables,
+      durationMs: 1,
+      seed: 35,
+    };
+    const validPenalty = {
+      afterWorldTimeMs: 4 * 86_400_000,
+      previousCombats: 0,
+      penaltyEffects: [{ id: 'core:fragile', category: 'debuff', potency: 1, counter: 1 }],
+    };
+
+    for (const racialRestPenalty of [
+      { ...validPenalty, afterWorldTimeMs: Number.NaN },
+      { ...validPenalty, afterWorldTimeMs: -1 },
+      { ...validPenalty, previousCombats: Number.NaN },
+      { ...validPenalty, previousCombats: -1 },
+      { ...validPenalty, penaltyEffects: [] },
+    ]) {
+      expect(() => simulateExpedition({ ...input, racialRestPenalty })).toThrow(
+        'Racial rest penalty must contain a valid deadline, count, and effects.',
+      );
+    }
+
+    const beforeDeadline = simulateExpedition({
+      ...input,
+      worldTimeStartMs: 0,
+      racialRestPenalty: validPenalty,
+    });
+    expect(beforeDeadline.racialRestCombats).toBe(0);
+  });
+
   it('runs the Kitsune charge and will-o-wisp loop inside expedition combat', () => {
     const kitsune = createCharacterCombatActor(
       {

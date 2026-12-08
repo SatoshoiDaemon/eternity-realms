@@ -10,6 +10,7 @@ import { loadControlledCombatants } from '../domain/controlled-entities';
 import { normalizeTrueName } from '../domain/racial-true-names';
 import type { CombatActor, CombatEnvironment, CombatState, CombatStatusDefinition } from './types';
 import type { RacialCombatShutdownConfig } from '../domain/racial-combat-shutdown';
+import type { RacialRestCombatConfiguration } from '../domain/racial-rest';
 
 export interface EnemyDefinition extends Omit<
   CombatActor,
@@ -61,6 +62,8 @@ export interface ExpeditionSimulationInput {
     RacialCombatShutdownConfig,
     'extensionKey' | 'damageLossRatio' | 'durationMs'
   >;
+  /** Generic race-declared fatigue accumulated after its grace deadline, one stack per fight. */
+  racialRestPenalty?: RacialRestCombatConfiguration;
 }
 
 export interface ExpeditionSimulationResult {
@@ -80,6 +83,7 @@ export interface ExpeditionSimulationResult {
     sourceEnemyId: string;
   }>;
   satisfiedRacialNeeds: string[];
+  racialRestCombats: number;
   racialCombatShutdown?: { extensionKey: string; untilMs: number };
 }
 
@@ -157,6 +161,16 @@ function validateInput(input: ExpeditionSimulationInput): void {
       input.racialCombatShutdown.durationMs <= 0)
   ) {
     throw new Error('Racial combat shutdown must contain a valid key, ratio, and duration.');
+  }
+  if (
+    input.racialRestPenalty &&
+    (!Number.isSafeInteger(input.racialRestPenalty.afterWorldTimeMs) ||
+      input.racialRestPenalty.afterWorldTimeMs < 0 ||
+      !Number.isSafeInteger(input.racialRestPenalty.previousCombats) ||
+      input.racialRestPenalty.previousCombats < 0 ||
+      input.racialRestPenalty.penaltyEffects.length === 0)
+  ) {
+    throw new Error('Racial rest penalty must contain a valid deadline, count, and effects.');
   }
   if (
     !Number.isSafeInteger(input.expedition.spawnIntervalMs) ||
@@ -305,11 +319,15 @@ export function simulateExpedition(input: ExpeditionSimulationInput): Expedition
       ([, expiresAt]) => expiresAt > worldTimeStartMs,
     ),
   );
+  const racialRestEffectIds = new Set(
+    input.racialRestPenalty?.penaltyEffects.map(({ id }) => id) ?? [],
+  );
   const playerTemplate: CombatActor = {
     ...input.player,
     hp: { ...input.player.hp },
     tenacity: { ...input.player.tenacity },
     energy: { ...input.player.energy },
+    effects: input.player.effects.filter((effect) => !racialRestEffectIds.has(effect.id)),
   };
   let controlledEntities = loadControlledCombatants(input.controlledEntities);
   let player: CombatActor = { ...playerTemplate, side: 'party', state: 'ready', nextEventAt: 0 };
@@ -329,6 +347,7 @@ export function simulateExpedition(input: ExpeditionSimulationInput): Expedition
   const combats: CombatState[] = [];
   let racialCombatShutdown: ExpeditionSimulationResult['racialCombatShutdown'];
   let pendingRacialCombatShutdown: ExpeditionSimulationResult['racialCombatShutdown'];
+  let racialRestCombats = 0;
 
   while (elapsed < input.durationMs) {
     const worldTimeNow = worldTimeStartMs + elapsed;
@@ -350,6 +369,22 @@ export function simulateExpedition(input: ExpeditionSimulationInput): Expedition
     const enemy = enemies.get(entry.enemyId)!;
     const count = entry.count ?? 1;
     const encounterId = `${input.sessionId}:combat:${combats.length + 1}`;
+    if (input.racialRestPenalty && worldTimeNow > input.racialRestPenalty.afterWorldTimeMs) {
+      const potencyMultiplier = input.racialRestPenalty.previousCombats + racialRestCombats + 1;
+      player = {
+        ...player,
+        effects: [
+          ...player.effects.filter((effect) => !racialRestEffectIds.has(effect.id)),
+          ...input.racialRestPenalty.penaltyEffects.map((effect) => ({
+            ...effect,
+            potency: (effect.potency || 1) * potencyMultiplier,
+            counter: effect.counter || 1,
+            source: effect.source ?? { kind: 'race', id: input.player.speciesId },
+          })),
+        ],
+      };
+      racialRestCombats += 1;
+    }
     const actors = [
       player,
       ...controlledEntities.map((ally, index) => ({
@@ -510,6 +545,7 @@ export function simulateExpedition(input: ExpeditionSimulationInput): Expedition
     virtualDurationMs: elapsed,
     harvestedAttributes,
     satisfiedRacialNeeds: [...satisfiedRacialNeeds].sort(),
+    racialRestCombats,
     ...(racialCombatShutdown ? { racialCombatShutdown } : {}),
     enemyBanishments: Object.fromEntries(
       Object.entries(enemyBanishments).filter(([, expiresAt]) => expiresAt > worldTimeEndMs),

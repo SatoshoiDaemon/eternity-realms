@@ -2070,6 +2070,104 @@ describe('Eternity Realms navigation and play flow', () => {
     ).toBe(true);
   });
 
+  it('shows Doll fatigue and offers its three-hour recovery session in the game interface', async () => {
+    const state = gameWithCharacter('Resting Doll');
+    state.character!.raceId = 'doll';
+    const { repository } = await mountApp({ state, content: loadOfficialContent() });
+    tab('Personagem');
+
+    const restHeading = screen.getByRole('heading', { name: 'Repouso e desgaste' });
+    const restPanel = restHeading.parentElement?.parentElement;
+    expect(restHeading).toBeInTheDocument();
+    expect(screen.getByText(/desgaste começa após 4 dias sem repouso/)).toBeInTheDocument();
+    expect(restPanel?.textContent).toContain('Repouso do Boneco restaura o Boneco após 3 horas');
+
+    tab('Atividades');
+    fireEvent.click(screen.getByRole('button', { name: 'Descanso' }));
+    expect(screen.getByRole('heading', { name: 'Repouso do Boneco' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('combobox', { name: /Selecionar atividade/ }));
+    fireEvent.click(screen.getByRole('option', { name: 'Repouso do Boneco' }));
+    expect((screen.getByLabelText('Duração em minutos') as HTMLInputElement).value).toBe('180');
+    fireEvent.click(screen.getByRole('button', { name: 'Ver detalhes' }));
+    const duration = screen.getByLabelText('Duração em minutos') as HTMLInputElement;
+    expect(duration.value).toBe('180');
+    fireEvent.click(screen.getByRole('button', { name: 'Adicionar sessão' }));
+
+    await waitFor(() => expect(repository.state?.queue).toContain('generated-id'));
+    expect(repository.state?.sessions.find(({ id }) => id === 'generated-id')?.durationMs).toBe(
+      10_800_000,
+    );
+  });
+
+  it('explains pending and accumulated Doll fatigue from mod-declared data', async () => {
+    const content = loadOfficialContent();
+    const doll = content.races.get('doll')!;
+    const restNeed = doll.racialMechanics!.restNeed!;
+    const modRace: RaceDefinition = {
+      ...doll,
+      racialMechanics: {
+        ...doll.racialMechanics!,
+        restNeed: {
+          ...restNeed,
+          id: 'mod:rest-need',
+          activityId: 'mod:rest-activity',
+          penaltyEffects: [{ id: 'mod:fatigue', category: 'debuff', potency: 0, counter: 0 }],
+        },
+      },
+    };
+    content.races.set(modRace.id, modRace);
+    const overdueAt = 5 * 86_400_000;
+    const accumulated = gameWithCharacter('Fatigued Doll');
+    accumulated.character!.raceId = 'doll';
+    accumulated.character!.extensions = {
+      ...accumulated.character!.extensions,
+      racialRestNeeds: {
+        'mod:rest-need': { restedAt: 0, observedAt: overdueAt, combatsSinceRest: 2 },
+      },
+    };
+    await mountApp({ state: accumulated, content, clock: () => overdueAt });
+    tab('Personagem');
+    expect(
+      screen.getByText(/Desgaste acumulado para o próximo combate: mod:fatigue 3\/1/),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/mod:rest-activity restaura o Boneco após 3 horas/),
+    ).toBeInTheDocument();
+
+    cleanup();
+    const pending = gameWithCharacter('Resting Doll');
+    pending.character!.raceId = 'doll';
+    pending.character!.extensions = {
+      ...pending.character!.extensions,
+      racialRestNeeds: {
+        'mod:rest-need': { restedAt: 0, observedAt: overdueAt, combatsSinceRest: 0 },
+      },
+    };
+    await mountApp({ state: pending, content, clock: () => overdueAt });
+    tab('Personagem');
+    const pendingPanel = screen.getByRole('heading', { name: 'Repouso e desgaste' }).parentElement
+      ?.parentElement;
+    expect(pendingPanel?.textContent).toContain(
+      'O próximo combate acrescenta o primeiro estágio de desgaste.',
+    );
+  });
+
+  it('explains that Doll rest tracking starts after a legacy content mismatch is reconciled', async () => {
+    const content = loadOfficialContent();
+    const doll = content.races.get('doll')!;
+    content.races.set('doll', { ...doll, id: 'mod:miskeyed-doll' });
+    const state = gameWithCharacter('Legacy Doll');
+    state.character!.raceId = 'doll';
+    await mountApp({ state, content });
+    tab('Personagem');
+
+    const restHeading = screen.getByRole('heading', { name: 'Repouso e desgaste' });
+    const restPanel = restHeading.parentElement?.parentElement;
+    expect(restPanel?.textContent).toContain(
+      'O acompanhamento do desgaste começará na próxima atualização do jogo.',
+    );
+  });
+
   it('lets the player prioritize Doll enchantments and saves the order for combat', async () => {
     const state = gameWithCharacter('Enchanter');
     state.character!.raceId = 'doll';
@@ -2864,6 +2962,12 @@ describe('Eternity Realms navigation and play flow', () => {
     ).toBeInTheDocument();
     tab('Atividades');
     expect(screen.getByRole('button', { name: 'Adicionar sessão' })).toBeDisabled();
+    fireEvent.click(screen.getByRole('combobox', { name: /Selecionar atividade/ }));
+    fireEvent.click(screen.getByRole('option', { name: 'Mining' }));
+    const miningCard = screen
+      .getByRole('heading', { name: 'Mining' })
+      .closest<HTMLElement>('.activity-card');
+    fireEvent.click(within(miningCard!).getByRole('button', { name: 'Ver detalhes' }));
 
     repository.failNext = true;
     vi.spyOn(repository, 'load').mockResolvedValue(null);

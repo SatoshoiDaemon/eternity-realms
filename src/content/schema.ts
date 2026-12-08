@@ -857,6 +857,23 @@ const racialCombatShutdownSchema = z.object({
   label: z.string().trim().min(1),
   description: z.string(),
 });
+const racialRestNeedSchema = z
+  .object({
+    id,
+    activityId: id,
+    graceDurationMs: z.number().int().nonnegative().safe(),
+    recoveryDurationMs: z.number().int().positive().safe(),
+    penaltyEffects: z.array(appliedEffectSchema).min(1),
+  })
+  .superRefine((need, context) => {
+    const effectIds = need.penaltyEffects.map(({ id: effectId }) => effectId);
+    if (new Set(effectIds).size !== effectIds.length) {
+      context.addIssue({
+        code: 'custom',
+        message: 'Racial rest penalty effect ids must be unique.',
+      });
+    }
+  });
 const racialMechanicsSchema = z.object({
   trueNameIdentity: z
     .object({
@@ -1004,6 +1021,7 @@ const racialMechanicsSchema = z.object({
       }),
     )
     .default([]),
+  restNeed: racialRestNeedSchema.optional(),
   attributeMilestones: z.array(racialAttributeMilestoneSchema).default([]),
   talentSlots: z.array(racialTalentSlotSchema).default([]),
   prodigyTalentSlot: racialTalentSlotSchema.optional(),
@@ -1163,6 +1181,7 @@ export const ActivitySchema = z
     kind: z.literal('activity'),
     rewardId: id,
     category: z.string().trim().min(1),
+    requiredRaceId: id.optional(),
     expeditionId: id.optional(),
     regionId: id.optional(),
     skillId: id.optional(),

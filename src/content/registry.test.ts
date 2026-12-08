@@ -2332,6 +2332,90 @@ describe('declarative content registry', () => {
     ).toThrow('Mission "bad-mission" references missing reward item "missing".');
   });
 
+  it('validates racial rest activity and status references', () => {
+    const restNeed = {
+      id: 'human-rest',
+      activityId: 'rest',
+      graceDurationMs: 0,
+      recoveryDurationMs: 1,
+      penaltyEffects: [{ id: 'focused', category: 'debuff' }],
+    };
+    const packWithRest = (options: {
+      activity?: boolean;
+      activityRace?: string;
+      effectId?: string;
+    }) => ({
+      manifest: { id: 'test.rest-registry', name: 'Rest registry', version: '1.0.0' },
+      records: [
+        ...testPack.records.map((record) =>
+          record.id === 'human'
+            ? {
+                ...record,
+                racialMechanics: {
+                  restNeed: {
+                    ...restNeed,
+                    penaltyEffects: [
+                      { ...restNeed.penaltyEffects[0], id: options.effectId ?? 'focused' },
+                    ],
+                  },
+                },
+              }
+            : record,
+        ),
+        ...(options.activity
+          ? [
+              {
+                id: 'rest',
+                kind: 'activity',
+                name: 'Rest',
+                description: '',
+                rewardId: 'mining-reward',
+                category: 'rest',
+                requiredRaceId: options.activityRace ?? 'human',
+              },
+            ]
+          : []),
+      ],
+    });
+
+    expect(() => loadContentPacks([packWithRest({})])).toThrow(
+      'Race "human" rest need references missing activity "rest".',
+    );
+    expect(() =>
+      loadContentPacks([packWithRest({ activity: true, activityRace: 'other' })]),
+    ).toThrow('Race "human" rest activity "rest" must require that race.');
+    expect(() =>
+      loadContentPacks([packWithRest({ activity: true, effectId: 'missing:status' })]),
+    ).toThrow('Race "human" rest need references missing status effect "missing:status".');
+    expect(() => loadContentPacks([packWithRest({ activity: true })])).toThrow(
+      'Race "human" rest need references missing status effect "focused".',
+    );
+    expect(() =>
+      loadContentPacks([
+        {
+          ...testPack,
+          records: testPack.records.map((record) =>
+            record.id === 'mining' ? { ...record, requiredRaceId: 'missing-race' } : record,
+          ),
+        },
+      ]),
+    ).toThrow('Activity "mining" references missing race "missing-race".');
+
+    const doll = loadOfficialContent().races.get('doll')!;
+    const declaredRest = doll.racialMechanics!.restNeed!;
+    const duplicateEffects = RaceSchema.safeParse({
+      ...doll,
+      racialMechanics: {
+        ...doll.racialMechanics,
+        restNeed: {
+          ...declaredRest,
+          penaltyEffects: [declaredRest.penaltyEffects[0], declaredRest.penaltyEffects[0]],
+        },
+      },
+    });
+    expect(duplicateEffects.success).toBe(false);
+  });
+
   it('rejects every unresolved region, activity, race, shop and implant reference', () => {
     const manifest = (id: string) => ({ id, name: 'Reference check', version: '1.0.0' });
     const baseActivity = testPack.records.find((record) => record.id === 'mining')!;

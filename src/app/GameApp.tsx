@@ -59,6 +59,7 @@ import {
   getRacialNeedPenalties,
   getRacialNeedStatusEffects,
 } from '../domain/racial-needs';
+import { getRacialRestState, getRacialRestStatusEffects } from '../domain/racial-rest';
 import {
   getLearnedAdditionalRacialLanguage,
   getLearnableAdditionalRacialLanguages,
@@ -258,6 +259,7 @@ const activityCategories = [
   },
   { id: 'profession', label: t('activity.category.profession'), values: ['profession', 'skill'] },
   { id: 'skills', label: t('activity.category.skills'), values: ['development'] },
+  { id: 'rest', label: t('activity.category.rest'), values: ['rest'] },
   { id: 'market', label: t('activity.category.market'), values: [] },
   { id: 'all', label: t('activity.category.all'), values: ['all'] },
 ] as const;
@@ -1391,7 +1393,15 @@ export function GameApp({
             : (options[0]?.id ?? '')
         }
         options={options.map((activity) => ({ value: activity.id, label: activity.name }))}
-        onChange={setActivityId}
+        onChange={(value) => {
+          setActivityId(value);
+          const restNeed = character
+            ? activeContent.races.get(character.raceId)?.racialMechanics?.restNeed
+            : undefined;
+          if (restNeed?.activityId === value) {
+            setDurationMinutes(String(Math.ceil(restNeed.recoveryDurationMs / 60_000)));
+          }
+        }}
       />
       <div className="session-form">
         <label>
@@ -1970,6 +1980,12 @@ export function GameApp({
                   onClick={() => {
                     setActivityDetailId(activity.id);
                     setActivityId(activity.id);
+                    const restNeed = character
+                      ? activeContent.races.get(character.raceId)?.racialMechanics?.restNeed
+                      : undefined;
+                    if (restNeed?.activityId === activity.id) {
+                      setDurationMinutes(String(Math.ceil(restNeed.recoveryDurationMs / 60_000)));
+                    }
                   }}
                   type="button"
                 >
@@ -2286,6 +2302,19 @@ export function GameApp({
     const racialNeedStatusEffects = activeRace
       ? getRacialNeedStatusEffects(character, activeRace)
       : [];
+    const racialRestNeed = activeRace?.racialMechanics?.restNeed;
+    const racialRestState = activeRace ? getRacialRestState(character, activeRace) : undefined;
+    const racialRestStatusEffects = activeRace
+      ? getRacialRestStatusEffects(character, activeRace)
+      : [];
+    const racialRestDeadline =
+      racialRestState && racialRestNeed
+        ? racialRestState.restedAt + racialRestNeed.graceDurationMs
+        : undefined;
+    const racialRestGracePassed =
+      racialRestState !== undefined &&
+      racialRestDeadline !== undefined &&
+      racialRestState.observedAt > racialRestDeadline;
     const racialAttributeChoices = activeRace
       ? getRacialAttributeChoices(character, activeRace)
       : [];
@@ -3084,6 +3113,36 @@ export function GameApp({
                       {activeRace.racialMechanics.organicDigestion.itemProperty}; cada unidade
                       restaura até {activeRace.racialMechanics.organicDigestion.hpPerItem} HP. Não
                       há necessidade de comida ou sono.
+                    </p>
+                  </div>
+                )}
+                {racialRestNeed && activeRace && (
+                  <div className="racial-trait-group">
+                    <h3>Repouso e desgaste</h3>
+                    {racialRestState ? (
+                      <p>
+                        {racialRestState.combatsSinceRest} combates acumulados desde o último
+                        repouso.{' '}
+                        {racialRestStatusEffects.length > 0 && racialRestState.combatsSinceRest > 0
+                          ? `Desgaste acumulado para o próximo combate: ${racialRestStatusEffects
+                              .map(
+                                (effect) =>
+                                  `${activeContent.effects.get(effect.id)?.name ?? effect.id} ${effect.potency}/${effect.counter}`,
+                              )
+                              .join(', ')}.`
+                          : racialRestGracePassed
+                            ? 'O próximo combate acrescenta o primeiro estágio de desgaste.'
+                            : `O desgaste começa após ${Math.ceil(racialRestNeed.graceDurationMs / 86_400_000)} dias sem repouso.`}
+                      </p>
+                    ) : (
+                      <p>O acompanhamento do desgaste começará na próxima atualização do jogo.</p>
+                    )}
+                    <p>
+                      {activeContent.activities.get(racialRestNeed.activityId)?.name ??
+                        racialRestNeed.activityId}{' '}
+                      restaura o Boneco após{' '}
+                      {Math.ceil(racialRestNeed.recoveryDurationMs / 3_600_000)} horas de descanso.
+                      A atividade fica disponível na categoria Descanso.
                     </p>
                   </div>
                 )}

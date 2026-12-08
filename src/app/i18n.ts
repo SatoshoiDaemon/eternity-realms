@@ -48,6 +48,7 @@ export const translations = {
   'activity.category.production': 'Produção',
   'activity.category.profession': 'Profissões',
   'activity.category.skills': 'Desenvolvimento de skills',
+  'activity.category.rest': 'Descanso',
   'activity.category.market': 'Mercado',
   'activity.category.all': 'Todas',
   'activity.duration': 'Duração em minutos',

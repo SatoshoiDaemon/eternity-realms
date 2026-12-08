@@ -1878,5 +1878,16 @@
     "traversalRequirements": { "allOf": ["bandobosque-portal"] },
     "cycleDurationMs": 300000,
     "source": "Adaptação jogável da magia de portal e da comida roxa da ficha canônica Yordle."
+  },
+  {
+    "id": "activity:doll-rest",
+    "kind": "activity",
+    "name": "Repouso do Boneco",
+    "description": "Interrompa as expedições por três horas para descarregar o desgaste acumulado. O Boneco não participa de combates durante o repouso.",
+    "category": "rest",
+    "rewardId": "reward:doll-rest",
+    "requiredRaceId": "doll",
+    "cycleDurationMs": 10800000,
+    "source": "Adaptação jogável da necessidade de repouso documentada na ficha canônica do Boneco."
   }
 ]

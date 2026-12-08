@@ -177,6 +177,7 @@ export type DomainEvent =
   | (EventBase & { type: 'status.applied'; statusId: string; sourceItemId: string })
   | (EventBase & { type: 'status.removed'; statusId: string; sourceItemId: string })
   | (EventBase & { type: 'racial.need.satisfied'; needId: string })
+  | (EventBase & { type: 'racial.rest.satisfied'; needId: string })
   | (EventBase & {
       type: 'implant.installed';
       implantId: string;

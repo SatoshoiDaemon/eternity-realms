@@ -263,6 +263,26 @@ export function loadContentPacks(inputs: unknown[]): ContentCatalog {
         }
       }
     }
+    const restNeed = race.racialMechanics?.restNeed;
+    if (restNeed) {
+      const activity = activityRecords.get(restNeed.activityId);
+      if (!activity) {
+        throw new Error(
+          `Race "${race.id}" rest need references missing activity "${restNeed.activityId}".`,
+        );
+      }
+      if (activity.requiredRaceId !== race.id) {
+        throw new Error(`Race "${race.id}" rest activity "${activity.id}" must require that race.`);
+      }
+      for (const penalty of restNeed.penaltyEffects) {
+        const definition = effectRecords.get(penalty.id);
+        if (!definition || definition.payload.system !== 'status-effect') {
+          throw new Error(
+            `Race "${race.id}" rest need references missing status effect "${penalty.id}".`,
+          );
+        }
+      }
+    }
   }
 
   for (const activity of activityRecords.values()) {
@@ -274,6 +294,11 @@ export function loadContentPacks(inputs: unknown[]): ContentCatalog {
     if (activity.expeditionId && !expeditions.has(activity.expeditionId)) {
       throw new Error(
         `Activity "${activity.id}" references missing expedition "${activity.expeditionId}".`,
+      );
+    }
+    if (activity.requiredRaceId && !races.has(activity.requiredRaceId)) {
+      throw new Error(
+        `Activity "${activity.id}" references missing race "${activity.requiredRaceId}".`,
       );
     }
     for (const languageId of [

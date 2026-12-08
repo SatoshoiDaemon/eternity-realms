@@ -93,6 +93,10 @@ export function getActivityAccessError(
   if (isCharacterDead(character)) {
     return 'A dead character cannot start or continue activities.';
   }
+  if (activity.requiredRaceId && character.raceId !== activity.requiredRaceId) {
+    const raceName = content.races.get(activity.requiredRaceId)?.name ?? activity.requiredRaceId;
+    return `Activity requires race ${raceName}.`;
+  }
   const race = content.races.get(character.raceId);
   const racialShutdown = race ? getActiveRacialCombatShutdown(character, race, now) : undefined;
   if (racialShutdown) {
