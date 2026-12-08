@@ -5,6 +5,10 @@ import { getSkillAndTechniqueRequirementMultiplier } from './character-requireme
 
 export type AuraEgoStyle = NonNullable<Character['energy']['auraEgoStyle']>;
 export type EnergyTechnique = NonNullable<EnergyDefinition['techniques']>[number];
+export interface EnergyTechniqueAvailabilityOptions {
+  /** Used only by declared learning methods that bypass the usual mastery method. */
+  bypassMasteryRequirements?: boolean;
+}
 export type AuraEgoEffect = NonNullable<Character['energy']['auraEgo']>['effects'][number];
 
 export interface AuraEgoManifestationInput {
@@ -215,6 +219,7 @@ export function getAvailableEnergyTechniques(
   definition: EnergyDefinition,
   systems: Map<string, SystemDefinition> = new Map(),
   unaffiliatedDefinition?: EnergyDefinition,
+  options: EnergyTechniqueAvailabilityOptions = {},
 ): EnergyTechnique[] {
   if (!definition.id.startsWith('energy:')) return [];
   const path = definition.id.slice('energy:'.length);
@@ -224,6 +229,12 @@ export function getAvailableEnergyTechniques(
   const realmRank = (realmId: string | undefined) =>
     definition.realms?.findIndex((candidate) => candidate.id === realmId) ?? -1;
   const mastery = character.energy.mastery ?? {};
+  const savedLearnedIds = character.extensions.learnedEnergyTechniqueIds;
+  const learnedTechniqueIds = new Set(
+    Array.isArray(savedLearnedIds)
+      ? savedLearnedIds.filter((id): id is string => typeof id === 'string')
+      : [],
+  );
   const requirementMultiplier = getSkillAndTechniqueRequirementMultiplier(
     character,
     systems,
@@ -240,6 +251,8 @@ export function getAvailableEnergyTechniques(
     }
     if (
       technique.requiredMastery &&
+      !options.bypassMasteryRequirements &&
+      !learnedTechniqueIds.has(technique.id) &&
       !Object.entries(technique.requiredMastery).every(
         ([key, required]) => finiteInteger(mastery[key]) >= requiredAmount(required),
       )

@@ -988,6 +988,17 @@ const racialMechanicsSchema = z.object({
       }),
     )
     .default([]),
+  techniqueLibrary: z
+    .object({
+      id,
+      name: z.string().trim().min(1),
+      description: z.string(),
+      energyPath: id,
+      selectedElementPath: z.enum(['racialElement']).optional(),
+      weeklyLimit: z.number().int().positive().safe(),
+      bypassMasteryRequirements: z.boolean().default(false),
+    })
+    .optional(),
   elementChoiceRequiredLevel: z.number().int().positive().safe().optional(),
   elementChoiceRequiresEnergyPath: id.optional(),
   elementChoiceLocksAfterSet: z.boolean().optional(),

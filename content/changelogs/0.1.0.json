@@ -223,7 +223,8 @@
       "Tirano do Dragão agora encerra a Forma Completa após três turnos próprios sem acerto bem-sucedido, restaura atributos e barras de combate, preserva as proporções atuais de HP/Tenacidade e aplica Confusão 2/1 pelo motor universal. Saves de combate antigos usam os multiplicadores de fallback declarados no efeito.",
       "Validação do checkpoint Tirano: 1.636 testes em 77 arquivos; cobertura V8 100% — statements 8.828/8.828, branches 9.671/9.671, functions 2.028/2.028 e lines 7.998/7.998 (83 arquivos cobertos, três vazios). Typecheck, ESLint, Prettier, registry/conteúdo, changelog, build web, APK debug Gradle 8.14.3 e lintDebug passaram. APK local de 15.739.562 bytes, SHA-256 983cad1b8ca503a2c7ce18accf6195db5193100789ca9dd60b9388ada0363d24. [CI aprovado](https://github.com/SatoshoiDaemon/eternity-realms/actions/runs/47967282358); [workflow Android aprovado](https://github.com/SatoshoiDaemon/eternity-realms/actions/runs/47967205465); [APK debug](https://github.com/SatoshoiDaemon/eternity-realms/actions/runs/47967205465/artifacts/16126840729), 10.696.919 bytes compactados, digest SHA-256 bf1e24515a909278b11658f5199107ffeeb52f958ca7a661ae008fef9ddaee89, disponível até 22/12/2026. A Fase 4.1 segue em andamento.",
       "Validação do checkpoint Lorde das Criaturas: 1.630 testes em 77 arquivos; cobertura V8 100% — statements 8.763/8.763, branches 9.613/9.613, functions 2.024/2.024 e lines 7.937/7.937 (83 arquivos cobertos, três vazios). Typecheck, ESLint, Prettier, registries/conteúdo, changelog, build web, APK debug Gradle 8.14.3 e lintDebug passaram. APK local de 15.737.706 bytes, SHA-256 a36bcd77a79cf4382fb28df8385bf0f0a4e549929ea70e08a098b02c9f917915. CI e APK remoto aguardam o push deste checkpoint; a Fase 4.1 segue em andamento.",
-      "O Sopro Elemental do Dragão usa o elemento racial, custa cinco Cargas geradas por acertos e causa dano mágico ×2 com Mana ou ×1,5 nos demais caminhos; Mana avança a maestria elemental."
+      "O Sopro Elemental do Dragão usa o elemento racial, custa cinco Cargas geradas por acertos e causa dano mágico ×2 com Mana ou ×1,5 nos demais caminhos; Mana avança a maestria elemental.",
+      "A Biblioteca Draconiana permite aprender um feitiço de afinidade possuída por semana; o aprendizado ignora maestria, conserva nível/afinidades como requisitos, persiste e libera a técnica no combate automático."
     ],
     "improved": [
       "Interface adaptada para telas Android e áreas seguras do sistema.",
@@ -270,7 +271,8 @@
       "Mótsognir dos Anões agora aplica Fragmentação 7/3 nos golpes pesados após o primeiro, conforme a ficha canônica; o teste integrado verifica a ordem dos status.",
       "Corrigida a adaptação de Corpo Lento do Anão: Pressa/Aumento de Velocidade são rejeitados, buffs compostos mantêm os demais benefícios sem o modificador de Velocidade, e Passo Preciso respeita os quatro estágios canônicos.",
       "Checkpoint Submundo e Pavor (07/12/2026): CI aprovado no run 47727645537; Android aprovado no run 47727645547 e APK debug publicado no artefato 16020870023 (10.648.513 bytes compactados; SHA-256 e0aa1bbc69c6d216f1087e06f6a35a3f99534f06e28294629e8bb283b812865b; disponível até 21/12/2026).",
-      "O motor de combate debita custos de status declarados em ações e aplica multiplicadores de dano por caminho energético antes dos modificadores de estado e da defesa."
+      "O motor de combate debita custos de status declarados em ações e aplica multiplicadores de dano por caminho energético antes dos modificadores de estado e da defesa.",
+      "`racialMechanics.techniqueLibrary` e `learnedEnergyTechniqueIds` generalizam aprendizado semanal de técnicas energéticas para raças e mods, com disponibilidade automática no combate."
     ],
     "removed": [],
     "technical": [

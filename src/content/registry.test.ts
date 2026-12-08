@@ -1486,6 +1486,13 @@ describe('declarative content registry', () => {
       elementChoiceRequiresEnergyPath: 'mana',
       elementChoiceLocksAfterSet: true,
       elementChoiceInstruction: expect.stringContaining('Sopro Elemental'),
+      techniqueLibrary: {
+        id: 'race:dragon:draconic-library',
+        energyPath: 'mana',
+        selectedElementPath: 'racialElement',
+        weeklyLimit: 1,
+        bypassMasteryRequirements: true,
+      },
     });
     expect(official.enemyTags.get('race:dragon-tribute')?.modifiers).toEqual(
       expect.arrayContaining([

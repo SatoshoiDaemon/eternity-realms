@@ -1585,7 +1585,7 @@ describe('Eternity Realms navigation and play flow', () => {
     tab('Personagem');
     const unselectedManaPicker = within(screen.getByRole('group', { name: 'Elemento racial' }));
     expect(unselectedManaPicker.queryByRole('button', { name: 'Fogo' })).not.toBeInTheDocument();
-    expect(screen.getByRole('status')).toHaveTextContent(/Selecione uma afinidade/);
+    expect(unselectedManaPicker.getByRole('status')).toHaveTextContent(/Selecione uma afinidade/);
 
     cleanup();
     const modContent = loadOfficialContent();
@@ -1612,6 +1612,55 @@ describe('Eternity Realms navigation and play flow', () => {
     expect(
       screen.getByText(/A escolha de elemento acompanha afinidades de mana/),
     ).toBeInTheDocument();
+  });
+
+  it('learns and persists a Mana spell through the Dragon library from the character sheet', async () => {
+    const state = gameWithCharacter('Biblioteca viva');
+    state.character!.raceId = 'dragon';
+    state.character!.energy = {
+      affinity: 'mana',
+      affinities: ['fire'],
+      reserves: { mana: 10_000 },
+    };
+    const { repository } = await mountApp({
+      state,
+      content: loadOfficialContent(),
+      clock: () => Date.UTC(2026, 11, 7, 12),
+    });
+    tab('Personagem');
+
+    const library = screen.getByRole('group', { name: 'Biblioteca Draconiana' });
+    expect(within(library).getByRole('status')).toHaveTextContent('Selecione um elemento racial');
+    fireEvent.click(
+      within(screen.getByRole('group', { name: 'Elemento racial' })).getByRole('button', {
+        name: 'Fogo',
+      }),
+    );
+    await waitFor(() => expect(repository.state?.character?.racialElement).toBe('fire'));
+
+    fireEvent.click(within(library).getByText(/Feitiços que podem ser aprendidos/));
+    repository.failNext = true;
+    fireEvent.click(within(library).getByRole('button', { name: 'Aprender Magma' }));
+    await waitFor(() =>
+      expect(screen.getByRole('alert')).toHaveTextContent('Ocorreu um erro inesperado.'),
+    );
+    expect(repository.state?.character?.extensions.learnedEnergyTechniqueIds).toBeUndefined();
+    fireEvent.click(within(library).getByRole('button', { name: 'Aprender Magma' }));
+    await waitFor(() => {
+      expect(repository.state?.character?.extensions.learnedEnergyTechniqueIds).toEqual([
+        'mana:fire-advanced-magma',
+      ]);
+      expect(
+        (
+          repository.state?.character?.extensions.racialTechniqueLibraryUses as Record<
+            string,
+            { used: number }
+          >
+        )['race:dragon:draconic-library']?.used,
+      ).toBe(1);
+    });
+    expect(within(library).getByText('Feitiços aprendidos por Biblioteca')).toBeVisible();
+    expect(within(library).getByText('Magma')).toBeVisible();
   });
 
   it('shows Vampire hypnosis, illusions, and the level requirement on the race sheet', async () => {

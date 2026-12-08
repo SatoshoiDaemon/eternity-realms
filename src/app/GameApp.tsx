@@ -38,6 +38,8 @@ import { claimProdigy, getProdigyBenefits, type ProdigyArchetype } from '../doma
 import { getSkillAndTechniqueRequirementMultiplier } from '../domain/character-requirements';
 import { describeNextAuraRealmBenefits } from './aura-progress';
 import { ManaProgression } from './ManaProgression';
+import { RacialTechniqueLibrary } from './RacialTechniqueLibrary';
+import { learnRacialTechnique } from '../domain/racial-technique-library';
 import {
   getRacialAttributeChoices,
   getRacialPermanentEffectMilestones,
@@ -2253,6 +2255,10 @@ export function GameApp({
         ? `A escolha de elemento acompanha afinidades de ${racialElementEnergyPath} quando esse caminho está ativo.`
         : 'O elemento selecionado participa das interações elementais em combate.');
     const racialDerivedTechniques = activeRace?.racialMechanics?.derivedTechniques ?? [];
+    const racialTechniqueLibrary = activeRace?.racialMechanics?.techniqueLibrary;
+    const racialTechniqueLibraryEnergy = racialTechniqueLibrary
+      ? activeContent.energies.get(`energy:${racialTechniqueLibrary.energyPath}`)
+      : undefined;
     const racialTagDetails = (activeRace?.combatTags ?? [])
       .map((tagId) => activeContent.enemyTags.get(tagId))
       .filter((tag): tag is NonNullable<typeof tag> => Boolean(tag));
@@ -3534,6 +3540,29 @@ export function GameApp({
                     unaffiliatedDefinition={activeContent.energies.get('energy:unaffiliated')}
                   />
                 )}
+                <RacialTechniqueLibrary
+                  character={character}
+                  race={activeRace}
+                  definition={racialTechniqueLibraryEnergy}
+                  systems={activeContent.systems}
+                  unaffiliatedDefinition={activeContent.energies.get('energy:unaffiliated')}
+                  now={clock()}
+                  onLearn={(techniqueId) => {
+                    void runSafely(() =>
+                      updateCharacterAction((current) =>
+                        learnRacialTechnique(
+                          current,
+                          activeRace!,
+                          racialTechniqueLibraryEnergy,
+                          techniqueId,
+                          clock(),
+                          activeContent.systems,
+                          activeContent.energies.get('energy:unaffiliated'),
+                        ),
+                      ),
+                    );
+                  }}
+                />
                 {character.energy.affinity === 'aura' && (
                   <fieldset className="energy-choice-group">
                     <legend>Cultivo de Aura</legend>

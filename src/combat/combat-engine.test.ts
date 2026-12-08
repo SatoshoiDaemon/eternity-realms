@@ -18,6 +18,7 @@ import {
   type TagRule,
 } from './tag-registry';
 import { loadOfficialContent } from '../content/registry';
+import { learnRacialTechnique } from '../domain/racial-technique-library';
 
 const strike: CombatAction = {
   id: 'base:strike',
@@ -261,6 +262,55 @@ describe('deterministic event combat', () => {
     expect(updatedDragon.effects).toContainEqual(
       expect.objectContaining({ id: 'core:charge', potency: 1 }),
     );
+  });
+
+  it('uses a spell learned through the Dragon library in the real automatic combat loop', () => {
+    const content = loadOfficialContent();
+    const race = content.races.get('dragon')!;
+    const mana = content.energies.get('energy:mana')!;
+    const base = createCharacter({
+      id: 'dragon-library-combat',
+      name: 'Library Dragon',
+      raceId: 'dragon',
+      classId: 'wanderer',
+    });
+    const eligible = {
+      ...base,
+      energy: { affinity: 'mana', affinities: ['fire'], reserves: { mana: 1_500 } },
+      racialElement: 'fire',
+    };
+    const learned = learnRacialTechnique(
+      eligible,
+      race,
+      mana,
+      'mana:fire-advanced-magma',
+      Date.UTC(2026, 11, 7, 12),
+    );
+    const dragon = createCharacterCombatActor(
+      learned,
+      content.items,
+      { accuracy: 1, intervalMs: 1_000 },
+      [],
+      race,
+      content.systems,
+      [...content.energies.values()],
+    );
+    const magma = dragon.actions.find(({ id }) => id === 'mana:fire-advanced-magma')!;
+    dragon.actions = [magma];
+    dragon.actionPriority = [magma.id];
+    const target = actor('dragon-library-target', 'enemy', {
+      nextEventAt: 100_000,
+      hp: { current: 10_000, maximum: 10_000 },
+    });
+    const result = advanceCombat(
+      createCombatState('dragon-library-spell', [dragon, target], 424, {}, [
+        ...content.enemyTags.values(),
+      ]),
+      0,
+    );
+
+    expect(result.log[0]).toMatchObject({ actionId: 'mana:fire-advanced-magma', damageFinal: 500 });
+    expect(result.actors.find(({ id }) => id === dragon.id)?.energy.mana).toBe(500);
   });
 
   it('uses the non-Mana Dragon multiplier and permits status costs on other actions', () => {

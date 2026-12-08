@@ -816,3 +816,10 @@ O jogo ainda não possui diálogos nem ações sociais que usem linguagem. Para 
 - A ficha não fixa o dano base; o valor inicial configurável é 50 de dano mágico. O elemento selecionado determina o elemento do dano. Ações Mana causam ×2 e avançam maestria da afinidade escolhida; as demais causam ×1,5 e não recebem progressão de Mana.
 - A regra é declarada por `elementChoiceRequiresEnergyPath`, `elementChoiceLocksAfterSet` e `elementChoiceInstruction` em `racialMechanics`; o seletor e a interface seguem esses campos sem identificar a raça no núcleo. Em Mana, só afinidades possuídas podem ser escolhidas e remover uma afinidade limpa a seleção racial correspondente; nos demais caminhos, a escolha inicial é fixa.
 - `masteryFromElementPath` e `energyPathMultipliers` generalizam progressão e modificadores energéticos por ação; `statusCost` faz débito parcial ou total de qualquer status, dispara os eventos de remoção pertinentes e respeita bloqueio de ações energéticas. O conteúdo não exige condicionais pelo ID da raça no motor.
+
+## Decisão executada — Biblioteca Draconiana (08/12/2026)
+
+- O sistema de Mana já desbloqueia automaticamente técnicas por afinidade, nível e maestria. Para tornar “pular o método de aprendizado” uma vantagem real sem remover requisitos independentes, a Biblioteca semanal ignora somente `requiredMastery`; afinidades selecionadas e nível continuam obrigatórios. Técnicas aprendidas continuam conhecidas mesmo quando o contador de uso semanal reinicia.
+- Uma semana é identificada pelo início de segunda-feira em UTC, seguindo o calendário semanal já usado na economia. Isso torna uso e reconciliação determinísticos entre sessões offline.
+- O registry declara `techniqueLibrary` com ID estável, caminho, fonte da afinidade, limite semanal e opção de bypass. O serviço não identifica `dragon`; o mesmo conteúdo pode declarar a operação em raças e mods.
+- O save armazena IDs em `learnedEnergyTechniqueIds` e usos da semana em `racialTechniqueLibraryUses`. A progressão energética incorpora as técnicas aprendidas, disponibilizando suas ações no combate automático sem criar uma lista de combate separada.
