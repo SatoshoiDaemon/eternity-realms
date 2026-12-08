@@ -1680,6 +1680,36 @@
     "adaptationNotes": "A mecânica executável vive em payload.mechanics e é processada pelo motor universal durante o combate automático e as sessões offline."
   },
   {
+    "id": "core:bronze-skin",
+    "kind": "effect",
+    "name": "Pele de Bronze",
+    "description": "Postura defensiva de Kong que impede a Ira do Rei de Jade enquanto estiver ativa.",
+    "payload": {
+      "system": "status-effect",
+      "family": "buff",
+      "canonicalRule": "Marcador de estado que suprime as aplicações de Confusão e Frágil da Ira do Rei de Jade enquanto estiver ativo.",
+      "decay": "−1 Duração ao final de cada turno.",
+      "engineSupport": "implemented: universal status operations, source priority, and offline combat integration",
+      "source": "Adaptação executável da exceção Pele de Bronze na ficha canônica de Kong.",
+      "adaptationNotes": "A configuração inicial fornece três turnos e ativa automaticamente ao gastar quatro Cargas quando o jogador seleciona Pele de Bronze na ficha. O custo e a duração ficam nos dados de raça/efeito para permitir ajuste de conteúdo.",
+      "mechanics": {
+        "operations": [
+          {
+            "trigger": "turn_end",
+            "operation": "decay",
+            "counter": {
+              "mode": "subtract",
+              "amount": 1
+            }
+          }
+        ],
+        "durationUnit": "turns"
+      }
+    },
+    "source": "Adaptação executável da exceção Pele de Bronze na ficha canônica de Kong.",
+    "adaptationNotes": "É um estado universal consumido pelo marcador declarativo race:kong-jade-wrath; não altera atributos por si só."
+  },
+  {
     "id": "core:aura-concentration",
     "kind": "effect",
     "name": "Aura concentrada",

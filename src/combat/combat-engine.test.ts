@@ -14728,6 +14728,86 @@ describe('deterministic event combat', () => {
     );
   });
 
+  it('automatically spends four Kong charges to activate bronze skin before a sacred attack', () => {
+    const content = loadOfficialContent();
+    const race = content.races.get('kong')!;
+    const kong = createCharacterCombatActor(
+      {
+        ...createCharacter({
+          id: 'kong-bronze-stance',
+          name: 'Kong',
+          raceId: 'kong',
+          classId: 'wanderer',
+        }),
+        racialPreferences: { kongJadeWrathMode: 'bronze-skin' },
+      },
+      content.items,
+      { accuracy: 1, intervalMs: 1_000 },
+      [],
+      race,
+    );
+    const bronzeAction = race.combatActions!.find(({ id }) => id === 'race:kong-bronze-skin')!;
+    const holyAttack: CombatAction = {
+      ...strike,
+      id: 'test:kong-holy-strike',
+      accuracy: 0,
+      damage: {
+        ...strike.damage!,
+        amount: 1,
+        channel: 'magical',
+        element: 'holy',
+      },
+    };
+    kong.actions = [bronzeAction, holyAttack];
+    kong.actionPriority = [bronzeAction.id, holyAttack.id];
+    kong.attributes.speed = 10;
+    kong.effects.push({ id: 'core:charge', category: 'buff', potency: 4, counter: 99 });
+    const target = actor('z-kong-bronze-target', 'enemy', {
+      hp: { current: 10_000, maximum: 10_000 },
+      actions: [],
+      actionPriority: [],
+      nextEventAt: 10_000,
+    });
+    const initial = createCombatState(
+      'kong-bronze-skin-automatic',
+      [kong, target],
+      8_330,
+      {},
+      [...content.enemyTags.values()],
+      [...content.effects.values()] as unknown as CombatStatusDefinition[],
+    );
+
+    const result = advanceCombat(initial, 1_001);
+    const finalKong = result.actors.find(({ id }) => id === kong.id)!;
+    const finalTarget = result.actors.find(({ id }) => id === target.id)!;
+
+    expect(result.log.some(({ actionId }) => actionId === bronzeAction.id)).toBe(true);
+    expect(result.log.some(({ actionId }) => actionId === holyAttack.id)).toBe(true);
+    expect(
+      result.log.some(
+        ({ actionId, effectsApplied }) =>
+          actionId === bronzeAction.id &&
+          effectsApplied.includes('core:bronze-skin') &&
+          effectsApplied.includes('charge-consumed:core:charge'),
+      ),
+    ).toBe(true);
+    expect(finalKong.effects).not.toEqual(
+      expect.arrayContaining([expect.objectContaining({ id: 'core:charge' })]),
+    );
+    expect(finalKong.effects).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: 'core:painful-wounds', potency: 5 }),
+        expect.objectContaining({ id: 'core:fragile', potency: 2 }),
+      ]),
+    );
+    expect(finalTarget.effects).not.toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: 'core:confusion' }),
+        expect.objectContaining({ id: 'core:fragile' }),
+      ]),
+    );
+  });
+
   it('applies Jade King wrath to sacred attacks and halves external buffs on Kong', () => {
     const content = loadOfficialContent();
     const race = content.races.get('kong')!;
@@ -19968,6 +20048,7 @@ describe('deterministic event combat', () => {
       actions: [blessing],
       actionPriority: [blessing.id],
       tags: [kongRace.combatTag!.id],
+      racialPreferences: { kongJadeWrathMode: 'jade-wrath' },
       effects: [{ id: 'core:charge', category: 'buff', potency: 4, counter: 99 }],
     });
     const target = (id: string, strength: number) =>

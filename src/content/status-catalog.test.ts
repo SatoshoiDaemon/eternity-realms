@@ -10,6 +10,7 @@ describe('canonical status effect catalogue', () => {
         effect.payload.system === 'status-effect' &&
         ['dot', 'control', 'debuff', 'buff'].includes(String(effect.payload.family)) &&
         !effect.id.startsWith('race:') &&
+        effect.id !== 'core:bronze-skin' &&
         !String(effect.payload.source).includes('ficha de Vampiros') &&
         !String(effect.payload.source).includes('ficha de Fantasmas') &&
         !String(effect.payload.source).includes('Kitsune: Traiçoeira'),
@@ -82,6 +83,25 @@ describe('canonical status effect catalogue', () => {
             operation: 'transform_actor',
             side: 'source',
           }),
+        ],
+      },
+    });
+  });
+
+  it('defines the Kong bronze-skin stance as a timed universal buff marker', () => {
+    const effect = loadOfficialContent().effects.get('core:bronze-skin');
+
+    expect(effect?.payload).toMatchObject({
+      system: 'status-effect',
+      family: 'buff',
+      mechanics: {
+        durationUnit: 'turns',
+        operations: [
+          {
+            trigger: 'turn_end',
+            operation: 'decay',
+            counter: { mode: 'subtract', amount: 1 },
+          },
         ],
       },
     });

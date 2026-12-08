@@ -911,6 +911,24 @@ describe('Eternity Realms navigation and play flow', () => {
     await waitFor(() => expect(dragonbornRepository.state?.character?.racialForm).toBe('hybrid'));
   });
 
+  it('lets Kong configure bronze skin against the Jade King wrath in the character sheet', async () => {
+    const state = gameWithCharacter('Kong');
+    state.character!.raceId = 'kong';
+    const { repository } = await mountApp({ state, content: loadOfficialContent() });
+    tab('Personagem');
+
+    const stance = screen.getByRole('group', { name: 'Postura contra a Ira do Rei de Jade' });
+    expect(within(stance).getByRole('button', { name: 'Ira do Rei de Jade' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    fireEvent.click(within(stance).getByRole('button', { name: 'Pele de Bronze' }));
+    await waitFor(() =>
+      expect(repository.state?.character?.racialPreferences?.kongJadeWrathMode).toBe('bronze-skin'),
+    );
+    expect(within(stance).getByText('Escolhida: Pele de Bronze.')).toBeInTheDocument();
+  });
+
   it('lets Demons choose and clear a favorite negative emotion in the character sheet', async () => {
     const state = gameWithCharacter('Vera');
     state.character!.raceId = 'demon';

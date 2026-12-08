@@ -1722,6 +1722,106 @@ describe('universal timed session engine', () => {
     );
   });
 
+  it('persists Kong bronze-skin selection and its charge cost through offline combat', () => {
+    const official = loadOfficialContent();
+    const state = createTestState();
+    state.character = {
+      ...state.character!,
+      id: 'offline-kong-bronze',
+      raceId: 'kong',
+      racialPreferences: { kongJadeWrathMode: 'bronze-skin' },
+    };
+    const race = official.races.get('kong')!;
+    const chargeAction: CombatAction = {
+      id: 'test:kong-offline-charge',
+      name: 'Carga de teste',
+      kind: 'support',
+      target: 'self',
+      intervalMs: 1_000,
+      accuracy: 1,
+      requirements: [{ path: 'actor.effects', operator: 'not_includes_id', value: 'core:charge' }],
+      effects: [{ id: 'core:charge', category: 'buff', potency: 4, counter: 99 }],
+    };
+    const bronzeAction = race.combatActions!.find(({ id }) => id === 'race:kong-bronze-skin')!;
+    const holyStrike: CombatAction = {
+      id: 'test:kong-offline-bronze-holy-strike',
+      name: 'Golpe sagrado',
+      kind: 'magic',
+      target: 'enemy',
+      intervalMs: 1_000,
+      accuracy: 1,
+      damage: {
+        amount: 10,
+        channel: 'magical',
+        element: 'holy',
+        properties: [],
+        origin: { kind: 'ability', id: 'test:kong-offline-bronze-holy-strike' },
+      },
+    };
+    const bronzeKong = {
+      ...race,
+      combatActions: [chargeAction, bronzeAction, holyStrike],
+      combatPolicy: {
+        id: 'test:kong-offline-bronze-priority',
+        rules: [
+          { actionId: chargeAction.id, priority: 30_000, conditions: chargeAction.requirements },
+          { actionId: bronzeAction.id, priority: 20_000, conditions: [] },
+          { actionId: holyStrike.id, priority: 10_000, conditions: [] },
+        ],
+      },
+    } as typeof race;
+    const activityId = 'expedition:apexia:quest:1';
+    const baseActivity = official.activities.get(activityId)!;
+    const sourceEnemy = official.enemies.get('core:quarry-stalker')!;
+    const enemy = {
+      ...sourceEnemy,
+      id: 'test:kong-bronze-enemy',
+      name: 'Alvo da Pele de Bronze',
+      hp: { current: 1, maximum: 1 },
+      actions: [],
+      actionPriority: [],
+    } as typeof sourceEnemy;
+    const expedition = {
+      ...official.expeditions.get(baseActivity.expeditionId!)!,
+      id: 'test:kong-bronze-expedition',
+      name: 'Pele de Bronze',
+      description: 'Teste da postura racial em uma expedição offline.',
+      spawnIntervalMs: 100_000,
+      deathRewardRetention: 1,
+      encounters: [{ id: 'kong-bronze-target', enemyId: enemy.id, weight: 1 }],
+      environment: {},
+    };
+    const activity = { ...baseActivity, expeditionId: expedition.id };
+    const content = {
+      ...official,
+      activities: new Map(official.activities).set(activityId, activity),
+      expeditions: new Map(official.expeditions).set(expedition.id, expedition),
+      enemies: new Map(official.enemies).set(enemy.id, enemy),
+      races: new Map(official.races).set('kong', bronzeKong),
+    };
+    const started = enqueueSession(
+      state,
+      { id: 'offline-kong-bronze-session', activityId, durationMs: 1 },
+      content,
+      0,
+    );
+    const completed = reconcileSessions(started, 1, content);
+    const combat = completed.combatRecords?.[0]?.combats[0];
+    const stanceLog = combat?.log.find(({ actionId }) => actionId === bronzeAction.id);
+    const holyStrikeLog = combat?.log.find(({ actionId }) => actionId === holyStrike.id);
+
+    expect(completed.character?.racialPreferences?.kongJadeWrathMode).toBe('bronze-skin');
+    expect(stanceLog?.effectsApplied).toEqual(
+      expect.arrayContaining(['charge-consumed:core:charge', 'core:bronze-skin']),
+    );
+    expect(holyStrikeLog?.effectsApplied).not.toEqual(
+      expect.arrayContaining([
+        `${holyStrikeLog?.targetId}:core:confusion`,
+        `${holyStrikeLog?.targetId}:core:fragile`,
+      ]),
+    );
+  });
+
   it('summons Kong hair clones offline and keeps their cooldown across encounters', () => {
     const official = loadOfficialContent();
     const state = createTestState();
