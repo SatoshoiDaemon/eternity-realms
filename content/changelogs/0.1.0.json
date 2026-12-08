@@ -225,7 +225,7 @@
       "Validação do checkpoint Lorde das Criaturas: 1.630 testes em 77 arquivos; cobertura V8 100% — statements 8.763/8.763, branches 9.613/9.613, functions 2.024/2.024 e lines 7.937/7.937 (83 arquivos cobertos, três vazios). Typecheck, ESLint, Prettier, registries/conteúdo, changelog, build web, APK debug Gradle 8.14.3 e lintDebug passaram. APK local de 15.737.706 bytes, SHA-256 a36bcd77a79cf4382fb28df8385bf0f0a4e549929ea70e08a098b02c9f917915. CI e APK remoto aguardam o push deste checkpoint; a Fase 4.1 segue em andamento.",
       "O Sopro Elemental do Dragão usa o elemento racial, custa cinco Cargas geradas por acertos e causa dano mágico ×2 com Mana ou ×1,5 nos demais caminhos; Mana avança a maestria elemental.",
       "A Biblioteca Draconiana permite aprender um feitiço de afinidade possuída por semana; o aprendizado ignora maestria, conserva nível/afinidades como requisitos, persiste e libera a técnica no combate automático.",
-      "Dragões podem selecionar a Forma Parcial (atributos físicos ×1,5 configuráveis) entre as formas humanoide padrão e Completa (×2); a escolha participa dos atributos e barras do combate."
+      "Dragões podem selecionar a Forma Parcial (atributos físicos ×1,5 configuráveis) entre as formas humanoide padrão e Completa (×2); a escolha participa dos atributos e barras do combate e funciona em expedições offline."
     ],
     "improved": [
       "Interface adaptada para telas Android e áreas seguras do sistema.",

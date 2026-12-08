@@ -1412,6 +1412,86 @@ describe('universal timed session engine', () => {
     ]);
   });
 
+  it('uses the saved Dragon partial form in an offline expedition combat snapshot', () => {
+    const content = loadOfficialContent();
+    const state = createTestState();
+    state.character = {
+      ...state.character!,
+      id: 'offline-partial-dragon',
+      raceId: 'dragon',
+      racialForm: 'partial',
+      attributes: {
+        ...state.character!.attributes,
+        physical: { vigor: 6, resistance: 8, speed: 12, dexterity: 6, precision: 4, strength: 10 },
+      },
+    };
+    const activityId = 'expedition:apexia:quest:1';
+    const activity = {
+      ...content.activities.get(activityId)!,
+      expeditionId: 'test:offline-partial-dragon',
+    };
+    const enemy = {
+      ...content.enemies.get('core:quarry-stalker')!,
+      id: 'test:offline-partial-dragon-target',
+      name: 'Alvo da Forma Parcial',
+      description: 'Alvo fraco para validar a transformação persistida.',
+      tags: [],
+      level: 1,
+      attributes: { vigor: 1, resistance: 0, speed: 1, dexterity: 1, precision: 1, strength: 1 },
+      hp: { current: 1, maximum: 100 },
+      tenacity: { current: 0, maximum: 0 },
+      energy: {},
+      equipment: [],
+      actions: [],
+      effects: [],
+      policy: { id: 'base:idle', rules: [] },
+      actionPriority: [],
+      mitigation: { physical: 0, magical: 0 },
+      position: { x: 1, y: 0 },
+      experience: 0,
+    };
+    const expedition = {
+      ...content.expeditions.get('expedition:apexia:quest:1')!,
+      id: 'test:offline-partial-dragon',
+      name: 'Forma Parcial em Expedição',
+      description: 'Combate curto para validar a forma salva.',
+      activityKind: 'quest' as const,
+      spawnIntervalMs: 1,
+      deathRewardRetention: 1,
+      environment: {},
+      encounters: [{ id: 'partial-form-target', enemyId: enemy.id, weight: 1 }],
+    };
+    const quickContent = {
+      ...content,
+      activities: new Map(content.activities).set(activityId, activity),
+      expeditions: new Map(content.expeditions).set(expedition.id, expedition),
+      enemies: new Map(content.enemies).set(enemy.id, enemy),
+    };
+    const started = enqueueSession(
+      state,
+      { id: 'offline-partial-dragon-session', activityId, durationMs: 1 },
+      quickContent,
+      0,
+    );
+    const completed = reconcileSessions(started, 1, quickContent);
+    const combatActors = completed.combatRecords?.[0]?.combats[0]?.actors ?? [];
+    const dragonActor = combatActors.find(
+      ({ speciesId, side }) => speciesId === 'dragon' && side === 'party',
+    );
+
+    expect(completed.sessions[0]?.status).toBe('completed');
+    expect(combatActors).toContainEqual(
+      expect.objectContaining({ speciesId: 'dragon', side: 'party' }),
+    );
+    expect(dragonActor).toMatchObject({
+      speciesId: 'dragon',
+      side: 'party',
+      attributes: { vigor: 9, resistance: 12, speed: 18, dexterity: 9, precision: 6, strength: 15 },
+      hp: { maximum: 45 },
+      tenacity: { maximum: 120 },
+    });
+  });
+
   it('persists an Intelligent Weapon carrier through successive offline expedition sessions', () => {
     const content = loadOfficialContent();
     const state = createTestState();
