@@ -8,6 +8,8 @@ O efeito canônico de Quebrado agora atinge o próprio Boneco: Frágil 2/1 persi
 
 Ao chegar a 0 HP, a tag racial bloqueia ressurreições automáticas, a expedição termina e `combatHp: 0` junto ao shutdown sobrevivem a saves e sessões offline. A atividade `activity:doll-rest` só restaura após três horas completas; a gate bloqueia todas as outras atividades enquanto isso. Nesta adaptação single-player, a pessoa que controla o save é considerada o criador original e precisa solicitar o repouso. A UI mostra o estado e abre Atividades. A reconstrução de membros ainda está pendente; a raça continua parcial.
 
+Validação do checkpoint `dcb4d62`: 1.871 testes passaram em 83 arquivos; cobertura V8 100% — statements 9.582/9.582, branches 10.625/10.625, functions 2.160/2.160 e lines 8.680/8.680 (89 arquivos cobertos e três vazios). Typecheck, ESLint, Prettier, registry, changelog, build web, auditorias npm, `assembleDebug` e `lintDebug` passaram. [CI remoto](https://github.com/SatoshoiDaemon/eternity-realms/actions/runs/48187796221) e [build Android](https://github.com/SatoshoiDaemon/eternity-realms/actions/runs/48187797285) aprovados; [APK debug](https://github.com/SatoshoiDaemon/eternity-realms/actions/runs/48187797285/artifacts/16229549813), disponível até 22/12/2026.
+
 Este arquivo é o contrato de escopo da Fase 4. Cada registro de conteúdo recebe um identificador estável e deve apontar para sua origem, estado, dependências, mecânica, desbloqueio, integrações e testes. "Parcial" significa que existe uma base aproveitável; não significa que a categoria atende ao v1.0.
 
 ## Inventário de partida
