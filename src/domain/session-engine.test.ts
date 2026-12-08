@@ -24,6 +24,7 @@ import type { EnemyTagDefinition } from '../combat/tag-registry';
 import type { CombatAction, CombatActor } from '../combat/types';
 import { consumeItem } from './item-use';
 import { getBiologicalAgeYears, initializeBiologicalAge } from './biological-age';
+import { learnAdditionalRacialLanguage } from './racial-languages';
 
 describe('universal timed session engine', () => {
   it('charges Elemental Mana spells twice during an urban offline expedition', () => {
@@ -484,6 +485,44 @@ describe('universal timed session engine', () => {
     });
     expect(completed.events.map((event) => event.type)).toContain('activity.completed');
     expect((completed.character?.extensions.wallet as Record<string, number>).fragments).toBe(4);
+  });
+
+  it('uses the Triton language choice to unlock Draconic study in offline sessions', () => {
+    const content = loadOfficialContent();
+    const initial = createTestState();
+    initial.character!.raceId = 'triton';
+    initial.character!.level = 100;
+    const activity = content.activities.get('read-draconic-inscriptions')!;
+
+    expect(() =>
+      enqueueSession(
+        initial,
+        { id: 'blocked-draconic-study', activityId: activity.id, durationMs: 300_000 },
+        content,
+        0,
+      ),
+    ).toThrow('Activity requires understanding Draconiano.');
+
+    initial.character = learnAdditionalRacialLanguage(
+      initial.character!,
+      content.races.get('triton'),
+      'language:draconian',
+      content.languages.values(),
+    )!;
+    const started = enqueueSession(
+      initial,
+      { id: 'triton-draconic-study', activityId: activity.id, durationMs: 300_000 },
+      content,
+      0,
+    );
+    const completed = reconcileSessions(started, 300_000, content);
+
+    expect(completed.sessions[0]).toMatchObject({
+      status: 'completed',
+      activityId: activity.id,
+    });
+    expect(completed.events.map((event) => event.type)).toContain('activity.completed');
+    expect(completed.character?.extensions.tritonAdditionalLanguage).toBe('language:draconian');
   });
 
   it('queues Angel guilt effects after an evil activity and persists them through offline time', () => {

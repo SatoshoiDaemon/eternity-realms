@@ -60,6 +60,12 @@ import {
   getRacialNeedStatusEffects,
 } from '../domain/racial-needs';
 import {
+  getLearnedAdditionalRacialLanguage,
+  getLearnableAdditionalRacialLanguages,
+  hasRacialLanguageCapabilities,
+  learnAdditionalRacialLanguage,
+} from '../domain/racial-languages';
+import {
   getActiveRacialTeleportMasks,
   getRacialTeleportMaskCooldownUntil,
   markRacialTeleportDestination,
@@ -2198,6 +2204,28 @@ export function GameApp({
     const biologicalAgeYears = getBiologicalAgeYears(character, activeRace, clock());
     const biologicalAgeRate = activeRace?.racialMechanics?.biologicalAgeRateMultiplier ?? 1;
     const racialLanguageCapabilities = activeRace?.racialMechanics?.languageCapabilities;
+    const learnedAdditionalLanguageId = getLearnedAdditionalRacialLanguage(character, activeRace);
+    const learnableAdditionalLanguages = getLearnableAdditionalRacialLanguages(
+      character,
+      activeRace,
+      activeContent.languages.values(),
+    );
+    const racialLanguageName = (languageId: string) =>
+      activeContent.languages.get(languageId)?.name ?? languageId;
+    const excludedUnderstandingLanguages = (racialLanguageCapabilities?.understandsExcept ?? [])
+      .filter((languageId) => languageId !== learnedAdditionalLanguageId)
+      .map(racialLanguageName);
+    const excludedSpokenLanguages = (racialLanguageCapabilities?.speaksExcept ?? [])
+      .filter((languageId) => languageId !== learnedAdditionalLanguageId)
+      .map(racialLanguageName);
+    const explicitlyUnderstoodLanguages = [
+      ...(racialLanguageCapabilities?.understands ?? []),
+      ...(learnedAdditionalLanguageId ? [learnedAdditionalLanguageId] : []),
+    ];
+    const explicitlySpokenLanguages = [
+      ...(racialLanguageCapabilities?.speaks ?? []),
+      ...(learnedAdditionalLanguageId ? [learnedAdditionalLanguageId] : []),
+    ];
     const racialCombatPreferences = activeRace?.racialMechanics?.combatPreferences ?? [];
     const racialPreferenceOptions = new Map(
       racialCombatPreferences.map((preference) => [
@@ -2898,34 +2926,75 @@ export function GameApp({
                     })}
                   </div>
                 )}
-                {racialLanguageCapabilities && (
+                {hasRacialLanguageCapabilities(racialLanguageCapabilities) && (
                   <div className="racial-trait-group">
                     <h3>Idiomas raciais</h3>
                     {racialLanguageCapabilities.understandsAll ? (
-                      <p>Compreende todas as línguas.</p>
+                      <p>
+                        Compreende todas as línguas
+                        {excludedUnderstandingLanguages.length > 0 &&
+                          ` exceto ${excludedUnderstandingLanguages.join(' e ')}`}
+                        .
+                      </p>
                     ) : (
                       <p>
                         Compreende:{' '}
-                        {racialLanguageCapabilities.understands
-                          .map(
-                            (languageId) =>
-                              activeContent.languages.get(languageId)?.name ?? languageId,
-                          )
-                          .join(', ') || 'nenhum idioma racial listado'}
+                        {explicitlyUnderstoodLanguages.map(racialLanguageName).join(', ') ||
+                          'nenhum idioma racial listado'}
                         .
                       </p>
                     )}
-                    {!!racialLanguageCapabilities.speaks.length && (
+                    {racialLanguageCapabilities.speaksAll ? (
                       <p>
-                        Fala:{' '}
-                        {racialLanguageCapabilities.speaks
-                          .map(
-                            (languageId) =>
-                              activeContent.languages.get(languageId)?.name ?? languageId,
-                          )
-                          .join(', ')}
+                        Fala todos os idiomas
+                        {excludedSpokenLanguages.length > 0 &&
+                          ` exceto ${excludedSpokenLanguages.join(' e ')}`}
                         .
                       </p>
+                    ) : (
+                      !!explicitlySpokenLanguages.length && (
+                        <p>Fala: {explicitlySpokenLanguages.map(racialLanguageName).join(', ')}.</p>
+                      )
+                    )}
+                    {racialLanguageCapabilities.additionalLanguage && (
+                      <div>
+                        {character.level <
+                        racialLanguageCapabilities.additionalLanguage.requiredLevel ? (
+                          <p>
+                            Pode aprender um idioma adicional no nível{' '}
+                            {racialLanguageCapabilities.additionalLanguage.requiredLevel}.
+                          </p>
+                        ) : learnedAdditionalLanguageId ? (
+                          <p>
+                            Idioma adicional aprendido:{' '}
+                            {racialLanguageName(learnedAdditionalLanguageId)}.
+                          </p>
+                        ) : (
+                          <GameSelect
+                            id={`${character.id}-${activeRace!.id}-additional-language`}
+                            label="Aprender idioma adicional"
+                            value=""
+                            options={[
+                              { value: '', label: 'Selecione um idioma' },
+                              ...learnableAdditionalLanguages.map(({ id, name }) => ({
+                                value: id,
+                                label: name,
+                              })),
+                            ]}
+                            onChange={(languageId) => {
+                              const nextCharacter = learnAdditionalRacialLanguage(
+                                character,
+                                activeRace,
+                                languageId,
+                                activeContent.languages.values(),
+                              );
+                              if (nextCharacter) {
+                                void runSafely(() => updateCharacterAction(() => nextCharacter));
+                              }
+                            }}
+                          />
+                        )}
+                      </div>
                     )}
                   </div>
                 )}

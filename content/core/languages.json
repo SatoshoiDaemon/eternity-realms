@@ -4,5 +4,17 @@
     "kind": "language",
     "name": "Celestial",
     "description": "Idioma exclusivo dos Anjos, usado em inscrições e mensagens celestiais."
+  },
+  {
+    "id": "language:draconian",
+    "kind": "language",
+    "name": "Draconiano",
+    "description": "Idioma dos Dragões, compreendido e falado por povos com conhecimento dracônico."
+  },
+  {
+    "id": "language:demonic",
+    "kind": "language",
+    "name": "Demoníaco",
+    "description": "Idioma dos Demônios, usado em pactos e inscrições infernais."
   }
 ]

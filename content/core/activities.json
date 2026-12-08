@@ -1832,6 +1832,42 @@
     "source": "Adaptação jogável da compreensão linguística canônica do Anjo."
   },
   {
+    "id": "read-draconic-inscriptions",
+    "kind": "activity",
+    "name": "Leitura e recitação de inscrições dracônicas",
+    "description": "Estude inscrições nas montanhas de Caelum e recite seus comandos. A atividade exige compreensão e fala Dracônica.",
+    "category": "study",
+    "rewardId": "reward:read-draconic-inscriptions",
+    "regionId": "caelum",
+    "requiredLevel": 15,
+    "languageRequirements": {
+      "understands": ["language:draconian"],
+      "speaks": ["language:draconian"]
+    },
+    "cycleDurationMs": 300000,
+    "activityExperience": 45,
+    "fragmentReward": 4,
+    "source": "Adaptação inicial para tornar observável a exceção linguística do Tritão; requisitos e recompensas usam valores configuráveis."
+  },
+  {
+    "id": "recite-demonic-seals",
+    "kind": "activity",
+    "name": "Recitação de selos demoníacos",
+    "description": "Leia e recite em voz alta os selos demoníacos de Caelum. A atividade exige compreender e falar Demoníaco.",
+    "category": "study",
+    "rewardId": "reward:recite-demonic-seals",
+    "regionId": "caelum",
+    "requiredLevel": 15,
+    "languageRequirements": {
+      "understands": ["language:demonic"],
+      "speaks": ["language:demonic"]
+    },
+    "cycleDurationMs": 300000,
+    "activityExperience": 45,
+    "fragmentReward": 4,
+    "source": "Adaptação inicial para tornar observável a exceção linguística do Tritão; requisitos e recompensas usam valores configuráveis."
+  },
+  {
     "id": "yordle-bandobosque-forage",
     "kind": "activity",
     "name": "Bandobosque: coleta de comida roxa",

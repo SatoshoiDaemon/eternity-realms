@@ -974,3 +974,10 @@ Consumos parciais alteram o status existente e não emitem `status.removed`; qua
 - A condição `source.id != target.id` limita a desvantagem a efeitos aplicados por outras entidades. Status autoinfligidos pelo próprio Tritão preservam Duração; multiplicadores de efeitos seguem os limites e arredondamento do pipeline universal.
 - Como a ficha não define magnitude nem categorias concretas, a adaptação inicial trata `mountain` e `fortress` como terreno rígido e `rigid-style` como propriedade reutilizável de ação/dano. Ambos causam dano ×1,5 ao Tritão, usando a efetividade canônica de +50%; `mountain` já ocorre em expedições de Caelum, tornando a regra alcançável no conteúdo oficial. O identificador `rigid-style` também fica disponível a novos conteúdos e mods.
 - Testes comportamentais cobrem cada status listado, Atordoamento autoinfligido, dano em terreno `mountain`, ataque `rigid-style` e o caso de controle sem vulnerabilidade.
+
+## Facilidade linguística do Tritão — 08/12/2026
+
+- `languageCapabilities` permite `understandsAll`/`speaksAll` com listas de exceção; Draconiano e Demoníaco ficam fora das capacidades do Tritão. A capacidade é genérica e pode ser declarada por conteúdo/mods.
+- A partir do nível 100, o Tritão pode escolher uma única língua registrada que ainda não compreenda e fale. A escolha concede compreensão e fala, persiste na extensão `tritonAdditionalLanguage` e permanece fixa; não há regra canônica para trocar o aprendizado.
+- O jogo ainda não tinha diálogos oficiais. Foram adicionados dois estudos em Caelum, um Draconiano e outro Demoníaco, para que as exceções e a escolha tenham consequência jogável. Nível, ciclo de cinco minutos, 45 XP e 4 Fragmentos são valores iniciais configuráveis.
+- Testes cobrem exceções, desbloqueio por nível, escolha única, save, interface e bloqueio/liberação das atividades.

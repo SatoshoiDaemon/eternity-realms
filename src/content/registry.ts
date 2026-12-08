@@ -289,6 +289,8 @@ export function loadContentPacks(inputs: unknown[]): ContentCatalog {
     const capabilities = race.racialMechanics?.languageCapabilities;
     for (const languageId of [
       ...(capabilities?.understands ?? []),
+      ...(capabilities?.understandsExcept ?? []),
+      ...(capabilities?.speaksExcept ?? []),
       ...(capabilities?.speaks ?? []),
     ]) {
       if (!languages.has(languageId)) {

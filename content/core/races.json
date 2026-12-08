@@ -4617,6 +4617,18 @@
       "statusCategoryPotencyMultipliers": {},
       "statusCategoryDurationMultipliers": {},
       "repeatStatusCategories": [],
+      "languageCapabilities": {
+        "understandsAll": true,
+        "understands": [],
+        "understandsExcept": ["language:draconian", "language:demonic"],
+        "speaksAll": true,
+        "speaks": [],
+        "speaksExcept": ["language:draconian", "language:demonic"],
+        "additionalLanguage": {
+          "requiredLevel": 100,
+          "extensionKey": "tritonAdditionalLanguage"
+        }
+      },
       "forbiddenEquipmentProperties": [],
       "forms": []
     },

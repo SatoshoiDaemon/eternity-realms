@@ -1193,6 +1193,22 @@
     "items": []
   },
   {
+    "id": "reward:read-draconic-inscriptions",
+    "kind": "reward",
+    "name": "Recompensa: inscrições dracônicas",
+    "description": "Conhecimento e fragmentos obtidos ao estudar e recitar inscrições dracônicas.",
+    "experience": 45,
+    "items": []
+  },
+  {
+    "id": "reward:recite-demonic-seals",
+    "kind": "reward",
+    "name": "Recompensa: selos demoníacos",
+    "description": "Conhecimento e fragmentos obtidos ao interpretar e recitar selos demoníacos.",
+    "experience": 45,
+    "items": []
+  },
+  {
     "id": "reward:yordle-bandobosque-forage",
     "kind": "reward",
     "name": "Coleta de comida roxa",

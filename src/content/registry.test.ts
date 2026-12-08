@@ -1269,15 +1269,38 @@ describe('declarative content registry', () => {
       languages?: Map<string, { name: string }>;
     };
     const angel = official.races.get('angel');
+    const triton = official.races.get('triton');
     const study = official.activities.get('read-celestial-inscriptions');
+    const draconicStudy = official.activities.get('read-draconic-inscriptions');
+    const demonicStudy = official.activities.get('recite-demonic-seals');
 
     expect(official.languages?.get('language:celestial')?.name).toBe('Celestial');
+    expect(official.languages?.get('language:draconian')?.name).toBe('Draconiano');
+    expect(official.languages?.get('language:demonic')?.name).toBe('Demoníaco');
     expect(angel?.racialMechanics?.languageCapabilities).toEqual({
       understandsAll: true,
       understands: [],
       speaks: ['language:celestial'],
     });
+    expect(triton?.racialMechanics?.languageCapabilities).toMatchObject({
+      understandsAll: true,
+      understandsExcept: ['language:draconian', 'language:demonic'],
+      speaksAll: true,
+      speaksExcept: ['language:draconian', 'language:demonic'],
+      additionalLanguage: {
+        requiredLevel: 100,
+        extensionKey: 'tritonAdditionalLanguage',
+      },
+    });
     expect(study?.languageRequirements).toEqual({ understands: ['language:celestial'] });
+    expect(draconicStudy?.languageRequirements).toEqual({
+      understands: ['language:draconian'],
+      speaks: ['language:draconian'],
+    });
+    expect(demonicStudy?.languageRequirements).toEqual({
+      understands: ['language:demonic'],
+      speaks: ['language:demonic'],
+    });
     expect(
       ActivitySchema.safeParse({
         id: 'activity:empty-language-requirement',

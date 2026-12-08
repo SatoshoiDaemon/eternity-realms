@@ -15,6 +15,7 @@ import {
   getUnlockedRegionIds,
 } from './activity-access';
 import { consumeRacialTeleportDestinationMask } from './racial-teleport-masks';
+import { learnAdditionalRacialLanguage } from './racial-languages';
 
 const content = loadOfficialContent();
 
@@ -250,6 +251,35 @@ describe('activity and region progression access', () => {
         modContent,
       ),
     ).toBeUndefined();
+  });
+
+  it('applies Triton language exclusions and its level-100 additional language choice', () => {
+    const base = createTestState().character!;
+    const triton = { ...base, raceId: 'triton', level: 100 };
+    const withoutRegionGate = (id: string) => ({
+      ...content.activities.get(id)!,
+      regionId: undefined,
+      requiredLevel: undefined,
+    });
+    const celestial = withoutRegionGate('read-celestial-inscriptions');
+    const draconic = withoutRegionGate('read-draconic-inscriptions');
+    const demonic = withoutRegionGate('recite-demonic-seals');
+
+    expect(getActivityAccessError(triton, celestial, content)).toBeUndefined();
+    expect(getActivityAccessError(triton, draconic, content)).toBe(
+      'Activity requires understanding Draconiano.',
+    );
+
+    const learned = learnAdditionalRacialLanguage(
+      { ...triton, level: 100 },
+      content.races.get('triton')!,
+      'language:draconian',
+      content.languages.values(),
+    )!;
+    expect(getActivityAccessError(learned, draconic, content)).toBeUndefined();
+    expect(getActivityAccessError(learned, demonic, content)).toBe(
+      'Activity requires understanding Demoníaco.',
+    );
   });
 
   it('enforces activity traversal requirements from race and energy progression', () => {

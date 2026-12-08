@@ -29,6 +29,19 @@ describe('versioned save files', () => {
     expect(parsed.migratedFrom).toBe(SAVE_FORMAT_VERSION);
   });
 
+  it('preserves the additional language learned by a Triton', () => {
+    const state = createTestState();
+    state.character!.raceId = 'triton';
+    state.character!.level = 100;
+    state.character!.extensions.tritonAdditionalLanguage = 'language:draconian';
+
+    const parsed = parseSaveFile(createSaveFile(state, metadata));
+
+    expect(parsed.gameState.character?.extensions.tritonAdditionalLanguage).toBe(
+      'language:draconian',
+    );
+  });
+
   it('preserves the selected Sem Afinidade stage in the save payload', () => {
     const state = createTestState();
     state.character!.energy = {

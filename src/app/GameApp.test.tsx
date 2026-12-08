@@ -1232,6 +1232,52 @@ describe('Eternity Realms navigation and play flow', () => {
     expect(screen.queryByText(/^Fala:/)).toBeNull();
   });
 
+  it('shows Triton language exclusions and lets the player learn one language after level 100', async () => {
+    const state = gameWithCharacter('Tritão');
+    state.character!.raceId = 'triton';
+    state.character!.level = 99;
+    const { repository } = await mountApp({ state });
+    tab('Personagem');
+
+    expect(
+      screen.getByText('Compreende todas as línguas exceto Draconiano e Demoníaco.'),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText('Fala todos os idiomas exceto Draconiano e Demoníaco.'),
+    ).toBeInTheDocument();
+    expect(screen.getByText('Pode aprender um idioma adicional no nível 100.')).toBeInTheDocument();
+    expect(screen.queryByRole('combobox', { name: /Aprender idioma adicional/ })).toBeNull();
+    cleanup();
+
+    const advancedState = gameWithCharacter('Tritão avançado');
+    advancedState.character!.raceId = 'triton';
+    advancedState.character!.level = 100;
+    const advanced = await mountApp({ state: advancedState });
+    tab('Personagem');
+    fireEvent.click(
+      screen.getByRole('combobox', { name: 'Aprender idioma adicional: Selecione um idioma' }),
+    );
+    fireEvent.click(screen.getByRole('option', { name: 'Selecione um idioma' }));
+    expect(
+      advanced.repository.state?.character?.extensions.tritonAdditionalLanguage,
+    ).toBeUndefined();
+
+    fireEvent.click(
+      screen.getByRole('combobox', { name: 'Aprender idioma adicional: Selecione um idioma' }),
+    );
+    fireEvent.click(screen.getByRole('option', { name: 'Draconiano' }));
+
+    await waitFor(() => {
+      expect(advanced.repository.state?.character?.extensions.tritonAdditionalLanguage).toBe(
+        'language:draconian',
+      );
+    });
+    expect(screen.getByText('Compreende todas as línguas exceto Demoníaco.')).toBeInTheDocument();
+    expect(screen.getByText('Fala todos os idiomas exceto Demoníaco.')).toBeInTheDocument();
+    expect(screen.getByText('Idioma adicional aprendido: Draconiano.')).toBeInTheDocument();
+    expect(repository.state?.character?.extensions.tritonAdditionalLanguage).toBeUndefined();
+  });
+
   it('shows spoken language requirements by name and stable ID', async () => {
     const content = loadOfficialContent();
     const study = content.activities.get('read-celestial-inscriptions')!;

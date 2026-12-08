@@ -9,6 +9,7 @@ import { isCharacterDead } from './sacrificial-wishes';
 import { getRacialNeedPenalties } from './racial-needs';
 import { getActiveRacialTeleportMasks } from './racial-teleport-masks';
 import { getActiveRacialCombatShutdown } from './racial-combat-shutdown';
+import { canSpeakRacialLanguage, canUnderstandRacialLanguage } from './racial-languages';
 
 export function getUnlockedRegionIds(
   character: Character,
@@ -140,20 +141,16 @@ export function getActivityAccessError(
       return `Region ${region.name} is locked.`;
     }
   }
-  const languageCapabilities = content.races.get(character.raceId)?.racialMechanics
-    ?.languageCapabilities;
+  const raceLanguageDefinition = content.races.get(character.raceId);
   for (const languageId of activity.languageRequirements?.understands ?? []) {
-    if (
-      languageCapabilities?.understandsAll ||
-      languageCapabilities?.understands.includes(languageId)
-    ) {
+    if (canUnderstandRacialLanguage(character, raceLanguageDefinition, languageId)) {
       continue;
     }
     const languageName = content.languages.get(languageId)?.name ?? languageId;
     return `Activity requires understanding ${languageName}.`;
   }
   for (const languageId of activity.languageRequirements?.speaks ?? []) {
-    if (languageCapabilities?.speaks.includes(languageId)) continue;
+    if (canSpeakRacialLanguage(character, raceLanguageDefinition, languageId)) continue;
     const languageName = content.languages.get(languageId)?.name ?? languageId;
     return `Activity requires speaking ${languageName}.`;
   }

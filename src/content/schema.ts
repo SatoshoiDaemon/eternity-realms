@@ -875,7 +875,16 @@ const racialMechanicsSchema = z.object({
     .object({
       understandsAll: z.boolean().default(false),
       understands: z.array(id).default([]),
+      understandsExcept: z.array(id).optional(),
+      speaksAll: z.boolean().optional(),
       speaks: z.array(id).default([]),
+      speaksExcept: z.array(id).optional(),
+      additionalLanguage: z
+        .object({
+          requiredLevel: z.number().int().positive().safe(),
+          extensionKey: id,
+        })
+        .optional(),
     })
     .optional(),
   organicDigestion: z
