@@ -2592,11 +2592,11 @@
     ],
     "disadvantages": [
       "Sem Coração: sem emoções, treino físico ou regeneração",
-      "precisa de reparo. Dano superior a 10% do HP máximo aplica Fragilidade",
+      "Quebrado: ataques massivamente mais fortes ou dano estritamente superior a 10% do HP máximo aplicam Frágil 2/1 ao Boneco pelo restante do combate.",
       "após quatro dias em combate sem descanso, cada combate aplica Frágil 1/1 e Redução de Ataque 5/1 acumulativos; uma pausa de três horas restaura o Boneco."
     ],
     "source": "Notion: Eternity Realms — Sistemas originais do RP (2026-11-08; atualização de Kitsune/2026-11-08)",
-    "adaptationNotes": "Texto canônico resumido; os efeitos marcados como incompletos ou ambíguos permanecem sem valores inventados. A adaptação mecânica aparece em combatTags, combatActions e efeitos universais. Acertos mágicos ou imbuídos concedem Carga 1/1; o Encanto Mágico automatiza Temor, Provocar, Confusão ou Charme por seis Cargas, e doze dobram Potência ou Duração. Sem Coração bloqueia buffs de terceiros, regeneração e treinamento físico. Ficha da raça exposta no perfil e mecânicas quantitativas implementadas em racialMechanics, combatTag e estados declarativos. Titeleiro acumula Fios do Titeleiro 1/1 no alvo a cada acerto físico ou mágico, reduzindo Velocidade em 10% por Potência; a partir de dez aplicações, a ação automática aplica Brinquedo 1/3 e altera temporariamente a facção do alvo. Golpes que removem ao menos 10% do HP máximo do Boneco aplicam Fragilidade ao atacante. Após mais de quatro dias sem repouso, cada combate concluído acrescenta um estágio de Fragilidade 1/1 e Redução de Ataque 5/1; a atividade declarada de repouso dura três horas e zera os estágios. A partir do nível 101, um Coração Humano adquirido na Loja de Fragmentos permite o transplante: remove as restrições de Sem Coração, mas desativa as imunidades e a rejeição de buffs de Ser Artificial; Titeleiro e Encanto Mágico permanecem.",
+    "adaptationNotes": "Texto canônico resumido; os efeitos marcados como incompletos ou ambíguos permanecem sem valores inventados. A adaptação mecânica aparece em combatTags, combatActions e efeitos universais. Acertos mágicos ou imbuídos concedem Carga 1/1; o Encanto Mágico automatiza Temor, Provocar, Confusão ou Charme por seis Cargas, e doze dobram Potência ou Duração. Sem Coração bloqueia buffs de terceiros, regeneração e treinamento físico. Ficha da raça exposta no perfil e mecânicas quantitativas implementadas em racialMechanics, combatTag e estados declarativos. Titeleiro acumula Fios do Titeleiro 1/1 no alvo a cada acerto físico ou mágico, reduzindo Velocidade em 10% por Potência; a partir de dez aplicações, a ação automática aplica Brinquedo 1/3 e altera temporariamente a facção do alvo. Ataques com a propriedade universal mass-strength ou dano estritamente superior a 10% do HP máximo aplicam Frágil 2/1 persistente até o fim do combate no próprio Boneco; mass-strength adapta o gatilho de força massiva. A restauração de consciência pelo criador original e a reconstrução de membros permanecem pendentes. Após mais de quatro dias sem repouso, cada combate concluído acrescenta um estágio de Fragilidade 1/1 e Redução de Ataque 5/1; a atividade declarada de repouso dura três horas e zera os estágios. A partir do nível 101, um Coração Humano adquirido na Loja de Fragmentos permite o transplante: remove as restrições de Sem Coração, mas desativa as imunidades e a rejeição de buffs de Ser Artificial; Titeleiro e Encanto Mágico permanecem.",
     "combatTags": ["base:construct"],
     "combatTag": {
       "id": "race:doll-artificial-body",
@@ -2695,23 +2695,31 @@
         {
           "id": "artificial-body-breakage",
           "event": "damage.received",
-          "conditions": [
+          "conditions": [],
+          "anyConditions": [
             {
               "path": "damageRatio",
-              "op": "gte",
+              "op": "gt",
               "value": 0.1
+            },
+            {
+              "path": "action.damage.properties",
+              "op": "includes",
+              "value": "mass-strength"
             }
           ],
           "interactionId": "race:doll:breakage",
           "potency": 1,
           "priority": 30,
           "effect": {
-            "type": "on_hit_effect",
+            "type": "on_self_effect",
             "value": {
               "id": "core:fragile",
               "category": "debuff",
-              "potency": 6,
-              "counter": 2
+              "potency": 2,
+              "counter": 1,
+              "persistent": true,
+              "combatOnly": true
             }
           }
         },
@@ -3389,7 +3397,7 @@
         {
           "id": "disadvantage-2",
           "name": "Desvantagem",
-          "description": "precisa de reparo. Dano superior a 10% do HP máximo aplica Fragilidade"
+          "description": "Quebrado: ataques massivamente mais fortes ou dano estritamente superior a 10% do HP máximo aplicam Frágil 2/1 ao Boneco pelo restante do combate."
         },
         {
           "id": "disadvantage-3",

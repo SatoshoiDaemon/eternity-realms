@@ -1044,3 +1044,12 @@ Consumos parciais alteram o status existente e não emitem `status.removed`; qua
 - **Consequências mecânicas:** `mechanicOverrides` remove o bloqueio à regeneração e às seis atividades de treino físico. As interações de imunidade a Confusão/Charme e rejeição de buffs externos ficam desativadas; os recursos do corpo artificial para Titeleiro e Encanto Mágico continuam habilitados. A ficha marca Sem Coração e Ser Artificial como inativos.
 - **Arquitetura e validação:** `racialMechanics.transitions` é um mecanismo declarativo reutilizável, validado contra itens, características e interações existentes. O ator recebe os modificadores efetivos, o gate de atividades habilita treino após a mudança e o estado segue pela reconciliação offline e save. O motor universal filtra interações pelo dono da tag, mantendo as condições de origem do efeito intactas.
 - **Fonte:** [Sistemas originais do RP — Bonecos](https://app.notion.com/p/41240b2cc887814fa8f6e5c75c191289). Reconstrução corporal continua pendente; Boneco permanece parcialmente implementado.
+
+## Quebrado do Boneco — 08/12/2026
+
+- **Regra canônica:** dano estritamente superior a 10% do HP máximo ou um ataque massivamente mais forte aplica Frágil 2/1 ao próprio Boneco pelo restante do combate.
+- **Adaptação:** `damageRatio > 0.1` executa o limiar estrito. Como o motor não infere força narrativa, a propriedade universal reutilizável `mass-strength` representa ataques massivamente mais fortes e pode ser declarada por conteúdo ou mods.
+- **Execução:** a reação `damage.received` aplica `core:fragile` ao Boneco, com Potência 2, persistência durante o combate e remoção no evento `combat_end`. `heavy` sozinho não ativa o gatilho.
+- **Validação:** teste comportamental confirma que exatamente 10% não ativa Quebrado, que dano acima do limiar e `mass-strength` ativam Frágil 2/1 no Boneco. O atacante não recebe o estado como consequência desse traço.
+- **Estado restante:** restauração de consciência pelo criador original e reconstrução de membros seguem pendentes; Boneco permanece parcial.
+- **Fonte:** [Sistemas originais do RP — Bonecos](https://app.notion.com/p/41240b2cc887814fa8f6e5c75c191289).

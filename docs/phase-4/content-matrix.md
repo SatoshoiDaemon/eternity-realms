@@ -1,5 +1,9 @@
 # Fase 4 — matriz rastreável de conteúdo v1.0
 
+## Checkpoint de Quebrado do Boneco — 08/12/2026
+
+O efeito canônico de Quebrado agora atinge o próprio Boneco: Frágil 2/1 persiste até o encerramento do combate se ele receber dano estritamente acima de 10% do HP máximo ou um ataque com a propriedade universal `mass-strength`. A descrição e o inventário permanecem como implementação parcial da raça, pois restauração de consciência pelo criador original e reconstrução de membros ainda não estão executáveis.
+
 Este arquivo é o contrato de escopo da Fase 4. Cada registro de conteúdo recebe um identificador estável e deve apontar para sua origem, estado, dependências, mecânica, desbloqueio, integrações e testes. "Parcial" significa que existe uma base aproveitável; não significa que a categoria atende ao v1.0.
 
 ## Inventário de partida

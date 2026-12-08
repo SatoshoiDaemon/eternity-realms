@@ -4599,7 +4599,7 @@ describe('shared character combat contract', () => {
     },
   );
 
-  it('stacks Doll puppet strings and applies Fragility after a heavy hit', () => {
+  it('stacks Doll puppet strings and applies canonical Fragility after breakage triggers', () => {
     const doll = createCharacterCombatActor(
       { ...character(), raceId: 'doll' },
       content.items,
@@ -4640,21 +4640,51 @@ describe('shared character combat contract', () => {
         origin: { kind: 'ability', id: 'dummy:heavy-hit' },
       },
     };
-    const damaged = advanceCombat(
-      createCombatState(
-        'doll-breakage',
-        [
-          doll,
-          { ...targetDummy('a-heavy-dummy', heavyHit), hp: { current: 1_000, maximum: 1_000 } },
-        ],
-        42,
-        {},
-        [...content.enemyTags.values()],
-      ),
-      0,
-    );
-    expect(damaged.actors.find((entry) => entry.id === 'a-heavy-dummy')?.effects).toEqual(
+    const breakageEffects = (amount: number, properties: string[] = []) => {
+      const action = {
+        ...heavyHit,
+        id: `dummy:heavy-hit:${amount}:${properties.join(',')}`,
+        damage: { ...heavyHit.damage!, amount, properties },
+      };
+      const attacker = targetDummy('a-heavy-dummy', action);
+      const result = advanceCombat(
+        createCombatState(
+          `doll-breakage:${action.id}`,
+          [doll, { ...attacker, hp: { current: 1_000, maximum: 1_000 } }],
+          42,
+          {},
+          [...content.enemyTags.values()],
+        ),
+        0,
+      );
+      return result.actors.find((entry) => entry.id === doll.id)?.effects ?? [];
+    };
+    const tenPercent = Math.max(1, Math.floor(doll.hp.maximum * 0.1));
+    const ordinary = breakageEffects(tenPercent);
+    expect(ordinary).not.toEqual(
       expect.arrayContaining([expect.objectContaining({ id: 'core:fragile' })]),
+    );
+    expect(breakageEffects(tenPercent + 1)).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: 'core:fragile',
+          potency: 2,
+          counter: 0,
+          persistent: true,
+          combatOnly: true,
+        }),
+      ]),
+    );
+    expect(breakageEffects(tenPercent, ['mass-strength'])).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: 'core:fragile',
+          potency: 2,
+          counter: 0,
+          persistent: true,
+          combatOnly: true,
+        }),
+      ]),
     );
   });
 
