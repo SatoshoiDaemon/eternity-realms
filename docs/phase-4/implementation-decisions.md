@@ -1016,3 +1016,12 @@ Consumos parciais alteram o status existente e não emitem `status.removed`; qua
 - A reconciliação offline de uma sessão em expedição urbana registra a aplicação do status racial pelo executor padrão do combate.
 - Fonte canônica: [Sistemas originais do RP — Tritões](https://app.notion.com/p/41240b2cc887814fa8f6e5c75c191289).
 - Decisão correspondente no Notion: [Sentidos imprecisos do Tritão em terra](https://app.notion.com/p/43040b2cc88781cc9659e4f6c9094202).
+
+## Ambientes elementais da Fada — 08/12/2026
+
+- A ficha canônica diz que a Fada recebe Aumento de Ataque 3/1 em ambientes do elemento escolhido, mas não enumera os ambientes do mundo do jogo. O combate usa `CombatEnvironment.elements` como dado explícito e extensível; a regra racial compara essa lista com `actor.racialElement` em `environment.tick`.
+- A configuração inicial associa a incursão `volcanic_cavern` ao Fogo, a masmorra submersa de Riptide à Água, as expedições montanhosas de Caelum ao Ar e as expedições de vale natural de Xochitlan à Terra. Esses mapeamentos são campos de conteúdo editáveis, não novas afirmações do lore; futuras áreas e mods podem declarar elementos diferentes ou múltiplos.
+- Potência 3 do status universal `core:attack-increase` representa +30 no atributo ofensivo, e Duração 1 é renovada pelo tick ambiental antes das ações da Fada. A habilidade termina normalmente ao sair do combate; nenhum bônus permanente é salvo.
+- `CombatEnvironment.elements` é validado pelo schema de expedições e clonado na criação e continuação do combate. Como as sessões offline executam o mesmo motor, a regra e o campo ambiental são persistidos nos registros da expedição.
+- A ficha racial expõe o bônus. Testes cobrem todas as quatro escolhas, divergência de elemento, mudança de dano, ficha e uma expedição offline real.
+- Fonte canônica: [Sistemas originais do RP — Fadas](https://app.notion.com/p/41240b2cc887814fa8f6e5c75c191289).

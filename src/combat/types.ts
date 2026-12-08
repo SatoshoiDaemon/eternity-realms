@@ -650,6 +650,8 @@ export interface CombatEnvironment {
   actionIntervalMultiplier?: number;
   /** Multiplies movement distance for entities exposed to gravity or spatial distortion. */
   movementDistanceMultiplier?: number;
+  /** Elemental properties of this environment, such as fire or water. */
+  elements?: string[];
   elementOpposites?: Record<string, string[]>;
 }
 

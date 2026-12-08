@@ -1772,6 +1772,7 @@ describe('Eternity Realms navigation and play flow', () => {
 
     expect(screen.getByRole('heading', { name: 'Fada' })).toBeInTheDocument();
     expect(screen.getByText(/Magias do elemento escolhido e suas vertentes/)).toBeInTheDocument();
+    expect(screen.getByText(/Aumento de Ataque 3\/1 quando o ambiente/)).toBeInTheDocument();
     expect(screen.getAllByText(/Confusão 12\/1/).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/Frágil 7\/3/).length).toBeGreaterThan(0);
     expect(screen.getByText(/Tipagem: Ruptura/).closest('li')).toHaveTextContent('exige 8 Cargas');

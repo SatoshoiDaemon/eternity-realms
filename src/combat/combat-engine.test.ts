@@ -1613,6 +1613,75 @@ describe('deterministic event combat', () => {
     ).toBeGreaterThan(8);
   });
 
+  it.each(['fire', 'water', 'earth', 'air'] as const)(
+    'channels the Fairy selected element into an environmental attack buff for %s',
+    (element) => {
+      const content = loadOfficialContent();
+      const race = content.races.get('fairy')!;
+      const fairy = actor('a-elemental-fairy', 'party', {
+        speciesId: race.id,
+        tags: [...race.combatTags!, race.combatTag!.id],
+        affinityElement: element,
+        racialElement: element,
+        actions: [
+          {
+            ...strike,
+            damage: {
+              ...strike.damage!,
+              amount: 1,
+              attributeScaling: { attribute: 'strength', baseValue: 10, perPoint: 1 },
+            },
+          },
+        ],
+      });
+      const target = actor('z-elemental-target', 'enemy', {
+        actions: [],
+        nextEventAt: 1_000_000,
+      });
+      const state = createCombatState(
+        `fairy-elemental-environment-${element}`,
+        [fairy, target],
+        735,
+        { elements: [element] } as CombatEnvironment,
+        [...content.enemyTags.values()],
+        [...content.effects.values()] as unknown as CombatStatusDefinition[],
+      );
+
+      const result = advanceCombat(state, 0);
+      const resolvedFairy = result.actors.find(({ id }) => id === fairy.id)!;
+
+      expect(resolvedFairy.effects).toContainEqual(
+        expect.objectContaining({ id: 'core:attack-increase', potency: 3, counter: 1 }),
+      );
+      expect(result.log.find(({ actorId }) => actorId === fairy.id)?.damageInitial).toBe(31);
+    },
+  );
+
+  it('does not grant the Fairy an elemental environmental buff when the elements differ', () => {
+    const content = loadOfficialContent();
+    const race = content.races.get('fairy')!;
+    const fairy = actor('a-fire-fairy', 'party', {
+      speciesId: race.id,
+      tags: [...race.combatTags!, race.combatTag!.id],
+      affinityElement: 'fire',
+      racialElement: 'fire',
+    });
+    const state = createCombatState(
+      'fairy-elemental-environment-mismatch',
+      [fairy, actor('z-water-environment-target', 'enemy', { actions: [] })],
+      736,
+      { elements: ['water'] } as CombatEnvironment,
+      [...content.enemyTags.values()],
+      [...content.effects.values()] as unknown as CombatStatusDefinition[],
+    );
+
+    const result = advanceCombat(state, 0);
+
+    expect(result.actors.find(({ id }) => id === fairy.id)?.effects).not.toContainEqual(
+      expect.objectContaining({ id: 'core:attack-increase' }),
+    );
+  });
+
   it('applies the Fairy urban and technological vulnerabilities in combat', () => {
     const content = loadOfficialContent();
     const race = content.races.get('fairy')!;

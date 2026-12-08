@@ -912,6 +912,7 @@ export function createCombatState(
         environment.hazards || environment.hazard
           ? [...environmentHazards(environment)]
           : undefined,
+      elements: environment.elements && [...environment.elements],
       elementOpposites: environment.elementOpposites && { ...environment.elementOpposites },
     },
     winner:
@@ -7729,6 +7730,7 @@ export function advanceCombat(state: CombatState, untilMs: number): CombatState 
     environment: {
       ...state.environment,
       hazards: state.environment.hazards && [...state.environment.hazards],
+      elements: state.environment.elements && [...state.environment.elements],
       elementOpposites: state.environment.elementOpposites && {
         ...state.environment.elementOpposites,
       },

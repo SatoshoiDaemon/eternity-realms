@@ -74,6 +74,7 @@
     "environment": {
       "regionId": "dross",
       "type": "volcanic_cavern",
+      "elements": ["fire"],
       "condition": "ashfall",
       "timeOfDay": "night",
       "hazard": "burning-ground",
@@ -1342,6 +1343,7 @@
     "environment": {
       "regionId": "riptide",
       "type": "island",
+      "elements": ["water"],
       "condition": "underwater",
       "hazard": "storm-tide",
       "timeOfDay": "day",
@@ -1464,6 +1466,7 @@
     "environment": {
       "regionId": "caelum",
       "type": "mountain",
+      "elements": ["air"],
       "condition": "alpine",
       "hazard": "time-distortion",
       "actionIntervalMultiplier": 2,
@@ -1512,6 +1515,7 @@
     "deathRewardRetention": 0.25,
     "environment": {
       "regionId": "caelum",
+      "elements": ["air"],
       "type": "mountain",
       "condition": "alpine",
       "hazard": "time-distortion",
@@ -1567,6 +1571,7 @@
     "deathRewardRetention": 0.25,
     "environment": {
       "regionId": "caelum",
+      "elements": ["air"],
       "type": "mountain",
       "condition": "alpine",
       "hazard": "time-distortion",
@@ -1629,6 +1634,7 @@
     "deathRewardRetention": 0.25,
     "environment": {
       "regionId": "caelum",
+      "elements": ["air"],
       "type": "mountain",
       "condition": "alpine",
       "hazard": "time-distortion",
@@ -1916,6 +1922,7 @@
     "environment": {
       "regionId": "xochitlan",
       "type": "enclosed-valley",
+      "elements": ["earth"],
       "condition": "varied",
       "hazard": "mystic-barrier",
       "timeOfDay": "day",
@@ -1963,6 +1970,7 @@
     "deathRewardRetention": 0.25,
     "environment": {
       "regionId": "xochitlan",
+      "elements": ["earth"],
       "type": "enclosed-valley",
       "condition": "varied",
       "hazard": "mystic-barrier",
@@ -2017,6 +2025,7 @@
     "deathRewardRetention": 0.25,
     "environment": {
       "regionId": "xochitlan",
+      "elements": ["earth"],
       "type": "enclosed-valley",
       "condition": "varied",
       "hazard": "mystic-barrier",
@@ -2079,6 +2088,7 @@
     "deathRewardRetention": 0.25,
     "environment": {
       "regionId": "xochitlan",
+      "elements": ["earth"],
       "type": "enclosed-valley",
       "condition": "varied",
       "hazard": "mystic-barrier",

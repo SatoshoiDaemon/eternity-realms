@@ -22,6 +22,7 @@ import { getSacrificialWishEffects, grantSacrificialWish } from './sacrificial-w
 import { createCharacterCombatActor } from '../combat/player-actor';
 import type { EnemyTagDefinition } from '../combat/tag-registry';
 import type { CombatAction, CombatActor } from '../combat/types';
+import { createSaveFile, parseSaveFile } from '../persistence/save-format';
 import { consumeItem } from './item-use';
 import { getBiologicalAgeYears, initializeBiologicalAge } from './biological-age';
 import { learnAdditionalRacialLanguage } from './racial-languages';
@@ -140,6 +141,66 @@ describe('universal timed session engine', () => {
       combat?.log.some(
         ({ actorId, effectsApplied }) =>
           actorId === `player:${initial.character!.id}` && effectsApplied.includes('core:haste'),
+      ),
+    ).toBe(true);
+  }, 30_000);
+
+  it('preserves Fairy elemental environments through offline expedition combat', () => {
+    const official = loadOfficialContent();
+    const baseExpedition = official.expeditions.get('core:p4-caelum-raid-4')!;
+    const activity = [...official.activities.values()].find(
+      ({ expeditionId }) => expeditionId === baseExpedition.id,
+    )!;
+    const enemyId = baseExpedition.encounters[0]!.enemyId;
+    const baseEnemy = official.enemies.get(enemyId)!;
+    const enemy = { ...baseEnemy, hp: { current: 10, maximum: 10 }, actions: [] };
+    const expedition = {
+      ...baseExpedition,
+      id: 'test:fairy-air-environment-offline',
+      spawnIntervalMs: 1,
+      encounters: [{ id: 'air-aligned-summit', enemyId, weight: 1 }],
+    };
+    const shortActivity = { ...activity, cycleDurationMs: 1, expeditionId: expedition.id };
+    const content = {
+      ...official,
+      activities: new Map(official.activities).set(shortActivity.id, shortActivity),
+      expeditions: new Map(official.expeditions).set(expedition.id, expedition),
+      enemies: new Map(official.enemies).set(enemy.id, enemy),
+    };
+    const initial = createTestState();
+    initial.character = {
+      ...initial.character!,
+      id: 'air-aligned-fairy',
+      level: 100,
+      raceId: 'fairy',
+      racialElement: 'air',
+    };
+
+    const started = enqueueSession(
+      initial,
+      { id: 'fairy-air-environment-offline', activityId: shortActivity.id, durationMs: 1 },
+      content,
+      0,
+    );
+    const completed = reconcileSessions(started, 1, content);
+    const combat = completed.combatRecords?.[0]?.combats[0];
+    const reopened = parseSaveFile(
+      createSaveFile(completed, {
+        applicationVersion: '0.1.0',
+        databaseVersion: 2,
+        exportedAt: 1,
+        modDependencies: [],
+      }),
+    ).gameState;
+
+    expect(completed.sessions[0]?.status).toBe('completed');
+    expect(combat?.environment.elements).toEqual(['air']);
+    expect(reopened.combatRecords?.[0]?.combats[0]?.environment.elements).toEqual(['air']);
+    expect(
+      combat?.log.some(
+        ({ actorId, effectsApplied }) =>
+          actorId === 'player:air-aligned-fairy' &&
+          effectsApplied.some((effectId) => effectId.endsWith('core:attack-increase')),
       ),
     ).toBe(true);
   }, 30_000);

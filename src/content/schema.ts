@@ -501,6 +501,7 @@ const expeditionSchema = z
         hazards: z.array(z.string().trim().min(1)).optional(),
         actionIntervalMultiplier: z.number().finite().positive().optional(),
         movementDistanceMultiplier: z.number().finite().nonnegative().optional(),
+        elements: z.array(z.string().trim().min(1)).optional(),
         elementOpposites: z.record(z.string(), z.array(z.string())).optional(),
       })
       .passthrough()

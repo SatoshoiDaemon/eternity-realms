@@ -3430,7 +3430,7 @@
     "description": "Criatura pequena e mágica ligada à natureza, reclusa, protetora e travessa.",
     "lore": "Criatura pequena e mágica ligada à natureza, reclusa, protetora e travessa.",
     "advantages": [
-      "Escolhe Fogo, Água, Terra ou Ar",
+      "Escolhe Fogo, Água, Terra ou Ar; recebe força adicional em ambientes do elemento escolhido",
       "o elemento escolhido é efetivo. Forma de até 4 cm concede Pressa e dois desvios garantidos por combate",
       "compreende seres vivos e criaturas bestiais não a atacam até serem provocadas."
     ],
@@ -3440,7 +3440,7 @@
       "centros urbanos e tecnologia causam Confusão e Fragilidade."
     ],
     "source": "Notion: Eternity Realms — Sistemas originais do RP (2026-11-08; atualização de Kitsune/2026-11-08)",
-    "adaptationNotes": "A tipagem permite escolher Fogo, Água, Terra ou Ar; magias do elemento escolhido e de suas combinações declaradas causam 50% de dano adicional. Cada acerto mágico tipado gera uma Carga 1/1, configurada para tornar alcançável a Ruptura 0/3 de uso único. Ambientes urban e imperial-city reaplicam Confusão 12/1 durante a exposição; ataques com a propriedade technological aplicam Frágil 7/3. A Forma Pequena está integrada. A regra de Mentes Perturbadas copia para Fadas adjacentes os oito status mentais declarados quando aplicados por outra entidade; proximidade usa distância Manhattan 1. Animais bestiais registrados só podem selecionar ações contra a Fada após causarem dano a ela; tentativas contra outras entidades não a provocam. Comunicação com outros seres vivos ainda aguarda uma mecânica social do jogo.",
+    "adaptationNotes": "A tipagem permite escolher Fogo, Água, Terra ou Ar; magias do elemento escolhido e de suas combinações declaradas causam 50% de dano adicional. Cada acerto mágico tipado gera uma Carga 1/1, configurada para tornar alcançável a Ruptura 0/3 de uso único. Ambientes declarados com o elemento racial reaplicam Aumento de Ataque 3/1 enquanto a Fada luta; as expedições oficiais de vulcão, masmorra submersa, montanha e vale natural declaram Fogo, Água, Ar e Terra, respectivamente, como mapeamento inicial configurável. Ambientes urban e imperial-city reaplicam Confusão 12/1 durante a exposição; ataques com a propriedade technological aplicam Frágil 7/3. A Forma Pequena está integrada. A regra de Mentes Perturbadas copia para Fadas adjacentes os oito status mentais declarados quando aplicados por outra entidade; proximidade usa distância Manhattan 1. Animais bestiais registrados só podem selecionar ações contra a Fada após causarem dano a ela; tentativas contra outras entidades não a provocam. Comunicação com outros seres vivos ainda aguarda uma mecânica social do jogo.",
     "combatTags": ["base:elemental", "base:flying"],
     "traversalCapabilities": ["flight"],
     "racialMechanics": {
@@ -3448,7 +3448,7 @@
         {
           "id": "advantage-1",
           "name": "Vantagem",
-          "description": "Escolhe Fogo, Água, Terra ou Ar"
+          "description": "Escolhe Fogo, Água, Terra ou Ar; recebe Aumento de Ataque 3/1 quando o ambiente tem esse elemento."
         },
         {
           "id": "advantage-2",
@@ -3552,7 +3552,7 @@
       "id": "race:fairy-elemental-typing",
       "category": "affinity",
       "name": "Tipagem Elemental",
-      "description": "Magias do elemento escolhido e suas vertentes causam dano efetivo e acumulam Carga para Ruptura. Fadas adjacentes copiam efeitos mentais aplicados por outra entidade. Criaturas bestiais só podem afetar a Fada após ela causar dano. Em ambientes urbanos ou cidades imperiais, a Fada recebe Confusão 12/1; ataques tecnológicos que a acertam aplicam Frágil 7/3.",
+      "description": "Magias do elemento escolhido e suas vertentes causam dano efetivo e acumulam Carga para Ruptura. Ambientes alinhados ao elemento racial concedem Aumento de Ataque 3/1. Fadas adjacentes copiam efeitos mentais aplicados por outra entidade. Criaturas bestiais só podem afetar a Fada após ela causar dano. Em ambientes urbanos ou cidades imperiais, a Fada recebe Confusão 12/1; ataques tecnológicos que a acertam aplicam Frágil 7/3.",
       "origin": "Notion: Eternity Realms — Sistemas originais do RP, 8. Fadas (2026-11-08)",
       "activationConditions": [
         "elemento racial escolhido",
@@ -3995,6 +3995,118 @@
           }
         },
         {
+          "id": "fairy-fire-environment-attack",
+          "event": "environment.tick",
+          "conditions": [
+            {
+              "path": "actor.racialElement",
+              "op": "eq",
+              "value": "fire"
+            },
+            {
+              "path": "environment.elements",
+              "op": "includes",
+              "value": "fire"
+            }
+          ],
+          "interactionId": "race:fairy:elemental-environment",
+          "potency": 3,
+          "priority": 40,
+          "effect": {
+            "type": "environment_status",
+            "value": {
+              "id": "core:attack-increase",
+              "category": "buff",
+              "potency": 3,
+              "counter": 1
+            }
+          }
+        },
+        {
+          "id": "fairy-water-environment-attack",
+          "event": "environment.tick",
+          "conditions": [
+            {
+              "path": "actor.racialElement",
+              "op": "eq",
+              "value": "water"
+            },
+            {
+              "path": "environment.elements",
+              "op": "includes",
+              "value": "water"
+            }
+          ],
+          "interactionId": "race:fairy:elemental-environment",
+          "potency": 3,
+          "priority": 40,
+          "effect": {
+            "type": "environment_status",
+            "value": {
+              "id": "core:attack-increase",
+              "category": "buff",
+              "potency": 3,
+              "counter": 1
+            }
+          }
+        },
+        {
+          "id": "fairy-earth-environment-attack",
+          "event": "environment.tick",
+          "conditions": [
+            {
+              "path": "actor.racialElement",
+              "op": "eq",
+              "value": "earth"
+            },
+            {
+              "path": "environment.elements",
+              "op": "includes",
+              "value": "earth"
+            }
+          ],
+          "interactionId": "race:fairy:elemental-environment",
+          "potency": 3,
+          "priority": 40,
+          "effect": {
+            "type": "environment_status",
+            "value": {
+              "id": "core:attack-increase",
+              "category": "buff",
+              "potency": 3,
+              "counter": 1
+            }
+          }
+        },
+        {
+          "id": "fairy-air-environment-attack",
+          "event": "environment.tick",
+          "conditions": [
+            {
+              "path": "actor.racialElement",
+              "op": "eq",
+              "value": "air"
+            },
+            {
+              "path": "environment.elements",
+              "op": "includes",
+              "value": "air"
+            }
+          ],
+          "interactionId": "race:fairy:elemental-environment",
+          "potency": 3,
+          "priority": 40,
+          "effect": {
+            "type": "environment_status",
+            "value": {
+              "id": "core:attack-increase",
+              "category": "buff",
+              "potency": 3,
+              "counter": 1
+            }
+          }
+        },
+        {
           "id": "fairy-technological-fragility",
           "event": "damage.received",
           "conditions": [
@@ -4081,6 +4193,10 @@
         {
           "id": "race:fairy:urban-confusion",
           "counterplay": "A exposição urbana ou à cidade imperial é representada pelo ambiente da atividade."
+        },
+        {
+          "id": "race:fairy:elemental-environment",
+          "counterplay": "A Fada recebe Aumento de Ataque 3/1 somente quando o elemento racial coincide com um dos elementos declarados para o ambiente."
         },
         {
           "id": "race:fairy:technological-fragility",
