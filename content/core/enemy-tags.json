@@ -851,6 +851,81 @@
     "properties": ["racial", "draconic"]
   },
   {
+    "id": "base:creature-lord",
+    "category": "behavior",
+    "name": "Lorde das Criaturas",
+    "description": "Bestas sofrem Redução de Ataque 2 pelo restante do combate; o primeiro ataque bestial que acerta o Dragão é cancelado e causa Terror 0/2.",
+    "origin": "Notion: Eternity Realms — Sistemas originais do RP, ficha de Dragões",
+    "activationConditions": [
+      "O combate começa contra criaturas bestiais.",
+      "O primeiro ataque de uma criatura bestial acerta o Dragão."
+    ],
+    "eventsObserved": ["combat.start", "attack.hit"],
+    "modifiers": [
+      {
+        "id": "dragon-creature-lord-weakens-beasts",
+        "event": "combat.start",
+        "conditions": [],
+        "interactionId": "dragon:creature-lord:weakens-beasts",
+        "potency": 1,
+        "priority": 100,
+        "effect": {
+          "type": "on_combat_start_effect",
+          "value": {
+            "target": "enemies",
+            "targetTagsAny": ["base:beast"],
+            "status": {
+              "id": "core:attack-reduction",
+              "category": "debuff",
+              "potency": 2,
+              "counter": 0,
+              "persistent": true,
+              "combatOnly": true
+            }
+          }
+        }
+      },
+      {
+        "id": "dragon-creature-lord-first-strike",
+        "event": "attack.hit",
+        "conditions": [{ "path": "attacker.tags", "op": "includes", "value": "base:beast" }],
+        "interactionId": "dragon:creature-lord:first-strike",
+        "potency": 1,
+        "priority": 100,
+        "maxUsesPerCombat": 1,
+        "effect": {
+          "type": "forced_evasion",
+          "value": {
+            "message": "O Dragão impõe Terror ao primeiro agressor bestial.",
+            "effects": [
+              {
+                "target": "attacker",
+                "status": {
+                  "id": "core:terror",
+                  "category": "control",
+                  "potency": 0,
+                  "counter": 2
+                }
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "interactions": [
+      {
+        "id": "dragon:creature-lord:weakens-beasts",
+        "counterplay": "A redução se aplica apenas a adversários marcados com base:beast e termina com o combate."
+      },
+      {
+        "id": "dragon:creature-lord:first-strike",
+        "counterplay": "Somente o primeiro ataque bestial que acerta é cancelado, uma vez por combate; erros e evasões não consomem a reação."
+      }
+    ],
+    "requirements": [],
+    "properties": ["racial", "draconic", "first-strike-interception"]
+  },
+  {
     "id": "base:beast",
     "category": "nature",
     "name": "Bestial",

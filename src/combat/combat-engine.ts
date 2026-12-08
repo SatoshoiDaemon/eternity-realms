@@ -933,6 +933,7 @@ export function createCombatState(
         continue;
       const value = entry.value as {
         target?: 'self' | 'allies' | 'enemies' | 'all';
+        targetTagsAny?: string[];
         status?: AppliedCombatEffect;
       };
       if (!value.status) continue;
@@ -949,7 +950,11 @@ export function createCombatState(
             return true;
         }
       });
-      for (const recipient of recipients) {
+      for (const recipient of recipients.filter(
+        (candidate) =>
+          !value.targetTagsAny?.length ||
+          value.targetTagsAny.some((tag) => candidate.tags.includes(tag)),
+      )) {
         const status = sourcedStatus(value.status, { kind: 'race', id: entry.tagId });
         if (
           statusIsImmune(recipient, status, state.tagRegistry, actor, state.statusRegistry) ||
@@ -5776,6 +5781,10 @@ function reactToIncomingHit(
       statusId?: string;
       potencyCost?: number;
       message?: string;
+      effects?: Array<{
+        target: 'attacker' | 'defender';
+        status: AppliedCombatEffect;
+      }>;
     };
     if ((value.statusId === undefined) !== (value.potencyCost === undefined)) continue;
     const status = value.statusId
@@ -5805,14 +5814,49 @@ function reactToIncomingHit(
         status.potency = remaining;
       }
     }
+    const effectReactions: { applied: string[]; rules: TagEffect[] } = {
+      applied: [],
+      rules: [],
+    };
+    for (const configuredEffect of value.effects ?? []) {
+      const recipient = configuredEffect.target === 'attacker' ? attacker : defender;
+      const payload = sourcedStatus(configuredEffect.status, { kind: 'race', id: rule.tagId });
+      if (
+        statusIsImmune(
+          recipient,
+          payload,
+          state.tagRegistry,
+          defender,
+          state.statusRegistry ?? CORE_STATUS_REGISTRY,
+        ) ||
+        !applyStatus(
+          recipient,
+          payload,
+          state.nowMs,
+          defender,
+          state.tagRegistry,
+          state.statusRegistry ?? CORE_STATUS_REGISTRY,
+          state.resolvingActorId,
+          1,
+          state,
+        )
+      ) {
+        continue;
+      }
+      effectReactions.applied.push(`${recipient.id}:${payload.id}`);
+      const reactions = runStatusAppliedReactions(state, defender, recipient, action, payload);
+      effectReactions.applied.push(...reactions.applied);
+      effectReactions.rules.push(...reactions.rules);
+    }
     return {
       evaded: true,
       applied: [
         ...(value.statusId ? [`charge-consumed:${value.statusId}`] : []),
         `forced-evasion:${rule.interactionId}`,
         ...removalReactions.applied,
+        ...effectReactions.applied,
       ],
-      rules: [rule, ...removalReactions.rules],
+      rules: [rule, ...removalReactions.rules, ...effectReactions.rules],
       ...(value.message ? { message: value.message } : {}),
     };
   }

@@ -4937,6 +4937,161 @@ describe('deterministic event combat', () => {
     );
   });
 
+  it('filters combat-start effects by declared target tags', () => {
+    const content = loadOfficialContent();
+    const dragonTags = content.races.get('dragon')!.combatTags ?? [];
+    const battle = advanceCombat(
+      createCombatState(
+        'combat-start-target-tags',
+        [
+          actor('a-dragon', 'party', {
+            tags: dragonTags,
+            actions: [],
+            tagUseCounts: { 'dragon-creature-lord-first-strike': 1 },
+          }),
+          actor('b-beast', 'enemy', {
+            tags: ['base:beast'],
+            actions: [strike],
+            actionPriority: [strike.id],
+          }),
+          actor('c-other', 'enemy', { tags: ['base:arcane'], actions: [] }),
+        ],
+        23,
+        {},
+        [...content.enemyTags.values()],
+      ),
+      1,
+    );
+
+    expect(battle.actors.find(({ id }) => id === 'b-beast')?.effects).toContainEqual(
+      expect.objectContaining({
+        id: 'core:attack-reduction',
+        potency: 2,
+        persistent: true,
+        combatOnly: true,
+      }),
+    );
+    expect(battle.actors.find(({ id }) => id === 'c-other')?.effects).toEqual([]);
+    expect(battle.log.find(({ actorId }) => actorId === 'b-beast')).toMatchObject({
+      damageInitial: 40,
+      damageFinal: 15,
+      hit: true,
+    });
+    const withoutCreatureLord = actor('a-dragon-without-creature-lord', 'party', {
+      tags: dragonTags.filter((tag) => tag !== 'base:creature-lord'),
+      actions: [],
+    });
+    const comparison = advanceCombat(
+      createCombatState(
+        'combat-start-target-tags-control',
+        [
+          withoutCreatureLord,
+          actor('b-unweakened-beast', 'enemy', {
+            tags: ['base:beast'],
+            actions: [strike],
+            actionPriority: [strike.id],
+          }),
+        ],
+        23,
+        {},
+        [...content.enemyTags.values()],
+      ),
+      1,
+    );
+    expect(
+      comparison.log.find(({ actorId }) => actorId === 'b-unweakened-beast')?.damageFinal,
+    ).toBe(30);
+  });
+
+  it('lets a creature-lord cancel one successful bestial attack and terrorize its attacker', () => {
+    const content = loadOfficialContent();
+    const firstBeast = actor('a-first-beast', 'enemy', {
+      tags: ['base:beast'],
+      actions: [strike],
+      actionPriority: [strike.id],
+    });
+    const secondBeast = actor('b-second-beast', 'enemy', {
+      tags: ['base:beast'],
+      actions: [strike],
+      actionPriority: [strike.id],
+    });
+    const dragon = actor('z-dragon', 'party', {
+      tags: content.races.get('dragon')!.combatTags ?? [],
+      actions: [],
+      actionPriority: [],
+    });
+    const battle = advanceCombat(
+      createCombatState('creature-lord-reaction', [dragon, firstBeast, secondBeast], 31, {}, [
+        ...content.enemyTags.values(),
+      ]),
+      1,
+    );
+
+    expect(
+      battle.log.filter(({ actorId, evaded }) => actorId === firstBeast.id && evaded),
+    ).toHaveLength(1);
+    expect(battle.actors.find(({ id }) => id === firstBeast.id)?.effects).toContainEqual(
+      expect.objectContaining({ id: 'core:terror', counter: 2 }),
+    );
+    expect(battle.actors.find(({ id }) => id === secondBeast.id)?.effects).not.toContainEqual(
+      expect.objectContaining({ id: 'core:terror' }),
+    );
+  });
+
+  it('applies forced-evasion statuses to either combatant and respects immunity', () => {
+    const tag = reactionTag('mod:forced-evasion-status-targets', [
+      reactionRule(
+        'intercept-status-targets',
+        'attack.hit',
+        'forced_evasion',
+        {
+          effects: [
+            {
+              target: 'defender',
+              status: { id: 'core:protection', category: 'buff', potency: 1, counter: 2 },
+            },
+            {
+              target: 'attacker',
+              status: { id: 'core:terror', category: 'control', potency: 0, counter: 2 },
+            },
+          ],
+        },
+        [],
+        1,
+      ),
+    ]);
+    const attacker = actor('a-status-immune-attacker', 'enemy', {
+      actions: [strike],
+      actionPriority: [strike.id],
+      statusImmunities: ['core:terror'],
+    });
+    const defender = actor('z-intercepting-defender', 'party', {
+      tags: [tag.id],
+      actions: [],
+      actionPriority: [],
+    });
+    const state = createCombatState(
+      'forced-evasion-status-targets',
+      [attacker, defender],
+      37,
+      {},
+      loadTagRegistry([...BASE_ENEMY_TAGS, tag]),
+    );
+    delete state.statusRegistry;
+    const battle = advanceCombat(state, 1);
+
+    expect(battle.log.find(({ actorId }) => actorId === attacker.id)).toMatchObject({
+      evaded: true,
+      damageFinal: 0,
+    });
+    expect(battle.actors.find(({ id }) => id === defender.id)?.effects).toContainEqual(
+      expect.objectContaining({ id: 'core:protection', counter: 1 }),
+    );
+    expect(battle.actors.find(({ id }) => id === attacker.id)?.effects).not.toContainEqual(
+      expect.objectContaining({ id: 'core:terror' }),
+    );
+  });
+
   it('skips malformed, immune, duplicate, and dead-recipient combat-start status operations', () => {
     const tag = {
       id: 'mod:combat-start-guards',

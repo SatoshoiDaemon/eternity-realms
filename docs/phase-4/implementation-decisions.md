@@ -795,3 +795,10 @@ O jogo ainda não possui diálogos nem ações sociais que usem linguagem. Para 
 - A reação compara o dano final após os estágios de dano, estado e defesa do pipeline com 120% do HP máximo; o texto canônico não fixa o estágio de comparação. A fronteira é estrita: exatamente 120% não ativa, dano maior ativa.
 - Um golpe qualificado aplica `core:protection` 7/1 e `core:bleeding` 10/4 por operações reutilizáveis da tag `base:bleeding-crown`. O Coração da Besta do próprio Dragão reduz a Duração do Sangramento para 2 pela regra racial universal de dano periódico.
 - A adaptação mantém a escala de redução de dano já canônica em Proteção (10% por Potência), sem introduzir um novo efeito de status nem uma condição especial do Dragão no núcleo.
+
+## Decisão executada — Lorde das Criaturas (08/12/2026)
+
+- A categoria de adversários bestiais/monstruosos usa a tag extensível `base:beast`, já presente no bestiário. Conteúdos e mods podem participar da regra ao marcar essa tag, sem adicionar identificadores de raça ao motor.
+- `on_combat_start_effect` agora aceita `targetTagsAny`; a reação dracônica aplica `core:attack-reduction` 2 a todos os inimigos bestiais. A ficha diz que o efeito dura pelo restante da luta, então o status fica `persistent` e `combatOnly`; o encerramento do combate o remove pelo mecanismo universal.
+- O primeiro ataque bestial que acerta dispara `attack.hit` antes da aplicação de dano. A regra, limitada a uma ativação por combate, usa `forced_evasion` e aplica `core:terror` com Potência 0 e Duração 2 ao agressor. O motor trata Potência 0 como 1 para os cálculos pertinentes, preservando o formato canônico.
+- `forced_evasion` agora pode declarar status para o atacante ou defensor interceptado. Cada status continua passando por imunidades, precedência, aplicação e reações universais. Erros, ataques já evadidos e bloqueados não consomem a reação porque não chegam ao gatilho `attack.hit`.

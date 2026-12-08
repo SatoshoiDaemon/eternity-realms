@@ -265,6 +265,26 @@ const environmentStatusSchema = supportStatusSchema
       });
     }
   });
+const combatStartEffectValueSchema = z.object({
+  target: z.enum(['self', 'allies', 'enemies', 'all']).default('self'),
+  targetTagsAny: z.array(z.string().trim().min(1)).min(1).optional(),
+  status: supportStatusSchema,
+});
+const forcedEvasionValueSchema = z
+  .object({
+    statusId: z.string().trim().min(1).optional(),
+    potencyCost: z.number().int().positive().safe().optional(),
+    message: z.string().trim().min(1).optional(),
+    effects: z
+      .array(
+        z.object({
+          target: z.enum(['attacker', 'defender']),
+          status: supportStatusSchema,
+        }),
+      )
+      .optional(),
+  })
+  .refine((value) => (value.statusId === undefined) === (value.potencyCost === undefined));
 const attributeHarvestValueSchema = z.object({
   attributes: z.array(z.string().trim().min(1)).min(1),
   selection: z.literal('highest'),
@@ -526,12 +546,7 @@ const tagEffectSchema = z
       !(
         typeof effect.value === 'object' &&
         effect.value !== null &&
-        z
-          .object({
-            target: z.enum(['self', 'allies', 'enemies', 'all']).default('self'),
-            status: supportStatusSchema,
-          })
-          .safeParse(effect.value).success
+        combatStartEffectValueSchema.safeParse(effect.value).success
       )
     ) {
       context.addIssue({
@@ -563,14 +578,7 @@ const tagEffectSchema = z
       !(
         typeof effect.value === 'object' &&
         effect.value !== null &&
-        z
-          .object({
-            statusId: z.string().trim().min(1).optional(),
-            potencyCost: z.number().int().positive().safe().optional(),
-            message: z.string().trim().min(1).optional(),
-          })
-          .refine((value) => (value.statusId === undefined) === (value.potencyCost === undefined))
-          .safeParse(effect.value).success
+        forcedEvasionValueSchema.safeParse(effect.value).success
       )
     ) {
       context.addIssue({

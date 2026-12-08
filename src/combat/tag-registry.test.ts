@@ -81,11 +81,11 @@ function matchingContext(conditions: TagCondition[]): Record<string, unknown> {
 const registry = loadTagRegistry(BASE_ENEMY_TAGS);
 
 describe('data driven enemy tags', () => {
-  it('loads the complete namespaced 75 tag core registry including declarative markers', () => {
-    expect(registry).toHaveLength(75);
+  it('loads the complete namespaced 76 tag core registry including declarative markers', () => {
+    expect(registry).toHaveLength(76);
     expect(registry.every((tag) => tag.id.includes(':'))).toBe(true);
     expect(registry.find(({ id }) => id === 'base:malignant')?.modifiers).toEqual([]);
-    expect(new Set(registry.map((tag) => tag.id)).size).toBe(75);
+    expect(new Set(registry.map((tag) => tag.id)).size).toBe(76);
     expect(registry.find(({ id }) => id === 'base:divine')?.properties).toContain('divine-source');
     expect(registry.find(({ id }) => id === 'base:profane')?.properties).toContain(
       'profane-source',
@@ -1965,6 +1965,18 @@ describe('data driven enemy tags', () => {
     expect(
       loadTagRegistry([tagWithForcedEvasion({ message: 'Reage sem consumir recurso.' })]),
     ).toHaveLength(1);
+    expect(
+      loadTagRegistry([
+        tagWithForcedEvasion({
+          effects: [
+            {
+              target: 'attacker',
+              status: { id: 'core:terror', category: 'control', potency: 0, counter: 2 },
+            },
+          ],
+        }),
+      ]),
+    ).toHaveLength(1);
     for (const invalidValue of [
       undefined,
       'core:charge',
@@ -1974,8 +1986,49 @@ describe('data driven enemy tags', () => {
       { statusId: 'core:charge', potencyCost: 0 },
       { statusId: 'core:charge', potencyCost: 1.5 },
       { statusId: 'core:charge', potencyCost: 1, message: '  ' },
+      {
+        effects: [
+          {
+            target: 'source',
+            status: { id: 'core:terror', category: 'control', potency: 0, counter: 2 },
+          },
+        ],
+      },
+      { effects: [{ target: 'attacker' }] },
     ]) {
       expect(() => loadTagRegistry([tagWithForcedEvasion(invalidValue)])).toThrow(
+        'Invalid enemy tag rule',
+      );
+    }
+  });
+
+  it('validates combat-start status target-tag filters', () => {
+    const template = registry[0]!;
+    const tagWithTargetTags = (targetTagsAny: unknown) => ({
+      ...template,
+      id: 'race:test-combat-start-target-tags',
+      modifiers: [
+        {
+          ...template.modifiers[0]!,
+          id: 'race:test-combat-start-target-tags:rule',
+          event: 'combat.start',
+          interactionId: 'race:test-combat-start-target-tags',
+          conditions: [],
+          effect: {
+            type: 'on_combat_start_effect',
+            value: {
+              target: 'enemies',
+              targetTagsAny,
+              status: { id: 'core:attack-reduction', category: 'debuff', potency: 2, counter: 0 },
+            },
+          },
+        },
+      ],
+    });
+
+    expect(loadTagRegistry([tagWithTargetTags(['base:beast'])])).toHaveLength(1);
+    for (const invalidTargetTags of [[], [''], 'base:beast']) {
+      expect(() => loadTagRegistry([tagWithTargetTags(invalidTargetTags)])).toThrow(
         'Invalid enemy tag rule',
       );
     }
