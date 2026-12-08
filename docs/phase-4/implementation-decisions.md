@@ -938,3 +938,10 @@ Ajustes absolutos ou decaimentos sem uma fonte identificável reduzem essas cont
 Ao criar ou retomar um estado de combate, snapshots antigos têm os mapas reconciliados com a Potência salva: excesso é removido de Potência não rastreada e depois por ID; valores ausentes ou incompletos são preservados como não rastreados, e entradas sem valor são descartadas. A reconciliação é idempotente.
 
 Consumos parciais alteram o status existente e não emitem `status.removed`; quando a Potência chega a zero, a remoção segue o executor universal e as reações recebem o status anterior ao consumo. A adaptação foi validada por testes de consumo por mecânica, troca de status por fonte, crescimento ocioso da Besta, `status_modify` e entrada legada com contribuição sem valor.
+
+## Karatê dos Homens-Peixe do Tritão — 08/12/2026
+
+- O combate automático usa duas ações declarativas para a técnica: o ataque base aplica Lentidão 12/4 e Confusão 12/4; se houver ao menos 6 Cargas, o Golpe de Maré tem prioridade, gasta 6 Cargas e aplica Frágil 6/4 e Lentidão 24/4. Ambas são ataques do elemento Água em qualquer caminho energético, pois a ficha exige elemento Água mas não afinidade de Mana. O dano-base é igual porque a ficha não especifica aumento de dano.
+- O status global `core:slowness` declara limite de Potência 9. A ação racial mantém o valor original 12 ou 24 em seu registro, e o motor universal respeita o teto explícito do status na aplicação, resultando em Potência efetiva 9; nenhuma imunidade é ignorada.
+- Tuba-tubarão concede Pressa 5/1 ao Tritão quando o ambiente da luta é `underwater`; essa condição é a adaptação disponível para combate durante a natação. Barganha concede Pressa 2/1 a todo aliado no início de qualquer luta, conforme a ficha.
+- Os dois efeitos usam `combat.start`, ações, custo de status e registries universais. A lista automática de técnicas raciais e descrições já aparece na ficha do personagem. Os restantes traços Tritões continuam pendentes e não são considerados completos.

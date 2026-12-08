@@ -3762,7 +3762,7 @@ describe('shared character combat contract', () => {
     expect(protectionAfterHit(false, false)).toBeUndefined();
   });
 
-  it('gates Triton Fish-Man Karate on Water and applies dry-environment penalties', () => {
+  it('runs Triton Fish-Man Karate without Mana and applies dry-environment penalties', () => {
     const tritonRace = content.races.get('triton')!;
     const waterTriton = createCharacterCombatActor(
       {
@@ -3808,9 +3808,10 @@ describe('shared character combat contract', () => {
         expect.objectContaining({ id: 'core:confusion' }),
       ]),
     );
-    expect(dryCombat.log.some(({ actionId }) => actionId === 'race:triton-fish-karate')).toBe(
-      false,
-    );
+    expect(
+      dryTriton.actions.find(({ id }) => id === 'race:triton-fish-karate')?.damage?.element,
+    ).toBe('water');
+    expect(dryCombat.log.some(({ actionId }) => actionId === 'race:triton-fish-karate')).toBe(true);
   });
 
   it('applies and expires a selected racial transformation through combat status mechanics', () => {

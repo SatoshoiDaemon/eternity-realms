@@ -3483,7 +3483,7 @@ describe('deterministic event combat', () => {
     expect(result.log[0]).toMatchObject({ hit: true, evaded: false });
   });
 
-  it('requires the Water affinity before the official Triton martial art can act', () => {
+  it('uses the Water element for Triton martial arts independently of Mana affinity', () => {
     const triton = loadOfficialContent().races.get('triton')!;
     const waterKata = triton.combatActions!.find(({ id }) => id === 'race:triton-fish-karate')!;
     const simulate = (affinityElements: string[]) =>
@@ -3503,8 +3503,139 @@ describe('deterministic event combat', () => {
         0,
       );
 
-    expect(simulate([]).log[0]?.actionId).toBe(strike.id);
+    expect(waterKata.damage?.element).toBe('water');
+    expect(simulate([]).log[0]?.actionId).toBe(waterKata.id);
     expect(simulate(['water']).log[0]?.actionId).toBe(waterKata.id);
+  });
+
+  it('uses Triton Fish-Man Karate charge for its empowered strike before the base kata', () => {
+    const content = loadOfficialContent();
+    const triton = content.races.get('triton')!;
+    const basicKata = triton.combatActions!.find(({ id }) => id === 'race:triton-fish-karate')!;
+    const empoweredKata = triton.combatActions!.find(
+      ({ id }) => id === 'race:triton-fish-karate-empowered',
+    );
+    expect(empoweredKata).toBeDefined();
+    if (!empoweredKata) return;
+
+    const simulate = (charge: number) => {
+      const attacker = actor('a-triton-kata', 'party', {
+        actions: [basicKata, empoweredKata],
+        actionPriority: [empoweredKata.id, basicKata.id],
+        policy: {
+          id: 'race:triton-kata-priority',
+          rules: triton.combatPolicy!.rules,
+        },
+        affinityElements: [],
+        effects: [
+          {
+            id: 'core:charge',
+            category: 'buff',
+            potency: charge,
+            counter: 4,
+          },
+        ],
+      });
+      const target = actor('z-kata-target', 'enemy', { actions: [] });
+      const state = createCombatState(
+        `triton-kata-charge:${charge}`,
+        [attacker, target],
+        915,
+        {},
+        [...content.enemyTags.values()],
+        [...content.effects.values()],
+      );
+      return advanceCombat(state, 0);
+    };
+
+    const empowered = simulate(6);
+    expect(empowered.log[0]?.actionId).toBe(empoweredKata.id);
+    expect(empowered.actors.find(({ id }) => id === 'a-triton-kata')?.effects).not.toContainEqual(
+      expect.objectContaining({ id: 'core:charge' }),
+    );
+    expect(empowered.actors.find(({ id }) => id === 'z-kata-target')?.effects).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: 'core:fragile', potency: 6, counter: 3 }),
+        expect.objectContaining({ id: 'core:slowness', potency: 9, counter: 3 }),
+      ]),
+    );
+    expect(empowered.actors.find(({ id }) => id === 'z-kata-target')?.effects).not.toContainEqual(
+      expect.objectContaining({ id: 'core:confusion' }),
+    );
+
+    const basic = simulate(5);
+    expect(basic.log[0]?.actionId).toBe(basicKata.id);
+    expect(basic.actors.find(({ id }) => id === 'a-triton-kata')?.effects).toContainEqual(
+      expect.objectContaining({ id: 'core:charge', potency: 5 }),
+    );
+    expect(basic.actors.find(({ id }) => id === 'z-kata-target')?.effects).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: 'core:slowness', potency: 9, counter: 3 }),
+        expect.objectContaining({ id: 'core:confusion', potency: 12, counter: 3 }),
+      ]),
+    );
+  });
+
+  it('applies Triton bargain and swimming haste separately, plus desert status penalties', () => {
+    const content = loadOfficialContent();
+    const triton = content.races.get('triton')!;
+    const tritonTag = triton.combatTag!.id;
+    const initialize = (condition: string) =>
+      createCombatState(
+        `triton-environment:${condition}`,
+        [
+          actor('a-triton', 'party', { tags: [tritonTag], actions: [] }),
+          actor('b-ally', 'party', { actions: [] }),
+          actor('z-enemy', 'enemy', { actions: [] }),
+        ],
+        916,
+        { condition },
+        [...content.enemyTags.values()],
+        [...content.effects.values()],
+      );
+
+    const underwater = initialize('underwater');
+    expect(underwater.actors.find(({ id }) => id === 'a-triton')?.effects).toContainEqual(
+      expect.objectContaining({ id: 'core:haste', potency: 5, counter: 1 }),
+    );
+    expect(underwater.actors.find(({ id }) => id === 'b-ally')?.effects).toContainEqual(
+      expect.objectContaining({ id: 'core:haste', potency: 2, counter: 1 }),
+    );
+
+    const desert = advanceCombat(initialize('desert'), 0);
+    expect(desert.actors.find(({ id }) => id === 'a-triton')?.effects).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: 'core:slowness', potency: 7 }),
+        expect.objectContaining({ id: 'core:confusion', potency: 7 }),
+      ]),
+    );
+  });
+
+  it.each(['earth', 'ice'])('treats %s damage as effective against Tritons', (element) => {
+    const content = loadOfficialContent();
+    const triton = content.races.get('triton')!;
+    const attack: CombatAction = {
+      ...strike,
+      id: `test:triton-vulnerability:${element}`,
+      damage: { ...strike.damage!, element },
+    };
+    const state = createCombatState(
+      `triton-vulnerability:${element}`,
+      [
+        actor('a-attacker', 'enemy', {
+          actions: [attack],
+          actionPriority: [attack.id],
+        }),
+        actor('z-triton', 'party', { tags: [triton.combatTag!.id], actions: [] }),
+      ],
+      917,
+      {},
+      [...content.enemyTags.values()],
+      [...content.effects.values()],
+    );
+
+    const result = advanceCombat(state, 0);
+    expect(result.log.find(({ actorId }) => actorId === 'a-attacker')?.damageFinal).toBe(60);
   });
 
   it('coats a Demon limb with dark matter and spends exactly two Charge', () => {
