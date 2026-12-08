@@ -967,3 +967,10 @@ Consumos parciais alteram o status existente e não emitem `status.removed`; qua
 - `status.incoming` agora recebe o ambiente atual no contexto comum de regras. O tag do Tritão aplica os multiplicadores universais `status_potency_multiplier` e `status_duration_multiplier` quando `environment.condition = desert` e `status.id = core:burn`; não há ramificação racial no pipeline.
 - O ambiente temperado mantém a aplicação sem amplificação. Testes comportamentais verificam as duas condições através da ação de combate de um inimigo.
 - As nove localidades canônicas atuais não descrevem deserto ou ambiente árido, e as atividades oficiais não declaram `condition = desert`. O traço está funcional no motor e na ficha; uma atividade oficial que torne essa condição alcançável permanece pendente, sem inventar geografia para habilitá-lo.
+
+## Necessidade de Ritmo do Tritão — 08/12/2026
+
+- A ficha dobra a Duração de Atordoamento ou de movimento debilitado por terceiros. A adaptação declara o multiplicador universal para Atordoamento, Congelamento, Lentidão, Paralisia, Terror e Hipotermia, todos status canônicos que impedem ações ou alteram velocidade. Enraizamento não recebe o multiplicador porque sua regra declara apenas Potência e não possui contador de Duração.
+- A condição `source.id != target.id` limita a desvantagem a efeitos aplicados por outras entidades. Status autoinfligidos pelo próprio Tritão preservam Duração; multiplicadores de efeitos seguem os limites e arredondamento do pipeline universal.
+- Como a ficha não define magnitude nem categorias concretas, a adaptação inicial trata `mountain` e `fortress` como terreno rígido e `rigid-style` como propriedade reutilizável de ação/dano. Ambos causam dano ×1,5 ao Tritão, usando a efetividade canônica de +50%; `mountain` já ocorre em expedições de Caelum, tornando a regra alcançável no conteúdo oficial. O identificador `rigid-style` também fica disponível a novos conteúdos e mods.
+- Testes comportamentais cobrem cada status listado, Atordoamento autoinfligido, dano em terreno `mountain`, ataque `rigid-style` e o caso de controle sem vulnerabilidade.

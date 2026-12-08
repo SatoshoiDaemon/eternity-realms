@@ -4549,10 +4549,12 @@
       "Ambientes áridos causam Lentidão e Confusão e dobram Potência/Duração de Queimadura",
       "água doce acumula Confusão",
       "Terra e vertentes são efetivas",
-      "sentidos são imprecisos em terra."
+      "sentidos são imprecisos em terra",
+      "Atordoamento ou efeitos de movimento debilitado aplicados por terceiros duram o dobro",
+      "Terrenos de montanha/fortaleza e ações de estilo rígido causam 1,5× dano"
     ],
     "source": "Notion: Eternity Realms — Sistemas originais do RP (2026-11-08; atualização de Kitsune/2026-11-08)",
-    "adaptationNotes": "Ficha e ações raciais são visíveis na ficha do personagem e usam combate automático. Tuba-tubarão concede Pressa 5/1 ao Tritão durante toda luta submersa e acrescenta +2 Potência de Pressa ao primeiro dano causado por ataque de Água, uma vez por combate; a persistência de combate adapta o benefício enquanto estiver nadando e a quantidade de usos segue a única ativação descrita. Peixe Fora d'Água dobra Potência e Duração de Queimadura recebida em ambientes com condition desert; Queimadura é o status de fogo registrado no catálogo, e a regra pode incluir outros status de fogo quando forem registrados. Barganha concede Pressa 2/1 aos aliados no início de qualquer combate. O Karatê dos Homens-Peixe sempre usa Água em qualquer caminho energético; com 6 Cargas, o Golpe de Maré recebe prioridade e substitui os efeitos base. A Lentidão conserva o limite global de Potência 9 declarado no catálogo de status, inclusive quando a técnica declara Potência 12 ou 24. Em água doce, Confusão começa em Potência 1 no primeiro fim de turno e acumula +1 por fim de turno enquanto durar o combate; ela é persistente apenas dentro do combate e removida na saída.",
+    "adaptationNotes": "Ficha e ações raciais são visíveis na ficha do personagem e usam combate automático. Tuba-tubarão concede Pressa 5/1 ao Tritão durante toda luta submersa e acrescenta +2 Potência de Pressa ao primeiro dano causado por ataque de Água, uma vez por combate; a persistência de combate adapta o benefício enquanto estiver nadando e a quantidade de usos segue a única ativação descrita. Peixe Fora d'Água dobra Potência e Duração de Queimadura recebida em ambientes com condition desert; Queimadura é o status de fogo registrado no catálogo, e a regra pode incluir outros status de fogo quando forem registrados. Necessidade de Ritmo dobra a Duração recebida de Atordoamento, Congelamento, Lentidão, Paralisia, Terror e Hipotermia quando aplicados por outra entidade; Enraizamento não tem contador de Duração canônico e não é alterado. Como adaptação inicial, ambientes `mountain` e `fortress` e ataques com propriedade `rigid-style` causam dano ×1,5 ao Tritão, usando a efetividade canônica de +50%; Caelum e Vaeloria contêm terrenos oficiais desses tipos. Barganha concede Pressa 2/1 aos aliados no início de qualquer combate. O Karatê dos Homens-Peixe sempre usa Água em qualquer caminho energético; com 6 Cargas, o Golpe de Maré recebe prioridade e substitui os efeitos base. A Lentidão conserva o limite global de Potência 9 declarado no catálogo de status, inclusive quando a técnica declara Potência 12 ou 24. Em água doce, Confusão começa em Potência 1 no primeiro fim de turno e acumula +1 por fim de turno enquanto durar o combate; ela é persistente apenas dentro do combate e removida na saída.",
     "combatTags": ["base:aquatic"],
     "racialMechanics": {
       "features": [
@@ -4595,6 +4597,11 @@
           "id": "disadvantage-4",
           "name": "Desvantagem",
           "description": "sentidos são imprecisos em terra."
+        },
+        {
+          "id": "disadvantage-5",
+          "name": "Necessidade de Ritmo",
+          "description": "Atordoamento, Congelamento, Lentidão, Paralisia, Terror e Hipotermia aplicados por terceiros duram o dobro; terreno de montanha/fortaleza e ações rigid-style causam 1,5× dano."
         }
       ],
       "attributeBonuses": {},
@@ -4623,6 +4630,8 @@
         "Tuba-tubarão: combate submerso",
         "Tuba-tubarão: primeiro acerto de Água, uma vez por luta",
         "Peixe Fora d'Água: Queimadura recebida em deserto",
+        "Necessidade de Ritmo: status de controle/movimento aplicados por terceiros",
+        "Necessidade de Ritmo: terreno mountain/fortress ou ação rigid-style",
         "Barganha: início do combate"
       ],
       "eventsObserved": [
@@ -4715,6 +4724,65 @@
                 "counter": 1
               }
             }
+          }
+        },
+        {
+          "id": "triton-rigid-terrain-and-style-vulnerability",
+          "event": "damage.incoming",
+          "conditions": [],
+          "anyConditions": [
+            {
+              "path": "environment.type",
+              "op": "eq_any",
+              "value": ["mountain", "fortress"]
+            },
+            {
+              "path": "action.properties",
+              "op": "includes",
+              "value": "rigid-style"
+            },
+            {
+              "path": "damage.properties",
+              "op": "includes",
+              "value": "rigid-style"
+            }
+          ],
+          "interactionId": "race:triton:rigid-terrain-and-style-vulnerability",
+          "potency": 1,
+          "priority": 30,
+          "effect": {
+            "type": "damage_multiplier",
+            "value": 1.5
+          }
+        },
+        {
+          "id": "triton-rhythm-third-party-impairment-duration",
+          "event": "status.incoming",
+          "conditions": [
+            {
+              "path": "status.id",
+              "op": "eq_any",
+              "value": [
+                "core:stun",
+                "core:freezing",
+                "core:slowness",
+                "core:paralysis",
+                "core:terror",
+                "core:hypothermia"
+              ]
+            },
+            {
+              "path": "source.id",
+              "op": "neq_field",
+              "value": "target.id"
+            }
+          ],
+          "interactionId": "race:triton:third-party-movement-impairment-duration",
+          "potency": 1,
+          "priority": 30,
+          "effect": {
+            "type": "status_duration_multiplier",
+            "value": 2
           }
         },
         {
@@ -4858,6 +4926,14 @@
         }
       ],
       "interactions": [
+        {
+          "id": "rigid-terrain-and-style-vulnerability",
+          "counterplay": "Terrenos mountain/fortress e ações marcadas com rigid-style causam 1,5× dano ao Tritão."
+        },
+        {
+          "id": "third-party-movement-impairment-duration",
+          "counterplay": "Atordoamento e efeitos de lentidão aplicados por outra entidade duram o dobro no Tritão."
+        },
         {
           "id": "desert-fire-debuffs",
           "counterplay": "Em desertos, a Queimadura recebida pelo Tritão tem Potência e Duração ×2."

@@ -3745,6 +3745,135 @@ describe('deterministic event combat', () => {
     },
   );
 
+  it.each([
+    ['core:stun', 'control'],
+    ['core:freezing', 'control'],
+    ['core:slowness', 'control'],
+    ['core:paralysis', 'control'],
+    ['core:terror', 'control'],
+    ['core:hypothermia', 'dot'],
+  ])('doubles third-party movement impairment duration for Tritons: %s', (statusId, category) => {
+    const content = loadOfficialContent();
+    const triton = content.races.get('triton')!;
+    const impairment: CombatAction = {
+      ...strike,
+      id: `test:triton-rhythm-${statusId}`,
+      effects: [{ id: statusId, category, potency: 1, counter: 2 }],
+    };
+    const state = createCombatState(
+      `triton-rhythm:${statusId}`,
+      [
+        actor('a-impairment-source', 'enemy', {
+          actions: [impairment],
+          actionPriority: [impairment.id],
+        }),
+        actor('z-rhythm-triton', 'party', {
+          tags: [triton.combatTag!.id],
+          actions: [],
+          nextEventAt: 10_000,
+        }),
+      ],
+      923,
+      {},
+      [...content.enemyTags.values()],
+      [...content.effects.values()],
+    );
+
+    const result = advanceCombat(state, 0);
+
+    expect(result.actors.find(({ id }) => id === 'z-rhythm-triton')?.effects).toContainEqual(
+      expect.objectContaining({ id: statusId, counter: 4 }),
+    );
+  });
+
+  it('does not double the duration of self-applied movement impairment for Tritons', () => {
+    const content = loadOfficialContent();
+    const triton = content.races.get('triton')!;
+    const selfStun: CombatAction = {
+      ...strike,
+      id: 'test:triton-self-stun',
+      target: 'self',
+      damage: undefined,
+      effects: [{ id: 'core:stun', category: 'control', potency: 1, counter: 2 }],
+    };
+    const state = createCombatState(
+      'triton-self-stun-duration',
+      [
+        actor('a-self-stunning-triton', 'party', {
+          tags: [triton.combatTag!.id],
+          actions: [selfStun],
+          actionPriority: [selfStun.id],
+        }),
+        actor('z-self-stun-foe', 'enemy', { actions: [], nextEventAt: 10_000 }),
+      ],
+      924,
+      {},
+      [...content.enemyTags.values()],
+      [...content.effects.values()],
+    );
+
+    const result = advanceCombat(state, 0);
+
+    expect(result.actors.find(({ id }) => id === 'a-self-stunning-triton')?.effects).toContainEqual(
+      expect.objectContaining({ id: 'core:stun', counter: 2 }),
+    );
+  });
+
+  it.each([
+    { terrain: 'mountain', actionProperties: [], damageProperties: [], expectedDamage: 60 },
+    { terrain: 'fortress', actionProperties: [], damageProperties: [], expectedDamage: 60 },
+    {
+      terrain: 'plains',
+      actionProperties: ['rigid-style'],
+      damageProperties: [],
+      expectedDamage: 60,
+    },
+    {
+      terrain: 'plains',
+      actionProperties: [],
+      damageProperties: ['rigid-style'],
+      expectedDamage: 60,
+    },
+    { terrain: 'plains', actionProperties: [], damageProperties: [], expectedDamage: 40 },
+  ])(
+    'applies terrain and rigid-style effectiveness to Tritons on $terrain',
+    ({ terrain, actionProperties, damageProperties, expectedDamage }) => {
+      const content = loadOfficialContent();
+      const triton = content.races.get('triton')!;
+      const rigidAttack: CombatAction = {
+        ...strike,
+        id: `test:rigid-triton-${terrain}-${[...actionProperties, ...damageProperties].join('-') || 'ordinary'}`,
+        properties: actionProperties,
+        damage: { ...strike.damage!, properties: damageProperties },
+      };
+      const result = advanceCombat(
+        createCombatState(
+          `triton-rigid-effectiveness:${terrain}:${[...actionProperties, ...damageProperties].join(',')}`,
+          [
+            actor('a-rigid-attacker', 'enemy', {
+              actions: [rigidAttack],
+              actionPriority: [rigidAttack.id],
+            }),
+            actor('z-rigid-terrain-triton', 'party', {
+              tags: [triton.combatTag!.id],
+              actions: [],
+              nextEventAt: 10_000,
+            }),
+          ],
+          925,
+          { type: terrain },
+          [...content.enemyTags.values()],
+          [...content.effects.values()],
+        ),
+        0,
+      );
+
+      expect(result.log.find(({ actorId }) => actorId === 'a-rigid-attacker')?.damageFinal).toBe(
+        expectedDamage,
+      );
+    },
+  );
+
   it.each(['earth', 'ice'])('treats %s damage as effective against Tritons', (element) => {
     const content = loadOfficialContent();
     const triton = content.races.get('triton')!;
