@@ -988,3 +988,11 @@ Consumos parciais alteram o status existente e não emitem `status.removed`; qua
 - Dano real recebido remove os dois acúmulos por `damage.received`; ataques errados e golpes comuns não os aumentam. Um acerto mitigado até zero não conta como dano sofrido e preserva a sequência.
 - A adaptação mantém cada buff por até 99 turnos, conforme o limite canônico, e deixa a regra de ataque acessível a conteúdo/mod que reutilize a propriedade. O combate executa ambos os eventos no pipeline padrão usado por expedições e sessões offline.
 - Testes comportamentais verificam dois acertos consecutivos, teto de Potência 99, erro, ataque comum, remoção por dano e preservação sob mitigação total.
+
+## Respiração subaquática do Tritão — 08/12/2026
+
+- A infraestrutura já declarava capacidades de travessia para raças, formas e estágios energéticos e aplicava esses requisitos às atividades e sessões offline. A raça Tritão agora declara `underwater-breathing`; a masmorra submersa de Riptide exige essa capacidade.
+- O Tritão satisfaz o requisito pela raça e pode iniciar a atividade; personagens sem a capacidade recebem o requisito legível. A ficha mostra o benefício em Mobilidade e travessia.
+- O jogo não possui medidor de oxigênio ou regra canônica de sufocamento. Em vez de inventar um cronômetro ou dano, a capacidade habilita a atividade cujo ambiente exige respiração subaquática. A regra usa o gate universal de travessia e permanece extensível a futuras raças, formas e energias.
+- Testes verificam a capacidade da raça, a tradução para interface, o bloqueio de personagens humanos e a entrada do Tritão pela fila de sessões offline.
+- Registro correspondente no Notion: [Respiração subaquática do Tritão](https://app.notion.com/p/43040b2cc8878167b81fc178042d5930).

@@ -624,6 +624,17 @@ describe('Eternity Realms navigation and play flow', () => {
     ).toBeInTheDocument();
   });
 
+  it('shows Triton underwater breathing as an active traversal capability', async () => {
+    const state = gameWithCharacter('Coral');
+    state.character!.raceId = 'triton';
+    await mountApp({ state, content: loadOfficialContent() });
+    tab('Personagem');
+
+    expect(
+      screen.getByRole('heading', { name: 'Mobilidade e travessia' }).parentElement,
+    ).toHaveTextContent('Respiração subaquática');
+  });
+
   it('shows Yordle innocence, automatic teleport, and wall-walking on the character sheet', async () => {
     const state = gameWithCharacter('Pip');
     state.character!.raceId = 'yordle';

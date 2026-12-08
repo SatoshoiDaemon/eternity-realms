@@ -76,6 +76,7 @@ export function getTraversalCapabilityLabel(capability: string): string {
     'wall-walking': 'Caminhada em paredes',
     'solid-traversal': 'Passagem por sólidos',
     'bandobosque-portal': 'Portal para Bandobosque',
+    'underwater-breathing': 'Respiração subaquática',
   };
   return labels[capability] ?? capability;
 }

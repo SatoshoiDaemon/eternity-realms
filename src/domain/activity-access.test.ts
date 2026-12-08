@@ -345,6 +345,20 @@ describe('activity and region progression access', () => {
     );
   });
 
+  it('requires underwater breathing to enter the submerged Riptide dungeon', () => {
+    const base = createTestState().character!;
+    const dungeon = content.activities.get('expedition:riptide:dungeon:3')!;
+    const human = { ...base, level: 100, raceId: 'human' };
+    const triton = { ...base, level: 100, raceId: 'triton' };
+
+    expect(getCharacterTraversalCapabilities(triton, content)).toContain('underwater-breathing');
+    expect(getTraversalCapabilityLabel('underwater-breathing')).toBe('Respiração subaquática');
+    expect(getActivityAccessError(human, dungeon, content)).toBe(
+      'Activity requires traversal capabilities: Respiração subaquática.',
+    );
+    expect(getActivityAccessError(triton, dungeon, content)).toBeUndefined();
+  });
+
   it('requires an invitation only for race tags declared by a residential expedition', () => {
     const base = createTestState().character!;
     const residence = {

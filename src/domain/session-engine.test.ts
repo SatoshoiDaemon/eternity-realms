@@ -706,6 +706,43 @@ describe('universal timed session engine', () => {
     expect(airRoute.queue).toEqual(['celestial-wall-route', 'celestial-air-route']);
   });
 
+  it('enforces underwater breathing when offline sessions enqueue the Riptide dungeon', () => {
+    const content = loadOfficialContent();
+    const initial = createTestState();
+    initial.character!.level = 100;
+    initial.character!.raceId = 'human';
+
+    expect(() =>
+      enqueueSession(
+        initial,
+        {
+          id: 'human-riptide-dungeon',
+          activityId: 'expedition:riptide:dungeon:3',
+          durationMs: 1_000,
+        },
+        content,
+        1_000,
+      ),
+    ).toThrow('Activity requires traversal capabilities: Respiração subaquática.');
+
+    const triton = {
+      ...initial,
+      character: { ...initial.character!, raceId: 'triton' },
+    };
+    expect(
+      enqueueSession(
+        triton,
+        {
+          id: 'triton-riptide-dungeon',
+          activityId: 'expedition:riptide:dungeon:3',
+          durationMs: 1_000,
+        },
+        content,
+        1_000,
+      ).queue,
+    ).toEqual(['triton-riptide-dungeon']);
+  });
+
   it('saves persistent racial combat penalties produced by offline defeat', () => {
     const content = loadOfficialContent();
     const activityId = 'expedition:apexia:quest:1';
