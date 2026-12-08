@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { loadOfficialContent } from '../content/registry';
 import { createCharacter } from './model';
 import { getHeightScaledEffects, getRacialHeight, setRacialHeight } from './racial-height';
+import { selectRacialForm } from './racial-progression';
 
 const content = loadOfficialContent();
 const giant = content.races.get('giant')!;
@@ -84,6 +85,27 @@ describe('racial height profile', () => {
     expect(getRacialHeight(maximum, dwarf)).toBe(1.4);
     expect(() => setRacialHeight(dwarfCharacter, dwarf, 1.41)).toThrow('maximum height');
     expect(() => setRacialHeight(dwarfCharacter, dwarf, 0)).toThrow('positive number');
+  });
+
+  it('configures Elemental true-form size only while the energy form is selected', () => {
+    const elemental = content.races.get('elemental')!;
+    const physical = createCharacter({
+      id: 'elemental-height',
+      name: 'Ari',
+      raceId: 'elemental',
+      classId: 'wanderer',
+    });
+
+    expect(getRacialHeight(physical, elemental)).toBeUndefined();
+    const transformed = selectRacialForm(physical, elemental, 'true-form');
+    expect(getRacialHeight(transformed, elemental)).toBe(1.7);
+    const resized = setRacialHeight(transformed, elemental, 3.25);
+    expect(resized.extensions.elementalTrueFormHeightMeters).toBe(3.25);
+    expect(getRacialHeight(resized, elemental)).toBe(3.25);
+    expect(getRacialHeight({ ...resized, racialForm: undefined }, elemental)).toBeUndefined();
+    expect(() => setRacialHeight(physical, elemental, 2)).toThrow(
+      'requires the racial form true-form',
+    );
   });
 
   it('repairs invalid or over-maximum legacy Dwarf heights without breaking old saves', () => {

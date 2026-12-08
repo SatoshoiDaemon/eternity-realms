@@ -900,3 +900,12 @@ Validação local (08/12/2026): 1.736 testes em 80 arquivos; cobertura V8 100% �
 - O custo canônico de manutenção é cobrado ao fim de cada turno próprio. A primeira cobrança ocorre no turno seguinte ao despertar, já que o combate executa a ação que ativa o Mix antes da etapa final do turno; ativações adicionais no mesmo combate pagam a manutenção no próprio turno. Essa cadência é configurada por `skipInitialTurnEnd` na operação reutilizável `status_stack`.
 - Manutenção passa pelo mesmo multiplicador ambiental de custos de recursos e status. Custos fracionários arredondam para baixo; se o custo final for zero, não consome Carga nem remove o efeito. Sem Cargas suficientes para pagar um custo positivo, o Mix termina.
 - Ficha racial lista ações automáticas e prioridades editáveis; o painel de combate apresenta potência, duração e descrição do status ativo. As ações e o estado rodam no mesmo motor de combates de expedição e sessão offline.
+
+## Forma Verdadeira e voo do Elemental — 08/12/2026
+
+- A transformação é uma forma racial selecionável e persistente, sem custo ou nível mínimo adicional porque a ficha não define esses requisitos. Ela troca o corpo físico por uma forma energética, adiciona a capacidade `flight` e libera a Escadaria das Nuvens em Caelum, atividade existente com gates de nível e região.
+- Não foram atribuídos multiplicadores de atributo, defesa ou dano à forma: a ficha não quantifica essas propriedades. A altura da Forma Verdadeira é um perfil configurável e sem limite máximo; 1,7 m é apenas o valor inicial. A nova opção `heightProfile.formId` é genérica e deixa o perfil disponível somente durante a forma declarada; o valor salvo continua no personagem.
+- O jogo não simula respiração ou sono como recursos, então esses requisitos biológicos não geram custos. A forma comunica na ficha a ausência dessas necessidades, enquanto energia continua sendo o único recurso biológico explicitado na fonte.
+- Validação local após este checkpoint será registrada com suíte, cobertura, Android e APK após a execução integral.
+
+Validação local da Forma Verdadeira (08/12/2026): 1.766 testes em 80 arquivos; V8 100% — statements 9.191/9.191, branches 10.142/10.142, functions 2.078/2.078 e lines 8.329/8.329 (86 arquivos cobertos, três vazios ignorados). Typecheck, ESLint, Prettier, 52 testes de registry, changelog, build web, `assembleDebug` e `lintDebug` com Gradle 8.14.3 passaram. APK debug de 15.758.818 bytes; SHA-256 `4a14a4c3d4c0db34d08d885c6306ed209bfc41cd72d0c9302f9dd722e03f5abf`.

@@ -929,6 +929,27 @@ describe('Eternity Realms navigation and play flow', () => {
     expect(within(stance).getByText('Escolhida: Pele de Bronze.')).toBeInTheDocument();
   });
 
+  it('lets Elementals select true form and configure its unbounded size', async () => {
+    const state = gameWithCharacter('Ari');
+    state.character!.raceId = 'elemental';
+    const { repository } = await mountApp({ state, content: loadOfficialContent() });
+    tab('Personagem');
+
+    const forms = screen.getByRole('group', { name: 'Transformações raciais' });
+    expect(within(forms).getByRole('button', { name: 'Forma Verdadeira' })).toBeEnabled();
+    fireEvent.click(within(forms).getByRole('button', { name: 'Forma Verdadeira' }));
+    await waitFor(() => expect(repository.state?.character?.racialForm).toBe('true-form'));
+    expect(screen.getByText(/Ativa: Forma Verdadeira/)).toBeInTheDocument();
+
+    const height = screen.getByLabelText('Altura da Forma Verdadeira em metros');
+    expect(height).toHaveValue(1.7);
+    fireEvent.change(height, { target: { value: '3.25' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar altura' }));
+    await waitFor(() =>
+      expect(repository.state?.character?.extensions.elementalTrueFormHeightMeters).toBe(3.25),
+    );
+  });
+
   it('lets Demons choose and clear a favorite negative emotion in the character sheet', async () => {
     const state = gameWithCharacter('Vera');
     state.character!.raceId = 'demon';

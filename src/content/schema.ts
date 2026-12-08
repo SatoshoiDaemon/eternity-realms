@@ -832,6 +832,7 @@ const racialHeightProfileSchema = z
     defaultMeters: z.number().finite().positive(),
     minimumMeters: z.number().finite().positive().optional(),
     maximumMeters: z.number().finite().positive().optional(),
+    formId: id.optional(),
   })
   .superRefine((profile, context) => {
     if (

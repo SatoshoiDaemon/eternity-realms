@@ -9315,7 +9315,7 @@
       "impulso de proteger a natureza."
     ],
     "source": "Notion: Eternity Realms — Sistemas originais do RP (2026-11-08; atualização de Kitsune/2026-11-08)",
-    "adaptationNotes": "O elemento selecionado governa a vulnerabilidade e os efeitos. Acertos energizados acumulam Carga 2; quatro Cargas acionam o efeito canônico selecionado. Mix Elemental ativa automaticamente sob o debuff da origem por 12 Cargas, cresce até 7 Potências, concede +10% Força/Velocidade/dano mágico por Potência, imuniza apenas contra o debuff da origem e custa 2 Cargas por turno. A manutenção começa no turno próprio seguinte ao despertar. Explosão Elemental aplica Redução de Defesa 6/1, Aumento de Ataque 4/1, Pressa 4/2 e Benção 4/2 a cada quatro ações; sob dano pesado ou HP ≤30%, gasta 8 Cargas para afetar inimigos próximos e ganhar Escudo 10/4 e Benção 4/4. Corpo Elementar troca duas Bençãos por Escudo 4/2 sob pressão ou Proteção 4/2 quando desprotegido. Cidades, vilas, locais escuros e espaços fechados dobram custos de Mana e Carga, com multiplicadores independentes acumuláveis. Forma verdadeira, voo, ausência de necessidades biológicas e o impulso de proteger a natureza ainda aguardam integração.",
+    "adaptationNotes": "O elemento selecionado governa a vulnerabilidade e os efeitos. Acertos energizados acumulam Carga 2; quatro Cargas acionam o efeito canônico selecionado. Mix Elemental ativa automaticamente sob o debuff da origem por 12 Cargas, cresce até 7 Potências, concede +10% Força/Velocidade/dano mágico por Potência, imuniza apenas contra o debuff da origem e custa 2 Cargas por turno. A manutenção começa no turno próprio seguinte ao despertar. Explosão Elemental aplica Redução de Defesa 6/1, Aumento de Ataque 4/1, Pressa 4/2 e Benção 4/2 a cada quatro ações; sob dano pesado ou HP ≤30%, gasta 8 Cargas para afetar inimigos próximos e ganhar Escudo 10/4 e Benção 4/4. Corpo Elementar troca duas Bençãos por Escudo 4/2 sob pressão ou Proteção 4/2 quando desprotegido. Cidades, vilas, locais escuros e espaços fechados dobram custos de Mana e Carga, com multiplicadores independentes acumuláveis. Forma Verdadeira é selecionável na ficha, concede voo para rotas reais e permite definir tamanho livre; não são inventados multiplicadores de atributos. Respiração e sono não têm recursos próprios no jogo; o impulso de proteger a natureza ainda aguarda integração.",
     "combatTags": ["base:elemental"],
     "racialMechanics": {
       "features": [
@@ -9337,7 +9337,7 @@
         {
           "id": "advantage-4",
           "name": "Vantagem",
-          "description": "Corpo Elementar troca duas Bençãos por Escudo 4/2 sob pressão ou Proteção 4/2 quando desprotegido; forma verdadeira, voo e ausência de necessidades biológicas aguardam integração."
+          "description": "Forma Verdadeira descarta o corpo físico, assume forma de energia e concede voo; o tamanho pode ser configurado sem limite máximo. Não precisa respirar ou dormir. A ficha não quantifica mudanças de atributos."
         },
         {
           "id": "disadvantage-1",
@@ -9374,7 +9374,15 @@
       "statusCategoryDurationMultipliers": {},
       "repeatStatusCategories": [],
       "forbiddenEquipmentProperties": [],
-      "forms": [],
+      "forms": [
+        {
+          "id": "true-form",
+          "name": "Forma Verdadeira",
+          "description": "Descarta temporariamente o corpo físico e assume forma de energia. Pode voar, alterar o próprio tamanho sem limite máximo definido e não precisa respirar ou dormir; energia é sua única necessidade biológica registrada.",
+          "requiredLevel": 1,
+          "traversalCapabilities": ["flight"]
+        }
+      ],
       "elementChoices": [
         {
           "id": "fire",
@@ -9411,7 +9419,14 @@
           "name": "Água",
           "description": "Água"
         }
-      ]
+      ],
+      "heightProfile": {
+        "extensionKey": "elementalTrueFormHeightMeters",
+        "label": "Altura da Forma Verdadeira em metros",
+        "description": "A Forma Verdadeira pode assumir qualquer tamanho positivo; a ficha não define altura mínima ou máxima. O valor inicial de 1,7 m é ajustável.",
+        "defaultMeters": 1.7,
+        "formId": "true-form"
+      }
     },
     "combatTag": {
       "id": "race:elemental-single-origin",

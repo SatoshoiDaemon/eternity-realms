@@ -7,6 +7,7 @@ import type {
   RegionDefinition,
 } from '../content/schema';
 import { createTestState } from '../test/fixtures';
+import { selectRacialForm } from './racial-progression';
 import {
   getActivityAccessError,
   getCharacterTraversalCapabilities,
@@ -369,6 +370,19 @@ describe('activity and region progression access', () => {
     expect(
       getCharacterTraversalCapabilities({ ...character, racialForm: 'hybrid' }, content),
     ).toContain('flight');
+  });
+
+  it('unlocks the real Caelum flight route when an Elemental selects true form', () => {
+    const base = { ...createTestState().character!, level: 17, raceId: 'elemental' };
+    const elemental = content.races.get('elemental')!;
+    const route = content.activities.get('expedition:caelum:quest:2')!;
+
+    expect(getActivityAccessError(base, route, content)).toBe(
+      'Activity requires one traversal capability: Voo or Caminhada em paredes.',
+    );
+    const transformed = selectRacialForm(base, elemental, 'true-form');
+    expect(getCharacterTraversalCapabilities(transformed, content)).toContain('flight');
+    expect(getActivityAccessError(transformed, route, content)).toBeUndefined();
   });
 
   it('lets a Demon shape dark matter into usable wings only while that form is selected', () => {

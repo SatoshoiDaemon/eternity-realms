@@ -6,6 +6,7 @@ export function getRacialHeight(character: Character, race: RaceDefinition): num
   const scaling = race.racialMechanics?.heightScaling;
   const profile = race.racialMechanics?.heightProfile;
   if (!scaling && !profile) return undefined;
+  if (profile?.formId !== undefined && character.racialForm !== profile.formId) return undefined;
   const extensionKey = profile?.extensionKey ?? scaling!.extensionKey;
   const defaultMeters = profile?.defaultMeters ?? scaling!.defaultMeters;
   const savedHeight = character.extensions[extensionKey];
@@ -26,6 +27,9 @@ export function setRacialHeight(
   const profile = race.racialMechanics?.heightProfile;
   if (!scaling && !profile) {
     throw new Error(`Race ${race.id} does not define height scaling or a height profile.`);
+  }
+  if (profile?.formId !== undefined && character.racialForm !== profile.formId) {
+    throw new Error(`Racial height profile requires the racial form ${profile.formId}.`);
   }
   if (!Number.isFinite(heightMeters)) throw new Error('Racial height must be a finite number.');
   if (heightMeters <= 0) throw new Error('Racial height must be a positive number.');

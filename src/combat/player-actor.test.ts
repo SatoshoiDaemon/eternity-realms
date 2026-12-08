@@ -90,6 +90,25 @@ describe('shared character combat contract', () => {
     expect(measuredDwarf.heightMeters).toBe(1.4);
   });
 
+  it('projects selected Elemental true-form size into the actual combat actor', () => {
+    const elemental = content.races.get('elemental')!;
+    const actor = createCharacterCombatActor(
+      {
+        ...character(),
+        raceId: 'elemental',
+        racialForm: 'true-form',
+        extensions: { ...character().extensions, elementalTrueFormHeightMeters: 3.25 },
+      },
+      content.items,
+      defaults,
+      [],
+      elemental,
+    );
+
+    expect(actor.racialForm).toBe('true-form');
+    expect(actor.heightMeters).toBe(3.25);
+  });
+
   it('applies declared default racial combat preferences unless the character chose another value', () => {
     const race = content.races.get('yordle')!;
     const defaultYordle = createCharacterCombatActor(
