@@ -11477,8 +11477,8 @@
       "Coroa que Sangra reage a dano extremo."
     ],
     "source": "Notion: Eternity Realms — Sistemas originais do RP (2026-11-08; atualização de Kitsune/2026-11-08)",
-    "adaptationNotes": "Coração da Besta reduz à metade a Duração de status de controle, debuffs e dano periódico no combate; a ficha canônica não fixa a fração, então 0,5 é o valor inicial configurável do jogo idle. Motim no Céu usa base:draconic para bloquear pactos divinos/profanos e buffs diretos de fontes marcadas base:divine, base:celestial, base:profane ou base:demonic, preservando cooperação indireta. Forma Completa mantém o multiplicador físico ×2. Os outros traços do Dragão ainda precisam de execução mecânica.",
-    "combatTags": ["base:draconic", "base:armored"],
+    "adaptationNotes": "Coração da Besta reduz à metade a Duração de status de controle, debuffs e dano periódico no combate; a ficha canônica não fixa a fração, então 0,5 é o valor inicial configurável do jogo idle. Motim no Céu usa base:draconic para bloquear pactos divinos/profanos e buffs diretos de fontes marcadas base:divine, base:celestial, base:profane ou base:demonic, preservando cooperação indireta. Escamas do Imperador aplicam Aumento de Defesa 3/1 ao receber dano, uma vez a cada quatro turnos próprios, sem exigir Forma Completa. Forma Completa mantém o multiplicador físico ×2. Os outros traços do Dragão ainda precisam de execução mecânica.",
+    "combatTags": ["base:draconic", "base:armored", "base:imperial-scales"],
     "racialMechanics": {
       "features": [
         {
@@ -11494,7 +11494,7 @@
         {
           "id": "advantage-3",
           "name": "Vantagem",
-          "description": "Escamas do Imperador protegem e forma completa dobra atributos"
+          "description": "Escamas do Imperador aplicam Aumento de Defesa 3/1 ao receber dano, uma vez a cada quatro turnos; Forma Completa duplica atributos físicos."
         },
         {
           "id": "advantage-4",

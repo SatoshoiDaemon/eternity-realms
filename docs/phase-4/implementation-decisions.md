@@ -784,3 +784,8 @@ O jogo ainda não possui diálogos nem ações sociais que usem linguagem. Para 
 - A restrição canônica de Dragões a pactos, bênçãos e benefícios de deuses, anjos e demônios reutiliza a tag universal `base:draconic`. A mesma regra declarativa também cobre Dragonborn, sem identificar a raça dentro do motor.
 - Qualquer ator dracônico rejeita buffs recebidos diretamente de fontes marcadas `base:divine`, `base:celestial`, `base:profane` ou `base:demonic`, e suas ações com as propriedades `divine-vow` ou `profane-vow` são proibidas. Cooperação de aliados sem essas tags continua permitida.
 - A distinção entre fonte direta e ajuda indireta depende das tags de origem declaradas pelo conteúdo; não se infere natureza divina a partir do nome da habilidade.
+
+## Decisão executada — Escamas do Imperador (07/12/2026)
+
+- Receber dano ativa `core:defense-increase` 3/1, no máximo uma vez a cada quatro turnos próprios. Como o texto canônico não limita a proteção à Forma Completa, a reação funciona em qualquer forma do Dragão.
+- A tag de capacidade `base:imperial-scales` compartilha o cooldown universal do motor de eventos; outros conteúdos podem reutilizá-la sem identificar a raça Dragão no núcleo.

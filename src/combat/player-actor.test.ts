@@ -1411,6 +1411,55 @@ describe('shared character combat contract', () => {
     },
   );
 
+  it('activates Dragon Emperor Scales as a defensive status on a four-turn cooldown', () => {
+    const dragonRace = content.races.get('dragon')!;
+    const dragon = createCharacterCombatActor(
+      { ...character(), id: 'dragon-scales', raceId: 'dragon' },
+      content.items,
+      defaults,
+      [],
+      dragonRace,
+      content.systems,
+      [...content.energies.values()],
+    );
+    dragon.actions = [];
+    dragon.actionPriority = [];
+    const impact: CombatAction = {
+      id: 'test:dragon-scales-impact',
+      name: 'Impact',
+      kind: 'attack',
+      target: 'enemy',
+      intervalMs: 1_000,
+      accuracy: 1,
+      damage: {
+        amount: 1,
+        channel: 'physical',
+        subtype: 'crushing',
+        properties: [],
+        origin: { kind: 'ability', id: 'test:dragon-scales-impact' },
+      },
+    };
+    const attacker = targetDummy('z-scales-attacker', impact);
+    attacker.side = 'enemy';
+    const result = advanceCombat(
+      createCombatState(
+        'dragon-imperial-scales',
+        [attacker, dragon],
+        5_000,
+        {},
+        [...content.enemyTags.values()],
+        [...content.effects.values()] as unknown as CombatStatusDefinition[],
+      ),
+      5_000,
+    );
+    const protectedDragon = result.actors.find(({ id }) => id === dragon.id)!;
+
+    expect(protectedDragon.tagUseCounts?.['dragon-imperial-scales-defense']).toBe(2);
+    expect(result.log.flatMap(({ effectsApplied }) => effectsApplied)).toContain(
+      'core:defense-increase',
+    );
+  });
+
   it('prevents a Ghost from equipping corporeal weapons and armor while keeping compatible accessories', () => {
     const ghost = content.races.get('ghost')!;
     const ghostCharacter = {

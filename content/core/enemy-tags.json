@@ -770,6 +770,43 @@
     "properties": ["draconic", "dragon-techniques"]
   },
   {
+    "id": "base:imperial-scales",
+    "category": "anatomy",
+    "name": "Escamas do Imperador",
+    "description": "Escamas dracônicas concedem Aumento de Defesa 3/1 quando o Dragão recebe dano, uma vez a cada quatro turnos próprios.",
+    "origin": "base",
+    "activationConditions": ["O Dragão recebe dano e o intervalo defensivo está disponível."],
+    "eventsObserved": ["damage.received"],
+    "modifiers": [
+      {
+        "id": "dragon-imperial-scales-defense",
+        "event": "damage.received",
+        "conditions": [],
+        "interactionId": "dragon-imperial-scales",
+        "potency": 1,
+        "priority": 20,
+        "cooldownTurns": 4,
+        "effect": {
+          "type": "on_self_effect",
+          "value": {
+            "id": "core:defense-increase",
+            "category": "buff",
+            "potency": 3,
+            "counter": 1
+          }
+        }
+      }
+    ],
+    "interactions": [
+      {
+        "id": "dragon-imperial-scales",
+        "counterplay": "O pulso defensivo pode ser ativado uma vez a cada quatro turnos próprios do Dragão."
+      }
+    ],
+    "requirements": [],
+    "properties": ["racial", "draconic"]
+  },
+  {
     "id": "base:beast",
     "category": "nature",
     "name": "Bestial",
