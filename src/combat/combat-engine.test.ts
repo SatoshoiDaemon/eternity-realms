@@ -3646,7 +3646,16 @@ describe('deterministic event combat', () => {
       }),
       0,
     );
-    expect(miss.actors.find(({ id }) => id === 'a-triton-flow')?.effects).toEqual([]);
+    const missedStrikeEffects = miss.actors.find(({ id }) => id === 'a-triton-flow')?.effects ?? [];
+    expect(missedStrikeEffects).not.toEqual(
+      expect.arrayContaining([expect.objectContaining({ id: 'core:attack-increase' })]),
+    );
+    expect(missedStrikeEffects).not.toEqual(
+      expect.arrayContaining([expect.objectContaining({ id: 'core:defense-increase' })]),
+    );
+    expect(missedStrikeEffects).not.toEqual(
+      expect.arrayContaining([expect.objectContaining({ id: 'core:charge' })]),
+    );
 
     const ordinaryStrike = advanceCombat(
       create('triton-unhurt-ordinary-strike', Number.POSITIVE_INFINITY, {
@@ -3655,7 +3664,17 @@ describe('deterministic event combat', () => {
       }),
       0,
     );
-    expect(ordinaryStrike.actors.find(({ id }) => id === 'a-triton-flow')?.effects).toEqual([]);
+    const ordinaryStrikeEffects =
+      ordinaryStrike.actors.find(({ id }) => id === 'a-triton-flow')?.effects ?? [];
+    expect(ordinaryStrikeEffects).not.toEqual(
+      expect.arrayContaining([expect.objectContaining({ id: 'core:attack-increase' })]),
+    );
+    expect(ordinaryStrikeEffects).not.toEqual(
+      expect.arrayContaining([expect.objectContaining({ id: 'core:defense-increase' })]),
+    );
+    expect(ordinaryStrikeEffects).not.toEqual(
+      expect.arrayContaining([expect.objectContaining({ id: 'core:charge' })]),
+    );
 
     const exposed = advanceCombat(create('triton-hit-breaks-flow', 500), 0);
     const struck = advanceCombat(exposed, 500);
@@ -3805,6 +3824,47 @@ describe('deterministic event combat', () => {
       ).toBe(7);
     },
   );
+
+  it("reduces a Triton's attack accuracy on land and restores it in aquatic environments", () => {
+    const content = loadOfficialContent();
+    const triton = content.races.get('triton')!;
+    const land = createCombatState(
+      'triton-imprecise-land-senses',
+      [
+        actor('a-triton', 'party', { tags: [triton.combatTag!.id] }),
+        actor('z-target', 'enemy', { actions: [] }),
+      ],
+      12_800,
+      { condition: 'desert' },
+      [...content.enemyTags.values()],
+      [...content.effects.values()],
+    );
+    const water = createCombatState(
+      'triton-aquatic-senses',
+      [
+        actor('a-triton', 'party', { tags: [triton.combatTag!.id] }),
+        actor('z-target', 'enemy', { actions: [] }),
+      ],
+      12_800,
+      { condition: 'freshwater' },
+      [...content.enemyTags.values()],
+      [...content.effects.values()],
+    );
+
+    const landTriton = land.actors.find(({ id }) => id === 'a-triton')!;
+    expect(landTriton.effects).toContainEqual(
+      expect.objectContaining({ id: 'race:triton-imprecise-senses', potency: 20 }),
+    );
+    const landResult = advanceCombat(land, 0);
+    expect(landResult.log.find(({ actionId }) => actionId === strike.id)?.hit).toBe(false);
+
+    const waterTriton = water.actors.find(({ id }) => id === 'a-triton')!;
+    expect(waterTriton.effects).not.toEqual(
+      expect.arrayContaining([expect.objectContaining({ id: 'race:triton-imprecise-senses' })]),
+    );
+    const waterResult = advanceCombat(water, 0);
+    expect(waterResult.log.find(({ actionId }) => actionId === strike.id)?.hit).toBe(true);
+  });
 
   it.each([
     { condition: 'desert', expectedPotency: 6, expectedDuration: 8 },

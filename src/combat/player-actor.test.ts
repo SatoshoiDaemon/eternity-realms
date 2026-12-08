@@ -3847,11 +3847,11 @@ describe('shared character combat contract', () => {
         'triton-siren-song',
         [woman, songTarget],
         9901,
-        {},
+        { condition: 'freshwater' },
         [...content.enemyTags.values()],
         [...content.effects.values()],
       ),
-      5_200,
+      3_000,
     );
 
     expect(actorIdentity).toBe('woman');

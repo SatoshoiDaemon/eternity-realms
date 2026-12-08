@@ -144,6 +144,54 @@ describe('universal timed session engine', () => {
     ).toBe(true);
   }, 30_000);
 
+  it('applies Triton land-sense impairment during offline expedition combat', () => {
+    const official = loadOfficialContent();
+    const activity = official.activities.get('expedition:apexia:quest:1')!;
+    const baseExpedition = official.expeditions.get(activity.expeditionId!)!;
+    const enemyId = baseExpedition.encounters[0]!.enemyId;
+    const baseEnemy = official.enemies.get(enemyId)!;
+    const enemy = { ...baseEnemy, hp: { current: 10, maximum: 10 }, actions: [] };
+    const expedition = {
+      ...baseExpedition,
+      id: 'test:triton-land-senses-offline',
+      spawnIntervalMs: 1,
+      environment: { type: 'urban' },
+      encounters: [{ id: 'land-senses', enemyId, weight: 1 }],
+    };
+    const shortActivity = { ...activity, cycleDurationMs: 1, expeditionId: expedition.id };
+    const content = {
+      ...official,
+      activities: new Map(official.activities).set(shortActivity.id, shortActivity),
+      expeditions: new Map(official.expeditions).set(expedition.id, expedition),
+      enemies: new Map(official.enemies).set(enemy.id, enemy),
+    };
+    const initial = createTestState();
+    initial.character = {
+      ...initial.character!,
+      id: 'triton-land-offline',
+      raceId: 'triton',
+      level: 100,
+    };
+    const started = enqueueSession(
+      initial,
+      { id: 'triton-land-senses-offline', activityId: shortActivity.id, durationMs: 1 },
+      content,
+      0,
+    );
+    const completed = reconcileSessions(started, 1, content);
+    const combat = completed.combatRecords?.[0]?.combats[0];
+
+    expect(completed.sessions[0]?.status).toBe('completed');
+    expect(combat?.environment.type).toBe('urban');
+    expect(
+      combat?.log.some(
+        ({ actorId, effectsApplied }) =>
+          actorId === `player:${initial.character!.id}` &&
+          effectsApplied.includes('race:triton-imprecise-senses'),
+      ),
+    ).toBe(true);
+  }, 30_000);
+
   it('awakens Mix Elemental automatically during offline expedition combat', () => {
     const official = loadOfficialContent();
     const activity = official.activities.get('expedition:apexia:quest:1')!;

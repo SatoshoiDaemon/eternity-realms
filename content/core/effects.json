@@ -2722,6 +2722,33 @@
     "adaptationNotes": "A mecânica está ligada à ação racial automática e ao agendamento de movimento fino no combate offline."
   },
   {
+    "id": "race:triton-imprecise-senses",
+    "kind": "effect",
+    "name": "Sentidos imprecisos",
+    "description": "Em terra, sentidos imprecisos reduzem a precisão dos ataques do Tritão em 20 pontos percentuais.",
+    "payload": {
+      "system": "status-effect",
+      "family": "racial",
+      "canonicalRule": "Os sentidos do Tritão são imprecisos em terra.",
+      "engineSupport": "active accuracy penalty while fighting outside aquatic environments",
+      "source": "Notion: Eternity Realms — Sistemas originais do RP, Tritões (2026-11-08).",
+      "adaptationNotes": "A ficha não define um valor de precisão. A penalidade inicial configurável é de 20 pontos percentuais (Potência 20, −1 ponto percentual por Potência), aplicado apenas fora de underwater e freshwater. O marcador é persistente durante o combate, não altera atributos e some no encerramento pelo ciclo combatOnly.",
+      "mechanics": {
+        "durationUnit": "turns",
+        "operations": [],
+        "modifiers": [
+          {
+            "target": "accuracy",
+            "mode": "add",
+            "valuePerPotency": -0.01
+          }
+        ]
+      }
+    },
+    "source": "Notion: Eternity Realms — Sistemas originais do RP, Tritões (2026-11-08).",
+    "adaptationNotes": "A regra ambiental no tag racial ativa este modificador no combate automático; o modificador é executado pelo motor universal de status."
+  },
+  {
     "id": "race:giant-virtual-slowness",
     "kind": "effect",
     "name": "Lentidão Virtual",

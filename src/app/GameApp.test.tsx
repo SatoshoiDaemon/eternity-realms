@@ -1287,6 +1287,11 @@ describe('Eternity Realms navigation and play flow', () => {
     const { repository } = await mountApp({ state });
     tab('Personagem');
 
+    expect(screen.getByText('Sentidos Imprecisos:')).toBeInTheDocument();
+    expect(
+      screen.getByText(/precisão dos ataques diminui em 20 pontos percentuais/),
+    ).toBeInTheDocument();
+
     expect(
       screen.getByText('Compreende todas as línguas exceto Draconiano e Demoníaco.'),
     ).toBeInTheDocument();

@@ -1006,3 +1006,13 @@ Consumos parciais alteram o status existente e não emitem `status.removed`; qua
 - Não foi criado um simulador de natação fora de combate. O benefício é executável nas atividades oficiais que põem o Tritão na água e entra na simulação comum online/offline; a ficha e os ambientes existentes comunicam a condição.
 - Testes cobrem os dois ambientes no combate e a interação com a travessia oficial de Dross, incluindo o acerto de Água e a limpeza dos efeitos no encerramento da luta.
 - Fonte canônica: [Sistemas originais do RP — Tritões](https://app.notion.com/p/41240b2cc887814fa8f6e5c75c191289). Decisão registrada no Notion: [Tuba-tubarão durante natação em Dross e Riptide](https://app.notion.com/p/43040b2cc8878136b307db8a19483c4e).
+
+## Sentidos imprecisos do Tritão em terra — 08/12/2026
+
+- A ficha canônica diz que os sentidos do Tritão são imprecisos em terra, mas não especifica penalidade nem teste de percepção. O combate já representa percepção ofensiva por precisão do ataque, então a adaptação aplica uma redução configurável de 20 pontos percentuais à precisão em ambientes fora de `underwater` e `freshwater`.
+- A intensidade usa o status racial declarativo `race:triton-imprecise-senses` (Potência 20, −1 ponto percentual por Potência) e o modificador universal `accuracy`. O status é persistente apenas até o fim do combate e não altera atributos, dano ou comportamento fora da luta.
+- A precisão continua limitada pelo pipeline de acerto existente. Os ambientes aquáticos oficiais excluem a penalidade; qualquer novo ambiente pode usar as mesmas condições ou configurar o modificador no conteúdo racial.
+- Um teste comportamental usa o mesmo ataque e seed no deserto e em água doce; o ataque erra em terra com precisão efetiva de 80% e acerta na água com precisão de 100%.
+- A reconciliação offline de uma sessão em expedição urbana registra a aplicação do status racial pelo executor padrão do combate.
+- Fonte canônica: [Sistemas originais do RP — Tritões](https://app.notion.com/p/41240b2cc887814fa8f6e5c75c191289).
+- Decisão correspondente no Notion: [Sentidos imprecisos do Tritão em terra](https://app.notion.com/p/43040b2cc88781cc9659e4f6c9094202).

@@ -133,6 +133,36 @@ describe('CombatStatusPanel', () => {
     expect(screen.getByText(/aumenta Força, Velocidade e dano mágico em 10%/)).toBeInTheDocument();
   });
 
+  it('explains the Triton land-sense penalty as an active combat status', () => {
+    render(
+      <CombatStatusPanel
+        combat={combat([
+          actor({
+            name: 'Nereu',
+            speciesId: 'triton',
+            effects: [
+              {
+                id: 'race:triton-imprecise-senses',
+                category: 'debuff',
+                potency: 20,
+                counter: 1,
+                persistent: true,
+                combatOnly: true,
+              },
+            ],
+          }),
+        ])}
+        effectDefinitions={content.effects}
+      />,
+    );
+
+    expect(screen.getByText('Sentidos imprecisos · debuff')).toBeInTheDocument();
+    expect(
+      screen.getByText(/reduzem a precisão dos ataques do Tritão em 20 pontos percentuais/),
+    ).toBeInTheDocument();
+    expect(screen.getByText('Até o fim deste combate')).toBeInTheDocument();
+  });
+
   it('keeps unknown mod statuses visible and labels persistence without a duration counter', () => {
     render(
       <CombatStatusPanel

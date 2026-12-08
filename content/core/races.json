@@ -4602,8 +4602,8 @@
         },
         {
           "id": "disadvantage-4",
-          "name": "Desvantagem",
-          "description": "sentidos são imprecisos em terra."
+          "name": "Sentidos Imprecisos",
+          "description": "Em ambientes não aquáticos, a precisão dos ataques diminui em 20 pontos percentuais durante o combate."
         },
         {
           "id": "disadvantage-5",
@@ -4655,10 +4655,12 @@
         "Peixe Fora d'Água: Queimadura recebida em deserto",
         "Necessidade de Ritmo: status de controle/movimento aplicados por terceiros",
         "Necessidade de Ritmo: terreno mountain/fortress ou ação rigid-style",
+        "Sentidos Imprecisos: combate fora de underwater e freshwater",
         "Barganha: início do combate"
       ],
       "eventsObserved": [
         "combat.start",
+        "attack.outgoing",
         "environment.tick",
         "turn.end",
         "attack.landed",
@@ -4669,6 +4671,39 @@
         "status.applied"
       ],
       "modifiers": [
+        {
+          "id": "triton-imprecise-land-senses",
+          "event": "combat.start",
+          "conditions": [
+            {
+              "path": "environment.condition",
+              "op": "neq",
+              "value": "underwater"
+            },
+            {
+              "path": "environment.condition",
+              "op": "neq",
+              "value": "freshwater"
+            }
+          ],
+          "interactionId": "race:triton:imprecise-land-senses",
+          "potency": 20,
+          "priority": 20,
+          "effect": {
+            "type": "on_combat_start_effect",
+            "value": {
+              "target": "self",
+              "status": {
+                "id": "race:triton-imprecise-senses",
+                "category": "debuff",
+                "potency": 20,
+                "counter": 1,
+                "persistent": true,
+                "combatOnly": true
+              }
+            }
+          }
+        },
         {
           "id": "triton-underwater-haste",
           "event": "combat.start",
@@ -5138,6 +5173,10 @@
         {
           "id": "siren-song",
           "counterplay": "Mulheres Tritãs usam Canto da Sereia automaticamente com 4 Cargas; Charme 20/4 aplica Frágil 7/1 somente se superar imunidades e resistências."
+        },
+        {
+          "id": "imprecise-land-senses",
+          "counterplay": "Fora de underwater e freshwater, a precisão dos ataques do Tritão diminui em 20 pontos percentuais até o fim do combate; a intensidade inicial é configurável."
         },
         {
           "id": "rigid-terrain-and-style-vulnerability",
