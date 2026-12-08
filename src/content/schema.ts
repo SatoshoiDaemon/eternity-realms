@@ -959,6 +959,7 @@ const racialMechanicsSchema = z.object({
   statusImmunities: z.array(id).default([]),
   statusPersistenceIds: z.array(id).default([]),
   statusImmunityCategories: z.array(id).default([]),
+  biologicalAgeRateMultiplier: z.number().finite().nonnegative().optional(),
   statusImmunityExemptions: z.array(id).default([]),
   statusPotencyMultipliers: z.record(id, z.number().finite().positive()).default({}),
   statusDurationMultipliers: z.record(id, z.number().finite().positive()).default({}),

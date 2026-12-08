@@ -401,6 +401,7 @@ describe('shared character combat contract', () => {
     const state = advanceCombat(initial, 4_000);
     const finalActor = state.actors.find(({ id }) => id === actor.id)!;
     expect(actor.statusImmunities).toContain('core:poison');
+    expect(actor.statusImmunityCategories).toContain('disease');
     expect(actor.actions.map(({ id }) => id)).toContain('race:kong-golden-elixir-blessing');
     expect(state.log.some((entry) => entry.effectsApplied.includes(`${actor.id}:core:haste`))).toBe(
       true,
@@ -449,7 +450,10 @@ describe('shared character combat contract', () => {
         properties: [],
         origin: { kind: 'ability', id: 'test:poison-strike' },
       },
-      effects: [{ id: 'core:poison', category: 'dot', potency: 15, counter: 1 }],
+      effects: [
+        { id: 'core:poison', category: 'dot', potency: 15, counter: 1 },
+        { id: 'test:disease', category: 'disease', potency: 1, counter: 2 },
+      ],
     };
     const poisoner = {
       ...targetDummy('poisoner', poisonStrike),
@@ -469,6 +473,9 @@ describe('shared character combat contract', () => {
 
     expect(state.actors.find(({ id }) => id === kong.id)?.effects).not.toContainEqual(
       expect.objectContaining({ id: 'core:poison' }),
+    );
+    expect(state.actors.find(({ id }) => id === kong.id)?.effects).not.toContainEqual(
+      expect.objectContaining({ id: 'test:disease' }),
     );
   });
 

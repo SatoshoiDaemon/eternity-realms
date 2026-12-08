@@ -106,6 +106,23 @@ describe('declarative content registry', () => {
     expect(RaceSchema.safeParse(race).success).toBe(true);
   });
 
+  it('registers Kong immunity to disease and stopped biological aging', () => {
+    const race = loadOfficialContent().races.get('kong')!;
+
+    expect(race.racialMechanics).toMatchObject({
+      statusImmunities: ['core:poison'],
+      statusImmunityCategories: ['disease'],
+      biologicalAgeRateMultiplier: 0,
+    });
+    expect(RaceSchema.safeParse(race).success).toBe(true);
+    expect(
+      RaceSchema.safeParse({
+        ...race,
+        racialMechanics: { ...race.racialMechanics, biologicalAgeRateMultiplier: -1 },
+      }).success,
+    ).toBe(false);
+  });
+
   it('declares Intelligent Weapon carrier selection and non-autonomous actions', () => {
     const race = loadOfficialContent().races.get('intelligent-weapon')!;
 

@@ -227,6 +227,10 @@ describe('Eternity Realms navigation and play flow', () => {
     await waitFor(() =>
       expect(repository.state!.character!.extensions.knownTrueNames).toEqual(['Sora']),
     );
+    expect(repository.state!.character!.extensions.biologicalAge).toEqual({
+      startedAt: 1_000,
+      startingAgeYears: 18,
+    });
   });
 
   it('explains the Kong repeated-attack response on the character sheet', async () => {
@@ -236,6 +240,10 @@ describe('Eternity Realms navigation and play flow', () => {
     tab('Personagem');
 
     expect(screen.getByRole('heading', { name: 'Kong' })).toBeInTheDocument();
+    expect(
+      screen.getByText(/Idade biológica: 18 anos · Envelhecimento impedido pelo Elixir Dourado\./i),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/Doenças/)).toBeInTheDocument();
     expect(
       screen.getByText(
         /memoriza ações inimigas vistas e concede Pressa 4\/1 quando a mesma ação se repete na luta/i,
@@ -259,6 +267,51 @@ describe('Eternity Realms navigation and play flow', () => {
       ),
     ).toHaveLength(2);
     expect(screen.getByText('Voo')).toBeInTheDocument();
+  });
+
+  it('uses neutral defaults when a modded race has no racial mechanics', async () => {
+    const content = loadOfficialContent();
+    const human = content.races.get('human')!;
+    content.races.set('human', {
+      ...human,
+      racialMechanics: undefined,
+    } as unknown as RaceDefinition);
+    const state = gameWithCharacter('Mecânica neutra');
+    state.character!.raceId = 'human';
+    await mountApp({ state, content });
+    tab('Personagem');
+
+    expect(screen.getByText(/Idade biológica: 18 anos\./)).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Imunidades de status' })).not.toBeInTheDocument();
+  });
+
+  it('shows custom status immunity categories and non-default aging rates', async () => {
+    const content = loadOfficialContent();
+    const human = content.races.get('human')!;
+    content.races.set('human', {
+      ...human,
+      racialMechanics: {
+        ...human.racialMechanics!,
+        statusImmunities: [],
+        statusImmunityCategories: ['mod:arcane-disease'],
+        biologicalAgeRateMultiplier: 0.5,
+      },
+    } as RaceDefinition);
+    const state = gameWithCharacter('Meio ciclo');
+    state.character!.raceId = 'human';
+    state.character!.extensions.biologicalAge = {
+      startedAt: 1_000,
+      startingAgeYears: 18,
+    };
+    await mountApp({
+      state,
+      content,
+      clock: () => 1_000 + 365 * 24 * 60 * 60 * 1_000,
+    });
+    tab('Personagem');
+
+    expect(screen.getByText('Categoria mod:arcane-disease')).toBeInTheDocument();
+    expect(screen.getByText(/Idade biológica: 18 anos · Ritmo ×0.5\./)).toBeInTheDocument();
   });
 
   it('makes every loaded race selectable and creates the chosen race', async () => {

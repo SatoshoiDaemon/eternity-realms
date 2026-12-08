@@ -23,6 +23,7 @@ import { createCharacterCombatActor } from '../combat/player-actor';
 import type { EnemyTagDefinition } from '../combat/tag-registry';
 import type { CombatAction, CombatActor } from '../combat/types';
 import { consumeItem } from './item-use';
+import { getBiologicalAgeYears, initializeBiologicalAge } from './biological-age';
 
 describe('universal timed session engine', () => {
   it('persists a Warforged shutdown from offline combat and cancels queued work inside the lockout', () => {
@@ -986,6 +987,39 @@ describe('universal timed session engine', () => {
     expect(completed.sessions[0]?.status).toBe('completed');
     expect(completed.character?.energy.affinity).toBeUndefined();
     expect(completed.character?.attributes.energetic.chi).toBeUndefined();
+  });
+
+  it('keeps legacy refreshes read-only and Kong ageless after his clock is anchored', () => {
+    const content = loadOfficialContent();
+    const initial = createTestState();
+    initial.character!.raceId = 'kong';
+
+    const refreshed = reconcileSessions(initial, 1_000, content);
+
+    expect(refreshed).toBe(initial);
+    expect(refreshed.character?.extensions.biologicalAge).toBeUndefined();
+
+    const anchored = {
+      ...initial,
+      character: initializeBiologicalAge(initial.character!, 1_000),
+    };
+    const reconciled = reconcileSessions(
+      anchored,
+      1_000 + 100 * 365 * 24 * 60 * 60 * 1_000,
+      content,
+    );
+
+    expect(anchored.character?.extensions.biologicalAge).toEqual({
+      startedAt: 1_000,
+      startingAgeYears: 18,
+    });
+    expect(
+      getBiologicalAgeYears(
+        reconciled.character!,
+        content.races.get('kong'),
+        1_000 + 100 * 365 * 24 * 60 * 60 * 1_000,
+      ),
+    ).toBe(18);
   });
 
   it('persists Oni devouring rewards and resets its need during an offline expedition', () => {

@@ -83,6 +83,7 @@ import { grantSacrificialWish, isCharacterProgressionLocked } from '../domain/sa
 import { createRacialTalent } from '../domain/racial-talents';
 import { createFeralProfile } from '../domain/feral-profile';
 import { getRacialHeight, setRacialHeight } from '../domain/racial-height';
+import { getBiologicalAgeYears, initializeBiologicalAge } from '../domain/biological-age';
 import { awardExperience, grantItems, spendAttributePoint } from '../domain/progression';
 import {
   selectEnergyPath,
@@ -546,7 +547,14 @@ export function GameApp({
         'app' | 'sessions' | 'combat' | 'persistence' | 'mods' | 'nodes' | 'notifications' = 'app',
     ) => {
       try {
-        const next = await repository.transact(reducer);
+        const next = await repository.transact((current) => {
+          const updated = reducer(current);
+          if (!updated.character) return updated;
+          return {
+            ...updated,
+            character: initializeBiologicalAge(updated.character, clock()),
+          };
+        });
         setState(next);
         persistProfileState(next);
         setErrorMessage('');
@@ -566,7 +574,7 @@ export function GameApp({
         throw error;
       }
     },
-    [persistProfileState, repository],
+    [clock, persistProfileState, repository],
   );
 
   const runSafely = useCallback(async (action: () => Promise<unknown>) => {
@@ -862,16 +870,19 @@ export function GameApp({
           selectedRace,
           activeContent.classes.values().next().value,
         );
-        const character = createCharacter({
-          id: makeId(),
-          name: characterName.trim() || 'Aventureiro',
-          raceId,
-          classId,
-          extensions: createCombatActionAuthoringExtensions(
-            selectedRaceAuthoringActions,
-            combatActionAuthoringDrafts,
-          ),
-        });
+        const character = initializeBiologicalAge(
+          createCharacter({
+            id: makeId(),
+            name: characterName.trim() || 'Aventureiro',
+            raceId,
+            classId,
+            extensions: createCombatActionAuthoringExtensions(
+              selectedRaceAuthoringActions,
+              combatActionAuthoringDrafts,
+            ),
+          }),
+          clock(),
+        );
         const next: GameState = { ...createInitialGameState(), revision: base.revision, character };
         return next;
       });
@@ -1062,12 +1073,15 @@ export function GameApp({
     if (!character) return;
     await createBackup();
     const reset = createInitialGameState();
-    reset.character = createCharacter({
-      id: character.id,
-      name: character.name,
-      raceId: character.raceId,
-      classId: character.classId,
-    });
+    reset.character = initializeBiologicalAge(
+      createCharacter({
+        id: character.id,
+        name: character.name,
+        raceId: character.raceId,
+        classId: character.classId,
+      }),
+      clock(),
+    );
     await transact(() => reset, 'persistence');
     setStatusMessage('Progresso do personagem redefinido.');
   };
@@ -2171,6 +2185,18 @@ export function GameApp({
       `energy:${character.energy.affinity}`,
     );
     const activeRace = activeContent.races.get(character.raceId);
+    const racialStatusImmunityLabels = activeRace
+      ? [
+          ...(activeRace.racialMechanics?.statusImmunities ?? []).map(
+            (id) => activeContent.effects.get(id)?.name ?? id,
+          ),
+          ...(activeRace.racialMechanics?.statusImmunityCategories ?? []).map((category) =>
+            category === 'disease' ? 'Doenças' : `Categoria ${category}`,
+          ),
+        ]
+      : [];
+    const biologicalAgeYears = getBiologicalAgeYears(character, activeRace, clock());
+    const biologicalAgeRate = activeRace?.racialMechanics?.biologicalAgeRateMultiplier ?? 1;
     const racialLanguageCapabilities = activeRace?.racialMechanics?.languageCapabilities;
     const racialCombatPreferences = activeRace?.racialMechanics?.combatPreferences ?? [];
     const racialPreferenceOptions = new Map(
@@ -2401,6 +2427,14 @@ export function GameApp({
                 <p className="eyebrow">{t('character.race')}</p>
                 <h2>{activeRace?.name ?? character.raceId}</h2>
                 <p>{activeRace?.description ?? 'Raça carregada no save.'}</p>
+                <p className="muted">
+                  Idade biológica: {biologicalAgeYears} anos
+                  {biologicalAgeRate === 0
+                    ? ' · Envelhecimento impedido pelo Elixir Dourado.'
+                    : biologicalAgeRate !== 1
+                      ? ` · Ritmo ×${biologicalAgeRate}.`
+                      : '.'}
+                </p>
                 {activeRace?.id === 'ghost' && (
                   <fieldset className="energy-choice-group racial-form-picker">
                     <legend>Vínculo espiritual</legend>
@@ -2560,14 +2594,10 @@ export function GameApp({
                     </ul>
                   </div>
                 )}
-                {!!activeRace?.racialMechanics?.statusImmunities.length && (
+                {!!racialStatusImmunityLabels.length && (
                   <div className="racial-trait-group">
                     <h3>Imunidades de status</h3>
-                    <p>
-                      {activeRace.racialMechanics.statusImmunities
-                        .map((id) => activeContent.effects.get(id)?.name ?? id)
-                        .join(' · ')}
-                    </p>
+                    <p>{racialStatusImmunityLabels.join(' · ')}</p>
                   </div>
                 )}
                 {activeRace?.racialMechanics?.combatShutdown && (
