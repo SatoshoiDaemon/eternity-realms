@@ -877,6 +877,79 @@ describe('universal timed session engine', () => {
     expect(afterFight.character?.extensions.pendingCombatStartEffects).toBeUndefined();
   });
 
+  it('reveals an Angel hidden by invisibility or camouflage in offline expedition combat', () => {
+    const official = loadOfficialContent();
+    const activity = official.activities.get('expedition:apexia:quest:1')!;
+    const baseExpedition = official.expeditions.get(activity.expeditionId!)!;
+    const enemyId = baseExpedition.encounters[0]!.enemyId;
+    const baseEnemy = official.enemies.get(enemyId)!;
+    const attack: CombatAction = {
+      id: 'test:angel-halo-disclosure-attack',
+      name: 'Attack the halo',
+      kind: 'attack',
+      target: 'enemy',
+      intervalMs: 100,
+      accuracy: 1,
+      damage: {
+        amount: 1_000_000,
+        channel: 'physical',
+        properties: [],
+        origin: { kind: 'ability', id: 'test:angel-halo-disclosure-attack' },
+      },
+    };
+    const enemy = {
+      ...baseEnemy,
+      hp: { current: 100, maximum: 100 },
+      attributes: { ...baseEnemy.attributes, speed: 1_000 },
+      actions: [attack] as unknown as typeof baseEnemy.actions,
+      actionPriority: [attack.id],
+    };
+    const expedition = {
+      ...baseExpedition,
+      id: 'test:angel-halo-disclosure',
+      spawnIntervalMs: 1,
+      encounters: [{ id: 'hidden-angel', enemyId, weight: 1 }],
+    };
+    const shortActivity = { ...activity, cycleDurationMs: 1, expeditionId: expedition.id };
+    const angelRace = {
+      ...official.races.get('angel')!,
+      combatTags: [
+        ...official.races.get('angel')!.combatTags!,
+        'base:invisible',
+        'base:camouflaged',
+      ],
+    };
+    const content = {
+      ...official,
+      activities: new Map(official.activities).set(shortActivity.id, shortActivity),
+      expeditions: new Map(official.expeditions).set(expedition.id, expedition),
+      enemies: new Map(official.enemies).set(enemy.id, enemy),
+      races: new Map(official.races).set(angelRace.id, angelRace),
+    };
+    const initial = createTestState();
+    initial.character = { ...initial.character!, id: 'offline-hidden-angel', raceId: 'angel' };
+    const started = enqueueSession(
+      initial,
+      { id: 'angel-halo-disclosure-offline', activityId: shortActivity.id, durationMs: 1 },
+      content,
+      0,
+    );
+    const completed = reconcileSessions(started, 1, content);
+    const combat = completed.combatRecords?.[0]?.combats[0];
+
+    expect(completed.sessions[0]?.status).toBe('completed');
+    expect(combat?.log).toContainEqual(
+      expect.objectContaining({
+        actionId: attack.id,
+        blocked: false,
+        targetId: 'player:offline-hidden-angel',
+      }),
+    );
+    expect(combat?.actors).toContainEqual(
+      expect.objectContaining({ id: 'player:offline-hidden-angel', revealed: true }),
+    );
+  }, 30_000);
+
   it('keeps pending combat-start effects until an expedition produces a real encounter', () => {
     const content = loadOfficialContent();
     const initial = createTestState();

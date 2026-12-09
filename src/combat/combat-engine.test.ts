@@ -11243,6 +11243,60 @@ describe('deterministic event combat', () => {
     ).toBe(true);
   });
 
+  it('lets an Angel Halo reveal its bearer when enemies target concealment', () => {
+    const content = loadOfficialContent();
+    const angelTag = content.enemyTags.get('race:angel-halo-genesi')!;
+    for (const concealment of ['base:invisible', 'base:camouflaged']) {
+      const attacker = actor(`attacker:${concealment}`, 'party', {
+        actions: [strike],
+        actionPriority: [strike.id],
+      });
+      const angel = actor(`angel:${concealment}`, 'enemy', {
+        tags: [angelTag.id, concealment],
+        actions: [],
+        nextEventAt: 10_000,
+      });
+      const result = advanceCombat(
+        createCombatState(`angel-halo-disclosure:${concealment}`, [attacker, angel], 910, {}, [
+          ...content.enemyTags.values(),
+        ]),
+        0,
+      );
+
+      expect(result.log.find(({ actorId }) => actorId === attacker.id)).toMatchObject({
+        kind: 'attack',
+        blocked: false,
+        targetId: angel.id,
+      });
+      expect(result.actors.find(({ id }) => id === angel.id)).toMatchObject({
+        revealed: true,
+        hp: { current: 66 },
+      });
+    }
+
+    const angel = actor('angel:concealed-targeting', 'party', {
+      tags: [angelTag.id],
+      actions: [strike],
+      actionPriority: [strike.id],
+    });
+    const concealedEnemy = actor('enemy:concealed-targeting', 'enemy', {
+      tags: ['base:invisible'],
+      actions: [],
+      nextEventAt: 10_000,
+    });
+    const unaffected = advanceCombat(
+      createCombatState('angel-halo-does-not-reveal-enemies', [angel, concealedEnemy], 911, {}, [
+        ...content.enemyTags.values(),
+      ]),
+      0,
+    );
+    expect(unaffected.log.find(({ actorId }) => actorId === angel.id)).toMatchObject({
+      kind: 'action_skipped',
+      targetId: concealedEnemy.id,
+    });
+    expect(unaffected.actors.find(({ id }) => id === concealedEnemy.id)?.revealed).toBeUndefined();
+  });
+
   it('executes a surviving malignant target with Angel Expurgo, but adds nothing to a fatal hit', () => {
     const content = loadOfficialContent();
     const angelTag = content.enemyTags.get('race:angel-halo-genesi')!;
