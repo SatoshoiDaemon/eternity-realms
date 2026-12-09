@@ -1080,3 +1080,10 @@ Consumos parciais alteram o status existente e não emitem `status.removed`; qua
 - **Validação:** testes cobrem morte com cargas de ressurreição e soul anchor, interrupção da expedição, acesso às atividades, restauração curta e completa, evento e round-trip do save.
 - **Limite:** reconstrução de membros segue pendente; Boneco permanece parcialmente implementado.
 - **Fonte:** [Sistemas originais do RP — Bonecos](https://app.notion.com/p/41240b2cc887814fa8f6e5c75c191289).
+
+## Encerramento documental da Fase 4.1 — 09/12/2026
+
+- **Decisão:** fechar este checkpoint como entrega de implementação e auditoria publicada, sem declarar a Fase 4.1 integralmente concluída. Os critérios originais de todos os status, raças, caminhos energéticos, Prodígios, integrações e obtenção continuam válidos.
+- **Pendências:** permanecem atribuídas à Fase 4.1; não são transferidas automaticamente às Fases 4.2, 4.3 ou 4.4. O estado detalhado está em [`phase-4.1-closeout.md`](./phase-4.1-closeout.md) e por conteúdo na [matriz](./content-matrix.md) e no [inventário CSV](./content-inventory.csv).
+- **Validação do checkpoint `ccf5f41`:** 1.884 testes em 83 arquivos; cobertura V8 100% — statements 9.634/9.634, branches 10.714/10.714, functions 2.172/2.172 e lines 8.731/8.731. Typecheck, ESLint, Prettier, registry, changelog, build web, APK debug Gradle 8.14.3 e `lintDebug` passaram.
+- **Limite da evidência:** cobertura e builds verdes validam o código instrumentado e as configurações exercitadas; não provam que todo o conteúdo documentado esteja implementado ou integrado.
