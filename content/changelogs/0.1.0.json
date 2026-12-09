@@ -19,7 +19,8 @@
     "improved": [
       "Interface adaptada para telas Android e áreas seguras do sistema.",
       "Progresso de sessões preservado após alterações no relógio do dispositivo.",
-      "A escolha de Mana, Aura ou Sem Afinidade agora limita atributos, reservas e consumíveis ao caminho ativo; Chi só cresce por cultivo de Aura. Sessões incompatíveis são canceladas sem recompensa durante a reconciliação offline."
+      "A escolha de Mana, Aura ou Sem Afinidade agora limita atributos, reservas e consumíveis ao caminho ativo; Chi só cresce por cultivo de Aura. Sessões incompatíveis são canceladas sem recompensa durante a reconciliação offline.",
+      "A CI do main recupera o audit de dependências com cross-spawn 7.1.2, minimatch 11.0.10 e tar 8.0.2; a instalação limpa e npm audit agora passam sem vulnerabilidades."
     ],
     "changed": [],
     "fixed": [
@@ -37,7 +38,8 @@
       "O registry inclui sete afinidades, dezoito combinações e sete evoluções despertas de Mana; ambiguidades documentais permanecem sinalizadas sem desbloqueio automático.",
       "A Restrição Celestial tem valores canônicos no registry e efeitos estruturados; ainda não possui desbloqueio no jogo nem execução completa de redução de efeitos de Mana/Aura.",
       "A engine de tags agora compara IDs dentro de listas e limites numéricos inclusivos, observa oponentes adjacentes com Sangramento, calcula regeneração como fração do HP máximo e aplica efeitos de status definidos por condições ambientais.",
-      "A rotação de lojas usa períodos UTC e identificadores estáveis por item, preservando a leitura de contadores de compra legados por índice."
+      "A rotação de lojas usa períodos UTC e identificadores estáveis por item, preservando a leitura de contadores de compra legados por índice.",
+      "Recuperação da CI (09/12/2026): o workflow do main falhava no audit de desenvolvimento por cross-spawn 7.0.6, minimatch 11.0.8 e tar 7.5.23. O lockfile agora fixa as versões corrigidas cross-spawn 7.1.2, minimatch 11.0.10 e tar 8.0.2 (override, necessário porque o intervalo upstream não alcançava a correção). `npm ci`, `npm audit --omit=dev --audit-level=moderate` e `npm audit --audit-level=high` passam com zero vulnerabilidades; CI remota desta correção será validada pelo workflow de PR."
     ]
   }
 }
