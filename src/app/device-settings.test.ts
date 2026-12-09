@@ -26,14 +26,54 @@ describe('persistent device settings', () => {
     const storage = new MemoryStorage();
     storage.setItem(
       DEVICE_SETTINGS_KEY,
-      JSON.stringify({ theme: 'tokyo-night', fontScale: 1.15, notifications: { missions: false } }),
+      JSON.stringify({ theme: 'dark', fontScale: 1.15, notifications: { missions: false } }),
     );
 
     expect(loadDeviceSettings(storage)).toMatchObject({
-      theme: 'tokyo-night',
+      theme: 'dark',
       fontScale: 1.15,
       notifications: { missions: false, sessionComplete: true, rewards: true, queueIdle: true },
       language: 'pt-BR',
+      musicVolume: 0.18,
+      effectsVolume: 0.24,
+      audioMixVersion: 2,
+    });
+  });
+
+  it('migrates the former default mix without replacing explicitly versioned volume choices', () => {
+    const legacyDefaults = new MemoryStorage();
+    legacyDefaults.setItem(
+      DEVICE_SETTINGS_KEY,
+      JSON.stringify({ musicVolume: 0.35, effectsVolume: 0.7 }),
+    );
+    expect(loadDeviceSettings(legacyDefaults)).toMatchObject({
+      musicVolume: 0.18,
+      effectsVolume: 0.24,
+      audioMixVersion: 2,
+    });
+
+    const chosenVolumes = new MemoryStorage();
+    chosenVolumes.setItem(
+      DEVICE_SETTINGS_KEY,
+      JSON.stringify({ musicVolume: 0.35, effectsVolume: 0.7, audioMixVersion: 2 }),
+    );
+    expect(loadDeviceSettings(chosenVolumes)).toMatchObject({
+      musicVolume: 0.35,
+      effectsVolume: 0.7,
+      audioMixVersion: 2,
+    });
+  });
+
+  it('migrates legacy themes to Golden Frontier while preserving unrelated preferences', () => {
+    const storage = new MemoryStorage();
+    storage.setItem(
+      DEVICE_SETTINGS_KEY,
+      JSON.stringify({ theme: 'gruvbox', fontScale: 1.2, verboseLogs: true }),
+    );
+    expect(loadDeviceSettings(storage)).toMatchObject({
+      theme: 'system',
+      fontScale: 1.2,
+      verboseLogs: true,
     });
   });
 
@@ -42,9 +82,15 @@ describe('persistent device settings', () => {
     malformed.setItem(DEVICE_SETTINGS_KEY, '{');
     const invalid = new MemoryStorage();
     invalid.setItem(DEVICE_SETTINGS_KEY, JSON.stringify({ theme: 'unknown' }));
+    const array = new MemoryStorage();
+    array.setItem(DEVICE_SETTINGS_KEY, '[]');
+    const nil = new MemoryStorage();
+    nil.setItem(DEVICE_SETTINGS_KEY, 'null');
 
     expect(loadDeviceSettings(malformed)).toEqual(defaultDeviceSettings);
     expect(loadDeviceSettings(invalid)).toEqual(defaultDeviceSettings);
+    expect(loadDeviceSettings(array)).toEqual(defaultDeviceSettings);
+    expect(loadDeviceSettings(nil)).toEqual(defaultDeviceSettings);
     expect(
       loadDeviceSettings({
         getItem: () => {
@@ -57,7 +103,7 @@ describe('persistent device settings', () => {
 
   it('persists validated settings independently of character saves', () => {
     const storage = new MemoryStorage();
-    const settings = { ...defaultDeviceSettings, theme: 'gruvbox' as const, developerMode: true };
+    const settings = { ...defaultDeviceSettings, theme: 'dark' as const, developerMode: true };
     saveDeviceSettings(settings, storage);
 
     expect(JSON.parse(storage.getItem(DEVICE_SETTINGS_KEY) ?? '{}')).toEqual(settings);
@@ -70,7 +116,7 @@ describe('persistent device settings', () => {
     applyDeviceSettings(
       {
         ...defaultDeviceSettings,
-        theme: 'monochrome',
+        theme: 'light',
         motion: 'reduced',
         fontScale: 1.2,
         effectsIntensity: 35,
@@ -78,7 +124,7 @@ describe('persistent device settings', () => {
       root,
     );
 
-    expect(root.dataset.theme).toBe('monochrome');
+    expect(root.dataset.theme).toBe('light');
     expect(root.dataset.motion).toBe('reduced');
     expect(root.style.getPropertyValue('--font-scale')).toBe('1.2');
     expect(root.style.getPropertyValue('--effects-intensity')).toBe('0.35');

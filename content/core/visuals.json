@@ -1,0 +1,272 @@
+[
+  {
+    "id": "visual:sword-frontier",
+    "name": "Espada da fronteira",
+    "family": "equipment",
+    "motif": "sword",
+    "paletteRole": "frontierGold",
+    "seedOffset": 11,
+    "silhouette": "angular"
+  },
+  {
+    "id": "visual:oak-shield",
+    "name": "Escudo de carvalho",
+    "family": "equipment",
+    "motif": "shield",
+    "paletteRole": "ancientOak",
+    "seedOffset": 12,
+    "silhouette": "angular"
+  },
+  {
+    "id": "visual:ranger-bow",
+    "name": "Arco do batedor",
+    "family": "equipment",
+    "motif": "bow",
+    "paletteRole": "wildSage",
+    "seedOffset": 13,
+    "silhouette": "organic"
+  },
+  {
+    "id": "visual:star-ore",
+    "name": "Minério estelar",
+    "family": "resources",
+    "motif": "crystal",
+    "paletteRole": "frontierGold",
+    "seedOffset": 21,
+    "silhouette": "radiant"
+  },
+  {
+    "id": "visual:moon-herb",
+    "name": "Erva-lua",
+    "family": "resources",
+    "motif": "herb",
+    "paletteRole": "wildSage",
+    "seedOffset": 22,
+    "silhouette": "organic"
+  },
+  {
+    "id": "visual:ancient-coin",
+    "name": "Moeda do reino antigo",
+    "family": "resources",
+    "motif": "coin",
+    "paletteRole": "frontierGold",
+    "seedOffset": 23,
+    "silhouette": "angular"
+  },
+  {
+    "id": "visual:wayfarer",
+    "name": "Viajante da fronteira",
+    "family": "characters",
+    "motif": "ranger",
+    "paletteRole": "woodlandGreen",
+    "seedOffset": 31,
+    "silhouette": "angular"
+  },
+  {
+    "id": "visual:warden",
+    "name": "Guardião do bosque",
+    "family": "characters",
+    "motif": "warden",
+    "paletteRole": "wildSage",
+    "seedOffset": 32,
+    "silhouette": "organic"
+  },
+  {
+    "id": "visual:smith",
+    "name": "Ferreiro do vale",
+    "family": "characters",
+    "motif": "smith",
+    "paletteRole": "ancientOak",
+    "seedOffset": 33,
+    "silhouette": "angular"
+  },
+  {
+    "id": "visual:stag",
+    "name": "Cervo-coroa",
+    "family": "creatures",
+    "motif": "stag",
+    "paletteRole": "wildSage",
+    "seedOffset": 41,
+    "silhouette": "organic"
+  },
+  {
+    "id": "visual:wyvern",
+    "name": "Draco das cristas",
+    "family": "creatures",
+    "motif": "wyvern",
+    "paletteRole": "frontierGold",
+    "seedOffset": 42,
+    "silhouette": "angular"
+  },
+  {
+    "id": "visual:moss-golem",
+    "name": "Golem musgoso",
+    "family": "creatures",
+    "motif": "golem",
+    "paletteRole": "woodlandGreen",
+    "seedOffset": 43,
+    "silhouette": "ruined"
+  },
+  {
+    "id": "visual:ember-mana",
+    "name": "Mana de brasa",
+    "family": "energies",
+    "motif": "ember",
+    "paletteRole": "warning",
+    "seedOffset": 51,
+    "silhouette": "radiant"
+  },
+  {
+    "id": "visual:river-mana",
+    "name": "Mana das águas",
+    "family": "energies",
+    "motif": "river",
+    "paletteRole": "info",
+    "seedOffset": 52,
+    "silhouette": "organic"
+  },
+  {
+    "id": "visual:verdant-mana",
+    "name": "Mana verdejante",
+    "family": "energies",
+    "motif": "leaf-star",
+    "paletteRole": "success",
+    "seedOffset": 53,
+    "silhouette": "radiant"
+  },
+  {
+    "id": "visual:spell-ring",
+    "name": "Círculo de conjuração",
+    "family": "effects",
+    "motif": "rune-ring",
+    "paletteRole": "frontierGold",
+    "seedOffset": 61,
+    "silhouette": "radiant"
+  },
+  {
+    "id": "visual:impact",
+    "name": "Impacto de aço",
+    "family": "effects",
+    "motif": "impact",
+    "paletteRole": "danger",
+    "seedOffset": 62,
+    "silhouette": "angular"
+  },
+  {
+    "id": "visual:healing",
+    "name": "Brilho restaurador",
+    "family": "effects",
+    "motif": "healing",
+    "paletteRole": "success",
+    "seedOffset": 63,
+    "silhouette": "radiant"
+  },
+  {
+    "id": "visual:frontier-keep",
+    "name": "Fortaleza da fronteira",
+    "family": "buildings",
+    "motif": "keep",
+    "paletteRole": "ancientOak",
+    "seedOffset": 71,
+    "silhouette": "angular"
+  },
+  {
+    "id": "visual:waystone",
+    "name": "Marco de caminho",
+    "family": "buildings",
+    "motif": "waystone",
+    "paletteRole": "frontierGold",
+    "seedOffset": 72,
+    "silhouette": "ruined"
+  },
+  {
+    "id": "visual:forge",
+    "name": "Forja de montanha",
+    "family": "buildings",
+    "motif": "forge",
+    "paletteRole": "ancientOak",
+    "seedOffset": 73,
+    "silhouette": "angular"
+  },
+  {
+    "id": "visual:pine",
+    "name": "Pinheiro da fronteira",
+    "family": "terrain",
+    "motif": "pine",
+    "paletteRole": "woodlandGreen",
+    "seedOffset": 81,
+    "silhouette": "organic"
+  },
+  {
+    "id": "visual:waterfall",
+    "name": "Queda cristalina",
+    "family": "terrain",
+    "motif": "waterfall",
+    "paletteRole": "info",
+    "seedOffset": 82,
+    "silhouette": "organic"
+  },
+  {
+    "id": "visual:ruin-stone",
+    "name": "Pedra coberta de musgo",
+    "family": "terrain",
+    "motif": "ruin-stone",
+    "paletteRole": "wildSage",
+    "seedOffset": 83,
+    "silhouette": "ruined"
+  },
+  {
+    "id": "visual:crest",
+    "name": "Brasão da fronteira",
+    "family": "symbols",
+    "motif": "crest",
+    "paletteRole": "frontierGold",
+    "seedOffset": 91,
+    "silhouette": "angular"
+  },
+  {
+    "id": "visual:compass",
+    "name": "Rosa dos ventos",
+    "family": "symbols",
+    "motif": "compass",
+    "paletteRole": "warmParchment",
+    "seedOffset": 92,
+    "silhouette": "radiant"
+  },
+  {
+    "id": "visual:rune",
+    "name": "Runa do horizonte",
+    "family": "symbols",
+    "motif": "horizon-rune",
+    "paletteRole": "frontierGold",
+    "seedOffset": 93,
+    "silhouette": "angular"
+  },
+  {
+    "id": "visual:corner-leaf",
+    "name": "Canto folhado",
+    "family": "ornamentation",
+    "motif": "corner-leaf",
+    "paletteRole": "wildSage",
+    "seedOffset": 101,
+    "silhouette": "organic"
+  },
+  {
+    "id": "visual:gold-line",
+    "name": "Filete dourado",
+    "family": "ornamentation",
+    "motif": "gold-line",
+    "paletteRole": "frontierGold",
+    "seedOffset": 102,
+    "silhouette": "angular"
+  },
+  {
+    "id": "visual:oak-rosette",
+    "name": "Rosácea de carvalho",
+    "family": "ornamentation",
+    "motif": "oak-rosette",
+    "paletteRole": "ancientOak",
+    "seedOffset": 103,
+    "silhouette": "radiant"
+  }
+]

@@ -5,6 +5,7 @@ import {
   getModStatuses,
   importContentMod,
   loadInstalledContent,
+  loadInstalledContentState,
   MOD_STORE_KEY,
   modLoadError,
   readInstalledMods,
@@ -103,6 +104,36 @@ describe('installed content packs', () => {
     storage.setItem(MOD_STORE_KEY, '{');
     expect(readInstalledMods(storage)).toEqual([]);
     expect(getModStatuses(storage)).toEqual([]);
+  });
+
+  it('reuses the official catalog for an unmodded start and reports invalid installed mods safely', () => {
+    const storage = new MemoryStorage();
+    const official = loadInstalledContent(storage);
+    expect(loadInstalledContent(storage, official)).toBe(official);
+    const baseState = loadInstalledContentState(storage, official);
+    expect(baseState.content).toBe(official);
+    expect(baseState.mods).toEqual([]);
+
+    storage.setItem(
+      MOD_STORE_KEY,
+      JSON.stringify([{ pack: pack('orphan', ['absent.pack']), enabled: true }]),
+    );
+    const invalidState = loadInstalledContentState(storage, official);
+    expect(invalidState.content).toBe(official);
+    expect(invalidState.mods[0]).toMatchObject({
+      enabled: true,
+      loaded: false,
+      error: expect.stringContaining('absent.pack'),
+    });
+  });
+
+  it('loads one catalog containing enabled local content on startup', () => {
+    const storage = new MemoryStorage();
+    importContentMod(storage, JSON.stringify(pack('visual.addition')));
+    const state = loadInstalledContentState(storage, loadInstalledContent(new MemoryStorage()));
+
+    expect(state.content.packIds).toContain('visual.addition');
+    expect(state.mods).toMatchObject([{ id: 'visual.addition', enabled: true, loaded: true }]);
   });
 
   it('reports mods that target a different application version', () => {

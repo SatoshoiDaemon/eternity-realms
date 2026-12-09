@@ -19,6 +19,8 @@ import regionsContent from '../../content/core/regions.json';
 import shopsContent from '../../content/core/shops.json';
 import energiesContent from '../../content/core/energies.json';
 import systemsContent from '../../content/core/systems.json';
+import visualsContent from '../../content/core/visuals.json';
+import audioCuesContent from '../../content/core/audio-cues.json';
 import {
   ContentPackSchema,
   type ActivityDefinition,
@@ -42,6 +44,7 @@ import {
   type SystemDefinition,
 } from './schema';
 import { BASE_ENEMY_TAGS, loadTagRegistry, type EnemyTagDefinition } from '../combat/tag-registry';
+import type { AudioCueDefinition, VisualAssetDefinition } from './visual-schema';
 import {
   loadGlyphs,
   loadNodeRegistry,
@@ -50,6 +53,7 @@ import {
   type NodeDefinition,
   type SigilDefinition,
 } from '../nodes/graph';
+import { performanceNow, recordPerformanceEvent } from '../performance/runtime-metrics';
 
 export interface ContentCatalog {
   races: Map<string, RaceDefinition>;
@@ -72,6 +76,8 @@ export interface ContentCatalog {
   nodes: NodeDefinition[];
   glyphs: GlyphDefinition[];
   sigils: SigilDefinition[];
+  visuals: Map<string, VisualAssetDefinition>;
+  audioCues: Map<string, AudioCueDefinition>;
   rules: {
     experiencePerLevel: number;
     maxLevel: number;
@@ -188,6 +194,18 @@ export function loadContentPacks(inputs: unknown[]): ContentCatalog {
       packs.flatMap((pack) => pack.sigils ?? []),
     ),
   );
+  const visuals = new Map<string, VisualAssetDefinition>();
+  for (const visual of mergeDefinitions(
+    visualsContent,
+    packs.flatMap((pack) => pack.visuals ?? []),
+  ) as VisualAssetDefinition[])
+    visuals.set(visual.id, visual);
+  const audioCues = new Map<string, AudioCueDefinition>();
+  for (const cue of mergeDefinitions(
+    audioCuesContent,
+    packs.flatMap((pack) => pack.audioCues ?? []),
+  ) as AudioCueDefinition[])
+    audioCues.set(cue.id, cue);
 
   for (const activity of activityRecords.values()) {
     if (!rewardRecords.has(activity.rewardId)) {
@@ -360,13 +378,17 @@ export function loadContentPacks(inputs: unknown[]): ContentCatalog {
     nodes,
     glyphs,
     sigils,
+    visuals,
+    audioCues,
     rules,
     packIds: [...packIds],
   };
 }
 
 export function loadOfficialContent(additionalPacks: unknown[] = []): ContentCatalog {
-  return loadContentPacks([
+  const startedAt = performanceNow();
+  recordPerformanceEvent('content.official-load.begin');
+  const catalog = loadContentPacks([
     {
       manifest,
       records: [
@@ -388,7 +410,22 @@ export function loadOfficialContent(additionalPacks: unknown[] = []): ContentCat
         ...systemsContent,
       ],
       rules,
+      visuals: visualsContent,
+      audioCues: audioCuesContent,
     },
     ...additionalPacks,
   ]);
+  recordPerformanceEvent('content.official-load.end', {
+    durationMs: Math.round((performanceNow() - startedAt) * 10) / 10,
+    packs: catalog.packIds.length,
+    records:
+      catalog.races.size +
+      catalog.classes.size +
+      catalog.items.size +
+      catalog.activities.size +
+      catalog.skills.size +
+      catalog.missions.size +
+      catalog.enemies.size,
+  });
+  return catalog;
 }

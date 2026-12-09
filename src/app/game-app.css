@@ -1,30 +1,31 @@
 :root {
   --font-scale: 1;
   --effects-intensity: 0.8;
-  --color-canvas: #1e1e2e;
-  --color-surface: #181825;
-  --color-surface-raised: #313244;
-  --color-surface-soft: #242436;
-  --color-text: #cdd6f4;
-  --color-muted: #a6adc8;
-  --color-accent: #cba6f7;
-  --color-accent-contrast: #1e1e2e;
-  --color-blue: #89b4fa;
-  --color-teal: #94e2d5;
-  --color-green: #a6e3a1;
-  --color-yellow: #f9e2af;
-  --color-danger: #f38ba8;
-  --color-danger-soft: #3d2632;
-  --color-border: #45475a;
-  --color-focus: #b4befe;
-  --color-shadow: #11111b;
-  --color-void: #11111b;
-  --font-family:
-    Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --color-canvas: #242b26;
+  --color-surface: #2d372e;
+  --color-surface-raised: #3f5140;
+  --color-surface-soft: #313b31;
+  --color-text: #f2dfb3;
+  --color-muted: #c2cba7;
+  --color-accent: #d6ab55;
+  --color-accent-contrast: #242b26;
+  --color-blue: #9bc9d5;
+  --color-teal: #93c5b0;
+  --color-green: #a8c77b;
+  --color-yellow: #e7c46e;
+  --color-danger: #f39a83;
+  --color-danger-soft: #51382f;
+  --color-border: #71805f;
+  --color-focus: #f5ce78;
+  --color-shadow: #171d18;
+  --color-void: #202821;
+  --font-family: 'Alegreya Variable', Georgia, serif;
+  --font-display: 'Cinzel Decorative', Georgia, serif;
+  --font-pixel: 'Pixelify Sans Variable', monospace;
   --space-unit: 0.25rem;
-  --radius-small: 0.65rem;
-  --radius-medium: 1rem;
-  --radius-large: 1.5rem;
+  --radius-small: 2px;
+  --radius-medium: 4px;
+  --radius-large: 7px;
   --transition-fast: 150ms ease;
   color-scheme: dark;
   font-family: var(--font-family);
@@ -34,69 +35,6 @@
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   font-weight: 400;
-}
-
-:root[data-theme='tokyo-night'] {
-  --color-canvas: #1a1b26;
-  --color-surface: #16161e;
-  --color-surface-raised: #24283b;
-  --color-surface-soft: #202330;
-  --color-text: #c0caf5;
-  --color-muted: #9aa5ce;
-  --color-accent: #7aa2f7;
-  --color-accent-contrast: #1a1b26;
-  --color-blue: #7aa2f7;
-  --color-teal: #7dcfff;
-  --color-green: #9ece6a;
-  --color-yellow: #e0af68;
-  --color-danger: #f7768e;
-  --color-danger-soft: #3a2735;
-  --color-border: #3b4261;
-  --color-focus: #7aa2f7;
-  --color-shadow: #101018;
-  --color-void: #101018;
-}
-
-:root[data-theme='monochrome'] {
-  --color-canvas: #111111;
-  --color-surface: #191919;
-  --color-surface-raised: #292929;
-  --color-surface-soft: #222222;
-  --color-text: #ededed;
-  --color-muted: #b3b3b3;
-  --color-accent: #f0f0f0;
-  --color-accent-contrast: #111111;
-  --color-blue: #d3d3d3;
-  --color-teal: #c5c5c5;
-  --color-green: #e0e0e0;
-  --color-yellow: #f5f5f5;
-  --color-danger: #ffb4b4;
-  --color-danger-soft: #3a2929;
-  --color-border: #474747;
-  --color-focus: #ffffff;
-  --color-shadow: #050505;
-  --color-void: #050505;
-}
-
-:root[data-theme='gruvbox'] {
-  --color-canvas: #282828;
-  --color-surface: #1d2021;
-  --color-surface-raised: #3c3836;
-  --color-surface-soft: #32302f;
-  --color-text: #ebdbb2;
-  --color-muted: #bdae93;
-  --color-accent: #d3869b;
-  --color-accent-contrast: #282828;
-  --color-blue: #83a598;
-  --color-teal: #8ec07c;
-  --color-green: #b8bb26;
-  --color-yellow: #fabd2f;
-  --color-danger: #fb4934;
-  --color-danger-soft: #3c2522;
-  --color-border: #504945;
-  --color-focus: #fe8019;
-  --color-shadow: #1d2021;
-  --color-void: #1d2021;
 }
 
 * {
@@ -1161,13 +1099,11 @@ summary {
   animation: orbit-spin 42s linear infinite;
 }
 
-.hero-art img {
+.hero-art .hero-brand-sigil {
   position: relative;
-  width: 24%;
-  height: 78%;
-  object-fit: contain;
-  mix-blend-mode: screen;
-  filter: drop-shadow(0 0 0.85rem color-mix(in srgb, var(--color-accent) 65%, transparent));
+  width: 52%;
+  height: 52%;
+  color: var(--brand-mark-color, var(--color-accent));
 }
 
 .hero-content {

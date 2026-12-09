@@ -1,0 +1,74 @@
+[
+  {
+    "id": "audio:frontier-dawn",
+    "name": "Alvorada da fronteira",
+    "kind": "music",
+    "motif": "dawn-horizon",
+    "scale": "lydian",
+    "tempo": 76,
+    "instrument": "plucked"
+  },
+  {
+    "id": "audio:wayfarer-step",
+    "name": "Passo do viajante",
+    "kind": "interaction",
+    "motif": "wood-click",
+    "scale": "pentatonic",
+    "tempo": 96,
+    "instrument": "plucked"
+  },
+  {
+    "id": "audio:steel-clash",
+    "name": "Choque de aço",
+    "kind": "combat",
+    "motif": "steel-clash",
+    "scale": "dorian",
+    "tempo": 112,
+    "instrument": "drum"
+  },
+  {
+    "id": "audio:river-wind",
+    "name": "Vento sobre o rio",
+    "kind": "environment",
+    "motif": "river-wind",
+    "scale": "major",
+    "tempo": 64,
+    "instrument": "flute"
+  },
+  {
+    "id": "audio:relic-found",
+    "name": "Relíquia descoberta",
+    "kind": "reward",
+    "motif": "relic-chime",
+    "scale": "lydian",
+    "tempo": 88,
+    "instrument": "bell"
+  },
+  {
+    "id": "audio:spell-cast",
+    "name": "Feitiço da fronteira",
+    "kind": "combat",
+    "motif": "rune-rise",
+    "scale": "dorian",
+    "tempo": 104,
+    "instrument": "synth"
+  },
+  {
+    "id": "audio:forge-hammer",
+    "name": "Martelo da forja",
+    "kind": "interaction",
+    "motif": "forge-hammer",
+    "scale": "pentatonic",
+    "tempo": 82,
+    "instrument": "drum"
+  },
+  {
+    "id": "audio:forest-night",
+    "name": "Bosque ao anoitecer",
+    "kind": "music",
+    "motif": "forest-night",
+    "scale": "aeolian",
+    "tempo": 58,
+    "instrument": "flute"
+  }
+]

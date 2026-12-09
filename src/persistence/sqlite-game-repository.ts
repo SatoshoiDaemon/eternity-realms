@@ -1,4 +1,5 @@
 import type { DomainEvent, GameState } from '../domain/types';
+import { performanceNow, recordPerformanceEvent } from '../performance/runtime-metrics';
 
 export type SqliteValue = string | number | null;
 
@@ -76,6 +77,7 @@ export class SqliteGameRepository {
   ) {}
 
   async initialize(): Promise<void> {
+    recordPerformanceEvent('sqlite.schema.begin');
     await this.driver.execute(
       'CREATE TABLE IF NOT EXISTS schema_migrations (version INTEGER PRIMARY KEY NOT NULL)',
     );
@@ -99,17 +101,31 @@ export class SqliteGameRepository {
         }
       }
     });
+    recordPerformanceEvent('sqlite.schema.end');
   }
 
   async load(): Promise<GameState | null> {
+    const loadStartedAt = performanceNow();
+    recordPerformanceEvent('sqlite.save-read.begin');
     const rows = await this.driver.query<{ payload: unknown }>(
       "SELECT payload FROM game_state WHERE id = 'main' LIMIT 1",
     );
     const row = rows[0];
     if (!row) {
+      recordPerformanceEvent('sqlite.save-read.end', {
+        found: false,
+        durationMs: Math.round((performanceNow() - loadStartedAt) * 10) / 10,
+      });
       return null;
     }
-    return parseGameState(row.payload);
+    const state = parseGameState(row.payload);
+    recordPerformanceEvent('sqlite.save-read.end', {
+      found: true,
+      durationMs: Math.round((performanceNow() - loadStartedAt) * 10) / 10,
+      sessions: state.sessions.length,
+      events: state.events.length,
+    });
+    return state;
   }
 
   async transact(reducer: (current: GameState | null) => GameState): Promise<GameState> {

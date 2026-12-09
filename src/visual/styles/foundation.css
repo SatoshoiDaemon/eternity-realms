@@ -1,0 +1,505 @@
+:root,
+:root[data-theme='dark'],
+:root[data-theme='system'] {
+  --color-canvas: #242b26;
+  --brand-mark-color: #d6ab55;
+  --color-surface: #2d372e;
+  --color-surface-raised: #3f5140;
+  --color-surface-soft: #313b31;
+  --color-text: #f2dfb3;
+  --color-muted: #c2cba7;
+  --color-accent: #d6ab55;
+  --color-accent-contrast: #242b26;
+  --color-blue: #9bc9d5;
+  --color-teal: #93c5b0;
+  --color-green: #a8c77b;
+  --color-yellow: #e7c46e;
+  --color-danger: #f39a83;
+  --color-danger-soft: #51382f;
+  --color-border: #71805f;
+  --color-focus: #f5ce78;
+  --color-shadow: #171d18;
+  --color-void: #202821;
+  --color-wood: #936b40;
+  --color-sage: #73845d;
+  --color-gold: #d6ab55;
+  --color-parchment: #f2dfb3;
+  color-scheme: dark;
+}
+
+:root[data-theme='light'] {
+  --color-canvas: #f2dfb3;
+  --brand-mark-color: #242b26;
+  --color-surface: #f8eac9;
+  --color-surface-raised: #e7d2a6;
+  --color-surface-soft: #ead8b2;
+  --color-text: #242b26;
+  --color-muted: #3f5140;
+  --color-accent: #3f5140;
+  --color-accent-contrast: #f2dfb3;
+  --color-blue: #326c7a;
+  --color-teal: #326d62;
+  --color-green: #326b42;
+  --color-yellow: #75501e;
+  --color-danger: #9c3e32;
+  --color-danger-soft: #ecd0b9;
+  --color-border: #936b40;
+  --color-focus: #315c3d;
+  --color-shadow: #756343;
+  --color-void: #e7d2a6;
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: light) {
+  :root[data-theme='system'] {
+    --color-canvas: #f2dfb3;
+    --brand-mark-color: #242b26;
+    --color-surface: #f8eac9;
+    --color-surface-raised: #e7d2a6;
+    --color-surface-soft: #ead8b2;
+    --color-text: #242b26;
+    --color-muted: #3f5140;
+    --color-accent: #3f5140;
+    --color-accent-contrast: #f2dfb3;
+    --color-blue: #326c7a;
+    --color-teal: #326d62;
+    --color-green: #326b42;
+    --color-yellow: #75501e;
+    --color-danger: #9c3e32;
+    --color-danger-soft: #ecd0b9;
+    --color-border: #936b40;
+    --color-focus: #315c3d;
+    --color-shadow: #756343;
+    --color-void: #e7d2a6;
+    color-scheme: light;
+  }
+}
+
+html {
+  color-scheme: dark;
+  scroll-behavior: smooth;
+  background: var(--color-canvas);
+}
+
+html[data-theme='light'] {
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: light) {
+  html[data-theme='system'] {
+    color-scheme: light;
+  }
+}
+
+body {
+  color: var(--color-text);
+  background-color: var(--color-canvas);
+  background-image:
+    radial-gradient(
+      ellipse at 50% -25%,
+      color-mix(in srgb, var(--color-accent) 14%, transparent),
+      transparent 62%
+    ),
+    repeating-linear-gradient(
+      0deg,
+      color-mix(in srgb, var(--color-text) 1.6%, transparent) 0 1px,
+      transparent 1px 8px
+    ),
+    repeating-linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--color-text) 1.2%, transparent) 0 1px,
+      transparent 1px 8px
+    );
+  background-attachment: fixed;
+}
+
+::selection {
+  color: var(--color-accent-contrast);
+  background: var(--color-accent);
+}
+
+h1,
+h2,
+h3,
+.brand-wordmark,
+.section-heading h1,
+.screen-intro h1 {
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: 0.025em;
+  text-wrap: balance;
+}
+
+h1 {
+  text-shadow: 0 1px 0 color-mix(in srgb, var(--color-accent) 24%, transparent);
+}
+
+button,
+input,
+textarea,
+select {
+  border-radius: 2px !important;
+}
+
+button {
+  border-color: color-mix(in srgb, var(--color-border) 72%, var(--color-accent));
+  background-image: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--color-surface-raised) 62%, transparent),
+    transparent 78%
+  );
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--color-text) 12%, transparent),
+    0 2px 0 color-mix(in srgb, var(--color-shadow) 82%, transparent);
+  letter-spacing: 0.015em;
+}
+
+button:active:not(:disabled) {
+  transform: translateY(1px);
+  box-shadow: inset 0 2px 5px color-mix(in srgb, var(--color-shadow) 38%, transparent);
+}
+
+input:not([type='checkbox']):not([type='range']):not([type='file']),
+textarea,
+select {
+  border-color: color-mix(in srgb, var(--color-border) 80%, var(--color-wood));
+  background-color: color-mix(in srgb, var(--color-void) 88%, var(--color-canvas));
+  box-shadow:
+    inset 0 2px 4px color-mix(in srgb, var(--color-shadow) 18%, transparent),
+    0 1px 0 color-mix(in srgb, var(--color-text) 8%, transparent);
+}
+
+input[type='range'] {
+  accent-color: var(--color-accent);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-focus) !important;
+  outline-offset: 3px;
+}
+
+.game-app {
+  position: relative;
+  isolation: isolate;
+  background:
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--color-canvas) 89%, transparent),
+      var(--color-canvas) 18rem
+    ),
+    repeating-linear-gradient(
+      45deg,
+      transparent 0 9px,
+      color-mix(in srgb, var(--color-text) 1.5%, transparent) 9px 10px
+    );
+}
+
+.game-header {
+  border-bottom: 1px solid color-mix(in srgb, var(--color-accent) 38%, var(--color-border));
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--color-wood) 15%, var(--color-surface)),
+    var(--color-surface) 48%,
+    color-mix(in srgb, var(--color-sage) 16%, var(--color-surface))
+  );
+  box-shadow: 0 5px 18px color-mix(in srgb, var(--color-shadow) 26%, transparent);
+}
+
+.brand-sigil {
+  position: relative;
+  display: grid;
+  width: 3rem;
+  height: 3rem;
+  flex: 0 0 auto;
+  place-items: center;
+  color: var(--brand-mark-color, var(--color-accent));
+  border: 1px solid color-mix(in srgb, var(--color-accent) 75%, var(--color-border));
+  background: linear-gradient(
+    145deg,
+    color-mix(in srgb, var(--color-surface-raised) 75%, transparent),
+    var(--color-void)
+  );
+  box-shadow:
+    inset 0 0 0 3px color-mix(in srgb, var(--color-accent) 12%, transparent),
+    0 2px 0 var(--color-shadow);
+  clip-path: polygon(0 0, 84% 0, 100% 16%, 100% 100%, 16% 100%, 0 84%);
+}
+
+.brand-sigil svg {
+  width: 75%;
+  height: 75%;
+  shape-rendering: geometricPrecision;
+}
+
+.brand-copy h1 {
+  color: var(--color-text);
+  font-size: 1.08rem;
+  letter-spacing: 0.045em;
+}
+
+.eyebrow,
+.offline-indicator,
+.queue-index,
+.diorama-caption,
+.game-smallcaps {
+  font-family: var(--font-pixel);
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+
+.eyebrow {
+  color: var(--color-accent);
+  font-size: 0.67rem;
+}
+
+.panel,
+.settings-panel,
+.home-hero,
+.market-panel,
+.game-panel {
+  position: relative;
+  padding: clamp(1rem, 4vw, 1.35rem);
+  border: 1px solid color-mix(in srgb, var(--color-border) 75%, var(--color-accent));
+  border-radius: 4px;
+  background:
+    linear-gradient(
+      145deg,
+      color-mix(in srgb, var(--color-surface-raised) 34%, transparent),
+      transparent 42%
+    ),
+    linear-gradient(
+      160deg,
+      var(--color-surface),
+      color-mix(in srgb, var(--color-void) 60%, var(--color-surface))
+    );
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--color-text) 10%, transparent),
+    inset 0 0 0 3px color-mix(in srgb, var(--color-accent) 3%, transparent),
+    0 4px 0 color-mix(in srgb, var(--color-shadow) 74%, transparent),
+    0 12px 24px color-mix(in srgb, var(--color-shadow) 18%, transparent);
+}
+
+.panel::before,
+.settings-panel::before,
+.game-panel::before {
+  content: '';
+  position: absolute;
+  top: 5px;
+  left: 5px;
+  width: 7px;
+  height: 7px;
+  border-top: 1px solid color-mix(in srgb, var(--color-accent) 74%, transparent);
+  border-left: 1px solid color-mix(in srgb, var(--color-accent) 74%, transparent);
+  pointer-events: none;
+}
+
+.icon-button .procedural-icon,
+.nav-icon .procedural-icon,
+.arcane-action .procedural-icon,
+.activity-sigil .procedural-icon,
+.mission-emblem .procedural-icon {
+  display: block;
+  width: 1.25rem;
+  height: 1.25rem;
+  image-rendering: pixelated;
+}
+
+.nav-icon .procedural-icon {
+  width: 1.4rem;
+  height: 1.4rem;
+}
+.icon-button .procedural-icon {
+  width: 1.5rem;
+  height: 1.5rem;
+}
+
+.primary-button,
+.game-button-primary {
+  border: 1px solid color-mix(in srgb, var(--color-accent) 84%, #f7e6b3);
+  color: var(--color-accent-contrast);
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--color-accent) 87%, #f5e7b8),
+    var(--color-accent) 58%,
+    color-mix(in srgb, var(--color-accent) 78%, var(--color-wood))
+  );
+  font-weight: 700;
+  box-shadow:
+    inset 0 1px 0 #fff5cf8a,
+    0 3px 0 color-mix(in srgb, var(--color-wood) 74%, var(--color-shadow));
+}
+
+.quiet-button,
+.game-button-quiet {
+  color: var(--color-text);
+  border-color: color-mix(in srgb, var(--color-border) 65%, var(--color-accent));
+  background: color-mix(in srgb, var(--color-surface-raised) 68%, transparent);
+}
+
+.category-chip,
+.subnav-button,
+.settings-menu button,
+.atelier-tabs button,
+.atelier-family-rail button {
+  border-radius: 2px !important;
+  color: var(--color-muted);
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--color-surface-raised) 42%, transparent),
+    color-mix(in srgb, var(--color-void) 65%, transparent)
+  );
+  border: 1px solid color-mix(in srgb, var(--color-border) 75%, transparent);
+}
+
+.category-chip[aria-pressed='true'],
+.subnav-button[aria-selected='true'],
+.settings-menu button[aria-current='page'],
+.atelier-tabs button[aria-selected='true'],
+.atelier-family-rail button[aria-selected='true'] {
+  color: var(--color-accent-contrast);
+  border-color: var(--color-accent);
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--color-accent) 90%, #f2e4bd),
+    var(--color-accent)
+  );
+  box-shadow:
+    inset 0 1px 0 #fff5ce99,
+    0 2px 0 color-mix(in srgb, var(--color-wood) 76%, var(--color-shadow));
+}
+
+.switch-button,
+.game-switch {
+  width: 3.3rem;
+  min-width: 3.3rem;
+  height: 1.75rem;
+  min-height: 1.75rem;
+  padding: 3px;
+  border: 1px solid var(--color-border);
+  border-radius: 2px !important;
+  background: var(--color-void);
+}
+
+.switch-button > span,
+.game-switch > span {
+  display: block;
+  width: 1.1rem;
+  height: 1.1rem;
+  border-radius: 1px;
+  background: var(--color-muted);
+  transition:
+    transform 160ms steps(4, end),
+    background-color 160ms ease;
+}
+
+.switch-button[aria-checked='true'],
+.game-switch[aria-checked='true'] {
+  background: color-mix(in srgb, var(--color-green) 34%, var(--color-void));
+  border-color: var(--color-green);
+}
+
+.switch-button[aria-checked='true'] > span,
+.game-switch[aria-checked='true'] > span {
+  transform: translateX(1.45rem);
+  background: var(--color-green);
+}
+
+.theme-choice {
+  border-radius: 3px !important;
+  background: var(--color-surface-soft);
+}
+
+.theme-choice[aria-pressed='true'] {
+  border-color: var(--color-accent);
+  box-shadow:
+    inset 0 0 0 1px var(--color-accent),
+    0 0 0 2px color-mix(in srgb, var(--color-accent) 20%, transparent);
+}
+
+.game-dialog-scrim {
+  position: fixed;
+  z-index: 50;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background: color-mix(in srgb, var(--color-shadow) 78%, transparent);
+}
+
+.game-dialog {
+  width: min(100%, 34rem);
+  max-height: min(90vh, 48rem);
+  overflow: auto;
+  padding: 1.25rem;
+  border: 2px solid var(--color-accent);
+  background: var(--color-surface);
+  box-shadow:
+    0 0 0 4px color-mix(in srgb, var(--color-wood) 40%, transparent),
+    0 18px 60px #0008;
+}
+
+.game-dialog header {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding-bottom: 0.8rem;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.codex-rule {
+  color: var(--color-accent);
+}
+
+.game-glyph {
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 auto;
+  border: 1px solid color-mix(in srgb, var(--color-accent) 52%, var(--color-border));
+  background: color-mix(in srgb, var(--color-void) 70%, transparent);
+}
+
+.game-glyph-small {
+  width: 2rem;
+  height: 2rem;
+}
+.game-glyph-medium {
+  width: 3rem;
+  height: 3rem;
+}
+.game-glyph-large {
+  width: 4.5rem;
+  height: 4.5rem;
+}
+.game-glyph img {
+  width: 86%;
+  height: 86%;
+  image-rendering: pixelated;
+}
+
+.game-progress {
+  height: 0.75rem;
+  padding: 2px;
+  border: 1px solid var(--color-border);
+  background: var(--color-void);
+}
+
+.game-progress > span {
+  display: block;
+  height: 100%;
+  background: repeating-linear-gradient(
+    90deg,
+    var(--color-accent) 0 6px,
+    color-mix(in srgb, var(--color-accent) 72%, var(--color-wood)) 6px 8px
+  );
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

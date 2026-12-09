@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256" role="img" aria-labelledby="title"><title id="title">Eternity Realms</title><rect width="256" height="256" fill="#242B26"/><g transform="translate(12.8 12.8) scale(.9)">    <path fill="#D6AB55" d="M 176.00 44.86 A 96 96 0 0 1 195.88 195.88 L 173.25 173.25 A 64 64 0 0 0 160.00 72.57 Z" />
+    <path fill="#D6AB55" d="M 176.00 211.14 A 96 96 0 0 1 35.27 152.85 L 66.18 144.56 A 64 64 0 0 0 160.00 183.43 Z" />
+    <path fill="#D6AB55" d="M 32.00 128.00 A 96 96 0 0 1 103.15 35.27 L 111.44 66.18 A 64 64 0 0 0 64.00 128.00 Z" />
+    <path fill="#D6AB55" d="M 116 174 V 128 L 96 108 L 108 96 L 128 116 L 148 96 L 160 108 L 140 128 V 174 Z" /></g></svg>

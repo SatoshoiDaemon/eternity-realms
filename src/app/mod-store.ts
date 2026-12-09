@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { loadOfficialContent } from '../content/registry';
+import { loadOfficialContent, type ContentCatalog } from '../content/registry';
 import { ContentPackSchema } from '../content/schema';
 import type { StoragePort } from './device-settings';
 import { APPLICATION_VERSION } from './changelog';
@@ -31,7 +31,7 @@ export function readInstalledMods(storage: StoragePort): InstalledMod[] {
   }
 }
 
-function validateEnabledMods(mods: InstalledMod[]): void {
+function validateEnabledModMetadata(mods: InstalledMod[]): InstalledMod[] {
   const enabled = mods.filter((mod) => mod.enabled);
   const enabledIds = new Set(['eternity.core', ...enabled.map((mod) => mod.pack.manifest.id)]);
   for (const mod of enabled) {
@@ -49,19 +49,15 @@ function validateEnabledMods(mods: InstalledMod[]): void {
       }
     }
   }
-  loadOfficialContent(enabled.map((mod) => mod.pack));
+  return enabled;
 }
 
-export function getModStatuses(storage: StoragePort): ModStatus[] {
-  const mods = readInstalledMods(storage);
-  const errors = new Map<string, string>();
-  try {
-    validateEnabledMods(mods);
-  } catch (error) {
-    const message = modLoadError(error);
-    for (const mod of mods.filter((entry) => entry.enabled))
-      errors.set(mod.pack.manifest.id, message);
-  }
+function validateEnabledMods(mods: InstalledMod[]): void {
+  const enabled = validateEnabledModMetadata(mods);
+  if (enabled.length) loadOfficialContent(enabled.map((mod) => mod.pack));
+}
+
+function toModStatuses(mods: InstalledMod[], error?: string): ModStatus[] {
   return mods.map(({ pack, enabled }) => ({
     id: pack.manifest.id,
     name: pack.manifest.name,
@@ -71,9 +67,20 @@ export function getModStatuses(storage: StoragePort): ModStatus[] {
     origin: 'local',
     dependencies: pack.manifest.dependencies ?? [],
     enabled,
-    loaded: enabled && !errors.has(pack.manifest.id),
-    ...(errors.has(pack.manifest.id) ? { error: errors.get(pack.manifest.id) } : {}),
+    loaded: enabled && !error,
+    ...(enabled && error ? { error } : {}),
   }));
+}
+
+export function getModStatuses(storage: StoragePort): ModStatus[] {
+  const mods = readInstalledMods(storage);
+  let error: string | undefined;
+  try {
+    validateEnabledMods(mods);
+  } catch (caught) {
+    error = modLoadError(caught);
+  }
+  return toModStatuses(mods, error);
 }
 
 export function modLoadError(error: unknown): string {
@@ -90,10 +97,27 @@ export function assertModDependenciesAvailable(dependencies: string[], mods: Mod
     throw new Error(`Ative os mods exigidos por este save: ${missing.join(', ')}.`);
 }
 
-export function loadInstalledContent(storage: StoragePort) {
+export function loadInstalledContent(storage: StoragePort, officialContent?: ContentCatalog) {
   const mods = readInstalledMods(storage);
-  validateEnabledMods(mods);
-  return loadOfficialContent(mods.filter((mod) => mod.enabled).map((mod) => mod.pack));
+  const enabled = validateEnabledModMetadata(mods);
+  if (enabled.length === 0 && officialContent) return officialContent;
+  return loadOfficialContent(enabled.map((mod) => mod.pack));
+}
+
+export function loadInstalledContentState(
+  storage: StoragePort,
+  officialContent: ContentCatalog,
+): { content: ContentCatalog; mods: ModStatus[] } {
+  const installed = readInstalledMods(storage);
+  try {
+    const enabled = validateEnabledModMetadata(installed);
+    const content = enabled.length
+      ? loadOfficialContent(enabled.map((mod) => mod.pack))
+      : officialContent;
+    return { content, mods: toModStatuses(installed) };
+  } catch (error) {
+    return { content: officialContent, mods: toModStatuses(installed, modLoadError(error)) };
+  }
 }
 
 export function importContentMod(storage: StoragePort, source: string): InstalledMod[] {

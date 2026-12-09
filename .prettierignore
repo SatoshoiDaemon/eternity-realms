@@ -2,3 +2,9 @@ android/
 node_modules/
 dist/
 coverage/
+.impeccable/
+.agents/
+artifacts/
+AGENTS.md
+public/realms/crest.svg
+public/licenses/third-party.html

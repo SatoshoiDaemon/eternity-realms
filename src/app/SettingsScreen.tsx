@@ -2,6 +2,9 @@ import { useRef, useState } from 'react';
 import type { DeviceSettings, ThemeId } from './device-settings';
 import { GameSelect, type GameSelectOption } from './GameSelect';
 import { t } from './i18n';
+import { Atelier } from '../visual/Atelier';
+import { GameSwitch } from '../visual/GameComponents';
+import type { AudioCueDefinition, VisualAssetDefinition } from '../content/visual-schema';
 
 export type SettingsCategory =
   | 'appearance'
@@ -11,7 +14,9 @@ export type SettingsCategory =
   | 'mods'
   | 'development'
   | 'updates'
-  | 'about';
+  | 'about'
+  | 'audio'
+  | 'atelier';
 
 export type DebugAction =
   'xp' | 'resource' | 'advance' | 'combat' | 'nodes' | 'inspect' | 'validate-mods';
@@ -77,6 +82,8 @@ interface SettingsScreenProps {
   onCopyLogs: () => Promise<void>;
   onExportLogs: () => Promise<void>;
   changelog: Record<string, string[]>;
+  visuals?: VisualAssetDefinition[];
+  audioCues?: AudioCueDefinition[];
   onOpenChangelog: () => void;
 }
 
@@ -86,6 +93,8 @@ const categories: Array<{ id: SettingsCategory; label: string }> = [
   { id: 'characters', label: t('settings.characters') },
   { id: 'saves', label: t('settings.saves') },
   { id: 'mods', label: t('settings.mods') },
+  { id: 'audio', label: t('settings.audio') },
+  { id: 'atelier', label: t('settings.atelier') },
   { id: 'development', label: t('settings.development') },
   { id: 'updates', label: t('settings.updates') },
   { id: 'about', label: t('settings.about') },
@@ -97,24 +106,19 @@ const themeOptions: Array<{
   colors: string[];
 }> = [
   {
-    id: 'catppuccin-mocha',
-    label: t('settings.theme.catppuccin'),
-    colors: ['#1e1e2e', '#cba6f7', '#89b4fa', '#a6e3a1'],
+    id: 'system',
+    label: t('settings.theme.system'),
+    colors: ['#242B26', '#3F5140', '#73845D', '#936B40', '#D6AB55', '#F2DFB3'],
   },
   {
-    id: 'tokyo-night',
-    label: t('settings.theme.tokyo'),
-    colors: ['#1a1b26', '#7aa2f7', '#7dcfff', '#9ece6a'],
+    id: 'light',
+    label: t('settings.theme.light'),
+    colors: ['#F2DFB3', '#E7D2A6', '#3F5140', '#936B40', '#D6AB55'],
   },
   {
-    id: 'monochrome',
-    label: t('settings.theme.mono'),
-    colors: ['#111111', '#f0f0f0', '#b3b3b3', '#ffffff'],
-  },
-  {
-    id: 'gruvbox',
-    label: t('settings.theme.gruvbox'),
-    colors: ['#282828', '#d3869b', '#83a598', '#fabd2f'],
+    id: 'dark',
+    label: t('settings.theme.dark'),
+    colors: ['#242B26', '#2D372E', '#3F5140', '#D6AB55', '#F2DFB3'],
   },
 ];
 
@@ -127,21 +131,7 @@ function Toggle({
   checked: boolean;
   onToggle: () => void;
 }) {
-  return (
-    <div className="setting-toggle">
-      <span>{label}</span>
-      <button
-        className="switch-button"
-        type="button"
-        role="switch"
-        aria-label={label}
-        aria-checked={checked}
-        onClick={onToggle}
-      >
-        <span />
-      </button>
-    </div>
-  );
+  return <GameSwitch label={label} checked={checked} onToggle={onToggle} />;
 }
 
 export function SettingsScreen(props: SettingsScreenProps) {
@@ -900,6 +890,9 @@ export function SettingsScreen(props: SettingsScreenProps) {
               <details>
                 <summary>{t('settings.about.thirdParty')}</summary>
                 <p>{t('settings.about.creditsText')}</p>
+                <p>
+                  <a href="/licenses/third-party.html">{t('settings.about.thirdPartyLink')}</a>
+                </p>
               </details>
               <p>
                 <a
@@ -911,6 +904,77 @@ export function SettingsScreen(props: SettingsScreenProps) {
                 </a>
               </p>
             </>
+          )}
+
+          {category === 'audio' && (
+            <section className="audio-settings" aria-label="Áudio procedural">
+              <Toggle
+                label={t('settings.audio.music')}
+                checked={props.settings.musicEnabled}
+                onToggle={() =>
+                  props.updateSettings((current) => ({
+                    ...current,
+                    musicEnabled: !current.musicEnabled,
+                  }))
+                }
+              />
+              <label>
+                {t('settings.audio.musicVolume')} · {Math.round(props.settings.musicVolume * 100)}%
+                <input
+                  type="range"
+                  min="0"
+                  max="100"
+                  step="5"
+                  value={Math.round(props.settings.musicVolume * 100)}
+                  onChange={(event) =>
+                    props.updateSettings((current) => ({
+                      ...current,
+                      musicVolume: Number(event.target.value) / 100,
+                    }))
+                  }
+                />
+              </label>
+              <Toggle
+                label={t('settings.audio.effects')}
+                checked={props.settings.effectsEnabled}
+                onToggle={() =>
+                  props.updateSettings((current) => ({
+                    ...current,
+                    effectsEnabled: !current.effectsEnabled,
+                  }))
+                }
+              />
+              <label>
+                {t('settings.audio.effectsVolume')} ·{' '}
+                {Math.round(props.settings.effectsVolume * 100)}%
+                <input
+                  type="range"
+                  min="0"
+                  max="100"
+                  step="5"
+                  value={Math.round(props.settings.effectsVolume * 100)}
+                  onChange={(event) =>
+                    props.updateSettings((current) => ({
+                      ...current,
+                      effectsVolume: Number(event.target.value) / 100,
+                    }))
+                  }
+                />
+              </label>
+              <p className="muted">
+                Música e efeitos são sintetizados localmente. O primeiro som começa após uma ação
+                sua.
+              </p>
+            </section>
+          )}
+
+          {category === 'atelier' && (
+            <Atelier
+              settings={props.settings}
+              updateSettings={props.updateSettings}
+              visuals={props.visuals}
+              audioCues={props.audioCues}
+            />
           )}
         </div>
       </div>

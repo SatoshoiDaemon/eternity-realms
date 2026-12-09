@@ -1,9 +1,28 @@
 node_modules/
 dist/
 coverage/
-/public/assets/*.wasm
 .vite/
 .vitest/
+
+# Local design tooling, agent instructions, and profiling outputs
+.impeccable/
+.agents/
+artifacts/
+AGENTS.md
+# Local credentials and Android build products
+.env
+.env.*
+!.env.example
+android/key.properties
+*.keystore
+*.jks
+*.p12
+*.pfx
+*.apk
+*.aab
+public/licenses/third-party.html
+public/realms/crest.svg
+/public/assets/*.wasm
 *.log
 .DS_Store
 android/.gradle/

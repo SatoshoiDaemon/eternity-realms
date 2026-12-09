@@ -20,6 +20,7 @@ const defaultSqlite = vi.hoisted(() => {
     saveToStore: vi.fn(async () => undefined),
     isConnection: vi.fn(async () => ({ result: true })),
     retrieveConnection: vi.fn(async () => database),
+    closeConnection: vi.fn(async () => undefined),
     createConnection: vi.fn(async () => database),
   };
   return { database, plugin, constructor: vi.fn() };
@@ -42,6 +43,9 @@ vi.mock('@capacitor-community/sqlite', () => ({
     }
     retrieveConnection(...args: Parameters<typeof defaultSqlite.plugin.retrieveConnection>) {
       return defaultSqlite.plugin.retrieveConnection(...args);
+    }
+    closeConnection(...args: Parameters<typeof defaultSqlite.plugin.closeConnection>) {
+      return defaultSqlite.plugin.closeConnection(...args);
     }
     createConnection(...args: Parameters<typeof defaultSqlite.plugin.createConnection>) {
       return defaultSqlite.plugin.createConnection(...args);
@@ -68,6 +72,7 @@ function createConnection(db: SQLiteDBConnection, connected = false) {
     saveToStore: vi.fn(async () => undefined),
     isConnection: vi.fn(async () => ({ result: connected })),
     retrieveConnection: vi.fn(async () => db),
+    closeConnection: vi.fn(async () => undefined),
     createConnection: vi.fn(async () => db),
   } as unknown as SQLiteConnection;
 }
@@ -117,8 +122,26 @@ describe('Capacitor SQLite bootstrap', () => {
     expect(connection.initWebStore).not.toHaveBeenCalled();
     expect(connection.retrieveConnection).toHaveBeenCalledWith('eternity-realms', false);
     expect(connection.createConnection).not.toHaveBeenCalled();
+    expect(connection.closeConnection).not.toHaveBeenCalled();
     expect(db.open).not.toHaveBeenCalled();
     expect(defineCustomElements).not.toHaveBeenCalled();
+  });
+
+  it('reclaims a native connection left behind after the WebView JavaScript registry resets', async () => {
+    const db = createDb();
+    const connection = createConnection(db);
+    vi.mocked(connection.createConnection)
+      .mockRejectedValueOnce(
+        new Error('CreateConnection: Connection eternity-realms already exists'),
+      )
+      .mockResolvedValueOnce(db);
+
+    await openCapacitorRepository({ platform: 'android', connection, document, window });
+
+    expect(connection.isConnection).toHaveBeenCalledOnce();
+    expect(connection.closeConnection).toHaveBeenCalledWith('eternity-realms', false);
+    expect(connection.createConnection).toHaveBeenCalledTimes(2);
+    expect(db.open).toHaveBeenCalledOnce();
   });
 
   it('shares concurrent native database opens and migration initialization', async () => {

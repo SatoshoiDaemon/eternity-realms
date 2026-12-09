@@ -1,0 +1,530 @@
+.game-app::before,
+.game-app::after {
+  display: none;
+}
+
+.panel::before,
+.settings-panel::before,
+.game-panel::before {
+  background: none;
+  opacity: 1;
+}
+
+.atelier {
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+}
+
+.atelier-intro {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  padding: 0.9rem;
+  border: 1px solid color-mix(in srgb, var(--color-accent) 56%, var(--color-border));
+  background: linear-gradient(
+    110deg,
+    color-mix(in srgb, var(--color-wood) 24%, var(--color-surface)),
+    var(--color-surface)
+  );
+}
+
+.atelier-intro > div {
+  display: grid;
+  gap: 0.25rem;
+}
+.atelier-intro p:last-child {
+  color: var(--color-muted);
+  line-height: 1.45;
+}
+
+.atelier-seal {
+  display: grid;
+  width: 2.75rem;
+  height: 2.75rem;
+  flex: 0 0 auto;
+  place-items: center;
+  color: var(--color-accent);
+  border: 1px solid var(--color-accent);
+  font-size: 1.5rem;
+  background: repeating-linear-gradient(
+    45deg,
+    color-mix(in srgb, var(--color-accent) 10%, transparent) 0 3px,
+    transparent 3px 6px
+  );
+}
+
+.atelier-tabs,
+.atelier-family-rail {
+  display: flex;
+  gap: 0.45rem;
+  overflow-x: auto;
+  padding: 0.15rem 0.1rem 0.4rem;
+  scrollbar-color: var(--color-wood) var(--color-surface);
+}
+
+.atelier-tabs button {
+  min-width: max-content;
+  padding-inline: 0.9rem;
+  font-family: var(--font-display);
+  font-size: 0.78rem;
+}
+
+.atelier-content {
+  display: grid;
+  min-width: 0;
+  gap: 1rem;
+  transform-origin: top center;
+}
+
+.game-dialog header h2 {
+  flex: 1;
+}
+.game-dialog header button {
+  min-width: 2.35rem;
+  min-height: 2.35rem;
+  margin-left: auto;
+  padding: 0.25rem;
+  font-size: 1.2rem;
+}
+.component-preview {
+  display: grid;
+  gap: 1rem;
+  padding-top: 1rem;
+  color: var(--color-muted);
+}
+.component-preview > div {
+  display: grid;
+  gap: 0.45rem;
+}
+.component-preview-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+.component-preview-trigger {
+  width: fit-content;
+  min-height: 2.8rem;
+}
+.atelier-effect-meter {
+  display: grid;
+  gap: 0.4rem;
+  color: var(--color-muted);
+  font-family: var(--font-pixel);
+  font-size: 0.65rem;
+}
+.asset-sprite .game-glyph-large {
+  width: auto;
+  height: auto;
+  border: 0;
+  background: transparent;
+}
+
+.atelier-landscape,
+.atelier-library,
+.atelier-sound {
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+}
+
+.atelier-controls {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.atelier-controls label {
+  display: grid;
+  min-width: 0;
+  gap: 0.35rem;
+  color: var(--color-muted);
+  font-family: var(--font-pixel);
+  font-size: 0.68rem;
+  letter-spacing: 0.035em;
+}
+
+.atelier-controls select,
+.atelier-seed-control input {
+  width: 100%;
+  min-width: 0;
+  min-height: 2.7rem;
+  padding: 0.55rem;
+  color: var(--color-text);
+}
+
+.atelier-seed {
+  grid-column: 1 / -1;
+}
+.atelier-seed-control {
+  display: flex;
+  gap: 0.45rem;
+}
+.atelier-seed-control .quiet-button {
+  flex: 0 0 auto;
+}
+.atelier-seed-control input[aria-invalid='true'] {
+  border-color: var(--color-danger);
+}
+.atelier-seed-warning {
+  color: var(--color-danger);
+  font-family: var(--font-body);
+  font-size: 0.8rem;
+  letter-spacing: normal;
+}
+
+.diorama-frame {
+  display: grid;
+  gap: 0;
+  overflow: hidden;
+  border: 1px solid var(--color-accent);
+  background: #242b26;
+  box-shadow:
+    0 0 0 4px color-mix(in srgb, var(--color-wood) 25%, transparent),
+    0 12px 26px color-mix(in srgb, var(--color-shadow) 42%, transparent);
+}
+
+.diorama-caption,
+.diorama-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  padding: 0.65rem 0.8rem;
+  color: var(--color-parchment);
+  background: linear-gradient(90deg, #303a2f, #3f5140 48%, #303a2f);
+  font-size: 0.63rem;
+}
+
+.diorama-caption {
+  border-bottom: 1px solid #b88d47;
+}
+.diorama-footer {
+  flex-wrap: wrap;
+  border-top: 1px solid #b88d47;
+  color: #d8c99f;
+  font-family: var(--font-pixel);
+}
+.diorama-footer .quiet-button {
+  min-height: 2.25rem;
+  padding: 0.35rem 0.6rem;
+  color: #f2dfb3;
+  font-size: 0.72rem;
+}
+
+.scene-viewport {
+  position: relative;
+  width: 100%;
+  max-height: min(74vh, 42rem);
+  overflow: hidden;
+  background: #242b26;
+  image-rendering: pixelated;
+}
+
+.scene-canvas,
+.scene-pixi-canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: min(74vh, 42rem);
+  object-fit: contain;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+.scene-viewport canvas[hidden] {
+  display: none;
+}
+
+.scene-scanlines {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.16;
+  background: repeating-linear-gradient(0deg, transparent 0 3px, rgba(31, 36, 28, 0.45) 3px 4px);
+  mix-blend-mode: multiply;
+}
+
+.frontier-palette,
+.atelier-inspector {
+  padding: 0.85rem;
+  border: 1px solid color-mix(in srgb, var(--color-border) 78%, var(--color-accent));
+  background: color-mix(in srgb, var(--color-surface) 90%, transparent);
+}
+
+.frontier-palette {
+  display: grid;
+  gap: 0.75rem;
+}
+.frontier-palette h3 {
+  color: var(--color-accent);
+  font-size: 0.95rem;
+}
+
+.palette-swatches {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.7rem 0.45rem;
+}
+
+.palette-swatch {
+  display: grid;
+  grid-template-columns: 1.1rem minmax(0, 1fr);
+  gap: 0.12rem 0.4rem;
+  align-items: center;
+  min-width: 0;
+}
+.palette-swatch > span {
+  grid-row: span 2;
+  width: 1.1rem;
+  height: 2rem;
+  border: 1px solid color-mix(in srgb, var(--color-text) 26%, transparent);
+}
+.palette-swatch strong {
+  overflow: hidden;
+  color: var(--color-text);
+  font-family: var(--font-pixel);
+  font-size: 0.58rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.palette-swatch code {
+  color: var(--color-muted);
+  font-size: 0.61rem;
+}
+
+.atelier-inspector {
+  color: var(--color-muted);
+  font-size: 0.84rem;
+  line-height: 1.5;
+}
+.atelier-inspector summary {
+  color: var(--color-accent);
+  cursor: pointer;
+  font-family: var(--font-display);
+  font-size: 0.82rem;
+}
+.atelier-inspector[open] summary {
+  margin-bottom: 0.75rem;
+}
+.atelier-inspector dl {
+  display: grid;
+  gap: 0.45rem;
+  margin: 0;
+}
+.atelier-inspector dl > div {
+  display: grid;
+  grid-template-columns: 8rem minmax(0, 1fr);
+  gap: 0.5rem;
+  padding-bottom: 0.4rem;
+  border-bottom: 1px dotted color-mix(in srgb, var(--color-border) 70%, transparent);
+}
+.atelier-inspector dt {
+  color: var(--color-text);
+  font-family: var(--font-pixel);
+  font-size: 0.67rem;
+}
+.atelier-inspector dd {
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+.atelier-inspector p + p {
+  margin-top: 0.55rem;
+}
+
+.atelier-lede {
+  max-width: 64ch;
+  color: var(--color-muted);
+  line-height: 1.55;
+}
+
+.atelier-family-rail button {
+  display: grid;
+  min-width: 6rem;
+  min-height: 5.15rem;
+  place-items: center;
+  align-content: center;
+  gap: 0.2rem;
+  padding: 0.4rem;
+  font-size: 0.66rem;
+}
+
+.atelier-family-rail img {
+  width: 2.5rem;
+  height: 2.5rem;
+  image-rendering: pixelated;
+}
+.atelier-family-rail button[aria-selected='true'] span {
+  color: var(--color-accent-contrast);
+}
+
+.atelier-asset-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.65rem;
+}
+
+.asset-card {
+  display: grid;
+  min-width: 0;
+  gap: 0.35rem;
+  padding: 0.5rem;
+  border: 1px solid color-mix(in srgb, var(--color-border) 72%, transparent);
+  background: linear-gradient(
+    145deg,
+    color-mix(in srgb, var(--asset-color, var(--color-gold)) 12%, var(--color-surface)),
+    var(--color-void)
+  );
+}
+
+.asset-sprite {
+  position: relative;
+  display: grid;
+  min-height: 7rem;
+  place-items: center;
+  border: 1px solid
+    color-mix(in srgb, var(--asset-color, var(--color-gold)) 38%, var(--color-border));
+  background:
+    repeating-conic-gradient(
+        color-mix(in srgb, var(--asset-color, var(--color-gold)) 6%, transparent) 0 25%,
+        transparent 0 50%
+      )
+      0 0 / 12px 12px,
+    var(--color-void);
+}
+
+.asset-sprite img {
+  width: 5rem;
+  height: 5rem;
+  image-rendering: pixelated;
+  filter: drop-shadow(0 3px 1px color-mix(in srgb, var(--color-shadow) 80%, transparent));
+}
+.asset-spark {
+  position: absolute;
+  top: 0.25rem;
+  right: 0.4rem;
+  color: var(--asset-color, var(--color-gold));
+  font-size: 0.7rem;
+}
+.asset-card strong {
+  color: var(--color-text);
+  font-family: var(--font-display);
+  font-size: 0.72rem;
+}
+.asset-card small {
+  color: var(--color-muted);
+  font-family: var(--font-pixel);
+  font-size: 0.61rem;
+}
+.asset-card code {
+  color: color-mix(in srgb, var(--color-muted) 75%, transparent);
+  font-size: 0.55rem;
+  overflow-wrap: anywhere;
+}
+
+.sound-settings-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.7rem;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+}
+.sound-toggle {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--color-text);
+  font-family: var(--font-pixel);
+  font-size: 0.7rem;
+}
+.sound-toggle input {
+  width: 1.1rem;
+  height: 1.1rem;
+  accent-color: var(--color-accent);
+}
+.sound-cue-grid {
+  display: grid;
+  gap: 0.5rem;
+}
+.sound-cue {
+  display: grid;
+  grid-template-columns: 2.25rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.65rem;
+  border: 1px solid color-mix(in srgb, var(--color-border) 78%, transparent);
+  background: color-mix(in srgb, var(--color-surface) 90%, transparent);
+}
+.sound-mark {
+  display: grid;
+  width: 2.1rem;
+  height: 2.1rem;
+  place-items: center;
+  color: var(--color-accent);
+  border: 1px solid var(--color-border);
+  font-size: 1.1rem;
+}
+.sound-mark-combat {
+  color: var(--color-danger);
+}
+.sound-mark-environment {
+  color: var(--color-blue);
+}
+.sound-mark-reward {
+  color: var(--color-yellow);
+}
+.sound-cue > div {
+  display: grid;
+  min-width: 0;
+  gap: 0.18rem;
+}
+.sound-cue strong {
+  color: var(--color-text);
+  font-family: var(--font-display);
+  font-size: 0.72rem;
+}
+.sound-cue small {
+  color: var(--color-muted);
+  font-size: 0.65rem;
+}
+.sound-cue .quiet-button {
+  min-height: 2.3rem;
+  padding: 0.35rem 0.55rem;
+  font-size: 0.68rem;
+}
+
+@media (min-width: 680px) {
+  .atelier-controls {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .atelier-seed {
+    grid-column: 1 / -1;
+  }
+  .diorama-frame {
+    width: min(100%, 40rem);
+    justify-self: center;
+  }
+  .atelier-asset-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .palette-swatches {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 390px) {
+  .palette-swatches {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .atelier-inspector dl > div {
+    grid-template-columns: 6rem minmax(0, 1fr);
+  }
+  .diorama-footer {
+    justify-content: flex-start;
+  }
+}

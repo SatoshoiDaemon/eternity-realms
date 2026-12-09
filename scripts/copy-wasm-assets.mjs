@@ -7,6 +7,7 @@ export async function copyWasmAssets(root = cwd()) {
   const destinationDirectory = resolve(root, 'public', 'assets');
   await mkdir(destinationDirectory, { recursive: true });
   await Promise.all([
+    // jeep-sqlite's prebuilt SQL.js loader requires the matching 1.11.0 WebAssembly ABI.
     copyFile(
       resolve(sourceDirectory, 'sql.js', 'dist', 'sql-wasm.wasm'),
       resolve(destinationDirectory, 'sql-wasm.wasm'),

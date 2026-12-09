@@ -1,15 +1,25 @@
 import { z } from 'zod';
 
 export const DEVICE_SETTINGS_KEY = 'eternity-realms:device-settings:v1';
+const AUDIO_MIX_VERSION = 2;
+const LEGACY_DEFAULT_MUSIC_VOLUME = 0.35;
+const LEGACY_DEFAULT_EFFECTS_VOLUME = 0.7;
+export const DEFAULT_MUSIC_VOLUME = 0.18;
+export const DEFAULT_EFFECTS_VOLUME = 0.24;
 
-export const themeIds = ['catppuccin-mocha', 'tokyo-night', 'monochrome', 'gruvbox'] as const;
+export const themeIds = ['system', 'light', 'dark'] as const;
 export type ThemeId = (typeof themeIds)[number];
 
 export const DeviceSettingsSchema = z.object({
-  theme: z.enum(themeIds).default('catppuccin-mocha'),
+  theme: z.enum(themeIds).default('system'),
   fontScale: z.number().min(0.85).max(1.3).default(1),
   motion: z.enum(['full', 'reduced', 'off']).default('full'),
   effectsIntensity: z.number().int().min(0).max(100).default(80),
+  musicEnabled: z.boolean().default(true),
+  effectsEnabled: z.boolean().default(true),
+  musicVolume: z.number().min(0).max(1).default(DEFAULT_MUSIC_VOLUME),
+  effectsVolume: z.number().min(0).max(1).default(DEFAULT_EFFECTS_VOLUME),
+  audioMixVersion: z.number().int().min(1).default(AUDIO_MIX_VERSION),
   language: z.literal('pt-BR').default('pt-BR'),
   notifications: z
     .object({
@@ -43,7 +53,31 @@ export function loadDeviceSettings(storage: StoragePort): DeviceSettings {
   try {
     const value = storage.getItem(DEVICE_SETTINGS_KEY);
     if (value === null) return defaultDeviceSettings;
-    return DeviceSettingsSchema.parse(JSON.parse(value));
+    const parsed: unknown = JSON.parse(value);
+    if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
+      return defaultDeviceSettings;
+    }
+    const previous = parsed as Record<string, unknown>;
+    const theme = ['system', 'light', 'dark'].includes(String(previous.theme))
+      ? previous.theme
+      : 'system';
+    const storedMixVersion =
+      typeof previous.audioMixVersion === 'number' ? previous.audioMixVersion : 1;
+    const hadUnchangedLegacyDefaults =
+      storedMixVersion < AUDIO_MIX_VERSION &&
+      previous.musicVolume === LEGACY_DEFAULT_MUSIC_VOLUME &&
+      previous.effectsVolume === LEGACY_DEFAULT_EFFECTS_VOLUME;
+    return DeviceSettingsSchema.parse({
+      ...previous,
+      theme,
+      audioMixVersion: AUDIO_MIX_VERSION,
+      ...(hadUnchangedLegacyDefaults
+        ? {
+            musicVolume: DEFAULT_MUSIC_VOLUME,
+            effectsVolume: DEFAULT_EFFECTS_VOLUME,
+          }
+        : {}),
+    });
   } catch {
     return defaultDeviceSettings;
   }

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256" role="img" aria-labelledby="title">
+  <title id="title">Sigilo das Rotas — símbolo</title>
+  <path fill="#D6AB55" d="M 176.00 44.86 A 96 96 0 0 1 195.88 195.88 L 176.08 176.08 A 68 68 0 0 0 162.00 69.11 Z"/>
+  <path fill="#D6AB55" d="M 176.00 211.14 A 96 96 0 0 1 35.27 152.85 L 62.32 145.60 A 68 68 0 0 0 162.00 186.89 Z"/>
+  <path fill="#D6AB55" d="M 32.00 128.00 A 96 96 0 0 1 103.15 35.27 L 110.40 62.32 A 68 68 0 0 0 60.00 128.00 Z"/>
+  <path fill="#D6AB55" d="M 116 178 V 126 L 88 98 L 102 84 L 128 110 L 154 84 L 168 98 L 140 126 V 178 Z"/>
+</svg>

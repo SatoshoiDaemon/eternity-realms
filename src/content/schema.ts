@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { CombatSummonSpecSchema } from '../combat/schema';
+import { AudioCueSchema, VisualAssetSchema } from './visual-schema';
 
 const id = z
   .string()
@@ -588,6 +589,8 @@ export const ContentPackSchema = z.object({
   nodes: z.array(z.unknown()).optional(),
   glyphs: z.array(z.unknown()).optional(),
   sigils: z.array(z.unknown()).optional(),
+  visuals: z.array(VisualAssetSchema).optional(),
+  audioCues: z.array(AudioCueSchema).optional(),
   rules: z
     .object({
       experiencePerLevel: z.number().int().positive().safe(),

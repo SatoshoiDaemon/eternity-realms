@@ -11,6 +11,10 @@ import {
   type InstalledModSummary,
 } from './SettingsScreen';
 
+vi.mock('../visual/Atelier', () => ({
+  Atelier: () => <div data-testid="settings-atelier">Ateliê para todos os jogadores</div>,
+}));
+
 const backupItems: BackupSummary[] = [
   { id: 'auto-1', createdAt: 10, characterName: 'Aria', automatic: true },
   { id: 'manual-1', createdAt: 9, characterName: 'Aria', automatic: false },
@@ -127,23 +131,42 @@ function category(name: string) {
 }
 
 describe('settings center', () => {
+  it('controls music and effect levels independently and opens the public Atelier', () => {
+    renderSettings();
+    category('Som');
+    fireEvent.click(screen.getByRole('switch', { name: 'Música procedural' }));
+    fireEvent.change(screen.getByLabelText(/Volume da música/), { target: { value: '55' } });
+    fireEvent.click(screen.getByRole('switch', { name: 'Efeitos sonoros' }));
+    fireEvent.change(screen.getByLabelText(/Volume dos efeitos/), { target: { value: '30' } });
+    expect(screen.getByRole('switch', { name: 'Música procedural' })).toHaveAttribute(
+      'aria-checked',
+      'false',
+    );
+    expect(screen.getByRole('switch', { name: 'Efeitos sonoros' })).toHaveAttribute(
+      'aria-checked',
+      'false',
+    );
+    category('Ateliê audiovisual');
+    expect(screen.getByTestId('settings-atelier')).toBeInTheDocument();
+  });
+
   it('changes themes, accessibility, language and visual intensity through local controls', () => {
     const { actions } = renderSettings();
-    const catppuccinSwatches = screen
-      .getByRole('button', { name: 'Catppuccin Mocha' })
-      .querySelectorAll('.theme-swatch > span');
-    const tokyoSwatches = screen
-      .getByRole('button', { name: 'Tokyo Night' })
-      .querySelectorAll('.theme-swatch > span');
-    expect(catppuccinSwatches[1]?.getAttribute('style')).not.toBe(
-      tokyoSwatches[1]?.getAttribute('style'),
-    );
-    fireEvent.click(screen.getByRole('button', { name: 'Tokyo Night' }));
-    expect(screen.getByRole('button', { name: 'Tokyo Night' })).toHaveAttribute(
+    const systemSwatches = screen
+      .getByRole('button', { name: 'Seguir o sistema' })
+      .querySelectorAll<HTMLElement>('.theme-swatch > span');
+    const darkSwatches = screen
+      .getByRole('button', { name: 'Golden Frontier escuro' })
+      .querySelectorAll<HTMLElement>('.theme-swatch > span');
+    expect(systemSwatches).toHaveLength(6);
+    expect(systemSwatches[4]?.style.backgroundColor).toBe('rgb(214, 171, 85)');
+    expect(darkSwatches[0]?.style.backgroundColor).toBe('rgb(36, 43, 38)');
+    fireEvent.click(screen.getByRole('button', { name: 'Golden Frontier escuro' }));
+    expect(screen.getByRole('button', { name: 'Golden Frontier escuro' })).toHaveAttribute(
       'aria-pressed',
       'true',
     );
-    fireEvent.click(screen.getByRole('button', { name: 'Monochrome' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Golden Frontier claro' }));
     fireEvent.change(screen.getByLabelText(/Tamanho da fonte/), { target: { value: '120' } });
     fireEvent.change(screen.getByLabelText(/Intensidade dos efeitos visuais/), {
       target: { value: '45' },
@@ -312,6 +335,6 @@ describe('settings center', () => {
       'https://discord.gg/trrN92Hspu',
     );
     fireEvent.click(screen.getByText('Créditos e licenças de terceiros'));
-    expect(screen.getByText(/React, Vite, Capacitor/)).toBeInTheDocument();
+    expect(screen.getByText(/React, Capacitor, SQLite/)).toBeInTheDocument();
   });
 });

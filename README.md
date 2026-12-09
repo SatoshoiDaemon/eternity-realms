@@ -1,6 +1,6 @@
 # Eternity Realms
 
-Eternity Realms is an open source idle RPG for Android, designed to work offline, support mods, and keep saves under the player's control. The repository is the source of truth for implementation and technical notes.
+Eternity Realms is an open source high-fantasy management RPG for Android. Players actively shape characters, builds, equipment, expeditions, and resources; real-time systems carry out those decisions while the game is closed. The game is offline-first, MOD-first, and keeps saves and installed content under the player's control.
 
 ## Current playable loop
 
@@ -21,7 +21,7 @@ The initial mining and foraging rewards, and the 80 XP per-level threshold, are 
 
 The app is organized around five destinations: Activities, Combat, Home, Missions, and Character. Each destination has focused subsections for its systems, while a single queue still handles up to five combat or noncombat sessions. The interface uses custom in-game dialogs, selectors, switches, and bottom navigation instead of browser controls that open native Android UI.
 
-Appearance settings include Catppuccin Mocha, Tokyo Night, Monochrome, and Gruvbox, with persistent font scale, motion, and effects controls. The original sword artwork is packaged locally for the app identity. Saves and profile data remain local; Android builds can schedule daily or weekly backups with WorkManager, and the browser build has a local backup fallback. The settings center also manages characters, imported content mods, local notifications, verbose diagnostics, changelogs, and optional GitHub release checks.
+Golden Frontier is the unified visual identity, with system, light, and dark appearance choices. Geometric pixel-art marks, original procedural icons, bundled fonts, tactile game controls, seeded landscapes, synthesized music, and sound feedback are generated or rendered locally. Settings contains the permanent **Ateliê audiovisual**: players can change biomes and world light, browse all ten asset families, preview music and effects, inspect public generation seeds and parameters, and review render metrics. Saves and profile data remain local; Android builds can schedule daily or weekly backups with WorkManager, and the browser build has a local backup fallback. Settings also manages characters, imported content mods, local notifications, diagnostics, changelogs, and optional GitHub release checks.
 
 Versioned changelog JSON ships with the app, so the news screen works offline. A tag-triggered workflow builds the Android APK and publishes it with generated release notes. No in-app APK installer is included.
 
@@ -41,19 +41,23 @@ The app opens at the Vite development URL. It uses Capacitor SQLite in the brows
 
 Useful project commands:
 
-| Command                    | Purpose                                                                   |
-| -------------------------- | ------------------------------------------------------------------------- |
-| `npm test`                 | Run unit and integration tests                                            |
-| `npm run coverage`         | Run tests and enforce 100% line, branch, function, and statement coverage |
-| `npm run typecheck`        | Check TypeScript types                                                    |
-| `npm run lint`             | Run ESLint                                                                |
-| `npm run format:check`     | Check formatting                                                          |
-| `npm run validate:content` | Validate the JSON content pack and references                             |
-| `npm run build`            | Copy local WASM assets, typecheck, and build the web app                  |
-| `npm run android:sync`     | Build the web app and sync Capacitor's Android project                    |
-| `npm run android:apk`      | Build a debug APK (requires the Android SDK)                              |
+| Command                     | Purpose                                                                        |
+| --------------------------- | ------------------------------------------------------------------------------ |
+| `npm test`                  | Run unit and integration tests                                                 |
+| `npm run coverage`          | Run tests and enforce 100% line, branch, function, and statement coverage      |
+| `npm run typecheck`         | Check TypeScript types                                                         |
+| `npm run lint`              | Run ESLint                                                                     |
+| `npm run format:check`      | Check formatting                                                               |
+| `npm run validate:content`  | Validate the JSON content pack and references                                  |
+| `npm run assets:visual`     | Generate and optimize the local procedural realm crest                         |
+| `npm run licenses:generate` | Generate offline third-party license notices for the installed lockfile        |
+| `npm run build`             | Generate local art and license notices, copy WASM assets, typecheck, and build |
+| `npm run android:sync`      | Build the web app and sync Capacitor's Android project                         |
+| `npm run android:apk`       | Build a debug APK (requires the Android SDK)                                   |
 
 All production behavior is developed test-first. The Vitest coverage thresholds apply to source and build-asset preparation code; tests are not excluded to lower coverage.
+
+The development and production build hooks generate `public/realms/crest.svg` and `public/licenses/third-party.html`. The production build also copies the dependency-matched SQLite and Lua WebAssembly files into `public/assets/`. These outputs are reproducible and ignored by Git; the source scripts, lockfile, and runtime brand assets are versioned.
 
 ## Architecture
 
@@ -63,14 +67,21 @@ All production behavior is developed test-first. The Vitest coverage thresholds 
 - `src/nodes/`: typed graph validation and compilation, glyphs, sigils, and the character's versioned construction library.
 - `src/persistence/`: versioned SQLite migrations, atomic save/event transactions, idempotent event IDs, and Capacitor adapters.
 - `src/mods/`: Lua/WebAssembly transform boundary. Content packs are JSON and validated through the same loader regardless of source.
-- `src/app/`: five-destination mobile UI, settings, diagnostics, changelog, and gameplay panels.
+- `src/app/`: five-destination game UI, settings, diagnostics, changelog, and gameplay panels.
+- `src/visual/`: Golden Frontier palettes, reproducible scene generation, sprite grammar, Canvas/Pixi renderers, shared game components, animation, and procedural audio.
+- `src/visual/styles/`: shared theme tokens and Atelier art direction.
+- `scripts/`: reproducible local art and third-party notice generation.
 - `android/`: generated Capacitor Android host, synced from the web app.
 
 The session engine uses a persisted elapsed-time watermark and last-observed timestamp rather than relying on the device clock alone. On foreground startup it processes elapsed cycles in order, simulates any expedition with a session-derived seed, stores rewards and processed event IDs atomically, and leaves the character idle when the queue ends. A clock rollback cannot reopen a completed cycle or replay its rewards. The queue is never restarted automatically. Combat uses virtual time and a saved PRNG state, so continuous play and offline batches produce the same event order.
 
 ## Content packs
 
-The official pack is in `content/core/`. External content can be passed as `{ manifest, records, nodes?, glyphs?, sigils?, rules? }` objects to `loadContentPacks`; each pack and record is schema-validated, duplicate IDs are rejected, and declared activity, reward, item, skill, expedition, enemy, loot, and recipe references are checked. Node, glyph, sigil, and tag records use the same validated registries. The official pack goes through that exact code path. Mods use the same runtime contracts as core content; no RP administration rules are enforced by the game.
+The official pack is in `content/core/`. External content can be passed as `{ manifest, records, nodes?, glyphs?, sigils?, visuals?, audioCues?, rules? }` objects to `loadContentPacks`; visual recipes and audio motifs use the same schema-validated override path as official content. Mods can add or replace procedural sprite families, regional marks, and audio motifs without embedding remote assets. Node, glyph, sigil, and tag records use their shared registries. No RP administration rules are enforced by the game.
+
+## Visual and audio foundations
+
+`src/visual/` uses SVG.js for local heraldic sprites, `@thi.ng/geom` and Clipper2 for terrain geometry, chroma.js for semantic palette work, Anime.js for interface motion, PixiJS for WebGL acceleration with Canvas 2D fallback, and Tone.js for synthesized music and effects. Seeded random generation keeps landscapes and asset variants reproducible. Audio and PixiJS load when their experiences are opened. Third-party dependency and font notices are generated at build time and available offline in Settings → About.
 
 ## Android and CI
 
@@ -80,4 +91,4 @@ The main CI workflow runs typecheck, lint, formatting, 100% coverage, content an
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
+MIT. See [LICENSE](LICENSE) and [the third-party dependency review](docs/third-party-licenses.md).

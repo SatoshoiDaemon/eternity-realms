@@ -1,5 +1,14 @@
 import { Capacitor } from '@capacitor/core';
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { loadOfficialContent, type ContentCatalog } from '../content/registry';
 import { claimMission, getMissionProgress } from '../domain/mission-engine';
 import { craftRecipe } from '../domain/crafting';
@@ -52,7 +61,7 @@ import {
   assertModDependenciesAvailable,
   importContentMod,
   getModStatuses,
-  loadInstalledContent,
+  loadInstalledContentState,
   removeInstalledMod,
   setModEnabled,
   type ModStatus,
@@ -91,10 +100,21 @@ import type {
   InstalledModSummary,
 } from './SettingsScreen';
 import './game-app.css';
+import '../visual/styles/foundation.css';
+import '../visual/styles/atelier.css';
 import { unequipItem, type EquipmentSlot } from '../domain/forge';
 import { unlockNodes } from '../nodes/library';
 import { exportTextFile } from '../native/file-actions';
 import { MarketPanel } from './MarketPanel';
+import { attachAudioLifecycle, proceduralAudio } from '../visual/audio-engine';
+import { createSemanticPalette } from '../visual/palette';
+import { createSpriteMarkup, encodeSvg } from '../visual/sprite-atlas';
+import { resolveVisualIcon } from '../visual/icon-assets';
+import {
+  performanceNow,
+  recordPerformanceCounter,
+  recordPerformanceEvent,
+} from '../performance/runtime-metrics';
 
 export interface GameRepositoryPort {
   transact(reducer: (current: GameState | null) => GameState): Promise<GameState>;
@@ -116,6 +136,16 @@ type CharacterView =
   'overview' | 'equipment' | 'inventory' | 'skills' | 'forge' | 'nodes' | 'implants';
 
 const OFFICIAL_CONTENT = loadOfficialContent();
+const ICON_ASSET_IDS: Record<string, string> = {
+  spark: 'visual:verdant-mana',
+  sword: 'visual:sword-frontier',
+  home: 'visual:frontier-keep',
+  scroll: 'visual:gold-line',
+  person: 'visual:wayfarer',
+  settings: 'visual:oak-rosette',
+  back: 'visual:compass',
+};
+const iconDataCache = new Map<string, string>();
 const SettingsScreen = lazy(() =>
   import('./SettingsScreen').then((module) => ({ default: module.SettingsScreen })),
 );
@@ -210,19 +240,37 @@ const changelogCategoryKeys = {
 } as const;
 
 export function Icon({ name }: { name: string }) {
-  const paths: Record<string, string> = {
-    spark: 'M12 2 14 9l7 3-7 2-2 8-2-8-7-2 7-3 2-7Z',
-    sword: 'm4 20 5-5m-2-2L18 2l4 4-11 11m-2-4 4 4m-8 3 3-3',
-    home: 'm3 10 9-7 9 7v10a1 1 0 0 1-1 1h-6v-7h-4v7H4a1 1 0 0 1-1-1V10Z',
-    scroll: 'M6 3h12v18l-3-2-3 2-3-2-3 2V3Zm3 5h6m-6 4h6',
-    person: 'M20 21a8 8 0 0 0-16 0m8-11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z',
-    settings:
-      'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Zm0-6v3m0 14v3m10-10h-3M5 12H2m17.07 7.07-2.12-2.12M7.05 7.05 4.93 4.93m14.14 0-2.12 2.12M7.05 16.95l-2.12 2.12',
-    back: 'm15 18-6-6 6-6M9 12h12',
-  };
+  const id = ICON_ASSET_IDS[name] ?? ICON_ASSET_IDS.spark!;
+  const root = document.documentElement;
+  const mode =
+    root.dataset.theme === 'light' ||
+    (root.dataset.theme === 'system' &&
+      globalThis.matchMedia?.('(prefers-color-scheme: light)').matches)
+      ? 'light'
+      : 'dark';
+  const cacheKey = `${id}:${mode}`;
+  let src = iconDataCache.get(cacheKey);
+  if (!src) {
+    const asset = resolveVisualIcon(OFFICIAL_CONTENT.visuals, id)!;
+    src = encodeSvg(createSpriteMarkup(asset, createSemanticPalette(mode)));
+    iconDataCache.set(cacheKey, src);
+  }
+  return <img className="procedural-icon" src={src} alt="" aria-hidden="true" />;
+}
+
+function RouteSigil({ className }: { className?: string }) {
   return (
-    <svg viewBox="0 0 24 24" aria-hidden="true">
-      <path d={paths[name] ?? paths.spark} />
+    <svg
+      className={className}
+      viewBox="0 0 256 256"
+      aria-hidden="true"
+      focusable="false"
+      fill="currentColor"
+    >
+      <path d="M 176.00 44.86 A 96 96 0 0 1 195.88 195.88 L 176.08 176.08 A 68 68 0 0 0 162.00 69.11 Z" />
+      <path d="M 176.00 211.14 A 96 96 0 0 1 35.27 152.85 L 62.32 145.60 A 68 68 0 0 0 162.00 186.89 Z" />
+      <path d="M 32.00 128.00 A 96 96 0 0 1 103.15 35.27 L 110.40 62.32 A 68 68 0 0 0 60.00 128.00 Z" />
+      <path d="M 116 178 V 126 L 88 98 L 102 84 L 128 110 L 154 84 L 168 98 L 140 126 V 178 Z" />
     </svg>
   );
 }
@@ -332,16 +380,23 @@ export function GameApp({
   makeId = () => crypto.randomUUID(),
   storage: suppliedStorage,
 }: GameAppProps) {
+  recordPerformanceCounter('react.game-app.renders');
   const storage = suppliedStorage ?? emptySettingsStorage;
-  const [content, setContent] = useState<ContentCatalog>(() => {
-    if (suppliedContent) return suppliedContent;
-    try {
-      return loadInstalledContent(storage);
-    } catch {
-      return OFFICIAL_CONTENT;
-    }
+  const [initialContentState] = useState(() => {
+    const startedAt = performanceNow();
+    recordPerformanceEvent('content.installed-load.begin');
+    const initial = suppliedContent
+      ? { content: suppliedContent, mods: getModStatuses(storage) }
+      : loadInstalledContentState(storage, OFFICIAL_CONTENT);
+    recordPerformanceEvent('content.installed-load.end', {
+      durationMs: Math.round((performanceNow() - startedAt) * 10) / 10,
+      packs: initial.content.packIds.length,
+      mods: initial.mods.length,
+    });
+    return initial;
   });
-  const [mods, setMods] = useState<ModStatus[]>(() => getModStatuses(storage));
+  const [content, setContent] = useState<ContentCatalog>(initialContentState.content);
+  const [mods, setMods] = useState<ModStatus[]>(initialContentState.mods);
   const [deviceSettings, setDeviceSettings] = useState<DeviceSettings>(() =>
     loadDeviceSettings(storage),
   );
@@ -382,7 +437,46 @@ export function GameApp({
   const [notificationPermissionRevision, setNotificationPermissionRevision] = useState(0);
   const previousMissionState = useRef<GameState | null>(null);
   const lastNotificationSync = useRef<string | null>(null);
+  const currentRouteKey = [
+    settingsOpen ? 'settings' : tab,
+    combatView,
+    activityCategory,
+    activityDetailId ?? '',
+    characterView,
+    missionCadence,
+  ].join(':');
+  const gameContentRef = useRef<HTMLDivElement>(null);
+  const routeScrollPositions = useRef(new Map<string, number>());
+  const routeKeyRef = useRef(currentRouteKey);
+  const hardwareBackHandler = useRef<(() => boolean) | null>(null);
+
+  const saveRouteScroll = useCallback(() => {
+    routeScrollPositions.current.set(routeKeyRef.current, gameContentRef.current!.scrollTop);
+  }, []);
+
+  useLayoutEffect(() => {
+    if (routeKeyRef.current === currentRouteKey) return;
+    gameContentRef.current!.scrollTop = routeScrollPositions.current.get(currentRouteKey) ?? 0;
+    routeKeyRef.current = currentRouteKey;
+  }, [currentRouteKey]);
+
+  useLayoutEffect(() => {
+    recordPerformanceCounter('react.game-app.commits');
+    recordPerformanceEvent('react.game-app.commit', { hasSave: state !== null });
+  });
+  const hasRestoredCharacter = Boolean(state?.character);
+  useEffect(() => {
+    if (!hasRestoredCharacter) return;
+    recordPerformanceEvent('navigation.prefetch.phase-two.begin');
+    void import('./PhaseTwoPanels')
+      .then(() => {
+        recordPerformanceEvent('navigation.prefetch.phase-two.ready');
+      })
+      .catch(() => undefined);
+  }, [hasRestoredCharacter]);
   const activeContent = suppliedContent ?? content;
+  const atelierVisuals = useMemo(() => [...activeContent.visuals.values()], [activeContent]);
+  const atelierAudioCues = useMemo(() => [...activeContent.audioCues.values()], [activeContent]);
 
   const persistProfileState = useCallback(
     (next: GameState) => {
@@ -413,9 +507,13 @@ export function GameApp({
   const refresh = useCallback((): Promise<GameState> => {
     if (refreshInFlight.current) return refreshInFlight.current;
     let persistLoadedState = true;
+    const restoreStartedAt = performanceNow();
+    recordPerformanceEvent('save.restore.begin');
     const task = (async () => {
       if (repository.load) {
+        recordPerformanceEvent('save.restore.read.begin');
         const current = await repository.load();
+        recordPerformanceEvent('save.restore.read.end', { found: current !== null });
         if (current) {
           const reconciled = reconcileSessions(current, clock(), activeContent);
           if (sameGameSnapshot(current, reconciled)) {
@@ -434,6 +532,10 @@ export function GameApp({
     refreshInFlight.current = task;
     void task
       .then((next) => {
+        recordPerformanceEvent('save.restore.state-ready', {
+          durationMs: Math.round((performanceNow() - restoreStartedAt) * 10) / 10,
+          hasCharacter: next.character !== null,
+        });
         setState((previous) => (previous && sameGameSnapshot(previous, next) ? previous : next));
         if (persistLoadedState) persistProfileState(next);
         setErrorMessage('');
@@ -574,6 +676,12 @@ export function GameApp({
   useEffect(() => {
     const root = document.documentElement;
     applyDeviceSettings(deviceSettings, root);
+    proceduralAudio.configure({
+      musicEnabled: deviceSettings.musicEnabled,
+      effectsEnabled: deviceSettings.effectsEnabled,
+      musicVolume: deviceSettings.musicVolume,
+      effectsVolume: deviceSettings.effectsVolume,
+    });
     try {
       saveDeviceSettings(deviceSettings, storage);
     } catch {
@@ -595,6 +703,27 @@ export function GameApp({
       mods.filter((mod) => mod.enabled).map((mod) => mod.id),
     ).catch(() => undefined);
   }, [deviceSettings, mods, storage]);
+
+  useEffect(() => attachAudioLifecycle(proceduralAudio), []);
+
+  useEffect(() => {
+    let lastSoundAt = 0;
+    const onPlayerAction = (event: PointerEvent) => {
+      const target = event.target;
+      if (!(target instanceof Element)) return;
+      const button = target.closest('button,[role="button"]');
+      if (!button || button.hasAttribute('disabled') || button.closest('.atelier-sound')) return;
+      const now = performanceNow();
+      if (now - lastSoundAt < 75) return;
+      lastSoundAt = now;
+      const ambient = activeContent.audioCues.get('audio:frontier-dawn');
+      if (deviceSettings.musicEnabled && ambient) void proceduralAudio.startAmbientMusic(ambient);
+      const cue = activeContent.audioCues.get('audio:wayfarer-step');
+      if (cue) void proceduralAudio.preview(cue);
+    };
+    document.addEventListener('pointerup', onPlayerAction);
+    return () => document.removeEventListener('pointerup', onPlayerAction);
+  }, [activeContent, deviceSettings.musicEnabled]);
 
   useEffect(() => {
     if (!isNativeBackupAvailable() || !state || deviceSettings.backup.frequency === 'off') return;
@@ -997,16 +1126,18 @@ export function GameApp({
 
   const importMod = async (file: File) => {
     const next = importContentMod(storage, await file.text());
-    setMods(getModStatuses(storage));
-    if (!suppliedContent) setContent(loadInstalledContent(storage));
+    const installed = loadInstalledContentState(storage, OFFICIAL_CONTENT);
+    setMods(installed.mods);
+    if (!suppliedContent) setContent(installed.content);
     setStatusMessage(`Mod ${next.at(-1)!.pack.manifest.name} instalado e carregado.`);
   };
 
   const toggleMod = (id: string, enabled: boolean) => {
     try {
       setModEnabled(storage, id, enabled);
-      setMods(getModStatuses(storage));
-      if (!suppliedContent) setContent(loadInstalledContent(storage));
+      const installed = loadInstalledContentState(storage, OFFICIAL_CONTENT);
+      setMods(installed.mods);
+      if (!suppliedContent) setContent(installed.content);
       setStatusMessage(enabled ? 'Mod habilitado e carregado.' : 'Mod desabilitado.');
     } catch (error) {
       setErrorMessage(error instanceof Error ? error.message : 'Falha ao alterar o mod.');
@@ -1017,8 +1148,9 @@ export function GameApp({
   const removeMod = (id: string) => {
     try {
       removeInstalledMod(storage, id);
-      setMods(getModStatuses(storage));
-      if (!suppliedContent) setContent(loadInstalledContent(storage));
+      const installed = loadInstalledContentState(storage, OFFICIAL_CONTENT);
+      setMods(installed.mods);
+      if (!suppliedContent) setContent(installed.content);
       setStatusMessage('Mod removido.');
     } catch (error) {
       setErrorMessage(error instanceof Error ? error.message : 'Falha ao remover o mod.');
@@ -1124,10 +1256,71 @@ export function GameApp({
     setShowChangelog(true);
   };
 
-  const closeChangelog = () => {
+  const closeChangelog = useCallback(() => {
     recordChangelogSeen(storage, APPLICATION_VERSION);
     setShowChangelog(false);
-  };
+  }, [storage]);
+
+  useLayoutEffect(() => {
+    hardwareBackHandler.current = () => {
+      recordPerformanceEvent('navigation.android-back', {
+        showChangelog,
+        settingsOpen,
+        tab,
+        combatView,
+        activityDetail: activityDetailId !== null,
+        activityCategory,
+        characterView,
+        missionCadence,
+      });
+      if (showChangelog) {
+        closeChangelog();
+        return true;
+      }
+      saveRouteScroll();
+      if (settingsOpen) setSettingsOpen(false);
+      else if (activityDetailId) setActivityDetailId(null);
+      else if (tab === 'activities' && activityCategory !== 'all') setActivityCategory('all');
+      else if (tab === 'combat' && combatView !== 'expeditions') setCombatView('expeditions');
+      else if (tab === 'character' && characterView !== 'overview') setCharacterView('overview');
+      else if (tab === 'missions' && missionCadence !== 'main') setMissionCadence('main');
+      else if (tab !== 'home') setTab('home');
+      else return false;
+      return true;
+    };
+  }, [
+    activityCategory,
+    activityDetailId,
+    characterView,
+    closeChangelog,
+    combatView,
+    missionCadence,
+    saveRouteScroll,
+    settingsOpen,
+    showChangelog,
+    tab,
+  ]);
+
+  useEffect(() => {
+    if (!Capacitor.isNativePlatform()) return;
+    let disposed = false;
+    let removeListener: (() => Promise<void>) | undefined;
+    void import('@capacitor/app')
+      .then(({ App }) =>
+        App.addListener('backButton', () => {
+          if (!hardwareBackHandler.current!()) void App.minimizeApp();
+        }),
+      )
+      .then((handle) => {
+        if (disposed) void handle.remove();
+        else removeListener = () => handle.remove();
+      })
+      .catch(() => undefined);
+    return () => {
+      disposed = true;
+      void removeListener?.();
+    };
+  }, []);
 
   const checks = async () => {
     setUpdateMessage('Verificando versões…');
@@ -1333,7 +1526,7 @@ export function GameApp({
           <section className="hero-panel home-hero" aria-labelledby="home-heading">
             <div className="hero-art">
               <OrbitMark />
-              <img src="/assets/eternity-sword.png" alt="" />
+              <RouteSigil className="hero-brand-sigil" />
             </div>
             <div className="hero-content">
               <p className="eyebrow">{t('home.greeting')}</p>
@@ -2467,6 +2660,8 @@ export function GameApp({
         )
       }
       changelog={missionForChangelog}
+      visuals={atelierVisuals}
+      audioCues={atelierAudioCues}
       onOpenChangelog={openChangelog}
     />
   ) : tab === 'home' ? (
@@ -2482,10 +2677,12 @@ export function GameApp({
   );
 
   return (
-    <main className="game-app">
+    <main className="game-app" onClickCapture={saveRouteScroll}>
       <header className="game-header">
         <div className="brand-lockup">
-          <img className="brand-sword" src="/assets/eternity-sword.png" alt="" />
+          <span className="brand-sigil" aria-hidden="true">
+            <RouteSigil />
+          </span>
           <div className="brand-copy">
             <p className="eyebrow">{t('app.subtitle')}</p>
             <h1>{t('app.wordmark')}</h1>
@@ -2516,7 +2713,7 @@ export function GameApp({
           </button>
         </div>
       </header>
-      <div className="game-content">
+      <div className="game-content" ref={gameContentRef}>
         <AppError message={settingError || errorMessage} />
         {statusMessage && (
           <p className="status-banner" role="status">

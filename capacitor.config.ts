@@ -5,7 +5,7 @@ const config: CapacitorConfig = {
   appName: 'Eternity Realms',
   webDir: 'dist',
   android: {
-    backgroundColor: '#1e1e2e',
+    backgroundColor: '#242b26',
   },
 };
 

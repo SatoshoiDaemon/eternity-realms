@@ -40,7 +40,63 @@ describe('declarative content registry', () => {
     expect(official.nodes.map((node) => node.id)).toContain('core:effect-damage');
     expect(official.glyphs).toHaveLength(4);
     expect(official.sigils).toHaveLength(3);
+    expect(official.visuals.size).toBe(30);
+    expect(new Set([...official.visuals.values()].map((asset) => asset.family))).toHaveProperty(
+      'size',
+      10,
+    );
+    expect(official.visuals.get('visual:frontier-keep')?.motif).toBe('keep');
+    expect(official.audioCues.get('audio:frontier-dawn')?.scale).toBe('lydian');
     expect(official.rules.experiencePerLevel).toBe(80);
+  });
+
+  it('loads visual assets and audio motifs from mods through the shared content catalog', () => {
+    const mod = {
+      ...testPack,
+      manifest: { id: 'mod:frontier-art', name: 'Frontier Art', version: '1.0.0' },
+      visuals: [
+        {
+          id: 'visual:sword-frontier',
+          name: 'Espada das raízes',
+          family: 'equipment',
+          motif: 'sword',
+          paletteRole: 'wildSage',
+          seedOffset: 151,
+        },
+        {
+          id: 'visual:mod-sprite',
+          name: 'Corvo de âmbar',
+          family: 'creatures',
+          motif: 'stag',
+          paletteRole: 'frontierGold',
+          seedOffset: 152,
+        },
+        {
+          id: 'visual:mod-family',
+          name: 'Marca da guilda',
+          family: 'mod:heraldry',
+          motif: 'crest',
+          paletteRole: 'frontierGold',
+          seedOffset: 153,
+        },
+      ],
+      audioCues: [
+        {
+          id: 'audio:frontier-dawn',
+          name: 'Amanhecer das raízes',
+          kind: 'music',
+          motif: 'roots-dawn',
+          scale: 'dorian',
+          tempo: 70,
+          instrument: 'flute',
+        },
+      ],
+    };
+    const catalog = loadContentPacks([mod]);
+    expect(catalog.visuals.get('visual:sword-frontier')?.name).toBe('Espada das raízes');
+    expect(catalog.visuals.get('visual:mod-sprite')?.family).toBe('creatures');
+    expect(catalog.visuals.get('visual:mod-family')?.family).toBe('mod:heraldry');
+    expect(catalog.audioCues.get('audio:frontier-dawn')?.motif).toBe('roots-dawn');
   });
 
   it('accepts fractional status counters and expirations produced by exact racial multipliers', () => {

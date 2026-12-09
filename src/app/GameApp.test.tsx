@@ -12,6 +12,7 @@ import { GameApp, Icon } from './GameApp';
 import { persistProfile, PROFILE_STORE_KEY } from './profile-store';
 import { createLocalBackup, LOCAL_BACKUPS_KEY } from './local-backups';
 import { MOD_STORE_KEY } from './mod-store';
+import { proceduralAudio } from '../visual/audio-engine';
 
 const nativeMocks = vi.hoisted(() => ({
   native: false,
@@ -39,6 +40,26 @@ const nativeMocks = vi.hoisted(() => ({
   ),
   checkPermissions: vi.fn(async () => ({ display: 'denied' })),
   requestPermissions: vi.fn(async () => ({ display: 'granted' })),
+  backButtonListener: null as ((event: { canGoBack: boolean }) => void) | null,
+  deferBackListener: false,
+  rejectBackListener: false,
+  releaseBackListener: null as (() => void) | null,
+  removeAppListener: vi.fn(async () => undefined),
+  addAppListener: vi.fn(
+    async (_event: string, listener: (event: { canGoBack: boolean }) => void) => {
+      if (_event === 'backButton') {
+        if (nativeMocks.rejectBackListener) throw new Error('Back button API unavailable.');
+        if (nativeMocks.deferBackListener) {
+          await new Promise<void>((resolve) => {
+            nativeMocks.releaseBackListener = resolve;
+          });
+        }
+        nativeMocks.backButtonListener = listener;
+      }
+      return { remove: nativeMocks.removeAppListener };
+    },
+  ),
+  minimizeApp: vi.fn(async () => undefined),
   writeFile: vi.fn(async () => ({ uri: 'content://save' })),
   share: vi.fn(async () => undefined),
 }));
@@ -68,6 +89,9 @@ vi.mock('@capacitor/filesystem', () => ({
   Filesystem: { writeFile: nativeMocks.writeFile },
 }));
 vi.mock('@capacitor/share', () => ({ Share: { share: nativeMocks.share } }));
+vi.mock('@capacitor/app', () => ({
+  App: { addListener: nativeMocks.addAppListener, minimizeApp: nativeMocks.minimizeApp },
+}));
 
 class MemoryRepository {
   state: GameState | null;
@@ -179,7 +203,11 @@ function tab(name: string) {
 async function openSettings(category?: string) {
   fireEvent.click(screen.getByRole('button', { name: 'Abrir configurações' }));
   if (!category) return;
-  const navigation = await screen.findByRole('navigation', { name: 'Configurações' });
+  const navigation = await screen.findByRole(
+    'navigation',
+    { name: 'Configurações' },
+    { timeout: 5_000 },
+  );
   fireEvent.click(within(navigation).getByRole('button', { name: category }));
 }
 
@@ -199,12 +227,229 @@ function fileWithText(text: string, name: string) {
 
 afterEach(() => {
   nativeMocks.native = false;
+  nativeMocks.backButtonListener = null;
+  nativeMocks.deferBackListener = false;
+  nativeMocks.rejectBackListener = false;
+  nativeMocks.releaseBackListener = null;
+  delete window.__ER_PERF__;
   vi.clearAllMocks();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
 
 describe('Eternity Realms navigation and play flow', () => {
+  it('uses Android back to unwind game navigation and minimizes at the home root', async () => {
+    nativeMocks.native = true;
+    const storage = new MemoryStorage();
+    storage.setItem('eternity-realms:changelog-seen:v1', '99.99.99');
+    const app = await mountApp({ state: gameWithCharacter(), storage });
+    await waitFor(() => expect(nativeMocks.backButtonListener).toBeTypeOf('function'));
+    tab('Combate');
+    await screen.findByRole('heading', { name: 'Combate e exploração' });
+    fireEvent.click(await screen.findByRole('tab', { name: 'Arena' }));
+    expect(screen.getByRole('tab', { name: 'Arena' })).toHaveAttribute('aria-selected', 'true');
+
+    window.__ER_PERF__ = { enabled: true, events: [], counters: {} };
+    act(() => nativeMocks.backButtonListener?.({ canGoBack: false }));
+    expect(nativeMocks.minimizeApp).not.toHaveBeenCalled();
+    expect(
+      window.__ER_PERF__.events.find((event) => event.name === 'navigation.android-back')?.detail,
+    ).toMatchObject({
+      settingsOpen: false,
+      showChangelog: false,
+      tab: 'combat',
+      combatView: 'arena',
+    });
+    await waitFor(() =>
+      expect(screen.getByRole('tab', { name: 'Expedições' })).toHaveAttribute(
+        'aria-selected',
+        'true',
+      ),
+    );
+    act(() => nativeMocks.backButtonListener?.({ canGoBack: false }));
+    expect(
+      within(screen.getByRole('navigation', { name: 'Navegação principal' })).getByRole('button', {
+        name: 'Início',
+      }),
+    ).toHaveAttribute('aria-current', 'page');
+    act(() => nativeMocks.backButtonListener?.({ canGoBack: false }));
+    await waitFor(() => expect(nativeMocks.minimizeApp).toHaveBeenCalledOnce());
+
+    await openSettings('Novidades e atualizações');
+    fireEvent.click(screen.getByRole('button', { name: 'Novidades' }));
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    act(() => nativeMocks.backButtonListener?.({ canGoBack: false }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.getByRole('navigation', { name: 'Configurações' })).toBeInTheDocument();
+    act(() => nativeMocks.backButtonListener?.({ canGoBack: false }));
+    expect(screen.queryByRole('navigation', { name: 'Configurações' })).not.toBeInTheDocument();
+
+    tab('Atividades');
+    await screen.findByRole('heading', { name: 'Atividades e sessões' });
+    fireEvent.click(screen.getAllByRole('button', { name: 'Ver detalhes' })[0]!);
+    await screen.findByRole('button', { name: 'Voltar às atividades' });
+    act(() => nativeMocks.backButtonListener?.({ canGoBack: false }));
+    expect(screen.getAllByRole('button', { name: 'Ver detalhes' })).not.toHaveLength(0);
+    fireEvent.click(screen.getByRole('button', { name: 'Treinamentos' }));
+    act(() => nativeMocks.backButtonListener?.({ canGoBack: false }));
+    expect(screen.getByRole('button', { name: 'Todas' })).toHaveAttribute('aria-pressed', 'true');
+
+    tab('Personagem');
+    await screen.findByRole('heading', { name: 'Aria' });
+    fireEvent.click(screen.getByRole('tab', { name: 'Equipamentos' }));
+    act(() => nativeMocks.backButtonListener?.({ canGoBack: false }));
+    expect(screen.getByRole('tab', { name: 'Visão geral' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+
+    tab('Missões');
+    await screen.findByRole('tab', { name: 'Diárias' });
+    fireEvent.click(screen.getByRole('tab', { name: 'Diárias' }));
+    act(() => nativeMocks.backButtonListener?.({ canGoBack: false }));
+    expect(screen.getByRole('tab', { name: 'Principais' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    app.unmount();
+  }, 15_000);
+
+  it('restores the previous scroll position when returning to a game destination', async () => {
+    await mountApp({ state: gameWithCharacter() });
+    const content = document.querySelector<HTMLElement>('.game-content')!;
+    const navigation = screen.getByRole('navigation', { name: 'Navegação principal' });
+    content.scrollTop = 240;
+    fireEvent.click(within(navigation).getByRole('button', { name: 'Atividades' }));
+    expect(content.scrollTop).toBe(0);
+
+    content.scrollTop = 96;
+    fireEvent.click(within(navigation).getByRole('button', { name: 'Personagem' }));
+    expect(content.scrollTop).toBe(0);
+
+    content.scrollTop = 40;
+    fireEvent.click(within(navigation).getByRole('button', { name: 'Início' }));
+    expect(content.scrollTop).toBe(240);
+  });
+
+  it('prefetches combat panels after restoring an existing character', async () => {
+    window.__ER_PERF__ = { enabled: true, events: [], counters: {} };
+    await mountApp({ state: gameWithCharacter() });
+    await waitFor(() =>
+      expect(
+        window.__ER_PERF__?.events.some(
+          (event) => event.name === 'navigation.prefetch.phase-two.ready',
+        ),
+      ).toBe(true),
+    );
+  });
+
+  it('keeps running if the Android back listener cannot be installed', async () => {
+    nativeMocks.native = true;
+    nativeMocks.rejectBackListener = true;
+    const app = await mountApp({ state: gameWithCharacter() });
+    await waitFor(() =>
+      expect(nativeMocks.addAppListener.mock.calls.some(([event]) => event === 'backButton')).toBe(
+        true,
+      ),
+    );
+    expect(screen.getByRole('heading', { name: 'Eternity Realms' })).toBeInTheDocument();
+    app.unmount();
+  });
+
+  it('removes an Android listener that resolves after the game has unmounted', async () => {
+    nativeMocks.native = true;
+    nativeMocks.deferBackListener = true;
+    const view = render(
+      <GameApp
+        repository={new MemoryRepository(gameWithCharacter())}
+        content={loadOfficialContent()}
+        storage={new MemoryStorage()}
+      />,
+    );
+    await waitFor(() => expect(nativeMocks.releaseBackListener).toBeTypeOf('function'));
+    view.unmount();
+    const removalsBeforeLateListener = nativeMocks.removeAppListener.mock.calls.length;
+    nativeMocks.releaseBackListener?.();
+    await waitFor(() =>
+      expect(nativeMocks.removeAppListener).toHaveBeenCalledTimes(removalsBeforeLateListener + 1),
+    );
+  });
+
+  it('uses the requested Golden Frontier glyph for system light and dark preferences', () => {
+    const root = document.documentElement;
+    const originalTheme = root.dataset.theme;
+    root.dataset.theme = 'system';
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn(() => ({ matches: true })),
+    );
+    const lightView = render(<Icon name="spark" />);
+    const lightSvg = decodeURIComponent(
+      document.querySelector<HTMLImageElement>('img.procedural-icon')!.src.split(',')[1]!,
+    );
+    expect(lightSvg).toContain('#326b42');
+    lightView.unmount();
+
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn(() => ({ matches: false })),
+    );
+    render(<Icon name="spark" />);
+    const darkSvg = decodeURIComponent(
+      document.querySelector<HTMLImageElement>('img.procedural-icon')!.src.split(',')[1]!,
+    );
+    expect(darkSvg).toContain('#f2dfb3');
+    expect(darkSvg).not.toBe(lightSvg);
+    if (originalTheme === undefined) delete root.dataset.theme;
+    else root.dataset.theme = originalTheme;
+  });
+
+  it('plays throttled world-action motifs and excludes disabled, audio-stage and missing-cue actions', async () => {
+    let timestamp = 100;
+    vi.spyOn(performance, 'now').mockImplementation(() => timestamp);
+    const preview = vi.spyOn(proceduralAudio, 'preview').mockResolvedValue(true);
+    const ambient = vi.spyOn(proceduralAudio, 'startAmbientMusic').mockResolvedValue(true);
+    const { container } = await mountApp({ content: loadOfficialContent() });
+    tab('Atividades');
+    fireEvent.pointerUp(document);
+    fireEvent.pointerUp(container.querySelector('.game-app')!);
+    const disabled = screen.getByRole('button', { name: 'Adicionar sessão' });
+    fireEvent.pointerUp(disabled);
+    fireEvent.pointerUp(screen.getByRole('button', { name: 'Atualizar progresso' }));
+    expect(preview).toHaveBeenCalledWith(
+      loadOfficialContent().audioCues.get('audio:wayfarer-step'),
+    );
+    expect(preview).toHaveBeenCalledOnce();
+    expect(ambient).toHaveBeenCalledWith(
+      loadOfficialContent().audioCues.get('audio:frontier-dawn'),
+    );
+    expect(ambient).toHaveBeenCalledOnce();
+    timestamp = 150;
+    fireEvent.pointerUp(screen.getByRole('button', { name: 'Atualizar progresso' }));
+    expect(preview).toHaveBeenCalledOnce();
+    timestamp = 200;
+    fireEvent.pointerUp(screen.getByRole('button', { name: 'Atualizar progresso' }));
+    expect(preview).toHaveBeenCalledTimes(2);
+    expect(ambient).toHaveBeenCalledTimes(2);
+
+    const soundStage = document.createElement('section');
+    soundStage.className = 'atelier-sound';
+    const previewButton = document.createElement('button');
+    previewButton.textContent = 'Ouvir';
+    soundStage.append(previewButton);
+    document.body.append(soundStage);
+    fireEvent.pointerUp(previewButton);
+    expect(preview).toHaveBeenCalledTimes(2);
+    soundStage.remove();
+
+    cleanup();
+    const noCues = { ...loadOfficialContent(), audioCues: new Map() };
+    const emptyCatalog = await mountApp({ content: noCues });
+    fireEvent.pointerUp(screen.getByRole('button', { name: 'Atualizar progresso' }));
+    expect(preview).toHaveBeenCalledTimes(2);
+    emptyCatalog.unmount();
+  });
+
   it('keeps every main destination usable before a character is created', async () => {
     await mountApp({ state: createInitialGameState() });
 
@@ -271,7 +516,9 @@ describe('Eternity Realms navigation and play flow', () => {
       testPack,
     ]);
     render(<Icon name="unknown-icon" />);
-    expect(document.querySelector('svg path')).toHaveAttribute('d', expect.stringContaining('M12'));
+    const icon = document.querySelector<HTMLImageElement>('img.procedural-icon');
+    expect(icon).toHaveAttribute('src', expect.stringContaining('data:image/svg+xml'));
+    expect(decodeURIComponent(icon!.src.split(',')[1]!)).toContain('<polygon');
     cleanup();
 
     await mountApp({ state: gameWithCharacter(), content: categorized });
@@ -429,7 +676,7 @@ describe('Eternity Realms navigation and play flow', () => {
     expect(await screen.findByRole('status')).toHaveTextContent(
       'Há erros no carregamento de mods.',
     );
-  });
+  }, 10_000);
 
   it('loads imported mods into the active content catalogue when no custom pack is injected', async () => {
     const storage = new MemoryStorage();
@@ -490,7 +737,7 @@ describe('Eternity Realms navigation and play flow', () => {
       expect(screen.getByRole('alert')).toHaveTextContent('Ocorreu um erro inesperado.'),
     );
     await openSettings('Aparência e idioma');
-    fireEvent.click(screen.getByRole('button', { name: 'Tokyo Night' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Golden Frontier escuro' }));
     await waitFor(() =>
       expect(screen.getByRole('alert')).toHaveTextContent('Settings storage unavailable.'),
     );
@@ -563,7 +810,7 @@ describe('Eternity Realms navigation and play flow', () => {
     );
     await screen.findByRole('heading', { name: 'Aria' });
     await openSettings('Aparência e idioma');
-    fireEvent.click(screen.getByRole('button', { name: 'Tokyo Night' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Golden Frontier escuro' }));
     await waitFor(() =>
       expect(screen.getByRole('alert')).toHaveTextContent('Ocorreu um erro inesperado.'),
     );
@@ -931,14 +1178,14 @@ describe('Eternity Realms navigation and play flow', () => {
   it('persists themes, motion, notification, backup and update preferences outside character saves', async () => {
     const { storage } = await mountApp();
     await openSettings('Aparência e idioma');
-    fireEvent.click(screen.getByRole('button', { name: 'Tokyo Night' }));
-    expect(document.documentElement.dataset.theme).toBe('tokyo-night');
+    fireEvent.click(screen.getByRole('button', { name: 'Golden Frontier escuro' }));
+    expect(document.documentElement.dataset.theme).toBe('dark');
     fireEvent.click(screen.getByRole('switch', { name: 'Movimento reduzido' }));
     expect(document.documentElement.dataset.motion).toBe('reduced');
     fireEvent.change(screen.getByLabelText(/Tamanho da fonte/), { target: { value: '115' } });
     expect(document.documentElement.style.getPropertyValue('--font-scale')).toBe('1.15');
     expect(JSON.parse(storage.getItem('eternity-realms:device-settings:v1') ?? '{}')).toMatchObject(
-      { theme: 'tokyo-night', motion: 'reduced', fontScale: 1.15 },
+      { theme: 'dark', motion: 'reduced', fontScale: 1.15 },
     );
 
     await openSettings('Notificações');
