@@ -1,8 +1,9 @@
 import { memo, useMemo, useRef, useState } from 'react';
 import { GameSelect } from './GameSelect';
 import type { ContentCatalog } from '../content/registry';
+import { isEquipmentCompatibleWithRace } from '../content/equipment';
 import { advanceCombat, createCombatState } from '../combat/combat-engine';
-import type { CombatActor, CombatState } from '../combat/types';
+import type { CombatActor, CombatLogEntry, CombatState } from '../combat/types';
 import { createCharacterCombatActor } from '../combat/player-actor';
 import { equipItem, forgeItem, unequipItem, type EquipmentSlot } from '../domain/forge';
 import type { Character, GameState } from '../domain/types';
@@ -10,6 +11,8 @@ import { compileConstruction, validateConstruction, type NodeGraph } from '../no
 import { redoGraphHistory, undoGraphHistory, type GraphHistory } from '../nodes/graph-history';
 import { t, type TranslationKey } from './i18n';
 import { nodeCategoryName } from './phase-two-format';
+import { CombatStatusPanel } from './CombatStatusPanel';
+import { clearPendingCombatStartEffects } from '../domain/racial-moral-consequences';
 import {
   constructionPriority,
   duplicateConstruction,
@@ -51,6 +54,7 @@ function emptyCombatActor(
   return {
     ...enemy,
     id,
+    level: enemy.level ?? 1,
     speciesId: enemy.id,
     side: 'enemy',
     state: 'ready',
@@ -60,9 +64,15 @@ function emptyCombatActor(
   };
 }
 
+function combatLogEntryText(entry: CombatLogEntry): string {
+  return entry.sensedStrengthEstimate === undefined
+    ? entry.message
+    : `${entry.message}\nForça estimada pelo Sentido de Aura: ${entry.sensedStrengthEstimate}.`;
+}
+
 function logText(combat: CombatState): string {
   return combat.log
-    .map((entry) => `${(entry.timeMs / 1000).toFixed(1)}s — ${entry.message}`)
+    .map((entry) => `${(entry.timeMs / 1000).toFixed(1)}s — ${combatLogEntryText(entry)}`)
     .join('\n');
 }
 
@@ -223,6 +233,7 @@ export const PhaseTwoPanels = memo(function PhaseTwoPanels({
       const saved = constructions.find((item) => item.id === selectedConstructionId);
       const enemy = content.enemies.get(enemyId);
       if (!saved || !enemy) throw new Error(t('phase.selectConstructionAndEnemy'));
+      const worldTimeStartMs = clock();
       const action = compileConstruction(
         saved.graph,
         content.nodes,
@@ -242,13 +253,18 @@ export const PhaseTwoPanels = memo(function PhaseTwoPanels({
       actor.side = 'party';
       actor.actionPriority = [action.id, ...actor.actionPriority];
       const initial = createCombatState(
-        `arena:${clock()}:${saved.id}:${enemy.id}`,
+        `arena:${worldTimeStartMs}:${saved.id}:${enemy.id}`,
         [actor, emptyCombatActor(enemy, `arena-enemy:${enemy.id}`)],
-        clock() >>> 0,
+        worldTimeStartMs >>> 0,
         {},
         [...content.enemyTags.values()],
+        undefined,
+        worldTimeStartMs,
       );
       setArena(advanceCombat(initial, 30_000));
+      if (actor.combatStartEffects?.length) {
+        void updateCharacter((current) => clearPendingCombatStartEffects(current));
+      }
       setMessage(t('phase.arenaCompleted'));
     } catch (error) {
       setMessage(error instanceof Error ? error.message : t('phase.arenaFailed'));
@@ -488,7 +504,14 @@ export const PhaseTwoPanels = memo(function PhaseTwoPanels({
           <h3>{t('phase.equippableInventory')}</h3>
           <ul className="inventory-list">
             {Object.entries(character!.inventory)
-              .filter(([id, count]) => count > 0 && content.items.get(id)?.slot)
+              .filter(([id, count]) => {
+                const item = content.items.get(id);
+                return (
+                  count > 0 &&
+                  !!item?.slot &&
+                  isEquipmentCompatibleWithRace(item, content.races.get(character!.raceId))
+                );
+              })
               .map(([id, count]) => (
                 <li key={id}>
                   <span>
@@ -1007,11 +1030,12 @@ export const PhaseTwoPanels = memo(function PhaseTwoPanels({
                       ? arena.log
                           .map(
                             (entry) =>
-                              `${entry.id}\n${entry.message}\nDano ${entry.damageInitial} → ${entry.damageFinal}; HP ${entry.hpChange?.before ?? '—'} → ${entry.hpChange?.after ?? '—'}; Tenacidade ${entry.tenacityChange?.before ?? '—'} → ${entry.tenacityChange?.after ?? '—'}\nModificadores: ${entry.modifiers.map((item) => `${item.id}=${item.value} (${item.source})`).join(', ') || 'nenhum'}\nTags: ${entry.tagInteractions.map((item) => `${item.tagId}/${item.ruleId}: ${item.reason}`).join(', ') || 'nenhuma'}`,
+                              `${entry.id}\n${combatLogEntryText(entry)}\nDano ${entry.damageInitial} → ${entry.damageFinal}; HP ${entry.hpChange?.before ?? '—'} → ${entry.hpChange?.after ?? '—'}; Tenacidade ${entry.tenacityChange?.before ?? '—'} → ${entry.tenacityChange?.after ?? '—'}\nModificadores: ${entry.modifiers.map((item) => `${item.id}=${item.value} (${item.source})`).join(', ') || 'nenhum'}\nEfeitos: ${entry.effectsApplied.join(', ') || 'nenhum'}\nTags: ${entry.tagInteractions.map((item) => `${item.tagId}/${item.ruleId}: ${item.reason}`).join(', ') || 'nenhuma'}`,
                           )
                           .join('\n\n')
                       : logText(arena)}
                   </pre>
+                  <CombatStatusPanel combat={arena} effectDefinitions={content.effects} />
                 </>
               )}
             </div>
@@ -1079,6 +1103,7 @@ export const PhaseTwoPanels = memo(function PhaseTwoPanels({
                           {logText(combat)}
                           {detail ? `\n\n${JSON.stringify(combat.log, null, 2)}` : ''}
                         </pre>
+                        <CombatStatusPanel combat={combat} effectDefinitions={content.effects} />
                       </details>
                     ))}
                     <button

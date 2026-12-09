@@ -19,6 +19,7 @@ import regionsContent from '../../content/core/regions.json';
 import shopsContent from '../../content/core/shops.json';
 import energiesContent from '../../content/core/energies.json';
 import systemsContent from '../../content/core/systems.json';
+import languagesContent from '../../content/core/languages.json';
 import {
   ContentPackSchema,
   type ActivityDefinition,
@@ -40,6 +41,7 @@ import {
   type ShopDefinition,
   type EnergyDefinition,
   type SystemDefinition,
+  type LanguageDefinition,
 } from './schema';
 import { BASE_ENEMY_TAGS, loadTagRegistry, type EnemyTagDefinition } from '../combat/tag-registry';
 import {
@@ -69,6 +71,7 @@ export interface ContentCatalog {
   shops: Map<string, ShopDefinition>;
   energies: Map<string, EnergyDefinition>;
   systems: Map<string, SystemDefinition>;
+  languages: Map<string, LanguageDefinition>;
   nodes: NodeDefinition[];
   glyphs: GlyphDefinition[];
   sigils: SigilDefinition[];
@@ -140,6 +143,7 @@ export function loadContentPacks(inputs: unknown[]): ContentCatalog {
   const shops = indexOfKind(records, 'shop');
   const energies = indexOfKind(records, 'energy');
   const systems = indexOfKind(records, 'system');
+  const languages = indexOfKind(records, 'language');
   const suppliedTags = records.filter(
     (record): record is EnemyTagRecord => record.kind === 'enemy_tag',
   );
@@ -188,6 +192,137 @@ export function loadContentPacks(inputs: unknown[]): ContentCatalog {
       packs.flatMap((pack) => pack.sigils ?? []),
     ),
   );
+  const nodeIds = new Set(nodes.map(({ id }) => id));
+
+  for (const item of itemRecords.values()) {
+    const consumable = item.consumable;
+    if (consumable?.effect !== 'grant-status') continue;
+    const status = effectRecords.get(consumable.statusId);
+    if (!status || status.payload.system !== 'status-effect') {
+      throw new Error(
+        `Item "${item.id}" consumable references missing status effect "${consumable.statusId}".`,
+      );
+    }
+    if (typeof status.payload.family !== 'string' || !status.payload.family.trim()) {
+      throw new Error(
+        `Item "${item.id}" consumable status "${consumable.statusId}" has no status family.`,
+      );
+    }
+  }
+
+  const validateActionStatusCost = (
+    action: { id: string; statusCost?: { statusId: string } },
+    owner: string,
+  ) => {
+    const statusId = action.statusCost?.statusId;
+    if (!statusId) return;
+    const definition = effectRecords.get(statusId);
+    if (!definition || definition.payload.system !== 'status-effect') {
+      throw new Error(
+        `${owner} action "${action.id}" references missing status effect "${statusId}".`,
+      );
+    }
+  };
+
+  for (const system of systems.values()) {
+    for (const action of system.combatActions ?? []) {
+      validateActionStatusCost(action, `System "${system.id}"`);
+      for (const status of action.effects ?? []) {
+        const definition = effectRecords.get(status.id);
+        if (!definition || definition.payload.system !== 'status-effect') {
+          throw new Error(
+            `System "${system.id}" action "${action.id}" references missing status effect "${status.id}".`,
+          );
+        }
+      }
+    }
+  }
+
+  for (const race of races.values()) {
+    const sourceActionIds = new Set((race.combatActions ?? []).map(({ id }) => id));
+    for (const action of race.combatActions ?? []) {
+      validateActionStatusCost(action, `Race "${race.id}"`);
+    }
+    const maskItemId = race.racialMechanics?.globalTeleport?.maskItemId;
+    if (maskItemId && !itemRecords.has(maskItemId)) {
+      throw new Error(
+        `Race "${race.id}" global teleport references missing mask item "${maskItemId}".`,
+      );
+    }
+    for (const technique of race.racialMechanics?.derivedTechniques ?? []) {
+      if (!sourceActionIds.has(technique.sourceActionId)) {
+        throw new Error(
+          `Race "${race.id}" derived technique "${technique.id}" references missing source action "${technique.sourceActionId}".`,
+        );
+      }
+      for (const nodeId of Object.values(technique.nodeUnlocksByElement).flat()) {
+        if (!nodeIds.has(nodeId)) {
+          throw new Error(
+            `Race "${race.id}" derived technique "${technique.id}" references missing node "${nodeId}".`,
+          );
+        }
+      }
+    }
+    const racialFeatureIds = new Set((race.racialMechanics?.features ?? []).map(({ id }) => id));
+    for (const transition of race.racialMechanics?.transitions ?? []) {
+      for (const { itemId } of transition.requiredItems) {
+        if (!itemRecords.has(itemId)) {
+          throw new Error(
+            `Race "${race.id}" transition "${transition.id}" references missing item "${itemId}".`,
+          );
+        }
+      }
+      for (const featureId of transition.deactivatedFeatureIds) {
+        if (!racialFeatureIds.has(featureId)) {
+          throw new Error(
+            `Race "${race.id}" transition "${transition.id}" references missing feature "${featureId}".`,
+          );
+        }
+      }
+    }
+    const restNeed = race.racialMechanics?.restNeed;
+    if (restNeed) {
+      const activity = activityRecords.get(restNeed.activityId);
+      if (!activity) {
+        throw new Error(
+          `Race "${race.id}" rest need references missing activity "${restNeed.activityId}".`,
+        );
+      }
+      if (activity.requiredRaceId !== race.id) {
+        throw new Error(`Race "${race.id}" rest activity "${activity.id}" must require that race.`);
+      }
+      for (const penalty of restNeed.penaltyEffects) {
+        const definition = effectRecords.get(penalty.id);
+        if (!definition || definition.payload.system !== 'status-effect') {
+          throw new Error(
+            `Race "${race.id}" rest need references missing status effect "${penalty.id}".`,
+          );
+        }
+      }
+    }
+    const consciousnessShutdown = race.racialMechanics?.consciousnessShutdown;
+    if (consciousnessShutdown) {
+      const activity = activityRecords.get(consciousnessShutdown.recoveryActivityId);
+      if (!activity) {
+        throw new Error(
+          `Race "${race.id}" consciousness shutdown references missing recovery activity "${consciousnessShutdown.recoveryActivityId}".`,
+        );
+      }
+      if (activity.requiredRaceId !== race.id) {
+        throw new Error(
+          `Race "${race.id}" recovery activity "${activity.id}" must require that race.`,
+        );
+      }
+      if (
+        activity.cycleDurationMs !== undefined &&
+        activity.cycleDurationMs < consciousnessShutdown.recoveryDurationMs
+      ) {
+        throw new Error(
+          `Race "${race.id}" recovery activity "${activity.id}" is shorter than the required shutdown recovery duration.`,
+        );
+      }
+    }
+  }
 
   for (const activity of activityRecords.values()) {
     if (!rewardRecords.has(activity.rewardId)) {
@@ -199,6 +334,32 @@ export function loadContentPacks(inputs: unknown[]): ContentCatalog {
       throw new Error(
         `Activity "${activity.id}" references missing expedition "${activity.expeditionId}".`,
       );
+    }
+    if (activity.requiredRaceId && !races.has(activity.requiredRaceId)) {
+      throw new Error(
+        `Activity "${activity.id}" references missing race "${activity.requiredRaceId}".`,
+      );
+    }
+    for (const languageId of [
+      ...(activity.languageRequirements?.understands ?? []),
+      ...(activity.languageRequirements?.speaks ?? []),
+    ]) {
+      if (!languages.has(languageId)) {
+        throw new Error(`Activity "${activity.id}" references missing language "${languageId}".`);
+      }
+    }
+  }
+  for (const race of races.values()) {
+    const capabilities = race.racialMechanics?.languageCapabilities;
+    for (const languageId of [
+      ...(capabilities?.understands ?? []),
+      ...(capabilities?.understandsExcept ?? []),
+      ...(capabilities?.speaksExcept ?? []),
+      ...(capabilities?.speaks ?? []),
+    ]) {
+      if (!languages.has(languageId)) {
+        throw new Error(`Race "${race.id}" references missing language "${languageId}".`);
+      }
     }
   }
   for (const enemy of enemies.values()) {
@@ -217,6 +378,20 @@ export function loadContentPacks(inputs: unknown[]): ContentCatalog {
         throw new Error(
           `Expedition "${expedition.id}" references missing enemy "${encounter.enemyId}".`,
         );
+      }
+    }
+    if (expedition.residentialAccess) {
+      if (!itemRecords.has(expedition.residentialAccess.invitationItemId)) {
+        throw new Error(
+          `Expedition "${expedition.id}" requires missing invitation item "${expedition.residentialAccess.invitationItemId}".`,
+        );
+      }
+      for (const tagId of expedition.residentialAccess.restrictedRaceTags) {
+        if (!enemyTags.has(tagId)) {
+          throw new Error(
+            `Expedition "${expedition.id}" residential access references missing race tag "${tagId}".`,
+          );
+        }
       }
     }
   }
@@ -247,14 +422,67 @@ export function loadContentPacks(inputs: unknown[]): ContentCatalog {
     }
   }
   for (const race of races.values()) {
+    for (const [alignment, consequences] of Object.entries(
+      race.racialMechanics?.moralConsequences ?? {},
+    )) {
+      for (const consequence of consequences ?? []) {
+        const definition = effectRecords.get(consequence.id);
+        if (!definition || definition.payload.system !== 'status-effect') {
+          throw new Error(
+            `Race "${race.id}" moral consequence for "${alignment}" references missing status "${consequence.id}".`,
+          );
+        }
+      }
+    }
     for (const tagId of race.combatTags ?? []) {
       if (!enemyTags.has(tagId)) {
         throw new Error(`Race "${race.id}" references missing combat tag "${tagId}".`);
       }
     }
+    for (const milestone of race.racialMechanics?.combatTagMilestones ?? []) {
+      for (const tagId of milestone.tags) {
+        if (!enemyTags.has(tagId)) {
+          throw new Error(
+            `Race "${race.id}" combat tag milestone "${milestone.id}" references missing combat tag "${tagId}".`,
+          );
+        }
+      }
+    }
+    for (const tagId of [
+      ...(race.combatTags ?? []),
+      ...(race.combatTag ? [race.combatTag.id] : []),
+    ]) {
+      const modifiers = enemyTags.get(tagId)!.modifiers;
+      for (const modifier of modifiers) {
+        if (modifier.effect.type !== 'attribute_harvest') continue;
+        const satisfyNeedId = (modifier.effect.value as Record<string, unknown>).satisfyNeedId;
+        if (
+          typeof satisfyNeedId === 'string' &&
+          !race.racialMechanics?.needs.some((need) => need.id === satisfyNeedId)
+        ) {
+          throw new Error(
+            `Race "${race.id}" combat tag "${tagId}" harvest references missing racial need "${satisfyNeedId}".`,
+          );
+        }
+      }
+    }
     for (const bonus of race.activityBonuses ?? []) {
       if (!skillRecords.has(bonus.skillId)) {
         throw new Error(`Race "${race.id}" references missing skill "${bonus.skillId}".`);
+      }
+    }
+    const racialInteractionIds = new Set(
+      [...(race.combatTags ?? []), ...(race.combatTag ? [race.combatTag.id] : [])].flatMap(
+        (tagId) => enemyTags.get(tagId)!.modifiers.map(({ interactionId }) => interactionId),
+      ),
+    );
+    for (const transition of race.racialMechanics?.transitions ?? []) {
+      for (const interactionId of transition.disabledInteractionIds) {
+        if (!racialInteractionIds.has(interactionId)) {
+          throw new Error(
+            `Race "${race.id}" transition "${transition.id}" references missing interaction "${interactionId}".`,
+          );
+        }
       }
     }
   }
@@ -270,6 +498,13 @@ export function loadContentPacks(inputs: unknown[]): ContentCatalog {
     if (activity.outputItemId && !itemRecords.has(activity.outputItemId)) {
       throw new Error(
         `Activity "${activity.id}" references missing output item "${activity.outputItemId}".`,
+      );
+    }
+  }
+  for (const expedition of expeditions.values()) {
+    if (expedition.environment.regionId && !regions.has(expedition.environment.regionId)) {
+      throw new Error(
+        `Expedition "${expedition.id}" references missing region "${expedition.environment.regionId}".`,
       );
     }
   }
@@ -357,6 +592,7 @@ export function loadContentPacks(inputs: unknown[]): ContentCatalog {
     shops,
     energies,
     systems,
+    languages,
     nodes,
     glyphs,
     sigils,
@@ -386,6 +622,7 @@ export function loadOfficialContent(additionalPacks: unknown[] = []): ContentCat
         ...shopsContent,
         ...energiesContent,
         ...systemsContent,
+        ...languagesContent,
       ],
       rules,
     },

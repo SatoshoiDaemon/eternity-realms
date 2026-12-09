@@ -14,6 +14,13 @@
         "sellPrice": 7
       },
       {
+        "itemId": "kitsune-teleport-mask",
+        "currency": "fragments",
+        "price": 100,
+        "stock": -1,
+        "sellPrice": 25
+      },
+      {
         "itemId": "mana-potion",
         "currency": "fragments",
         "price": 35,
@@ -160,6 +167,62 @@
         "currency": "fragments",
         "price": 600000,
         "stock": -1
+      },
+      {
+        "itemId": "gear:vampire-stake",
+        "currency": "fragments",
+        "price": 80,
+        "stock": -1,
+        "sellPrice": 40
+      },
+      {
+        "itemId": "gear:soul-piercer",
+        "currency": "fragments",
+        "price": 200,
+        "stock": -1,
+        "sellPrice": 100
+      },
+      {
+        "itemId": "gear:dragonborn-tiara",
+        "currency": "fragments",
+        "price": 80,
+        "stock": -1,
+        "sellPrice": 40
+      },
+      {
+        "itemId": "blood-vial",
+        "currency": "fragments",
+        "price": 20,
+        "stock": -1,
+        "sellPrice": 0
+      },
+      {
+        "itemId": "mutant-postcombat-treatment",
+        "currency": "fragments",
+        "price": 12,
+        "stock": -1,
+        "sellPrice": 0
+      },
+      {
+        "itemId": "human-meat",
+        "currency": "fragments",
+        "price": 30,
+        "stock": -1,
+        "sellPrice": 0
+      },
+      {
+        "itemId": "human-heart",
+        "currency": "fragments",
+        "price": 100,
+        "stock": -1,
+        "requiredLevel": 101
+      },
+      {
+        "itemId": "apexia-ferros-invitation",
+        "currency": "fragments",
+        "price": 50,
+        "stock": -1,
+        "sellPrice": 0
       }
     ]
   },

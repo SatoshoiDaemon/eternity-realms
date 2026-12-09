@@ -8,6 +8,7 @@
     "spawnIntervalMs": 60000,
     "deathRewardRetention": 0.25,
     "environment": {
+      "regionId": "dross",
       "type": "cavern",
       "condition": "fertile",
       "timeOfDay": "night",
@@ -71,7 +72,9 @@
     "spawnIntervalMs": 60000,
     "deathRewardRetention": 0.25,
     "environment": {
+      "regionId": "dross",
       "type": "volcanic_cavern",
+      "elements": ["fire"],
       "condition": "ashfall",
       "timeOfDay": "night",
       "hazard": "burning-ground",
@@ -109,6 +112,7 @@
     "spawnIntervalMs": 45000,
     "deathRewardRetention": 0.25,
     "environment": {
+      "regionId": "apexia",
       "type": "urban",
       "condition": "temperate",
       "hazard": "unstable-portal",
@@ -141,6 +145,12 @@
         "enemyId": "core:p4-apexia-3",
         "weight": 3,
         "count": 1
+      },
+      {
+        "id": "core:p4-apexia-quest-1-enc-kitsune-sora",
+        "enemyId": "core:p4-kitsune-sora",
+        "weight": 1,
+        "count": 1
       }
     ],
     "nodeUnlocks": ["core:effect-damage"],
@@ -151,14 +161,16 @@
     "id": "core:p4-apexia-quest-2",
     "kind": "expedition",
     "name": "Apexia: rota de risco",
-    "description": "Quest em Apexia com encontros, risco, ambiente e loot regional próprios.",
+    "description": "Rota de risco urbana em Apexia; barricadas de alho colocadas por caçadores expõem Vampiros ao Veneno.",
     "activityKind": "quest",
     "spawnIntervalMs": 45000,
     "deathRewardRetention": 0.25,
     "environment": {
+      "regionId": "apexia",
       "type": "urban",
       "condition": "temperate",
       "hazard": "unstable-portal",
+      "hazards": ["garlic"],
       "timeOfDay": "day",
       "elementOpposites": {
         "fire": ["frost", "water"],
@@ -209,6 +221,7 @@
     "spawnIntervalMs": 60000,
     "deathRewardRetention": 0.25,
     "environment": {
+      "regionId": "apexia",
       "type": "urban",
       "condition": "temperate",
       "hazard": "unstable-portal",
@@ -269,6 +282,7 @@
     "spawnIntervalMs": 90000,
     "deathRewardRetention": 0.25,
     "environment": {
+      "regionId": "apexia",
       "type": "urban",
       "condition": "temperate",
       "hazard": "unstable-portal",
@@ -324,13 +338,14 @@
     "id": "core:p4-dross-quest-1",
     "kind": "expedition",
     "name": "Dross: reconhecimento",
-    "description": "Quest em Dross com encontros, risco, ambiente e loot regional próprios.",
+    "description": "Quest em Dross por uma rota que cruza o rio contaminado; a travessia ocorre em água doce.",
     "activityKind": "quest",
     "spawnIntervalMs": 45000,
     "deathRewardRetention": 0.25,
     "environment": {
+      "regionId": "dross",
       "type": "urban",
-      "condition": "temperate",
+      "condition": "freshwater",
       "hazard": "quimtec-contamination",
       "timeOfDay": "night",
       "elementOpposites": {
@@ -376,6 +391,7 @@
     "spawnIntervalMs": 45000,
     "deathRewardRetention": 0.25,
     "environment": {
+      "regionId": "dross",
       "type": "urban",
       "condition": "temperate",
       "hazard": "quimtec-contamination",
@@ -429,6 +445,7 @@
     "spawnIntervalMs": 60000,
     "deathRewardRetention": 0.25,
     "environment": {
+      "regionId": "dross",
       "type": "urban",
       "condition": "temperate",
       "hazard": "quimtec-contamination",
@@ -489,6 +506,7 @@
     "spawnIntervalMs": 90000,
     "deathRewardRetention": 0.25,
     "environment": {
+      "regionId": "dross",
       "type": "urban",
       "condition": "temperate",
       "hazard": "quimtec-contamination",
@@ -549,6 +567,7 @@
     "spawnIntervalMs": 45000,
     "deathRewardRetention": 0.25,
     "environment": {
+      "regionId": "vaeloria",
       "type": "plains",
       "condition": "temperate",
       "hazard": "mana-ban-zone",
@@ -596,6 +615,7 @@
     "spawnIntervalMs": 45000,
     "deathRewardRetention": 0.25,
     "environment": {
+      "regionId": "vaeloria",
       "type": "plains",
       "condition": "temperate",
       "hazard": "mana-ban-zone",
@@ -649,6 +669,7 @@
     "spawnIntervalMs": 60000,
     "deathRewardRetention": 0.25,
     "environment": {
+      "regionId": "vaeloria",
       "type": "plains",
       "condition": "temperate",
       "hazard": "mana-ban-zone",
@@ -709,6 +730,7 @@
     "spawnIntervalMs": 90000,
     "deathRewardRetention": 0.25,
     "environment": {
+      "regionId": "vaeloria",
       "type": "plains",
       "condition": "temperate",
       "hazard": "mana-ban-zone",
@@ -769,6 +791,7 @@
     "spawnIntervalMs": 45000,
     "deathRewardRetention": 0.25,
     "environment": {
+      "regionId": "vrakkas",
       "type": "imperial-city",
       "condition": "continental",
       "hazard": "arena-pressure",
@@ -816,6 +839,7 @@
     "spawnIntervalMs": 45000,
     "deathRewardRetention": 0.25,
     "environment": {
+      "regionId": "vrakkas",
       "type": "imperial-city",
       "condition": "continental",
       "hazard": "arena-pressure",
@@ -869,6 +893,7 @@
     "spawnIntervalMs": 60000,
     "deathRewardRetention": 0.25,
     "environment": {
+      "regionId": "vrakkas",
       "type": "imperial-city",
       "condition": "continental",
       "hazard": "arena-pressure",
@@ -929,6 +954,7 @@
     "spawnIntervalMs": 90000,
     "deathRewardRetention": 0.25,
     "environment": {
+      "regionId": "vrakkas",
       "type": "imperial-city",
       "condition": "continental",
       "hazard": "arena-pressure",
@@ -989,6 +1015,7 @@
     "spawnIntervalMs": 45000,
     "deathRewardRetention": 0.25,
     "environment": {
+      "regionId": "kryos",
       "type": "tundra",
       "condition": "eternal-winter",
       "hazard": "blizzard",
@@ -1036,6 +1063,7 @@
     "spawnIntervalMs": 45000,
     "deathRewardRetention": 0.25,
     "environment": {
+      "regionId": "kryos",
       "type": "tundra",
       "condition": "eternal-winter",
       "hazard": "blizzard",
@@ -1089,6 +1117,7 @@
     "spawnIntervalMs": 60000,
     "deathRewardRetention": 0.25,
     "environment": {
+      "regionId": "kryos",
       "type": "tundra",
       "condition": "eternal-winter",
       "hazard": "blizzard",
@@ -1149,6 +1178,7 @@
     "spawnIntervalMs": 90000,
     "deathRewardRetention": 0.25,
     "environment": {
+      "regionId": "kryos",
       "type": "tundra",
       "condition": "eternal-winter",
       "hazard": "blizzard",
@@ -1209,6 +1239,7 @@
     "spawnIntervalMs": 45000,
     "deathRewardRetention": 0.25,
     "environment": {
+      "regionId": "riptide",
       "type": "island",
       "condition": "tropical",
       "hazard": "storm-tide",
@@ -1256,6 +1287,7 @@
     "spawnIntervalMs": 45000,
     "deathRewardRetention": 0.25,
     "environment": {
+      "regionId": "riptide",
       "type": "island",
       "condition": "tropical",
       "hazard": "storm-tide",
@@ -1304,13 +1336,15 @@
     "id": "core:p4-riptide-dungeon-3",
     "kind": "expedition",
     "name": "Riptide: masmorra regional",
-    "description": "Dungeon em Riptide com encontros, risco, ambiente e loot regional próprios.",
+    "description": "Dungeon submersa nos naufrágios de Riptide; os combates ocorrem debaixo d'água.",
     "activityKind": "dungeon",
     "spawnIntervalMs": 60000,
     "deathRewardRetention": 0.25,
     "environment": {
+      "regionId": "riptide",
       "type": "island",
-      "condition": "tropical",
+      "elements": ["water"],
+      "condition": "underwater",
       "hazard": "storm-tide",
       "timeOfDay": "day",
       "elementOpposites": {
@@ -1369,6 +1403,7 @@
     "spawnIntervalMs": 90000,
     "deathRewardRetention": 0.25,
     "environment": {
+      "regionId": "riptide",
       "type": "island",
       "condition": "tropical",
       "hazard": "storm-tide",
@@ -1429,9 +1464,12 @@
     "spawnIntervalMs": 45000,
     "deathRewardRetention": 0.25,
     "environment": {
+      "regionId": "caelum",
       "type": "mountain",
+      "elements": ["air"],
       "condition": "alpine",
       "hazard": "time-distortion",
+      "actionIntervalMultiplier": 2,
       "timeOfDay": "day",
       "elementOpposites": {
         "fire": ["frost", "water"],
@@ -1476,9 +1514,12 @@
     "spawnIntervalMs": 45000,
     "deathRewardRetention": 0.25,
     "environment": {
+      "regionId": "caelum",
+      "elements": ["air"],
       "type": "mountain",
       "condition": "alpine",
       "hazard": "time-distortion",
+      "actionIntervalMultiplier": 2,
       "timeOfDay": "day",
       "elementOpposites": {
         "fire": ["frost", "water"],
@@ -1529,9 +1570,12 @@
     "spawnIntervalMs": 60000,
     "deathRewardRetention": 0.25,
     "environment": {
+      "regionId": "caelum",
+      "elements": ["air"],
       "type": "mountain",
       "condition": "alpine",
       "hazard": "time-distortion",
+      "actionIntervalMultiplier": 2,
       "timeOfDay": "day",
       "elementOpposites": {
         "fire": ["frost", "water"],
@@ -1589,9 +1633,12 @@
     "spawnIntervalMs": 90000,
     "deathRewardRetention": 0.25,
     "environment": {
+      "regionId": "caelum",
+      "elements": ["air"],
       "type": "mountain",
       "condition": "alpine",
       "hazard": "time-distortion",
+      "actionIntervalMultiplier": 2,
       "timeOfDay": "day",
       "elementOpposites": {
         "fire": ["frost", "water"],
@@ -1649,6 +1696,7 @@
     "spawnIntervalMs": 45000,
     "deathRewardRetention": 0.25,
     "environment": {
+      "regionId": "mourland",
       "type": "island",
       "condition": "black-mist",
       "hazard": "black-mist",
@@ -1696,6 +1744,7 @@
     "spawnIntervalMs": 45000,
     "deathRewardRetention": 0.25,
     "environment": {
+      "regionId": "mourland",
       "type": "island",
       "condition": "black-mist",
       "hazard": "black-mist",
@@ -1749,6 +1798,7 @@
     "spawnIntervalMs": 60000,
     "deathRewardRetention": 0.25,
     "environment": {
+      "regionId": "mourland",
       "type": "island",
       "condition": "black-mist",
       "hazard": "black-mist",
@@ -1809,6 +1859,7 @@
     "spawnIntervalMs": 90000,
     "deathRewardRetention": 0.25,
     "environment": {
+      "regionId": "mourland",
       "type": "island",
       "condition": "black-mist",
       "hazard": "black-mist",
@@ -1869,7 +1920,9 @@
     "spawnIntervalMs": 45000,
     "deathRewardRetention": 0.25,
     "environment": {
+      "regionId": "xochitlan",
       "type": "enclosed-valley",
+      "elements": ["earth"],
       "condition": "varied",
       "hazard": "mystic-barrier",
       "timeOfDay": "day",
@@ -1916,6 +1969,8 @@
     "spawnIntervalMs": 45000,
     "deathRewardRetention": 0.25,
     "environment": {
+      "regionId": "xochitlan",
+      "elements": ["earth"],
       "type": "enclosed-valley",
       "condition": "varied",
       "hazard": "mystic-barrier",
@@ -1964,14 +2019,17 @@
     "id": "core:p4-xochitlan-dungeon-3",
     "kind": "expedition",
     "name": "Xochitlan: masmorra regional",
-    "description": "Dungeon em Xochitlan com encontros, risco, ambiente e loot regional próprios.",
+    "description": "Masmorra do Guardião do Templo em Xochitlan, onde símbolos sagrados atordoam Vampiros expostos.",
     "activityKind": "dungeon",
     "spawnIntervalMs": 60000,
     "deathRewardRetention": 0.25,
     "environment": {
+      "regionId": "xochitlan",
+      "elements": ["earth"],
       "type": "enclosed-valley",
       "condition": "varied",
       "hazard": "mystic-barrier",
+      "hazards": ["sacred-symbol"],
       "timeOfDay": "day",
       "elementOpposites": {
         "fire": ["frost", "water"],
@@ -2029,6 +2087,8 @@
     "spawnIntervalMs": 90000,
     "deathRewardRetention": 0.25,
     "environment": {
+      "regionId": "xochitlan",
+      "elements": ["earth"],
       "type": "enclosed-valley",
       "condition": "varied",
       "hazard": "mystic-barrier",
@@ -2079,5 +2139,36 @@
     "nodeUnlocks": ["core:effect-damage", "core:effect-heal"],
     "requiredLevel": 24,
     "source": "Adaptação jogável de geografia canônica; encontros e níveis são conteúdo novo."
+  },
+  {
+    "id": "core:p4-apexia-residence-1",
+    "kind": "expedition",
+    "name": "Solar do Clã Ferros",
+    "description": "Combate contra dois Cães Hextech durante uma recepção noturna no solar, nos arredores do Distrito Hextech.",
+    "activityKind": "quest",
+    "spawnIntervalMs": 45000,
+    "deathRewardRetention": 0.25,
+    "environment": {
+      "regionId": "apexia",
+      "type": "estate",
+      "condition": "night-reception",
+      "timeOfDay": "night",
+      "hazard": "residential-entry"
+    },
+    "residentialAccess": {
+      "residenceId": "apexia:ferros-estate",
+      "restrictedRaceTags": ["base:vampiric"],
+      "invitationItemId": "apexia-ferros-invitation"
+    },
+    "encounters": [
+      {
+        "id": "ferros-hextech-dogs",
+        "enemyId": "core:p4-apexia-2",
+        "weight": 1,
+        "count": 2
+      }
+    ],
+    "requiredLevel": 1,
+    "source": "Adaptação jogável da Azaração vampírica: entrada residencial requer convite para tags declaradas; o solar é local novo em Apexia."
   }
 ]

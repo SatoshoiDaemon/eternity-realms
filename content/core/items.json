@@ -11,7 +11,8 @@
     "kind": "item",
     "name": "Erva silvestre",
     "description": "Uma erva comum reunida durante a coleta.",
-    "stackable": true
+    "stackable": true,
+    "properties": ["organic"]
   },
   {
     "id": "material-silver",
@@ -39,7 +40,7 @@
     "name": "Ferro",
     "description": "Material estrutural que fornece uma base robusta para armas e armaduras.",
     "stackable": true,
-    "properties": ["iron"],
+    "properties": ["iron", "heavy"],
     "materialProfile": {
       "properties": ["iron"],
       "weaponProperties": ["iron"],
@@ -228,16 +229,17 @@
     "id": "gear:iron-maul",
     "kind": "item",
     "name": "Malho de ferro",
-    "description": "Arma pesada de esmagamento eficaz contra corpos minerais e construtos.",
+    "description": "Arma pesada de força massiva, eficaz contra corpos minerais e construtos.",
     "stackable": false,
     "slot": "primary",
-    "properties": ["iron"],
+    "properties": ["iron", "mass-strength"],
+    "equipmentProperties": ["corporeal-weapon"],
     "combat": {
       "damage": {
         "amount": 25,
         "channel": "physical",
         "subtype": "crushing",
-        "properties": ["iron"],
+        "properties": ["iron", "heavy", "mass-strength"],
         "origin": {
           "kind": "weapon",
           "id": "gear:iron-maul"
@@ -249,16 +251,17 @@
     "id": "gear:silver-sabre",
     "kind": "item",
     "name": "Sabre de prata",
-    "description": "Lâmina de corte com propriedade de prata para atingir criaturas amaldiçoadas.",
+    "description": "Sabre fino de corte com propriedade de prata para atingir criaturas amaldiçoadas.",
     "stackable": false,
     "slot": "primary",
-    "properties": ["silver"],
+    "properties": ["silver", "fine-weapon"],
+    "equipmentProperties": ["corporeal-weapon"],
     "combat": {
       "damage": {
         "amount": 18,
         "channel": "physical",
         "subtype": "cutting",
-        "properties": ["silver"],
+        "properties": ["silver", "fine-weapon"],
         "origin": {
           "kind": "weapon",
           "id": "gear:silver-sabre"
@@ -274,6 +277,7 @@
     "stackable": false,
     "slot": "primary",
     "properties": ["lightweight", "piercing"],
+    "equipmentProperties": ["corporeal-weapon"],
     "combat": {
       "damage": {
         "amount": 20,
@@ -296,6 +300,7 @@
     "stackable": false,
     "slot": "primary",
     "properties": ["armor-penetrating", "adamantite"],
+    "equipmentProperties": ["corporeal-weapon"],
     "combat": {
       "damage": {
         "amount": 22,
@@ -317,6 +322,7 @@
     "stackable": false,
     "slot": "primary",
     "properties": ["holy", "anchoring"],
+    "equipmentProperties": ["corporeal-weapon"],
     "combat": {
       "damage": {
         "amount": 16,
@@ -338,7 +344,8 @@
     "description": "Peitoral que absorve impactos físicos.",
     "stackable": false,
     "slot": "chest",
-    "properties": ["impact-absorbing"],
+    "properties": ["impact-absorbing", "metallic-armor"],
+    "equipmentProperties": ["corporeal-armor"],
     "combat": {
       "mitigation": {
         "physical": 0.2,
@@ -353,13 +360,24 @@
     "description": "Peitoral reforçado que reduz dano físico.",
     "stackable": false,
     "slot": "chest",
-    "properties": ["reinforced"],
+    "properties": ["reinforced", "metallic-armor"],
+    "equipmentProperties": ["corporeal-armor"],
     "combat": {
       "mitigation": {
         "physical": 0.1,
         "magical": 0
       }
     }
+  },
+  {
+    "id": "gear:iron-shield",
+    "kind": "item",
+    "name": "Escudo de ferro",
+    "description": "Escudo corpóreo forjado para proteger o portador; sua propriedade de equipamento ativa a Proteção da Arma de Dúrrin.",
+    "stackable": false,
+    "slot": "secondary",
+    "properties": ["reinforced", "metallic-armor"],
+    "equipmentProperties": ["corporeal-shield"]
   },
   {
     "id": "gear:gold-conductor",
@@ -369,6 +387,7 @@
     "stackable": false,
     "slot": "primary",
     "properties": ["gold", "conductive"],
+    "equipmentProperties": ["corporeal-weapon"],
     "combat": {
       "damage": {
         "amount": 15,
@@ -390,6 +409,7 @@
     "stackable": false,
     "slot": "primary",
     "properties": ["orichalcum", "arcane-conduit"],
+    "equipmentProperties": ["corporeal-weapon"],
     "combat": {
       "damage": {
         "amount": 22,
@@ -415,6 +435,7 @@
     "stackable": false,
     "slot": "primary",
     "properties": ["unobtanio", "anchoring"],
+    "equipmentProperties": ["corporeal-weapon"],
     "combat": {
       "damage": {
         "amount": 16,
@@ -436,6 +457,7 @@
     "stackable": false,
     "slot": "primary",
     "properties": ["dilthio", "energy-conductive"],
+    "equipmentProperties": ["corporeal-weapon"],
     "combat": {
       "damage": {
         "amount": 14,
@@ -464,6 +486,7 @@
     "stackable": false,
     "slot": "chest",
     "properties": ["chlorophyte", "regenerative", "lightweight"],
+    "equipmentProperties": ["corporeal-armor"],
     "combat": {
       "mitigation": {
         "physical": 0.08,
@@ -588,6 +611,7 @@
     "name": "Madeira de carvalho",
     "description": "Madeira de carvalho: recurso e insumo de atividades e receitas da adaptação de jogo.",
     "stackable": true,
+    "properties": ["organic"],
     "source": "Adaptação jogável v1.0"
   },
   {
@@ -596,6 +620,7 @@
     "name": "Madeira gélida",
     "description": "Madeira gélida: recurso e insumo de atividades e receitas da adaptação de jogo.",
     "stackable": true,
+    "properties": ["organic"],
     "source": "Adaptação jogável v1.0"
   },
   {
@@ -604,6 +629,7 @@
     "name": "Madeira à deriva",
     "description": "Madeira à deriva: recurso e insumo de atividades e receitas da adaptação de jogo.",
     "stackable": true,
+    "properties": ["organic"],
     "source": "Adaptação jogável v1.0"
   },
   {
@@ -612,6 +638,7 @@
     "name": "Madeira cristalina",
     "description": "Madeira cristalina: recurso e insumo de atividades e receitas da adaptação de jogo.",
     "stackable": true,
+    "properties": ["organic"],
     "source": "Adaptação jogável v1.0"
   },
   {
@@ -620,6 +647,7 @@
     "name": "Trigo",
     "description": "Trigo: recurso e insumo de atividades e receitas da adaptação de jogo.",
     "stackable": true,
+    "properties": ["organic"],
     "source": "Adaptação jogável v1.0"
   },
   {
@@ -628,6 +656,7 @@
     "name": "Fruta-lua",
     "description": "Fruta-lua: recurso e insumo de atividades e receitas da adaptação de jogo.",
     "stackable": true,
+    "properties": ["organic"],
     "source": "Adaptação jogável v1.0"
   },
   {
@@ -636,6 +665,7 @@
     "name": "Raiz-salina",
     "description": "Raiz-salina: recurso e insumo de atividades e receitas da adaptação de jogo.",
     "stackable": true,
+    "properties": ["organic"],
     "source": "Adaptação jogável v1.0"
   },
   {
@@ -644,6 +674,7 @@
     "name": "Peixe-azul",
     "description": "Peixe-azul: recurso e insumo de atividades e receitas da adaptação de jogo.",
     "stackable": true,
+    "properties": ["organic"],
     "source": "Adaptação jogável v1.0"
   },
   {
@@ -652,6 +683,7 @@
     "name": "Peixe Jaula",
     "description": "Peixe Jaula: recurso e insumo de atividades e receitas da adaptação de jogo.",
     "stackable": true,
+    "properties": ["organic"],
     "source": "Adaptação jogável v1.0"
   },
   {
@@ -660,6 +692,7 @@
     "name": "Enguia-tempestade",
     "description": "Enguia-tempestade: recurso e insumo de atividades e receitas da adaptação de jogo.",
     "stackable": true,
+    "properties": ["organic"],
     "source": "Adaptação jogável v1.0"
   },
   {
@@ -668,6 +701,7 @@
     "name": "Peixe abissal",
     "description": "Peixe abissal: recurso e insumo de atividades e receitas da adaptação de jogo.",
     "stackable": true,
+    "properties": ["organic"],
     "source": "Adaptação jogável v1.0"
   },
   {
@@ -676,6 +710,7 @@
     "name": "Carpa fluvial",
     "description": "Carpa fluvial: recurso e insumo de atividades e receitas da adaptação de jogo.",
     "stackable": true,
+    "properties": ["organic"],
     "source": "Adaptação jogável v1.0"
   },
   {
@@ -684,6 +719,7 @@
     "name": "Erva medicinal",
     "description": "Erva medicinal: recurso e insumo de atividades e receitas da adaptação de jogo.",
     "stackable": true,
+    "properties": ["organic"],
     "source": "Adaptação jogável v1.0"
   },
   {
@@ -692,6 +728,7 @@
     "name": "Flor de geada",
     "description": "Flor de geada: recurso e insumo de atividades e receitas da adaptação de jogo.",
     "stackable": true,
+    "properties": ["organic"],
     "source": "Adaptação jogável v1.0"
   },
   {
@@ -700,6 +737,7 @@
     "name": "Cogumelo de Dross",
     "description": "Cogumelo de Dross: recurso e insumo de atividades e receitas da adaptação de jogo.",
     "stackable": true,
+    "properties": ["organic"],
     "source": "Adaptação jogável v1.0"
   },
   {
@@ -708,6 +746,7 @@
     "name": "Folha de brasa",
     "description": "Folha de brasa: recurso e insumo de atividades e receitas da adaptação de jogo.",
     "stackable": true,
+    "properties": ["organic"],
     "source": "Adaptação jogável v1.0"
   },
   {
@@ -716,6 +755,7 @@
     "name": "Couro de fera",
     "description": "Couro de fera: recurso e insumo de atividades e receitas da adaptação de jogo.",
     "stackable": true,
+    "properties": ["organic"],
     "source": "Adaptação jogável v1.0"
   },
   {
@@ -724,6 +764,7 @@
     "name": "Saco de veneno",
     "description": "Saco de veneno: recurso e insumo de atividades e receitas da adaptação de jogo.",
     "stackable": true,
+    "properties": ["organic"],
     "source": "Adaptação jogável v1.0"
   },
   {
@@ -740,6 +781,7 @@
     "name": "Escama dracônica",
     "description": "Escama dracônica: recurso e insumo de atividades e receitas da adaptação de jogo.",
     "stackable": true,
+    "properties": ["organic"],
     "source": "Adaptação jogável v1.0"
   },
   {
@@ -759,6 +801,40 @@
     "source": "Adaptação jogável v1.0"
   },
   {
+    "id": "blood-vial",
+    "kind": "item",
+    "name": "Frasco de sangue",
+    "description": "Ração de sangue para Vampiros. Alimenta a necessidade racial e reativa os poderes perdidos pela fome.",
+    "stackable": true,
+    "source": "Adaptação jogável da necessidade de sangue vampírica (Fase 4.1)",
+    "consumable": {
+      "effect": "satisfy-racial-need",
+      "needId": "blood"
+    }
+  },
+  {
+    "id": "human-meat",
+    "kind": "item",
+    "name": "Carne humana",
+    "description": "Alimento da necessidade fisiológica dos Onis. Satisfaz Coerção Infinita e remove Feridas Dolorosas causadas pela fome.",
+    "stackable": true,
+    "properties": ["organic"],
+    "source": "Adaptação jogável da necessidade de carne humana dos Onis (Fase 4.1)",
+    "consumable": {
+      "effect": "satisfy-racial-need",
+      "needId": "human-flesh"
+    }
+  },
+  {
+    "id": "human-heart",
+    "kind": "item",
+    "name": "Coração humano",
+    "description": "Um órgão humano saudável, necessário para o transplante racial que o Boneco pode realizar após o nível 100.",
+    "stackable": true,
+    "properties": ["human-organ", "transplant-material"],
+    "source": "Adaptação jogável Fase 4.1; adquirido na Loja de Fragmentos por valor inicial configurável."
+  },
+  {
     "id": "healing-potion",
     "kind": "item",
     "name": "Poção de cura",
@@ -768,6 +844,18 @@
     "consumable": {
       "effect": "heal",
       "amount": 50
+    }
+  },
+  {
+    "id": "mutant-postcombat-treatment",
+    "kind": "item",
+    "name": "Antídoto Hemático",
+    "description": "Tratamento pós-combate para Sangue Maldito: remove Veneno e Sangramento persistentes.",
+    "stackable": true,
+    "source": "Adaptação jogável da ficha canônica do Mutante (Fase 4.1)",
+    "consumable": {
+      "effect": "remove-statuses",
+      "statusIds": ["core:poison", "core:bleeding"]
     }
   },
   {
@@ -802,6 +890,7 @@
     "name": "Ensopado nutritivo",
     "description": "Ensopado nutritivo: recurso e insumo de atividades e receitas da adaptação de jogo.",
     "stackable": true,
+    "properties": ["organic"],
     "source": "Adaptação jogável v1.0"
   },
   {
@@ -810,6 +899,7 @@
     "name": "Peixe defumado",
     "description": "Peixe defumado: recurso e insumo de atividades e receitas da adaptação de jogo.",
     "stackable": true,
+    "properties": ["organic"],
     "source": "Adaptação jogável v1.0"
   },
   {
@@ -836,7 +926,7 @@
     "stackable": false,
     "source": "Adaptação jogável v1.0",
     "slot": "accessory",
-    "properties": ["silver"]
+    "properties": ["silver", "metallic-armor"]
   },
   {
     "id": "rune-token",
@@ -854,6 +944,7 @@
     "stackable": false,
     "slot": "primary",
     "properties": ["iron"],
+    "equipmentProperties": ["corporeal-weapon"],
     "combat": {
       "damage": {
         "amount": 36,
@@ -874,7 +965,8 @@
     "description": "Armadura de minério de ferro com as propriedades defensivas de material-iron.",
     "stackable": false,
     "slot": "chest",
-    "properties": ["iron", "reinforced"],
+    "properties": ["iron", "reinforced", "metallic-armor"],
+    "equipmentProperties": ["corporeal-armor"],
     "combat": {
       "mitigation": {
         "physical": 0.27,
@@ -890,6 +982,7 @@
     "stackable": false,
     "slot": "primary",
     "properties": ["silver"],
+    "equipmentProperties": ["corporeal-weapon"],
     "combat": {
       "damage": {
         "amount": 40,
@@ -910,7 +1003,8 @@
     "description": "Armadura de minério de prata com as propriedades defensivas de material-silver.",
     "stackable": false,
     "slot": "chest",
-    "properties": ["silver", "silver-inlaid"],
+    "properties": ["silver", "silver-inlaid", "metallic-armor"],
+    "equipmentProperties": ["corporeal-armor"],
     "combat": {
       "mitigation": {
         "physical": 0.31,
@@ -926,6 +1020,7 @@
     "stackable": false,
     "slot": "primary",
     "properties": ["gold", "conductive"],
+    "equipmentProperties": ["corporeal-weapon"],
     "combat": {
       "damage": {
         "amount": 44,
@@ -946,7 +1041,8 @@
     "description": "Armadura de minério de ouro com as propriedades defensivas de material-gold.",
     "stackable": false,
     "slot": "chest",
-    "properties": ["gold", "conductive"],
+    "properties": ["gold", "conductive", "metallic-armor"],
+    "equipmentProperties": ["corporeal-armor"],
     "combat": {
       "mitigation": {
         "physical": 0.35,
@@ -962,6 +1058,7 @@
     "stackable": false,
     "slot": "primary",
     "properties": ["orichalcum", "arcane-conduit"],
+    "equipmentProperties": ["corporeal-weapon"],
     "combat": {
       "damage": {
         "amount": 48,
@@ -982,7 +1079,8 @@
     "description": "Armadura de veio de oricalco com as propriedades defensivas de material-orichalcum.",
     "stackable": false,
     "slot": "chest",
-    "properties": ["orichalcum", "arcane-conduit"],
+    "properties": ["orichalcum", "arcane-conduit", "metallic-armor"],
+    "equipmentProperties": ["corporeal-armor"],
     "combat": {
       "mitigation": {
         "physical": 0.39,
@@ -998,6 +1096,7 @@
     "stackable": false,
     "slot": "primary",
     "properties": ["adamantite", "armor-penetrating"],
+    "equipmentProperties": ["corporeal-weapon"],
     "combat": {
       "damage": {
         "amount": 52,
@@ -1018,7 +1117,8 @@
     "description": "Armadura de nódulo de adamantita com as propriedades defensivas de material-adamantite.",
     "stackable": false,
     "slot": "chest",
-    "properties": ["adamantite", "reinforced"],
+    "properties": ["adamantite", "reinforced", "metallic-armor"],
+    "equipmentProperties": ["corporeal-armor"],
     "combat": {
       "mitigation": {
         "physical": 0.43,
@@ -1034,6 +1134,7 @@
     "stackable": false,
     "slot": "primary",
     "properties": ["mithril", "lightweight"],
+    "equipmentProperties": ["corporeal-weapon"],
     "combat": {
       "damage": {
         "amount": 56,
@@ -1054,7 +1155,8 @@
     "description": "Armadura de veio de mithril com as propriedades defensivas de material-mithril.",
     "stackable": false,
     "slot": "chest",
-    "properties": ["mithril", "lightweight"],
+    "properties": ["mithril", "lightweight", "metallic-armor"],
+    "equipmentProperties": ["corporeal-armor"],
     "combat": {
       "mitigation": {
         "physical": 0.47,
@@ -1070,6 +1172,7 @@
     "stackable": false,
     "slot": "primary",
     "properties": ["unobtanio", "anchoring"],
+    "equipmentProperties": ["corporeal-weapon"],
     "combat": {
       "damage": {
         "amount": 60,
@@ -1090,7 +1193,8 @@
     "description": "Armadura de fragmento de unobtanio com as propriedades defensivas de material-unobtanio.",
     "stackable": false,
     "slot": "chest",
-    "properties": ["unobtanio", "anchoring"],
+    "properties": ["unobtanio", "anchoring", "metallic-armor"],
+    "equipmentProperties": ["corporeal-armor"],
     "combat": {
       "mitigation": {
         "physical": 0.51,
@@ -1106,6 +1210,7 @@
     "stackable": false,
     "slot": "primary",
     "properties": ["vibranium", "impact-absorbing"],
+    "equipmentProperties": ["corporeal-weapon"],
     "combat": {
       "damage": {
         "amount": 64,
@@ -1126,7 +1231,8 @@
     "description": "Armadura de veio de vibranio com as propriedades defensivas de material-vibranium.",
     "stackable": false,
     "slot": "chest",
-    "properties": ["vibranium", "impact-absorbing"],
+    "properties": ["vibranium", "impact-absorbing", "metallic-armor"],
+    "equipmentProperties": ["corporeal-armor"],
     "combat": {
       "mitigation": {
         "physical": 0.55,
@@ -1142,6 +1248,7 @@
     "stackable": false,
     "slot": "primary",
     "properties": ["dilthio", "energy-conductive"],
+    "equipmentProperties": ["corporeal-weapon"],
     "combat": {
       "damage": {
         "amount": 68,
@@ -1162,7 +1269,8 @@
     "description": "Armadura de cristal de dilthio com as propriedades defensivas de material-dilthio.",
     "stackable": false,
     "slot": "chest",
-    "properties": ["dilthio", "energy-conductive"],
+    "properties": ["dilthio", "energy-conductive", "metallic-armor"],
+    "equipmentProperties": ["corporeal-armor"],
     "combat": {
       "mitigation": {
         "physical": 0.5900000000000001,
@@ -1178,6 +1286,7 @@
     "stackable": false,
     "slot": "primary",
     "properties": ["chlorophyte", "regenerative"],
+    "equipmentProperties": ["corporeal-weapon"],
     "combat": {
       "damage": {
         "amount": 72,
@@ -1199,6 +1308,7 @@
     "stackable": false,
     "slot": "chest",
     "properties": ["chlorophyte", "regenerative"],
+    "equipmentProperties": ["corporeal-armor"],
     "combat": {
       "mitigation": {
         "physical": 0.63,
@@ -1214,6 +1324,7 @@
     "stackable": false,
     "slot": "primary",
     "properties": ["sacrite", "holy", "anchoring"],
+    "equipmentProperties": ["corporeal-weapon"],
     "combat": {
       "damage": {
         "amount": 76,
@@ -1234,7 +1345,8 @@
     "description": "Armadura de nódulo de sacrito com as propriedades defensivas de material-sacrite.",
     "stackable": false,
     "slot": "chest",
-    "properties": ["sacrite", "holy", "anchoring"],
+    "properties": ["sacrite", "holy", "anchoring", "metallic-armor"],
+    "equipmentProperties": ["corporeal-armor"],
     "combat": {
       "mitigation": {
         "physical": 0.67,
@@ -1469,5 +1581,94 @@
     "stackable": true,
     "implantId": "implant-20",
     "rank": "special"
+  },
+  {
+    "id": "gear:vampire-stake",
+    "kind": "item",
+    "name": "Estaca de coração",
+    "description": "Arma perfurante simples. Um golpe declarado com stake-to-heart é super efetivo contra Vampiros.",
+    "stackable": false,
+    "slot": "primary",
+    "properties": ["wooden", "stake"],
+    "equipmentProperties": ["corporeal-weapon"],
+    "combat": {
+      "damage": {
+        "amount": 10,
+        "channel": "physical",
+        "subtype": "piercing",
+        "properties": ["stake-to-heart"],
+        "origin": {
+          "kind": "weapon",
+          "id": "gear:vampire-stake"
+        }
+      }
+    },
+    "source": "Adaptação jogável Fase 4.1"
+  },
+  {
+    "id": "gear:soul-piercer",
+    "kind": "item",
+    "name": "Lâmina anímica",
+    "description": "Arma perfurante que atinge a alma. A propriedade soul-strike aplica a Ruptura racial documentada em Vampiros.",
+    "stackable": false,
+    "slot": "primary",
+    "properties": ["soul-strike"],
+    "equipmentProperties": ["corporeal-weapon"],
+    "combat": {
+      "damage": {
+        "amount": 20,
+        "channel": "physical",
+        "subtype": "piercing",
+        "properties": ["soul-strike"],
+        "origin": {
+          "kind": "weapon",
+          "id": "gear:soul-piercer"
+        }
+      }
+    },
+    "source": "Adaptação jogável Fase 4.1"
+  },
+  {
+    "id": "gear:dragonborn-tiara",
+    "kind": "item",
+    "name": "Tiara Dracônica",
+    "description": "Quando equipada por Dragonborn, sela a Fúria: bloqueia formas que a consomem e remove o status ao fim de cada turno próprio.",
+    "stackable": false,
+    "slot": "head",
+    "properties": ["dragonborn-tiara"],
+    "equipmentProperties": ["dragonborn-tiara", "corporeal-armor"],
+    "source": "Adaptação jogável da desvantagem Tiara do Dragonborn; preço e ativação ao equipar são iniciais configuráveis."
+  },
+  {
+    "id": "apexia-ferros-invitation",
+    "kind": "item",
+    "name": "Convite ao Solar do Clã Ferros",
+    "description": "Carta selada de hospitalidade. Porte este convite no inventário para entrar no Solar do Clã Ferros como Vampiro.",
+    "stackable": false,
+    "properties": ["residence-invitation:apexia:ferros-estate"],
+    "source": "Adaptação jogável da Azaração vampírica; o preço inicial e o ponto de venda não são especificados no cânone."
+  },
+  {
+    "id": "kitsune-teleport-mask",
+    "kind": "item",
+    "name": "Máscara de teleporte Kitsune",
+    "description": "Uma máscara preparada para marcar um destino global. Ao colocá-la em uma região, uma Kitsune de nível 200 ou superior pode teleportar seu grupo para lá; um combate no destino consome a máscara e bloqueia esse destino por dois dias.",
+    "stackable": true,
+    "source": "Adaptação jogável Fase 4.1; preço inicial configurável em Fragmentos."
+  },
+  {
+    "id": "yordle-purple-food",
+    "kind": "item",
+    "name": "Comida roxa do Bandobosque",
+    "description": "Alimento mágico encontrado no Bandobosque. Ao consumir, concede Benção 1/1 até o fim do dia UTC.",
+    "stackable": true,
+    "properties": ["yordle-purple-food"],
+    "consumable": {
+      "effect": "grant-status",
+      "statusId": "core:blessing",
+      "potency": 1,
+      "duration": "until-day-end"
+    },
+    "source": "Notion: Eternity Realms — Sistemas originais do RP; adaptação de duração diária alinhada ao relógio de jogo UTC."
   }
 ]

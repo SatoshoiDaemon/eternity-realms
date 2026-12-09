@@ -741,6 +741,7 @@
     "name": "Furto de bolsos",
     "description": "Escolha esta operação em Dross; cada sessão conclui um ciclo e entrega recursos e experiência da skill.",
     "category": "social",
+    "moralAlignment": "evil",
     "rewardId": "reward:lift-purse",
     "regionId": "dross",
     "skillId": "theft-skill",
@@ -1167,7 +1168,7 @@
     "id": "meditate-aura",
     "kind": "activity",
     "name": "Meditação e cultivo de Aura",
-    "description": "Cultivo de Aura e Chi; cada sessão concluída aumenta Chi e experiência de cultivo.",
+    "description": "Meditar 30 minutos concede 5 Chi (10 por hora) e experiência de cultivo.",
     "category": "development",
     "rewardId": "reward:meditate-aura",
     "skillId": "aura-training",
@@ -1179,7 +1180,7 @@
     "source": "Adaptação de treino do RP para sessões offline; cadência de sessão é adaptação, não regra canônica.",
     "trainingEffect": {
       "attributeId": "energy:chi",
-      "amount": 1
+      "amount": 5
     }
   },
   {
@@ -1491,12 +1492,13 @@
     "id": "expedition:riptide:dungeon:3",
     "kind": "activity",
     "name": "Riptide: masmorra regional",
-    "description": "Explorar Riptide: dungeon de nível recomendado 12.",
+    "description": "Explorar Riptide: dungeon de nível recomendado 12; exige respiração subaquática.",
     "category": "expedition",
     "rewardId": "reward:expedition:riptide:dungeon:3",
     "expeditionId": "core:p4-riptide-dungeon-3",
     "regionId": "riptide",
     "requiredLevel": 12,
+    "traversalRequirements": { "allOf": ["underwater-breathing"] },
     "cycleDurationMs": 1800000,
     "source": "Adaptação jogável v1.0"
   },
@@ -1530,27 +1532,46 @@
     "id": "expedition:caelum:quest:2",
     "kind": "activity",
     "name": "Caelum: rota de risco",
-    "description": "Explorar Caelum: quest de nível recomendado 17.",
+    "description": "Subir pela Escadaria das Nuvens e atravessar a rota vertical. Exige voo ou caminhada em paredes; nível recomendado 17.",
     "category": "expedition",
     "rewardId": "reward:expedition:caelum:quest:2",
     "expeditionId": "core:p4-caelum-quest-2",
     "regionId": "caelum",
     "requiredLevel": 17,
+    "traversalRequirements": { "anyOf": ["flight", "wall-walking"] },
     "cycleDurationMs": 1800000,
-    "source": "Adaptação jogável v1.0"
+    "source": "Adaptação jogável v1.0",
+    "adaptationNotes": "A Escadaria das Nuvens testa a mobilidade de voo ou caminhada em paredes. A Restrição Celestial concede a segunda capacidade; Fantasmas, Fadas e Yordles voadores também podem atravessá-la."
+  },
+  {
+    "id": "expedition:caelum:quest:2:solid-passage",
+    "kind": "activity",
+    "name": "Caelum: passagem espectral",
+    "description": "Atravesse o portão de pedra selado da Escadaria das Nuvens. Exige atravessar sólidos; nível recomendado 17.",
+    "category": "expedition",
+    "rewardId": "reward:expedition:caelum:quest:2",
+    "expeditionId": "core:p4-caelum-quest-2",
+    "regionId": "caelum",
+    "requiredLevel": 17,
+    "traversalRequirements": { "allOf": ["solid-traversal"] },
+    "cycleDurationMs": 1800000,
+    "source": "Adaptação jogável v1.0",
+    "adaptationNotes": "O Fantasma atravessa o portão e entra na expedição existente pelo caminho selado; usa os mesmos encontros e recompensas da rota de risco e continua sujeito ao nível e ao acesso de Caelum."
   },
   {
     "id": "expedition:caelum:dungeon:3",
     "kind": "activity",
     "name": "Caelum: masmorra regional",
-    "description": "Explorar Caelum: dungeon de nível recomendado 19.",
+    "description": "Escalar as paredes externas até a masmorra regional. Exige voo ou salto aéreo; nível recomendado 19.",
     "category": "expedition",
     "rewardId": "reward:expedition:caelum:dungeon:3",
     "expeditionId": "core:p4-caelum-dungeon-3",
     "regionId": "caelum",
     "requiredLevel": 19,
+    "traversalRequirements": { "anyOf": ["flight", "air-jump"] },
     "cycleDurationMs": 1800000,
-    "source": "Adaptação jogável v1.0"
+    "source": "Adaptação jogável v1.0",
+    "adaptationNotes": "A subida das paredes externas exige voo ou salto aéreo. A Restrição Celestial concede a segunda capacidade; Fantasmas, Fadas e Yordles voadores também podem atravessá-la."
   },
   {
     "id": "expedition:caelum:raid:4",
@@ -1782,5 +1803,91 @@
       "attributeId": "energy:spirit",
       "amount": 1
     }
+  },
+  {
+    "id": "expedition:apexia:residence:1",
+    "kind": "activity",
+    "name": "Apexia: Solar do Clã Ferros",
+    "description": "Uma recepção noturna na residência do clã. Vampiros precisam portar um convite legítimo para entrar.",
+    "category": "expedition",
+    "rewardId": "expedition-entry",
+    "expeditionId": "core:p4-apexia-residence-1",
+    "regionId": "apexia",
+    "requiredLevel": 1
+  },
+  {
+    "id": "read-celestial-inscriptions",
+    "kind": "activity",
+    "name": "Leitura de inscrições celestiais",
+    "description": "Estude inscrições encontradas nas trilhas de Caelum e interprete seus registros. A leitura exige compreender o idioma Celestial.",
+    "category": "study",
+    "rewardId": "reward:read-celestial-inscriptions",
+    "regionId": "caelum",
+    "requiredLevel": 15,
+    "languageRequirements": {
+      "understands": ["language:celestial"]
+    },
+    "cycleDurationMs": 300000,
+    "activityExperience": 45,
+    "fragmentReward": 4,
+    "source": "Adaptação jogável da compreensão linguística canônica do Anjo."
+  },
+  {
+    "id": "read-draconic-inscriptions",
+    "kind": "activity",
+    "name": "Leitura e recitação de inscrições dracônicas",
+    "description": "Estude inscrições nas montanhas de Caelum e recite seus comandos. A atividade exige compreensão e fala Dracônica.",
+    "category": "study",
+    "rewardId": "reward:read-draconic-inscriptions",
+    "regionId": "caelum",
+    "requiredLevel": 15,
+    "languageRequirements": {
+      "understands": ["language:draconian"],
+      "speaks": ["language:draconian"]
+    },
+    "cycleDurationMs": 300000,
+    "activityExperience": 45,
+    "fragmentReward": 4,
+    "source": "Adaptação inicial para tornar observável a exceção linguística do Tritão; requisitos e recompensas usam valores configuráveis."
+  },
+  {
+    "id": "recite-demonic-seals",
+    "kind": "activity",
+    "name": "Recitação de selos demoníacos",
+    "description": "Leia e recite em voz alta os selos demoníacos de Caelum. A atividade exige compreender e falar Demoníaco.",
+    "category": "study",
+    "rewardId": "reward:recite-demonic-seals",
+    "regionId": "caelum",
+    "requiredLevel": 15,
+    "languageRequirements": {
+      "understands": ["language:demonic"],
+      "speaks": ["language:demonic"]
+    },
+    "cycleDurationMs": 300000,
+    "activityExperience": 45,
+    "fragmentReward": 4,
+    "source": "Adaptação inicial para tornar observável a exceção linguística do Tritão; requisitos e recompensas usam valores configuráveis."
+  },
+  {
+    "id": "yordle-bandobosque-forage",
+    "kind": "activity",
+    "name": "Bandobosque: coleta de comida roxa",
+    "description": "Atravesse sozinho um portal Yordle para o Bandobosque e recolha comida roxa. O portal não transporta nem força terceiros a atravessar.",
+    "category": "gathering",
+    "rewardId": "reward:yordle-bandobosque-forage",
+    "traversalRequirements": { "allOf": ["bandobosque-portal"] },
+    "cycleDurationMs": 300000,
+    "source": "Adaptação jogável da magia de portal e da comida roxa da ficha canônica Yordle."
+  },
+  {
+    "id": "activity:doll-rest",
+    "kind": "activity",
+    "name": "Repouso do Boneco",
+    "description": "Interrompa as expedições por três horas para descarregar o desgaste acumulado. Se a consciência desligar a 0 HP, o criador original pode restaurá-la ao concluir este repouso. O Boneco não participa de combates durante a atividade.",
+    "category": "rest",
+    "rewardId": "reward:doll-rest",
+    "requiredRaceId": "doll",
+    "cycleDurationMs": 10800000,
+    "source": "Adaptação jogável da necessidade de repouso documentada na ficha canônica do Boneco."
   }
 ]

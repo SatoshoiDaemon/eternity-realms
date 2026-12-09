@@ -33,6 +33,7 @@ describe('material-based forging and equipment', () => {
     const sacrite = forgeItem(character(), content, 'forge:sacrite-mace');
     const ironArmor = forgeItem(character(), content, 'forge:iron-plate');
     const vibraniumArmor = forgeItem(character(), content, 'forge:vibranium-plate');
+    const ironShield = forgeItem(character(), content, 'forge:iron-shield');
     expect(content.items.get('gear:silver-sabre')?.combat?.damage?.properties).toContain('silver');
     expect(content.items.get('gear:sacrite-mace')?.combat?.damage).toMatchObject({
       element: 'holy',
@@ -40,10 +41,16 @@ describe('material-based forging and equipment', () => {
     });
     expect(content.items.get('gear:iron-plate')?.combat?.mitigation?.physical).toBe(0.1);
     expect(content.items.get('gear:vibranium-plate')?.combat?.mitigation?.physical).toBe(0.2);
+    expect(content.items.get('gear:iron-shield')?.equipmentProperties).toContain(
+      'corporeal-shield',
+    );
     expect(silver.inventory['gear:silver-sabre']).toBe(1);
     expect(sacrite.inventory['gear:sacrite-mace']).toBe(1);
     expect(ironArmor.inventory['gear:iron-plate']).toBe(1);
     expect(vibraniumArmor.inventory['gear:vibranium-plate']).toBe(1);
+    expect(equipItem(ironShield, content, 'gear:iron-shield').equipment.secondary).toBe(
+      'gear:iron-shield',
+    );
     for (const recipeId of [
       'forge:gold-conductor',
       'forge:orichalcum-focus',
@@ -75,6 +82,9 @@ describe('material-based forging and equipment', () => {
     );
     expect(() => forgeItem({ ...character(), inventory: {} }, content, 'forge:iron-maul')).toThrow(
       'Insufficient material: material-iron.',
+    );
+    expect(() => forgeItem(character(), content, 'forge:iron-maul', 0)).toThrow(
+      'Forge recipe forge:iron-maul has an invalid result quantity.',
     );
     expect(() => equipItem(character(), content, 'iron-ore')).toThrow(
       'Item iron-ore cannot be equipped.',
@@ -263,5 +273,26 @@ describe('material-based forging and equipment', () => {
     expect(() => forgeItem(character(), missingResult, 'forge:missing-result')).toThrow(
       'has no result item',
     );
+  });
+
+  it('rejects race-incompatible equipment while allowing compatible accessories', () => {
+    const ghost = {
+      ...character(),
+      raceId: 'ghost',
+      inventory: {
+        ...character().inventory,
+        'gear:iron-maul': 1,
+        'gear:iron-plate': 1,
+        'silver-ring': 1,
+      },
+    };
+
+    expect(() => equipItem(ghost, content, 'gear:iron-maul')).toThrow(
+      'Race ghost cannot equip item gear:iron-maul.',
+    );
+    expect(() => equipItem(ghost, content, 'gear:iron-plate')).toThrow(
+      'Race ghost cannot equip item gear:iron-plate.',
+    );
+    expect(equipItem(ghost, content, 'silver-ring').equipment.accessories).toEqual(['silver-ring']);
   });
 });

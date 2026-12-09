@@ -1,4 +1,4 @@
-import type { EnergyDefinition } from '../content/schema';
+import type { EnergyDefinition, RaceDefinition } from '../content/schema';
 import type { Character } from './types';
 import { unlockNodes } from '../nodes/library';
 
@@ -26,6 +26,7 @@ export function selectManaAffinities(
   character: Character,
   affinityIds: string[],
   definitions: ManaAffinityDefinition[],
+  race?: RaceDefinition,
 ): Character {
   if (character.energy.affinity !== 'mana') {
     throw new Error('Mana affinities can only be selected when the character follows Mana.');
@@ -50,6 +51,14 @@ export function selectManaAffinities(
     ...character,
     energy: { ...character.energy, affinities: [...affinityIds] },
   };
+  if (
+    race?.id === updated.raceId &&
+    race.racialMechanics?.elementChoiceRequiresEnergyPath === 'mana' &&
+    updated.racialElement !== undefined &&
+    !affinityIds.includes(updated.racialElement)
+  ) {
+    delete updated.racialElement;
+  }
   return unlockNodes(
     updated,
     selected.flatMap((definition) => (definition.nodeId ? [definition.nodeId] : [])),
