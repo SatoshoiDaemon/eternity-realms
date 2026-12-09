@@ -50,6 +50,22 @@ const RacialTalentSchema = z.object({
       skillId: z.string().min(1),
       multiplier: z.number().finite().gt(1),
     }),
+    z.object({
+      type: z.literal('combat_action'),
+      action: z.object({
+        kind: z.enum(['attack', 'magic', 'heal']),
+        target: z.enum(['enemy', 'lowest_enemy_hp', 'ally', 'lowest_ally_hp', 'self']),
+        amount: z.number().int().positive().safe(),
+        status: z
+          .object({
+            id: z.string().min(1),
+            category: z.string().min(1),
+            potency: z.number().int().nonnegative().safe(),
+            counter: z.number().int().nonnegative().safe(),
+          })
+          .optional(),
+      }),
+    }),
   ]),
 });
 

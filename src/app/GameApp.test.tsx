@@ -887,6 +887,67 @@ describe('Eternity Realms navigation and play flow', () => {
     expect(screen.getByText(/XP de Forja ×2/)).toBeInTheDocument();
   });
 
+  it('lets a Human talent define an automatic attack with a selected status', async () => {
+    const state = gameWithCharacter('Aria');
+    const { repository } = await mountApp({ state, content: loadOfficialContent() });
+    tab('Personagem');
+
+    fireEvent.change(screen.getByLabelText('Nome do talento'), {
+      target: { value: 'Golpe de Impacto' },
+    });
+    fireEvent.change(screen.getByLabelText('Descrição autoral'), {
+      target: { value: 'Atordoa automaticamente o adversário mais vulnerável.' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Ação automática' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Ataque' }));
+    fireEvent.change(screen.getByLabelText('Valor da ação'), { target: { value: '45' } });
+    fireEvent.click(screen.getByRole('combobox', { name: 'Alvo da ação: Inimigo com menos HP' }));
+    fireEvent.click(screen.getByRole('option', { name: 'Inimigo atual' }));
+    fireEvent.click(
+      screen.getByRole('combobox', { name: 'Efeito de status: Sem efeito adicional' }),
+    );
+    fireEvent.click(screen.getByRole('option', { name: 'Atordoamento' }));
+    fireEvent.change(screen.getByLabelText('Potência do status'), { target: { value: '2' } });
+    fireEvent.change(screen.getByLabelText('Duração do status'), { target: { value: '2' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Criar talento' }));
+
+    await waitFor(() => expect(repository.state?.character?.racialTalents).toHaveLength(1));
+    expect(repository.state?.character?.racialTalents?.[0]?.effect).toEqual({
+      type: 'combat_action',
+      action: {
+        kind: 'attack',
+        target: 'enemy',
+        amount: 45,
+        status: { id: 'core:stun', category: 'control', potency: 2, counter: 2 },
+      },
+    });
+    expect(screen.getByText(/Ação automática: Ataque; 45 de dano/)).toBeInTheDocument();
+  });
+
+  it('lets a Human talent automatically heal the ally with the lowest HP', async () => {
+    const state = gameWithCharacter('Aria');
+    const { repository } = await mountApp({ state, content: loadOfficialContent() });
+    tab('Personagem');
+
+    fireEvent.change(screen.getByLabelText('Nome do talento'), {
+      target: { value: 'Primeiros Socorros' },
+    });
+    fireEvent.change(screen.getByLabelText('Descrição autoral'), {
+      target: { value: 'Cuida automaticamente do aliado mais ferido.' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Ação automática' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Cura' }));
+    fireEvent.change(screen.getByLabelText('Valor da cura'), { target: { value: '35' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Criar talento' }));
+
+    await waitFor(() => expect(repository.state?.character?.racialTalents).toHaveLength(1));
+    expect(repository.state?.character?.racialTalents?.[0]?.effect).toEqual({
+      type: 'combat_action',
+      action: { kind: 'heal', target: 'lowest_ally_hp', amount: 35 },
+    });
+    expect(screen.getByText(/Ação automática: Cura; 35 de cura/)).toBeInTheDocument();
+  });
+
   it('shows racial immunities, transformations, and element choices in the character sheet', async () => {
     const state = gameWithCharacter('Vera');
     state.character!.raceId = 'vampire';

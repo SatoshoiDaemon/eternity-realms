@@ -20,7 +20,7 @@ import { getAuraBenefits, getAvailableEnergyTechniques } from '../domain/energy-
 import { getProdigyBenefits } from '../domain/prodigies';
 import { getRacialNeedPenalties, getRacialNeedStatusEffects } from '../domain/racial-needs';
 import { getRacialRestStatusEffects } from '../domain/racial-rest';
-import { getRacialTalentBonuses } from '../domain/racial-talents';
+import { getRacialTalentBonuses, getRacialTalentCombatActions } from '../domain/racial-talents';
 import { getRacialCombatActionPriority } from '../domain/racial-action-priority';
 import { resolveAuthoredCombatAction } from '../domain/combat-action-authoring';
 import { getPersistentCombatEffects } from '../domain/persistent-combat-effects';
@@ -207,6 +207,7 @@ export function createCharacterCombatActor(
   const auraBenefits = getAuraBenefits(character, auraDefinition);
   const prodigyBenefits = getProdigyBenefits(character, systems ?? new Map());
   const racialTalentBonuses = getRacialTalentBonuses(character);
+  const racialTalentActions = getRacialTalentCombatActions(character, defaults);
   const racialMechanics = race ? getEffectiveRacialMechanics(character, race) : undefined;
   const racialHeight = race ? getRacialHeight(character, race) : undefined;
   const racialPreferences = Object.fromEntries(
@@ -390,6 +391,7 @@ export function createCharacterCombatActor(
       ? []
       : [
           ...energyActions,
+          ...racialTalentActions,
           basicAttack,
           ...additionalActions,
           ...feralAnimalAction,

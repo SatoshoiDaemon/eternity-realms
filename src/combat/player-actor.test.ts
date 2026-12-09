@@ -1102,6 +1102,57 @@ describe('shared character combat contract', () => {
     expect(actor.attributes.strength).toBe(30);
   });
 
+  it('executes a Human talent action automatically against its selected lowest-HP target', () => {
+    const human = content.races.get('human')!;
+    const talented = createRacialTalent(character(), human, content, {
+      slotId: 'human:talent:level-1',
+      name: 'Golpe de Impacto',
+      description: 'Atordoa o adversário mais vulnerável.',
+      effect: {
+        type: 'combat_action',
+        action: {
+          kind: 'attack',
+          target: 'lowest_enemy_hp',
+          amount: 45,
+          status: { id: 'core:stun', category: 'control', potency: 1, counter: 2 },
+        },
+      },
+    });
+    const actor = createCharacterCombatActor(
+      talented,
+      content.items,
+      { accuracy: 1, intervalMs: 1_000 },
+      [],
+      human,
+    );
+    const fragileEnemy = {
+      ...targetDummy('a-fragile'),
+      hp: { current: 60, maximum: 60 },
+      nextEventAt: 10_000,
+    };
+    const sturdyEnemy = { ...targetDummy('z-sturdy'), nextEventAt: 10_000 };
+    const talentActionId = 'racial-talent:hero:human:talent:level-1';
+    const result = advanceCombat(
+      createCombatState('human-talent-auto-action', [actor, fragileEnemy, sturdyEnemy], 56, {}, [
+        ...content.enemyTags.values(),
+      ]),
+      0,
+    );
+
+    expect(actor.actionPriority).toContain(talentActionId);
+    expect(result.log).toContainEqual(
+      expect.objectContaining({
+        actorId: actor.id,
+        targetId: fragileEnemy.id,
+        actionId: talentActionId,
+        damageFinal: 45,
+      }),
+    );
+    expect(result.actors.find(({ id }) => id === fragileEnemy.id)?.effects).toContainEqual(
+      expect.objectContaining({ id: 'core:stun', potency: 1, counter: 2 }),
+    );
+  });
+
   it('builds the configured Feral body and its automatic animal attack', () => {
     const feral = { ...character(), id: 'feral-animal-actor', raceId: 'feral' };
     const profile = createFeralProfile(feral, content.races.get('feral')!, {

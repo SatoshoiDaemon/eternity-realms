@@ -227,6 +227,34 @@ describe('versioned save files', () => {
     expect(migrated.gameState.character?.racialTalents).toBeUndefined();
   });
 
+  it('round-trips a Human talent action and its status payload', () => {
+    const content = loadOfficialContent();
+    const state = createTestState();
+    state.character!.racialTalents = createRacialTalent(
+      state.character!,
+      content.races.get('human')!,
+      content,
+      {
+        slotId: 'human:talent:level-1',
+        name: 'Golpe de Impacto',
+        description: 'Um ataque automático que pode atordoar.',
+        effect: {
+          type: 'combat_action',
+          action: {
+            kind: 'attack',
+            target: 'lowest_enemy_hp',
+            amount: 45,
+            status: { id: 'core:stun', category: 'control', potency: 1, counter: 2 },
+          },
+        },
+      },
+    ).racialTalents;
+
+    const parsed = parseSaveFile(createSaveFile(state, metadata));
+
+    expect(parsed.gameState.character?.racialTalents).toEqual(state.character!.racialTalents);
+  });
+
   it('persists a configured Feral Animal Side and accepts legacy saves without it', () => {
     const state = createTestState();
     state.character!.raceId = 'feral';

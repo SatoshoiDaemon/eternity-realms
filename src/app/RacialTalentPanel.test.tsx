@@ -43,6 +43,21 @@ describe('RacialTalentPanel', () => {
           description: 'Old skill field.',
           effect: { type: 'skill_experience_multiplier', skillId: 'missing-skill', multiplier: 2 },
         },
+        {
+          id: 'legacy-action',
+          slotId: 'legacy-action-slot',
+          name: 'Legacy action',
+          description: 'Old action kind.',
+          effect: {
+            type: 'combat_action',
+            action: {
+              kind: 'legacy',
+              target: 'enemy',
+              amount: 5,
+              status: { id: 'missing:status', category: 'control', potency: 1, counter: 1 },
+            },
+          },
+        },
       ] as unknown as RacialTalent[],
     } satisfies Character;
     const onCreate = vi.fn();
@@ -64,6 +79,9 @@ describe('RacialTalentPanel', () => {
     expect(screen.getByText(/\+3 physical:unknown/)).toBeInTheDocument();
     expect(screen.getByText(/Treinamento physical:unknown ×1.5/)).toBeInTheDocument();
     expect(screen.getByText(/XP de missing-skill ×2/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/Ação automática: legacy; 5 de dano · missing:status 1\/1/),
+    ).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Aprendizado' }));
     expect(

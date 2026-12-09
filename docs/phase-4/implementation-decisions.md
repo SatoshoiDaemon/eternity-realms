@@ -1054,6 +1054,16 @@ Consumos parciais alteram o status existente e não emitem `status.removed`; qua
 - **Estado restante:** restauração de consciência pelo criador original e reconstrução de membros seguem pendentes; Boneco permanece parcial.
 - **Fonte:** [Sistemas originais do RP — Bonecos](https://app.notion.com/p/41240b2cc887814fa8f6e5c75c191289).
 
+## Ações automáticas nos Talentos Humanos — 09/12/2026
+
+- **Base canônica:** Humanos podem criar Talentos exclusivos nos marcos 1, 200, 500 e 700; Prodígios recebem um Talento adicional. A ficha não especifica tipos de ação, valores, alvos, custos energéticos ou cooldowns.
+- **Adaptação executada:** cada Talento pode conceder ataque físico, magia ou cura automática. O jogador define valor, alvo (`enemy`, `lowest_enemy_hp`, `ally`, `lowest_ally_hp` ou `self`) e, opcionalmente, um status registrado com Potência/Duração configuráveis.
+- **Cadência e custos:** a ação usa a cadência e precisão padrão do ator e participa da lista automática de ações. Nenhum custo de recurso ou cooldown é presumido porque a fonte não os define; disponibilidade continua restrita aos slots raciais desbloqueados.
+- **Motor universal:** ações são projetadas como `CombatAction` com origem racial e entram no mesmo seletor de alvos, resolução de dano/cura, imunidades, prioridade de status e persistência do combate usados pelas demais ações.
+- **Interface e saves:** a ficha usa `GameSelect` e controles próprios do jogo para tipo, alvo, status e valores. O save mantém o efeito; saves antigos continuam compatíveis.
+- **Validação:** testes comportamentais verificam ataque automático no alvo escolhido, aplicação de Atordoamento, magia, cura, validação de status e round-trip do save.
+- **Fonte canônica:** <https://app.notion.com/p/41240b2cc887814fa8f6e5c75c191289>.
+
 ## Restauração de consciência do Boneco — 08/12/2026
 
 - **Regra canônica:** ao chegar a 0 HP, a consciência desliga e só o criador original pode restaurá-la.

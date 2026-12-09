@@ -14,7 +14,18 @@ export interface PhysicalAttributes {
 export type RacialTalentEffect =
   | { type: 'attribute_bonus'; attributeId: string; amount: number }
   | { type: 'training_multiplier'; attributeId: string; multiplier: number }
-  | { type: 'skill_experience_multiplier'; skillId: string; multiplier: number };
+  | { type: 'skill_experience_multiplier'; skillId: string; multiplier: number }
+  | {
+      type: 'combat_action';
+      action: {
+        kind: 'attack' | 'magic' | 'heal';
+        target: 'enemy' | 'lowest_enemy_hp' | 'ally' | 'lowest_ally_hp' | 'self';
+        amount: number;
+        status?: { id: string; category: string; potency: number; counter: number };
+      };
+    };
+
+export type RacialTalentCombatAction = Extract<RacialTalentEffect, { type: 'combat_action' }>;
 
 export interface RacialTalent {
   id: string;

@@ -1,5 +1,6 @@
 import type { ContentCatalog } from '../content/registry';
 import type { RaceDefinition } from '../content/schema';
+import type { CombatAction } from '../combat/types';
 import type { Character, RacialTalent, RacialTalentEffect } from './types';
 
 const PHYSICAL_ATTRIBUTES = new Set([
@@ -83,7 +84,103 @@ function validateEffect(effect: RacialTalentEffect, content: ContentCatalog): Ra
     }
     return { ...effect };
   }
+  if (effect.type === 'combat_action') {
+    const action = effect.action;
+    if (!action || !['attack', 'magic', 'heal'].includes(action.kind)) {
+      throw new Error('Unsupported racial talent action kind.');
+    }
+    if (!Number.isSafeInteger(action.amount) || action.amount <= 0) {
+      throw new Error('Talent action amounts must be a positive safe integer.');
+    }
+    const validTargets =
+      action.kind === 'heal' ? ['ally', 'lowest_ally_hp', 'self'] : ['enemy', 'lowest_enemy_hp'];
+    if (!validTargets.includes(action.target)) {
+      throw new Error(
+        action.kind === 'heal'
+          ? 'A healing talent action target must be an ally or self.'
+          : 'A damaging talent action target must be an enemy.',
+      );
+    }
+    if (action.status) {
+      const status = content.effects.get(action.status.id);
+      if (status?.payload.system !== 'status-effect') {
+        throw new Error(`Unknown status effect for racial talent: ${action.status.id}.`);
+      }
+      if (status.payload.family !== action.status.category) {
+        throw new Error('Status category does not match its registered family.');
+      }
+      if (
+        !Number.isSafeInteger(action.status.potency) ||
+        action.status.potency < 0 ||
+        !Number.isSafeInteger(action.status.counter) ||
+        action.status.counter < 0
+      ) {
+        throw new Error('Talent status potency and duration must be non-negative safe integers.');
+      }
+      return {
+        type: 'combat_action',
+        action: {
+          kind: action.kind,
+          target: action.target,
+          amount: action.amount,
+          status: { ...action.status },
+        },
+      };
+    }
+    return {
+      type: 'combat_action',
+      action: { kind: action.kind, target: action.target, amount: action.amount },
+    };
+  }
   throw new Error('Unsupported racial talent effect.');
+}
+
+export function getRacialTalentCombatActions(
+  character: Character,
+  defaults: { intervalMs: number; accuracy: number },
+): CombatAction[] {
+  return (character.racialTalents ?? []).flatMap((talent) => {
+    if (talent.effect.type !== 'combat_action') return [];
+    const { action } = talent.effect;
+    const actionId = `racial-talent:${talent.id}`;
+    const properties = ['racial', 'human-talent'];
+    return [
+      {
+        id: actionId,
+        name: talent.name,
+        description: talent.description,
+        kind: action.kind,
+        target: action.target,
+        intervalMs: defaults.intervalMs,
+        accuracy: defaults.accuracy,
+        properties,
+        origin: { kind: 'race', id: 'human-talent' },
+        ...(action.kind === 'heal'
+          ? { healing: action.amount }
+          : {
+              damage: {
+                amount: action.amount,
+                channel: action.kind === 'magic' ? 'magical' : 'physical',
+                properties,
+                origin: { kind: 'race', id: 'human-talent' },
+              },
+            }),
+        ...(action.status
+          ? {
+              effects: [
+                {
+                  id: action.status.id,
+                  category: action.status.category,
+                  potency: action.status.potency,
+                  counter: action.status.counter,
+                  source: { kind: 'race', id: 'human-talent' },
+                },
+              ],
+            }
+          : {}),
+      },
+    ];
+  });
 }
 
 export function createRacialTalent(
