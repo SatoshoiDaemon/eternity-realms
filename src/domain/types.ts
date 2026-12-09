@@ -40,6 +40,12 @@ export type PhysicalAttributeId =
 export type FeralSocialMode = 'pack_need' | 'solitary_habit';
 export type CharacterGenderIdentity = 'woman' | 'man' | 'nonbinary' | 'unspecified';
 
+export interface EnergyActionRestrictions {
+  forbiddenProperties?: string[];
+  forbiddenResources?: string[];
+  exemptProperties?: string[];
+}
+
 export interface FeralProfile {
   animal: string;
   bodyDescription: string;

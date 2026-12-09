@@ -2672,6 +2672,11 @@
         "requirementMultiplier": 0.5,
         "forbiddenAttributes": ["energy:chi", "energy:mana", "energy:spirit"],
         "combatTags": ["base:invisible", "energy:unaffiliated-invisible"],
+        "combatActionRules": {
+          "forbiddenProperties": ["mana", "aura", "chi", "spirit"],
+          "forbiddenResources": ["mana", "aura", "chi", "spirit"],
+          "exemptProperties": ["physical-weapon", "mechanical-weapon", "passive-weapon"]
+        },
         "regionAccessBypassTags": ["mystical-barrier"],
         "canon": "RP values; idle adaptation applies to combat and training services.",
         "energySense": {
@@ -2689,6 +2694,11 @@
         "requirementMultiplier": 0.5,
         "directEnergyEffectMultiplier": 0.2,
         "forbiddenAttributes": ["energy:chi", "energy:mana", "energy:spirit"],
+        "combatActionRules": {
+          "forbiddenProperties": ["mana", "aura", "chi", "spirit"],
+          "forbiddenResources": ["mana", "aura", "chi", "spirit"],
+          "exemptProperties": ["physical-weapon", "mechanical-weapon", "passive-weapon"]
+        },
         "combatTags": [
           "base:invisible",
           "energy:unaffiliated-invisible",

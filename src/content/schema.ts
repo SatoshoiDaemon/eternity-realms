@@ -649,7 +649,20 @@ export const EnergySchema = z
     kind: z.literal('energy'),
     origin: z.string().trim().min(1),
     resources: z.array(id),
-    progression: z.array(z.object({ traversalCapabilities: z.array(id).optional() }).passthrough()),
+    progression: z.array(
+      z
+        .object({
+          traversalCapabilities: z.array(id).optional(),
+          combatActionRules: z
+            .object({
+              forbiddenProperties: z.array(id).optional(),
+              forbiddenResources: z.array(id).optional(),
+              exemptProperties: z.array(id).optional(),
+            })
+            .optional(),
+        })
+        .passthrough(),
+    ),
     affinities: z
       .array(
         z.object({

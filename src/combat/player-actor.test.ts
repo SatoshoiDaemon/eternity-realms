@@ -5160,6 +5160,11 @@ describe('shared character combat contract', () => {
     });
     expect(actor.damageReduction).toBe(0.2);
     expect(actor.energy).toMatchObject({ mana: 0, aura: 0 });
+    expect(actor.energyActionRestrictions).toEqual({
+      forbiddenProperties: ['mana', 'aura', 'chi', 'spirit'],
+      forbiddenResources: ['mana', 'aura', 'chi', 'spirit'],
+      exemptProperties: ['physical-weapon', 'mechanical-weapon', 'passive-weapon'],
+    });
     expect(actor.hp.maximum).toBe(230);
     expect(actor.tenacity.maximum).toBe(480);
   });

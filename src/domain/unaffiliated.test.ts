@@ -28,6 +28,11 @@ describe('Sem Afinidade progression effects', () => {
       forbiddenAttributes: ['energy:chi', 'energy:mana', 'energy:spirit'],
       statusImmunities: [],
       combatTags: ['base:invisible', 'energy:unaffiliated-invisible'],
+      energyActionRestrictions: {
+        forbiddenProperties: ['mana', 'aura', 'chi', 'spirit'],
+        forbiddenResources: ['mana', 'aura', 'chi', 'spirit'],
+        exemptProperties: ['physical-weapon', 'mechanical-weapon', 'passive-weapon'],
+      },
       traversalCapabilities: [],
       regionAccessBypassTags: ['mystical-barrier'],
       canAbsorbVitality: false,
@@ -76,6 +81,11 @@ describe('Sem Afinidade progression effects', () => {
       canSenseEnergy: true,
       canSenseSupernatural: true,
       canSeeEnergy: true,
+      energyActionRestrictions: {
+        forbiddenProperties: ['mana', 'aura', 'chi', 'spirit'],
+        forbiddenResources: ['mana', 'aura', 'chi', 'spirit'],
+        exemptProperties: ['physical-weapon', 'mechanical-weapon', 'passive-weapon'],
+      },
     });
   });
 
@@ -156,5 +166,18 @@ describe('Sem Afinidade progression effects', () => {
       canSenseSupernatural: false,
       canSeeEnergy: false,
     });
+  });
+
+  it('preserves optional action-restriction fields when a stage omits them', () => {
+    const definition = content.energies.get('energy:unaffiliated')!;
+    const effects = getUnaffiliatedEffects(character(), {
+      ...definition,
+      progression: [{ stage: 'incomplete', combatActionRules: {} }],
+    });
+
+    expect(effects.energyActionRestrictions).toEqual({});
+    expect(effects.energyActionRestrictions).not.toHaveProperty('forbiddenProperties');
+    expect(effects.energyActionRestrictions).not.toHaveProperty('forbiddenResources');
+    expect(effects.energyActionRestrictions).not.toHaveProperty('exemptProperties');
   });
 });

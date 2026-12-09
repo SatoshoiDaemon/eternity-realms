@@ -693,6 +693,9 @@ export function createCharacterCombatActor(
     },
     mastery: { ...(character.energy.mastery ?? {}) },
     energyPath: character.energy.affinity,
+    ...(unaffiliated.energyActionRestrictions
+      ? { energyActionRestrictions: unaffiliated.energyActionRestrictions }
+      : {}),
     perceptionSpeedMultiplier: prodigyBenefits.perceptionSpeedMultiplier,
     energyPower:
       character.energy.affinity === 'aura'

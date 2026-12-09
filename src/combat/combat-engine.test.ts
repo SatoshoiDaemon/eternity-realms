@@ -786,6 +786,69 @@ describe('deterministic event combat', () => {
     );
   });
 
+  it('enforces declarative energy-path restrictions and weapon exemptions', () => {
+    const restrictions = {
+      forbiddenProperties: ['mana', 'aura', 'chi', 'spirit'],
+      forbiddenResources: ['mana', 'aura', 'chi', 'spirit'],
+      exemptProperties: ['physical-weapon', 'mechanical-weapon', 'passive-weapon'],
+    };
+    const freeMagic: CombatAction = {
+      ...strike,
+      id: 'test:free-magic',
+      kind: 'magic',
+      properties: ['mana'],
+      damage: { ...strike.damage!, channel: 'magical', properties: [] },
+    };
+    const energyStrike = (id: string, properties: string[]): CombatAction => ({
+      ...strike,
+      id,
+      properties: ['energy', ...properties],
+      damage: { ...strike.damage!, properties: ['energy', ...properties] },
+    });
+    const run = (
+      action: CombatAction,
+      charge = false,
+      energy: Record<string, number> = {},
+      actionRestrictions: NonNullable<CombatActor['energyActionRestrictions']> = restrictions,
+    ) => {
+      const player = actor('unaffiliated-user', 'party', {
+        energyPath: 'unaffiliated',
+        energy,
+        energyActionRestrictions: actionRestrictions,
+        actions: [action],
+        actionPriority: [action.id],
+        effects: charge ? [{ id: 'core:charge', category: 'buff', potency: 1, counter: 2 }] : [],
+      });
+      const target = actor(`target:${action.id}`, 'enemy', { nextEventAt: 100_000 });
+      return advanceCombat(createCombatState(`restriction:${action.id}`, [player, target], 500), 0);
+    };
+
+    expect(run(freeMagic).log[0]?.kind).toBe('action_skipped');
+    expect(run(energyStrike('test:raw-energy', [])).log[0]?.kind).toBe('attack');
+    expect(run(energyStrike('test:mana-energy', ['mana'])).log[0]?.kind).toBe('action_skipped');
+    const paidMana = { ...strike, id: 'test:paid-mana', cost: { resource: 'mana', amount: 1 } };
+    expect(run(paidMana, false, { mana: 10 }).log[0]?.kind).toBe('action_skipped');
+    expect(run(paidMana, false, { mana: 10 }, { forbiddenResources: ['mana'] }).log[0]?.kind).toBe(
+      'action_skipped',
+    );
+    const weaponExceptions: Array<[string, string]> = [
+      ['physical-weapon', 'test:physical-energy-weapon'],
+      ['mechanical-weapon', 'test:mechanical-energy-weapon'],
+      ['passive-weapon', 'test:passive-energy-weapon'],
+    ];
+    for (const [property, id] of weaponExceptions) {
+      const allowed = run(energyStrike(id, [property]));
+      expect(allowed.log[0]).toMatchObject({ kind: 'attack', damageFinal: 40 });
+    }
+
+    const chargedPhysical = {
+      ...strike,
+      id: 'test:charged-physical-attack',
+      statusCost: { statusId: 'core:charge', amount: 1 },
+    } satisfies CombatAction;
+    expect(run(chargedPhysical, true).log[0]?.kind).toBe('attack');
+  });
+
   it('rejects elemental mastery increments that exceed the safe integer range', () => {
     const action: CombatAction = {
       ...strike,

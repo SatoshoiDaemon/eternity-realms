@@ -10,6 +10,7 @@ import {
 } from './session-engine';
 import { createTestState, newTestSession, testCatalog } from '../test/fixtures';
 import { loadContentPacks, loadOfficialContent } from '../content/registry';
+import type { RaceDefinition } from '../content/schema';
 import { testPack } from '../test/fixtures';
 import { equipConstruction, saveConstruction, unlockNodes } from '../nodes/library';
 import type { NodeGraph } from '../nodes/graph';
@@ -141,6 +142,95 @@ describe('universal timed session engine', () => {
         resourceChanges: [expect.objectContaining({ resource: 'mana', before: 201, after: 1 })],
       }),
     );
+  }, 30_000);
+
+  it('blocks direct Mana actions but keeps passive weapons usable in offline combat', () => {
+    const official = loadOfficialContent();
+    const activity = official.activities.get('expedition:apexia:quest:1')!;
+    const baseExpedition = official.expeditions.get(activity.expeditionId!)!;
+    const enemyId = baseExpedition.encounters[0]!.enemyId;
+    const baseEnemy = official.enemies.get(enemyId)!;
+    const enemy = { ...baseEnemy, hp: { current: 100, maximum: 100 }, actions: [] };
+    const expedition = {
+      ...baseExpedition,
+      id: 'test:unaffiliated-energy-restriction',
+      spawnIntervalMs: 1,
+      encounters: [{ id: 'mana-restriction', enemyId, weight: 1 }],
+    };
+    const shortActivity = {
+      ...activity,
+      cycleDurationMs: 1,
+      expeditionId: expedition.id,
+    };
+    const directMana: CombatAction = {
+      id: 'test:unaffiliated-mana-spell',
+      name: 'Free Mana spell',
+      kind: 'magic',
+      target: 'enemy',
+      intervalMs: 100,
+      accuracy: 1,
+      properties: ['energy', 'mana'],
+      damage: {
+        amount: 100,
+        channel: 'magical',
+        element: 'fire',
+        properties: ['energy', 'mana'],
+        origin: { kind: 'ability', id: 'test:unaffiliated-mana-spell' },
+      },
+    };
+    const passiveWeapon: CombatAction = {
+      id: 'test:unaffiliated-passive-weapon',
+      name: 'Passive Mana weapon',
+      kind: 'attack',
+      target: 'enemy',
+      intervalMs: 100,
+      accuracy: 1,
+      properties: ['energy', 'mana', 'passive-weapon'],
+      damage: {
+        amount: 100,
+        channel: 'magical',
+        element: 'fire',
+        properties: ['energy', 'mana', 'passive-weapon'],
+        origin: { kind: 'weapon', id: 'test:unaffiliated-passive-weapon' },
+      },
+    };
+    const human = {
+      ...official.races.get('human')!,
+      combatActions: [directMana, passiveWeapon],
+      combatPolicy: {
+        id: 'test:unaffiliated-energy-actions',
+        rules: [
+          { actionId: directMana.id, priority: 100, conditions: [] },
+          { actionId: passiveWeapon.id, priority: 50, conditions: [] },
+        ],
+      },
+    } as unknown as RaceDefinition;
+    const content = {
+      ...official,
+      activities: new Map(official.activities).set(shortActivity.id, shortActivity),
+      expeditions: new Map(official.expeditions).set(expedition.id, expedition),
+      enemies: new Map(official.enemies).set(enemy.id, enemy),
+      races: new Map(official.races).set(human.id, human),
+    };
+    const initial = createTestState();
+    initial.character = {
+      ...initial.character!,
+      id: 'unaffiliated-offline',
+      raceId: 'human',
+      energy: { affinity: 'unaffiliated', unaffiliatedStage: 'incomplete', reserves: {} },
+    };
+    const started = enqueueSession(
+      initial,
+      { id: 'unaffiliated-offline-combat', activityId: shortActivity.id, durationMs: 1 },
+      content,
+      0,
+    );
+    const completed = reconcileSessions(started, 1, content);
+    const combat = completed.combatRecords?.[0]?.combats[0];
+
+    expect(completed.sessions[0]?.status).toBe('completed');
+    expect(combat?.log).not.toContainEqual(expect.objectContaining({ actionId: directMana.id }));
+    expect(combat?.log).toContainEqual(expect.objectContaining({ actionId: passiveWeapon.id }));
   }, 30_000);
 
   it('applies Tuba-tubarão during the official freshwater route in offline sessions', () => {

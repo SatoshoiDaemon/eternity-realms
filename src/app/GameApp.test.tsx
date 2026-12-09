@@ -2790,6 +2790,7 @@ describe('Eternity Realms navigation and play flow', () => {
     expect(screen.getByRole('status')).toHaveTextContent('invisibilidade sem presença');
     expect(screen.getByRole('status')).toHaveTextContent('travessia de barreiras mágicas');
     expect(screen.getByRole('status')).toHaveTextContent('metade dos requisitos numéricos');
+    expect(screen.getByRole('status')).toHaveTextContent('armas físicas, mecânicas ou passivas');
 
     fireEvent.click(screen.getByRole('button', { name: 'Despertar Restrição Celestial' }));
     await waitFor(() =>
@@ -4694,6 +4695,7 @@ describe('Eternity Realms navigation and play flow', () => {
     expect(activeEffects).toHaveTextContent('+40 em cada atributo físico');
     expect(activeEffects).toHaveTextContent('20% menos dano recebido');
     expect(activeEffects).toHaveTextContent('percepção de energia e alvos etéreos');
+    expect(activeEffects).toHaveTextContent('armas físicas, mecânicas ou passivas');
     const reserves = screen.getByLabelText('Reservas de energia');
     expect(within(reserves).queryByText('Aura')).not.toBeInTheDocument();
     expect(within(reserves).queryByText('Mana')).not.toBeInTheDocument();

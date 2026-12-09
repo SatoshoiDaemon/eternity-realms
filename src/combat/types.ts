@@ -1,4 +1,8 @@
-import type { CharacterGenderIdentity, FeralSocialMode } from '../domain/types';
+import type {
+  CharacterGenderIdentity,
+  EnergyActionRestrictions,
+  FeralSocialMode,
+} from '../domain/types';
 
 export type DamageChannel = 'physical' | 'magical' | 'true';
 export type PhysicalDamageSubtype = 'cutting' | 'piercing' | 'crushing' | 'other';
@@ -499,6 +503,8 @@ export interface CombatActor {
   energyCapacity?: Record<string, number>;
   mastery?: Record<string, number>;
   energyPath?: string;
+  /** Content-declared restrictions inherited from the actor's selected energy stage. */
+  energyActionRestrictions?: EnergyActionRestrictions;
   energyPower?: number;
   /** Optional observer-facing energy estimate; it never changes the actor's actual energy power. */
   perceivedEnergyPower?: number;

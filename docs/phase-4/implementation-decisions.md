@@ -255,6 +255,12 @@ Incompletos e Restrição Celestial recebem as tags universais `base:invisible` 
 
 Os estágios Incompleto e Restrição Celestial declaram `requirementMultiplier: 0.5`. Pré-requisitos numéricos de skills e técnicas são multiplicados por esse valor e arredondados para baixo; o produto se acumula multiplicativamente com Prodígio. A regra alcança pré-requisitos de skills em atividades, receitas e compras, níveis de ações de combate e maestria/nível de técnicas energéticas. Requisitos qualitativos como afinidade, contagem de elementos e reino continuam intactos. A maestria com qualquer arma permanece para a integração de proficiência de armas, pois o modelo atual ainda não tem essa dimensão.
 
+## Restrição de ações energéticas de Sem Afinidade
+
+O cânone proíbe usar Mana e Aura, salvo por armas físicas, mecânicas ou passivas. Os dois estágios declaram `combatActionRules` no registry de energia. O ator bloqueia propriedades e custos explícitos `mana`, `aura`, `chi` e `spirit`, inclusive em ações sem custo; propriedades `physical-weapon`, `mechanical-weapon` ou `passive-weapon` isentam a ação. A propriedade genérica `energy` não basta para bloquear uma ação, pois técnicas raciais como o Sopro Elemental de Dragão usam Energia própria e custo de Carga, sem consumir Mana ou Aura.
+
+A regra é derivada do estágio salvo, executada pelo mesmo seletor de ações em combate automático e sessões offline e exposta na ficha energética. O schema valida a forma da regra para extensão por conteúdo/mods. Os nomes das propriedades de exceção são o contrato inicial configurável do jogo; ações de mods que usam Mana/Aura devem declarar a propriedade ou custo correspondente.
+
 ## Escolhidos pela Morte da Restrição Celestial
 
 O cânone permite que usuários da Restrição Celestial continuem se movimentando em gravidade e espaço adversos, inclusive tempo parado e domínios, sem quantificar intensidade. A adaptação idle adiciona multiplicadores de intervalo de ação e distância de deslocamento a `CombatEnvironment`, reutilizáveis em expedições e mods. Os defaults são configuráveis por ambiente: `time-distortion` ×2, `time-stop` ×100, distorção gravitacional/espacial ×0,5 na distância e `spacetime-domain` aplica ambos. As quatro atividades de Caelum declaram o fator temporal ×2.

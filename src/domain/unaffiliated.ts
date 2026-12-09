@@ -1,5 +1,5 @@
 import type { EnergyDefinition } from '../content/schema';
-import type { Character } from './types';
+import type { Character, EnergyActionRestrictions } from './types';
 
 export interface UnaffiliatedEffects {
   damageReduction: number;
@@ -10,6 +10,7 @@ export interface UnaffiliatedEffects {
   forbiddenAttributes: string[];
   statusImmunities: string[];
   combatTags: string[];
+  energyActionRestrictions?: EnergyActionRestrictions;
   traversalCapabilities: string[];
   regionAccessBypassTags: string[];
   canAbsorbVitality: boolean;
@@ -27,6 +28,7 @@ const NO_UNAFFILIATED_EFFECTS: UnaffiliatedEffects = {
   forbiddenAttributes: [],
   statusImmunities: [],
   combatTags: [],
+  energyActionRestrictions: undefined,
   traversalCapabilities: [],
   regionAccessBypassTags: [],
   canAbsorbVitality: false,
@@ -73,6 +75,20 @@ export function getUnaffiliatedEffects(
     typeof stage.energySense === 'object' && stage.energySense !== null
       ? (stage.energySense as Record<string, unknown>)
       : {};
+  const energyActionRestrictions = stage.combatActionRules
+    ? {
+        ...stage.combatActionRules,
+        ...(stage.combatActionRules.forbiddenProperties
+          ? { forbiddenProperties: [...stage.combatActionRules.forbiddenProperties] }
+          : {}),
+        ...(stage.combatActionRules.forbiddenResources
+          ? { forbiddenResources: [...stage.combatActionRules.forbiddenResources] }
+          : {}),
+        ...(stage.combatActionRules.exemptProperties
+          ? { exemptProperties: [...stage.combatActionRules.exemptProperties] }
+          : {}),
+      }
+    : undefined;
   return {
     damageReduction: finiteNumber(stage, 'damageReduction', 0),
     physicalAttributeBonus: finiteNumber(stage, 'physicalAttributeBonus', 0),
@@ -82,6 +98,7 @@ export function getUnaffiliatedEffects(
     forbiddenAttributes,
     statusImmunities,
     combatTags,
+    energyActionRestrictions,
     traversalCapabilities,
     regionAccessBypassTags,
     canAbsorbVitality: stage.vitalityDrain === true,

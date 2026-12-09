@@ -406,6 +406,18 @@ function actionBlockedByStatus(
   action: CombatAction,
 ): boolean {
   const properties = actionProperties(action);
+  const energyRestrictions = actor.energyActionRestrictions;
+  if (
+    energyRestrictions &&
+    !energyRestrictions.exemptProperties?.some((property) => properties.includes(property)) &&
+    (properties.some((property) => energyRestrictions.forbiddenProperties?.includes(property)) ||
+      (action.cost !== undefined &&
+        energyRestrictions.forbiddenResources?.includes(action.cost.resource)) ||
+      (action.statusCost !== undefined &&
+        energyRestrictions.forbiddenResources?.includes(action.statusCost.statusId)))
+  ) {
+    return true;
+  }
   if (
     properties.some((property) => property.startsWith('requires-')) &&
     properties.some(
