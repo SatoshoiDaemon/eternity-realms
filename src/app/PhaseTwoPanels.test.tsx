@@ -178,7 +178,65 @@ describe('phase two gameplay panels', () => {
       expect(screen.getByText(/Simulação de 30 segundos concluída/)).toBeInTheDocument(),
     );
     expect(screen.getByText(/Tempo virtual:/)).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Estados no fim do combate' })).toBeInTheDocument();
     expect(screen.getAllByText(/s —/).length).toBeGreaterThan(0);
+  });
+
+  it('consumes queued racial consequences when the player runs an arena combat', async () => {
+    const state = game({ construction: true });
+    state.character!.raceId = 'angel';
+    state.character!.extensions.pendingCombatStartEffects = [
+      {
+        id: 'core:terror',
+        category: 'control',
+        potency: 15,
+        counter: 1,
+        source: { kind: 'race', id: 'angel' },
+      },
+    ];
+    const updateCharacter = vi.fn(
+      async (
+        update: (
+          character: ReturnType<typeof createCharacter>,
+        ) => ReturnType<typeof createCharacter>,
+      ) => {
+        expect(update(state.character!).extensions).not.toHaveProperty('pendingCombatStartEffects');
+      },
+    );
+    render(
+      <PhaseTwoPanels
+        state={state}
+        content={content}
+        clock={() => 1234}
+        updateCharacter={updateCharacter}
+        view="arena"
+      />,
+    );
+    chooseOption('Construção salva para teste', 'Golpe de teste (construction:arena-test)');
+    fireEvent.click(screen.getByRole('button', { name: 'Executar simulação' }));
+
+    await waitFor(() => expect(updateCharacter).toHaveBeenCalledOnce());
+  });
+
+  it('uses world daylight for an Oni in the interactive combat arena', async () => {
+    const state = game({ construction: true });
+    state.character!.raceId = 'oni';
+    render(
+      <PhaseTwoPanels
+        state={state}
+        content={content}
+        clock={() => Date.UTC(2026, 11, 5, 12)}
+        updateCharacter={vi.fn().mockResolvedValue(undefined)}
+        view="arena"
+      />,
+    );
+    chooseOption('Construção salva para teste', 'Golpe de teste (construction:arena-test)');
+    fireEvent.click(screen.getByRole('button', { name: 'Executar simulação' }));
+    expect(await screen.findByText(/Simulação de 30 segundos concluída/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Ver log detalhado' }));
+
+    expect(screen.getByText(/core:burn/)).toBeInTheDocument();
+    expect(screen.getByText(/Queimadura · dot/)).toBeInTheDocument();
   });
 
   it('forges, equips, replaces and removes real inventory gear through the panel', async () => {
@@ -226,6 +284,27 @@ describe('phase two gameplay panels', () => {
     expect(current.character?.equipment.primary).toBeNull();
     expect(current.character?.inventory['gear:iron-maul']).toBe(1);
     expect(updateCharacter).toHaveBeenCalledTimes(3);
+  });
+
+  it('hides race-incompatible equipment from the equippable inventory list', () => {
+    const state = game();
+    state.character!.raceId = 'ghost';
+    state.character!.inventory['gear:iron-maul'] = 1;
+    state.character!.inventory['gear:iron-plate'] = 1;
+    state.character!.inventory['silver-ring'] = 1;
+    render(
+      <PhaseTwoPanels
+        state={state}
+        content={content}
+        clock={() => 10}
+        updateCharacter={vi.fn(async () => undefined)}
+        view="forge"
+      />,
+    );
+
+    expect(screen.getByText('Anel de prata ×1')).toBeInTheDocument();
+    expect(screen.queryByText('Malho de ferro ×1')).not.toBeInTheDocument();
+    expect(screen.queryByText('Peitoral de ferro ×1')).not.toBeInTheDocument();
   });
 
   it('drives touch, search, filter, zoom, node add/remove, parameter and glyph controls', () => {
@@ -442,6 +521,7 @@ describe('phase two gameplay panels', () => {
     const durableEnemy = {
       ...content.enemies.get('core:quarry-stalker')!,
       id: 'mod:training-dummy',
+      level: 75,
       name: 'Training Dummy',
       hp: { current: 10_000_000, maximum: 10_000_000 },
       tenacity: { current: 10_000_000, maximum: 10_000_000 },
@@ -546,6 +626,7 @@ describe('phase two gameplay panels', () => {
       resourceChanges: [],
       effectsApplied: ['poison'],
       killed: false,
+      sensedStrengthEstimate: 150,
       message: 'Hero hits enemy',
     };
     const receivedEntry: CombatLogEntry = {
@@ -561,7 +642,31 @@ describe('phase two gameplay panels', () => {
       seed: 3,
       rngState: 3,
       nowMs: 1000,
-      actors: [{ id: 'hero', side: 'party' } as CombatActor],
+      actors: [
+        {
+          id: 'hero',
+          name: 'Hero',
+          side: 'party',
+          speciesId: 'human',
+          racialForm: 'complete',
+          effects: [
+            {
+              id: 'core:poison',
+              category: 'dot',
+              potency: 3,
+              counter: 2,
+              sourceActorId: 'enemy',
+            },
+          ],
+        } as CombatActor,
+        {
+          id: 'enemy',
+          name: 'Enemy',
+          side: 'enemy',
+          speciesId: 'core:enemy',
+          effects: [],
+        } as unknown as CombatActor,
+      ],
       log: [logEntry, receivedEntry],
       nextEventNumber: 2,
       environment: {},
@@ -594,6 +699,10 @@ describe('phase two gameplay panels', () => {
     expect(screen.getByText(/Dano causado: 8 · Dano recebido: 3/)).toBeInTheDocument();
     fireEvent.click(screen.getByText(/Confronto 1 · 2 eventos/));
     expect(screen.getByText(/1\.0s — Hero hits enemy/)).toBeInTheDocument();
+    expect(screen.getByText(/Força estimada pelo Sentido de Aura: 150/)).toBeInTheDocument();
+    expect(screen.getByText('Forma ativa: complete')).toBeInTheDocument();
+    expect(screen.getByText(/Veneno · dot/)).toBeInTheDocument();
+    expect(screen.getByText(/Potência 3 · Duração 2 turnos · Origem: Enemy/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Exibir detalhes técnicos' }));
     expect(screen.getByText(/"damageFinal": 8/)).toBeInTheDocument();
     expect(screen.getByText(/ID do registro: session:one/)).toBeInTheDocument();

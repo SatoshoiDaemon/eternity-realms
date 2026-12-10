@@ -17,8 +17,17 @@
         "stage": "domínio elemental",
         "elements": ["fire", "earth", "shadow", "poison", "light", "air", "water"],
         "selectionLimit": 4,
-        "manaCosts": { "basic": 100, "intermediate": 500, "advanced": 1000, "awakened": 1500 },
-        "masteryLevels": { "intermediate": 100, "advanced": 200, "awakened": 300 },
+        "manaCosts": {
+          "basic": 100,
+          "intermediate": 500,
+          "advanced": 1000,
+          "awakened": 1500
+        },
+        "masteryLevels": {
+          "intermediate": 100,
+          "advanced": 200,
+          "awakened": 300
+        },
         "canon": "Mana source: seven basic affinities; a new practitioner may select up to four.",
         "adaptation": "The selected affinities are saved on the character and their type nodes become available to the node editor."
       },
@@ -195,15 +204,1955 @@
       }
     ],
     "evolutions": [
-      { "affinity": "fire", "stage": "awakened", "result": "Plasma" },
-      { "affinity": "water", "stage": "awakened", "result": "Zero Absoluto" },
-      { "affinity": "earth", "stage": "awakened", "result": "Matéria" },
-      { "affinity": "air", "stage": "awakened", "result": "Vetor" },
-      { "affinity": "light", "stage": "awakened", "result": "Energia" },
-      { "affinity": "shadow", "stage": "awakened", "result": "Gravidade" },
-      { "affinity": "poison", "stage": "awakened", "result": "Julgamento" }
+      {
+        "affinity": "fire",
+        "stage": "awakened",
+        "result": "Plasma"
+      },
+      {
+        "affinity": "water",
+        "stage": "awakened",
+        "result": "Zero Absoluto"
+      },
+      {
+        "affinity": "earth",
+        "stage": "awakened",
+        "result": "Matéria"
+      },
+      {
+        "affinity": "air",
+        "stage": "awakened",
+        "result": "Vetor"
+      },
+      {
+        "affinity": "light",
+        "stage": "awakened",
+        "result": "Energia"
+      },
+      {
+        "affinity": "shadow",
+        "stage": "awakened",
+        "result": "Gravidade"
+      },
+      {
+        "affinity": "poison",
+        "stage": "awakened",
+        "result": "Julgamento"
+      },
+      {
+        "affinity": "fire",
+        "stage": "intermediate",
+        "result": "Combustão",
+        "sourceStatus": "documented"
+      },
+      {
+        "affinity": "fire",
+        "stage": "advanced",
+        "result": "Magma",
+        "sourceStatus": "documented"
+      },
+      {
+        "affinity": "water",
+        "stage": "intermediate",
+        "result": "Gelo",
+        "sourceStatus": "documented"
+      },
+      {
+        "affinity": "water",
+        "stage": "advanced",
+        "result": "Vapor",
+        "sourceStatus": "documented"
+      },
+      {
+        "affinity": "poison",
+        "stage": "intermediate",
+        "result": "Podridão",
+        "sourceStatus": "documented"
+      },
+      {
+        "affinity": "poison",
+        "stage": "advanced",
+        "result": "Ácido",
+        "sourceStatus": "documented"
+      },
+      {
+        "affinity": "air",
+        "stage": "intermediate",
+        "result": "Vapor",
+        "sourceStatus": "documented"
+      },
+      {
+        "affinity": "air",
+        "stage": "advanced",
+        "result": "Som",
+        "sourceStatus": "documented"
+      },
+      {
+        "affinity": "shadow",
+        "stage": "intermediate",
+        "result": "Neutralização",
+        "sourceStatus": "documented"
+      },
+      {
+        "affinity": "shadow",
+        "stage": "advanced",
+        "result": "Escuridão Sólida",
+        "sourceStatus": "documented"
+      },
+      {
+        "affinity": "light",
+        "stage": "intermediate",
+        "result": "Raio",
+        "sourceStatus": "documented"
+      },
+      {
+        "affinity": "light",
+        "stage": "advanced",
+        "result": "Aurora",
+        "sourceStatus": "documented"
+      },
+      {
+        "affinity": "earth",
+        "stage": "intermediate",
+        "result": "Metal",
+        "sourceStatus": "documented"
+      },
+      {
+        "affinity": "earth",
+        "stage": "advanced",
+        "result": "Planta",
+        "sourceStatus": "documented"
+      }
     ],
-    "adaptationNotes": "A seleção de até quatro afinidades e o acesso aos nós correspondentes estão adaptados para o jogo. Combinações elementais e evoluções são registradas como conteúdo canônico, mas sua progressão jogável ainda depende dos requisitos e operações declarados no sistema de Mana. Água+Terra possui resultados conflitantes na documentação (Plantas e Gelo), portanto nenhum resultado foi escolhido para desbloqueio automático."
+    "adaptationNotes": "Afinidades lançam técnicas automáticas a 100 Mana. Cada uso aumenta a maestria da afinidade; 100/200/300 usos habilitam combinações intermediárias, evoluções avançadas e despertas. As 18 combinações registradas viraram ações; resultados conflitantes de Terra/Água e Luz/Fogo permanecem como variantes jogáveis.",
+    "techniques": [
+      {
+        "id": "mana:fire-basic",
+        "stage": "basic",
+        "requiredAffinities": ["fire"],
+        "action": {
+          "id": "mana:fire-basic",
+          "name": "Labareda",
+          "kind": "magic",
+          "target": "enemy",
+          "intervalMs": 1400,
+          "accuracy": 1,
+          "cost": {
+            "resource": "mana",
+            "amount": 100
+          },
+          "properties": ["energy", "mana", "elemental", "mastery:mana:fire"],
+          "damage": {
+            "amount": 50,
+            "channel": "magical",
+            "element": "fire",
+            "properties": ["elemental"],
+            "origin": {
+              "kind": "ability",
+              "id": "mana:fire-basic"
+            }
+          },
+          "effects": [
+            {
+              "id": "core:burn",
+              "category": "debuff",
+              "potency": 1,
+              "counter": 2
+            }
+          ]
+        }
+      },
+      {
+        "id": "mana:earth-basic",
+        "stage": "basic",
+        "requiredAffinities": ["earth"],
+        "action": {
+          "id": "mana:earth-basic",
+          "name": "Estilhaço de Terra",
+          "kind": "magic",
+          "target": "enemy",
+          "intervalMs": 1400,
+          "accuracy": 1,
+          "cost": {
+            "resource": "mana",
+            "amount": 100
+          },
+          "properties": ["energy", "mana", "elemental", "mastery:mana:earth"],
+          "damage": {
+            "amount": 50,
+            "channel": "magical",
+            "element": "earth",
+            "properties": ["elemental"],
+            "origin": {
+              "kind": "ability",
+              "id": "mana:earth-basic"
+            }
+          },
+          "effects": [
+            {
+              "id": "core:fragmentation",
+              "category": "debuff",
+              "potency": 2,
+              "counter": 2
+            }
+          ]
+        }
+      },
+      {
+        "id": "mana:shadow-basic",
+        "stage": "basic",
+        "requiredAffinities": ["shadow"],
+        "action": {
+          "id": "mana:shadow-basic",
+          "name": "Sombra Voraz",
+          "kind": "magic",
+          "target": "enemy",
+          "intervalMs": 1400,
+          "accuracy": 1,
+          "cost": {
+            "resource": "mana",
+            "amount": 100
+          },
+          "properties": ["energy", "mana", "elemental", "mastery:mana:shadow"],
+          "damage": {
+            "amount": 50,
+            "channel": "magical",
+            "element": "shadow",
+            "properties": ["elemental"],
+            "origin": {
+              "kind": "ability",
+              "id": "mana:shadow-basic"
+            }
+          },
+          "effects": [
+            {
+              "id": "core:terror",
+              "category": "debuff",
+              "potency": 2,
+              "counter": 2
+            }
+          ]
+        }
+      },
+      {
+        "id": "mana:poison-basic",
+        "stage": "basic",
+        "requiredAffinities": ["poison"],
+        "action": {
+          "id": "mana:poison-basic",
+          "name": "Dardo Venenoso",
+          "kind": "magic",
+          "target": "enemy",
+          "intervalMs": 1400,
+          "accuracy": 1,
+          "cost": {
+            "resource": "mana",
+            "amount": 100
+          },
+          "properties": ["energy", "mana", "elemental", "mastery:mana:poison"],
+          "damage": {
+            "amount": 50,
+            "channel": "magical",
+            "element": "poison",
+            "properties": ["elemental"],
+            "origin": {
+              "kind": "ability",
+              "id": "mana:poison-basic"
+            }
+          },
+          "effects": [
+            {
+              "id": "core:poison",
+              "category": "debuff",
+              "potency": 2,
+              "counter": 2
+            }
+          ]
+        }
+      },
+      {
+        "id": "mana:light-basic",
+        "stage": "basic",
+        "requiredAffinities": ["light"],
+        "action": {
+          "id": "mana:light-basic",
+          "name": "Luz Restauradora",
+          "kind": "heal",
+          "target": "lowest_ally_hp",
+          "intervalMs": 1400,
+          "accuracy": 1,
+          "cost": {
+            "resource": "mana",
+            "amount": 100
+          },
+          "properties": ["energy", "mana", "elemental", "mastery:mana:light"],
+          "healing": 70
+        }
+      },
+      {
+        "id": "mana:air-basic",
+        "stage": "basic",
+        "requiredAffinities": ["air"],
+        "action": {
+          "id": "mana:air-basic",
+          "name": "Lâmina de Vento",
+          "kind": "magic",
+          "target": "enemy",
+          "intervalMs": 1400,
+          "accuracy": 1,
+          "cost": {
+            "resource": "mana",
+            "amount": 100
+          },
+          "properties": ["energy", "mana", "elemental", "mastery:mana:air"],
+          "damage": {
+            "amount": 50,
+            "channel": "magical",
+            "element": "air",
+            "properties": ["elemental"],
+            "origin": {
+              "kind": "ability",
+              "id": "mana:air-basic"
+            }
+          },
+          "effects": [
+            {
+              "id": "core:rupture",
+              "category": "debuff",
+              "potency": 1,
+              "counter": 2
+            }
+          ]
+        }
+      },
+      {
+        "id": "mana:water-basic",
+        "stage": "basic",
+        "requiredAffinities": ["water"],
+        "action": {
+          "id": "mana:water-basic",
+          "name": "Lança de Gelo",
+          "kind": "magic",
+          "target": "enemy",
+          "intervalMs": 1400,
+          "accuracy": 1,
+          "cost": {
+            "resource": "mana",
+            "amount": 100
+          },
+          "properties": ["energy", "mana", "elemental", "mastery:mana:water"],
+          "damage": {
+            "amount": 50,
+            "channel": "magical",
+            "element": "water",
+            "properties": ["elemental"],
+            "origin": {
+              "kind": "ability",
+              "id": "mana:water-basic"
+            }
+          },
+          "effects": [
+            {
+              "id": "core:freezing",
+              "category": "debuff",
+              "potency": 2,
+              "counter": 2
+            }
+          ]
+        }
+      },
+      {
+        "id": "mana:fire-air-combustion",
+        "stage": "intermediate",
+        "requiredAffinities": ["fire", "air"],
+        "requiredMastery": {
+          "mana:fire": 100,
+          "mana:air": 100
+        },
+        "action": {
+          "id": "mana:fire-air-combustion",
+          "name": "Combustão",
+          "kind": "magic",
+          "target": "enemy",
+          "intervalMs": 1400,
+          "accuracy": 1,
+          "cost": {
+            "resource": "mana",
+            "amount": 500
+          },
+          "properties": ["energy", "mana", "elemental", "mastery:mana:fire", "mastery:mana:air"],
+          "damage": {
+            "amount": 250,
+            "channel": "magical",
+            "element": "fire",
+            "properties": ["elemental"],
+            "origin": {
+              "kind": "ability",
+              "id": "mana:fire-air-combustion"
+            }
+          },
+          "effects": [
+            {
+              "id": "core:burn",
+              "category": "debuff",
+              "potency": 3,
+              "counter": 3
+            }
+          ]
+        }
+      },
+      {
+        "id": "mana:fire-water-blue-fire",
+        "stage": "intermediate",
+        "requiredAffinities": ["fire", "water"],
+        "requiredMastery": {
+          "mana:fire": 100,
+          "mana:water": 100
+        },
+        "action": {
+          "id": "mana:fire-water-blue-fire",
+          "name": "Fogo Azul",
+          "kind": "magic",
+          "target": "enemy",
+          "intervalMs": 1400,
+          "accuracy": 1,
+          "cost": {
+            "resource": "mana",
+            "amount": 500
+          },
+          "properties": ["energy", "mana", "elemental", "mastery:mana:fire", "mastery:mana:water"],
+          "damage": {
+            "amount": 250,
+            "channel": "magical",
+            "element": "fire",
+            "properties": ["elemental"],
+            "origin": {
+              "kind": "ability",
+              "id": "mana:fire-water-blue-fire"
+            }
+          },
+          "effects": [
+            {
+              "id": "core:burn",
+              "category": "debuff",
+              "potency": 4,
+              "counter": 3
+            }
+          ]
+        }
+      },
+      {
+        "id": "mana:fire-shadow-shadow-fire",
+        "stage": "intermediate",
+        "requiredAffinities": ["fire", "shadow"],
+        "requiredMastery": {
+          "mana:fire": 100,
+          "mana:shadow": 100
+        },
+        "action": {
+          "id": "mana:fire-shadow-shadow-fire",
+          "name": "Fogo Sombrio",
+          "kind": "magic",
+          "target": "enemy",
+          "intervalMs": 1400,
+          "accuracy": 1,
+          "cost": {
+            "resource": "mana",
+            "amount": 500
+          },
+          "properties": ["energy", "mana", "elemental", "mastery:mana:fire", "mastery:mana:shadow"],
+          "damage": {
+            "amount": 250,
+            "channel": "magical",
+            "element": "fire",
+            "properties": ["elemental"],
+            "origin": {
+              "kind": "ability",
+              "id": "mana:fire-shadow-shadow-fire"
+            }
+          },
+          "effects": [
+            {
+              "id": "core:terror",
+              "category": "debuff",
+              "potency": 3,
+              "counter": 3
+            }
+          ]
+        }
+      },
+      {
+        "id": "mana:fire-earth-lava",
+        "stage": "intermediate",
+        "requiredAffinities": ["fire", "earth"],
+        "requiredMastery": {
+          "mana:fire": 100,
+          "mana:earth": 100
+        },
+        "action": {
+          "id": "mana:fire-earth-lava",
+          "name": "Lava",
+          "kind": "magic",
+          "target": "enemy",
+          "intervalMs": 1400,
+          "accuracy": 1,
+          "cost": {
+            "resource": "mana",
+            "amount": 500
+          },
+          "properties": ["energy", "mana", "elemental", "mastery:mana:fire", "mastery:mana:earth"],
+          "damage": {
+            "amount": 250,
+            "channel": "magical",
+            "element": "fire",
+            "properties": ["elemental"],
+            "origin": {
+              "kind": "ability",
+              "id": "mana:fire-earth-lava"
+            }
+          },
+          "effects": [
+            {
+              "id": "core:fragile",
+              "category": "debuff",
+              "potency": 3,
+              "counter": 3
+            }
+          ]
+        }
+      },
+      {
+        "id": "mana:poison-air-rot",
+        "stage": "intermediate",
+        "requiredAffinities": ["poison", "air"],
+        "requiredMastery": {
+          "mana:poison": 100,
+          "mana:air": 100
+        },
+        "action": {
+          "id": "mana:poison-air-rot",
+          "name": "Putrefação",
+          "kind": "magic",
+          "target": "enemy",
+          "intervalMs": 1400,
+          "accuracy": 1,
+          "cost": {
+            "resource": "mana",
+            "amount": 500
+          },
+          "properties": ["energy", "mana", "elemental", "mastery:mana:poison", "mastery:mana:air"],
+          "damage": {
+            "amount": 250,
+            "channel": "magical",
+            "element": "poison",
+            "properties": ["elemental"],
+            "origin": {
+              "kind": "ability",
+              "id": "mana:poison-air-rot"
+            }
+          },
+          "effects": [
+            {
+              "id": "core:poison",
+              "category": "debuff",
+              "potency": 4,
+              "counter": 3
+            }
+          ]
+        }
+      },
+      {
+        "id": "mana:poison-water-acid",
+        "stage": "intermediate",
+        "requiredAffinities": ["poison", "water"],
+        "requiredMastery": {
+          "mana:poison": 100,
+          "mana:water": 100
+        },
+        "action": {
+          "id": "mana:poison-water-acid",
+          "name": "Ácido",
+          "kind": "magic",
+          "target": "enemy",
+          "intervalMs": 1400,
+          "accuracy": 1,
+          "cost": {
+            "resource": "mana",
+            "amount": 500
+          },
+          "properties": [
+            "energy",
+            "mana",
+            "elemental",
+            "mastery:mana:poison",
+            "mastery:mana:water"
+          ],
+          "damage": {
+            "amount": 250,
+            "channel": "magical",
+            "element": "poison",
+            "properties": ["elemental"],
+            "origin": {
+              "kind": "ability",
+              "id": "mana:poison-water-acid"
+            }
+          },
+          "effects": [
+            {
+              "id": "core:corrosion",
+              "category": "debuff",
+              "potency": 5,
+              "counter": 3
+            }
+          ]
+        }
+      },
+      {
+        "id": "mana:earth-poison-metal",
+        "stage": "intermediate",
+        "requiredAffinities": ["earth", "poison"],
+        "requiredMastery": {
+          "mana:earth": 100,
+          "mana:poison": 100
+        },
+        "action": {
+          "id": "mana:earth-poison-metal",
+          "name": "Metal",
+          "kind": "magic",
+          "target": "enemy",
+          "intervalMs": 1400,
+          "accuracy": 1,
+          "cost": {
+            "resource": "mana",
+            "amount": 500
+          },
+          "properties": [
+            "energy",
+            "mana",
+            "elemental",
+            "mastery:mana:earth",
+            "mastery:mana:poison"
+          ],
+          "damage": {
+            "amount": 250,
+            "channel": "magical",
+            "element": "earth",
+            "properties": ["elemental"],
+            "origin": {
+              "kind": "ability",
+              "id": "mana:earth-poison-metal"
+            }
+          },
+          "effects": [
+            {
+              "id": "core:fragmentation",
+              "category": "debuff",
+              "potency": 4,
+              "counter": 3
+            }
+          ]
+        }
+      },
+      {
+        "id": "mana:earth-water-plants",
+        "stage": "intermediate",
+        "requiredAffinities": ["earth", "water"],
+        "requiredMastery": {
+          "mana:earth": 100,
+          "mana:water": 100
+        },
+        "action": {
+          "id": "mana:earth-water-plants",
+          "name": "Plantas",
+          "kind": "magic",
+          "target": "enemy",
+          "intervalMs": 1400,
+          "accuracy": 1,
+          "cost": {
+            "resource": "mana",
+            "amount": 500
+          },
+          "properties": ["energy", "mana", "elemental", "mastery:mana:earth", "mastery:mana:water"],
+          "damage": {
+            "amount": 250,
+            "channel": "magical",
+            "element": "earth",
+            "properties": ["elemental"],
+            "origin": {
+              "kind": "ability",
+              "id": "mana:earth-water-plants"
+            }
+          },
+          "effects": [
+            {
+              "id": "core:rooted",
+              "category": "debuff",
+              "potency": 4,
+              "counter": 3
+            }
+          ]
+        }
+      },
+      {
+        "id": "mana:earth-air-sand",
+        "stage": "intermediate",
+        "requiredAffinities": ["earth", "air"],
+        "requiredMastery": {
+          "mana:earth": 100,
+          "mana:air": 100
+        },
+        "action": {
+          "id": "mana:earth-air-sand",
+          "name": "Areia",
+          "kind": "magic",
+          "target": "enemy",
+          "intervalMs": 1400,
+          "accuracy": 1,
+          "cost": {
+            "resource": "mana",
+            "amount": 500
+          },
+          "properties": ["energy", "mana", "elemental", "mastery:mana:earth", "mastery:mana:air"],
+          "damage": {
+            "amount": 250,
+            "channel": "magical",
+            "element": "earth",
+            "properties": ["elemental"],
+            "origin": {
+              "kind": "ability",
+              "id": "mana:earth-air-sand"
+            }
+          },
+          "effects": [
+            {
+              "id": "core:slowness",
+              "category": "debuff",
+              "potency": 4,
+              "counter": 3
+            }
+          ]
+        }
+      },
+      {
+        "id": "mana:water-earth-ice",
+        "stage": "intermediate",
+        "requiredAffinities": ["water", "earth"],
+        "requiredMastery": {
+          "mana:water": 100,
+          "mana:earth": 100
+        },
+        "action": {
+          "id": "mana:water-earth-ice",
+          "name": "Gelo",
+          "kind": "magic",
+          "target": "enemy",
+          "intervalMs": 1400,
+          "accuracy": 1,
+          "cost": {
+            "resource": "mana",
+            "amount": 500
+          },
+          "properties": ["energy", "mana", "elemental", "mastery:mana:water", "mastery:mana:earth"],
+          "damage": {
+            "amount": 250,
+            "channel": "magical",
+            "element": "water",
+            "properties": ["elemental"],
+            "origin": {
+              "kind": "ability",
+              "id": "mana:water-earth-ice"
+            }
+          },
+          "effects": [
+            {
+              "id": "core:freezing",
+              "category": "debuff",
+              "potency": 4,
+              "counter": 3
+            }
+          ]
+        }
+      },
+      {
+        "id": "mana:water-air-vapor",
+        "stage": "intermediate",
+        "requiredAffinities": ["water", "air"],
+        "requiredMastery": {
+          "mana:water": 100,
+          "mana:air": 100
+        },
+        "action": {
+          "id": "mana:water-air-vapor",
+          "name": "Vapor",
+          "kind": "magic",
+          "target": "enemy",
+          "intervalMs": 1400,
+          "accuracy": 1,
+          "cost": {
+            "resource": "mana",
+            "amount": 500
+          },
+          "properties": ["energy", "mana", "elemental", "mastery:mana:water", "mastery:mana:air"],
+          "damage": {
+            "amount": 250,
+            "channel": "magical",
+            "element": "water",
+            "properties": ["elemental"],
+            "origin": {
+              "kind": "ability",
+              "id": "mana:water-air-vapor"
+            }
+          },
+          "effects": [
+            {
+              "id": "core:confusion",
+              "category": "debuff",
+              "potency": 2,
+              "counter": 3
+            }
+          ]
+        }
+      },
+      {
+        "id": "mana:shadow-earth-solid-darkness",
+        "stage": "intermediate",
+        "requiredAffinities": ["shadow", "earth"],
+        "requiredMastery": {
+          "mana:shadow": 100,
+          "mana:earth": 100
+        },
+        "action": {
+          "id": "mana:shadow-earth-solid-darkness",
+          "name": "Escuridão Sólida",
+          "kind": "magic",
+          "target": "enemy",
+          "intervalMs": 1400,
+          "accuracy": 1,
+          "cost": {
+            "resource": "mana",
+            "amount": 500
+          },
+          "properties": [
+            "energy",
+            "mana",
+            "elemental",
+            "mastery:mana:shadow",
+            "mastery:mana:earth"
+          ],
+          "damage": {
+            "amount": 250,
+            "channel": "magical",
+            "element": "shadow",
+            "properties": ["elemental"],
+            "origin": {
+              "kind": "ability",
+              "id": "mana:shadow-earth-solid-darkness"
+            }
+          },
+          "effects": [
+            {
+              "id": "core:fragmentation",
+              "category": "debuff",
+              "potency": 4,
+              "counter": 3
+            }
+          ]
+        }
+      },
+      {
+        "id": "mana:shadow-water-liquid-darkness",
+        "stage": "intermediate",
+        "requiredAffinities": ["shadow", "water"],
+        "requiredMastery": {
+          "mana:shadow": 100,
+          "mana:water": 100
+        },
+        "action": {
+          "id": "mana:shadow-water-liquid-darkness",
+          "name": "Escuridão Líquida",
+          "kind": "magic",
+          "target": "enemy",
+          "intervalMs": 1400,
+          "accuracy": 1,
+          "cost": {
+            "resource": "mana",
+            "amount": 500
+          },
+          "properties": [
+            "energy",
+            "mana",
+            "elemental",
+            "mastery:mana:shadow",
+            "mastery:mana:water"
+          ],
+          "damage": {
+            "amount": 250,
+            "channel": "magical",
+            "element": "shadow",
+            "properties": ["elemental"],
+            "origin": {
+              "kind": "ability",
+              "id": "mana:shadow-water-liquid-darkness"
+            }
+          },
+          "effects": [
+            {
+              "id": "core:slowness",
+              "category": "debuff",
+              "potency": 4,
+              "counter": 3
+            }
+          ]
+        }
+      },
+      {
+        "id": "mana:shadow-air-immaterial-darkness",
+        "stage": "intermediate",
+        "requiredAffinities": ["shadow", "air"],
+        "requiredMastery": {
+          "mana:shadow": 100,
+          "mana:air": 100
+        },
+        "action": {
+          "id": "mana:shadow-air-immaterial-darkness",
+          "name": "Escuridão Imaterial",
+          "kind": "magic",
+          "target": "enemy",
+          "intervalMs": 1400,
+          "accuracy": 1,
+          "cost": {
+            "resource": "mana",
+            "amount": 500
+          },
+          "properties": ["energy", "mana", "elemental", "mastery:mana:shadow", "mastery:mana:air"],
+          "damage": {
+            "amount": 250,
+            "channel": "magical",
+            "element": "shadow",
+            "properties": ["elemental"],
+            "origin": {
+              "kind": "ability",
+              "id": "mana:shadow-air-immaterial-darkness"
+            }
+          },
+          "effects": [
+            {
+              "id": "core:terror",
+              "category": "debuff",
+              "potency": 4,
+              "counter": 3
+            }
+          ]
+        }
+      },
+      {
+        "id": "mana:light-shadow-neutralization",
+        "stage": "intermediate",
+        "requiredAffinities": ["light", "shadow"],
+        "requiredMastery": {
+          "mana:light": 100,
+          "mana:shadow": 100
+        },
+        "action": {
+          "id": "mana:light-shadow-neutralization",
+          "name": "Neutralização",
+          "kind": "magic",
+          "target": "enemy",
+          "intervalMs": 1400,
+          "accuracy": 1,
+          "cost": {
+            "resource": "mana",
+            "amount": 500
+          },
+          "properties": [
+            "energy",
+            "mana",
+            "elemental",
+            "mastery:mana:light",
+            "mastery:mana:shadow"
+          ],
+          "damage": {
+            "amount": 250,
+            "channel": "magical",
+            "element": "light",
+            "properties": ["elemental"],
+            "origin": {
+              "kind": "ability",
+              "id": "mana:light-shadow-neutralization"
+            }
+          },
+          "effects": [
+            {
+              "id": "core:silence",
+              "category": "debuff",
+              "potency": 2,
+              "counter": 3
+            }
+          ]
+        }
+      },
+      {
+        "id": "mana:light-water-aurora",
+        "stage": "intermediate",
+        "requiredAffinities": ["light", "water"],
+        "requiredMastery": {
+          "mana:light": 100,
+          "mana:water": 100
+        },
+        "action": {
+          "id": "mana:light-water-aurora",
+          "name": "Aurora",
+          "kind": "magic",
+          "target": "enemy",
+          "intervalMs": 1400,
+          "accuracy": 1,
+          "cost": {
+            "resource": "mana",
+            "amount": 500
+          },
+          "properties": ["energy", "mana", "elemental", "mastery:mana:light", "mastery:mana:water"],
+          "damage": {
+            "amount": 250,
+            "channel": "magical",
+            "element": "light",
+            "properties": ["elemental"],
+            "origin": {
+              "kind": "ability",
+              "id": "mana:light-water-aurora"
+            }
+          },
+          "effects": [
+            {
+              "id": "core:fragile",
+              "category": "debuff",
+              "potency": 3,
+              "counter": 3
+            }
+          ]
+        }
+      },
+      {
+        "id": "mana:light-fire-ray-raio-de-luz",
+        "stage": "intermediate",
+        "requiredAffinities": ["light", "fire"],
+        "requiredMastery": {
+          "mana:light": 100,
+          "mana:fire": 100
+        },
+        "action": {
+          "id": "mana:light-fire-ray-raio-de-luz",
+          "name": "Raio de luz",
+          "kind": "magic",
+          "target": "enemy",
+          "intervalMs": 1400,
+          "accuracy": 1,
+          "cost": {
+            "resource": "mana",
+            "amount": 500
+          },
+          "properties": ["energy", "mana", "elemental", "mastery:mana:light", "mastery:mana:fire"],
+          "damage": {
+            "amount": 250,
+            "channel": "magical",
+            "element": "light",
+            "properties": ["elemental"],
+            "origin": {
+              "kind": "ability",
+              "id": "mana:light-fire-ray-raio-de-luz"
+            }
+          },
+          "effects": [
+            {
+              "id": "core:electrified",
+              "category": "debuff",
+              "potency": 4,
+              "counter": 3
+            }
+          ]
+        }
+      },
+      {
+        "id": "mana:light-fire-ray-relampago",
+        "stage": "intermediate",
+        "requiredAffinities": ["light", "fire"],
+        "requiredMastery": {
+          "mana:light": 100,
+          "mana:fire": 100
+        },
+        "action": {
+          "id": "mana:light-fire-ray-relampago",
+          "name": "Relâmpago",
+          "kind": "magic",
+          "target": "enemy",
+          "intervalMs": 1400,
+          "accuracy": 1,
+          "cost": {
+            "resource": "mana",
+            "amount": 500
+          },
+          "properties": ["energy", "mana", "elemental", "mastery:mana:light", "mastery:mana:fire"],
+          "damage": {
+            "amount": 250,
+            "channel": "magical",
+            "element": "light",
+            "properties": ["elemental"],
+            "origin": {
+              "kind": "ability",
+              "id": "mana:light-fire-ray-relampago"
+            }
+          },
+          "effects": [
+            {
+              "id": "core:electrified",
+              "category": "debuff",
+              "potency": 4,
+              "counter": 3
+            }
+          ]
+        }
+      },
+      {
+        "id": "mana:air-light-sound",
+        "stage": "intermediate",
+        "requiredAffinities": ["air", "light"],
+        "requiredMastery": {
+          "mana:air": 100,
+          "mana:light": 100
+        },
+        "action": {
+          "id": "mana:air-light-sound",
+          "name": "Som",
+          "kind": "magic",
+          "target": "enemy",
+          "intervalMs": 1400,
+          "accuracy": 1,
+          "cost": {
+            "resource": "mana",
+            "amount": 500
+          },
+          "properties": ["energy", "mana", "elemental", "mastery:mana:air", "mastery:mana:light"],
+          "damage": {
+            "amount": 250,
+            "channel": "magical",
+            "element": "air",
+            "properties": ["elemental"],
+            "origin": {
+              "kind": "ability",
+              "id": "mana:air-light-sound"
+            }
+          },
+          "effects": [
+            {
+              "id": "core:stun",
+              "category": "debuff",
+              "potency": 1,
+              "counter": 3
+            }
+          ]
+        }
+      },
+      {
+        "id": "mana:fire-intermediate-combustao",
+        "stage": "intermediate",
+        "requiredAffinities": ["fire"],
+        "requiredAffinityCount": 1,
+        "requiredMastery": {
+          "mana:fire": 100
+        },
+        "action": {
+          "id": "mana:fire-intermediate-combustao",
+          "name": "Combustão",
+          "kind": "magic",
+          "target": "enemy",
+          "intervalMs": 1400,
+          "accuracy": 1,
+          "cost": {
+            "resource": "mana",
+            "amount": 500
+          },
+          "properties": ["energy", "mana", "elemental", "mastery:mana:fire"],
+          "damage": {
+            "amount": 250,
+            "channel": "magical",
+            "element": "fire",
+            "properties": ["elemental"],
+            "origin": {
+              "kind": "ability",
+              "id": "mana:fire-intermediate-combustao"
+            }
+          },
+          "effects": [
+            {
+              "id": "core:burn",
+              "category": "debuff",
+              "potency": 3,
+              "counter": 3
+            }
+          ]
+        }
+      },
+      {
+        "id": "mana:fire-advanced-magma",
+        "stage": "advanced",
+        "requiredAffinities": ["fire"],
+        "requiredAffinityCount": 1,
+        "requiredMastery": {
+          "mana:fire": 200
+        },
+        "action": {
+          "id": "mana:fire-advanced-magma",
+          "name": "Magma",
+          "kind": "magic",
+          "target": "enemy",
+          "intervalMs": 1400,
+          "accuracy": 1,
+          "cost": {
+            "resource": "mana",
+            "amount": 1000
+          },
+          "properties": ["energy", "mana", "elemental", "mastery:mana:fire"],
+          "damage": {
+            "amount": 500,
+            "channel": "magical",
+            "element": "fire",
+            "properties": ["elemental"],
+            "origin": {
+              "kind": "ability",
+              "id": "mana:fire-advanced-magma"
+            }
+          }
+        }
+      },
+      {
+        "id": "mana:water-intermediate-gelo",
+        "stage": "intermediate",
+        "requiredAffinities": ["water"],
+        "requiredAffinityCount": 1,
+        "requiredMastery": {
+          "mana:water": 100
+        },
+        "action": {
+          "id": "mana:water-intermediate-gelo",
+          "name": "Gelo",
+          "kind": "magic",
+          "target": "enemy",
+          "intervalMs": 1400,
+          "accuracy": 1,
+          "cost": {
+            "resource": "mana",
+            "amount": 500
+          },
+          "properties": ["energy", "mana", "elemental", "mastery:mana:water"],
+          "damage": {
+            "amount": 250,
+            "channel": "magical",
+            "element": "water",
+            "properties": ["elemental"],
+            "origin": {
+              "kind": "ability",
+              "id": "mana:water-intermediate-gelo"
+            }
+          },
+          "effects": [
+            {
+              "id": "core:freezing",
+              "category": "debuff",
+              "potency": 4,
+              "counter": 3
+            }
+          ]
+        }
+      },
+      {
+        "id": "mana:water-advanced-vapor",
+        "stage": "advanced",
+        "requiredAffinities": ["water"],
+        "requiredAffinityCount": 1,
+        "requiredMastery": {
+          "mana:water": 200
+        },
+        "action": {
+          "id": "mana:water-advanced-vapor",
+          "name": "Vapor",
+          "kind": "magic",
+          "target": "enemy",
+          "intervalMs": 1400,
+          "accuracy": 1,
+          "cost": {
+            "resource": "mana",
+            "amount": 1000
+          },
+          "properties": ["energy", "mana", "elemental", "mastery:mana:water"],
+          "damage": {
+            "amount": 500,
+            "channel": "magical",
+            "element": "water",
+            "properties": ["elemental"],
+            "origin": {
+              "kind": "ability",
+              "id": "mana:water-advanced-vapor"
+            }
+          },
+          "effects": [
+            {
+              "id": "core:confusion",
+              "category": "debuff",
+              "potency": 2,
+              "counter": 3
+            }
+          ]
+        }
+      },
+      {
+        "id": "mana:poison-intermediate-podridao",
+        "stage": "intermediate",
+        "requiredAffinities": ["poison"],
+        "requiredAffinityCount": 1,
+        "requiredMastery": {
+          "mana:poison": 100
+        },
+        "action": {
+          "id": "mana:poison-intermediate-podridao",
+          "name": "Podridão",
+          "kind": "magic",
+          "target": "enemy",
+          "intervalMs": 1400,
+          "accuracy": 1,
+          "cost": {
+            "resource": "mana",
+            "amount": 500
+          },
+          "properties": ["energy", "mana", "elemental", "mastery:mana:poison"],
+          "damage": {
+            "amount": 250,
+            "channel": "magical",
+            "element": "poison",
+            "properties": ["elemental"],
+            "origin": {
+              "kind": "ability",
+              "id": "mana:poison-intermediate-podridao"
+            }
+          }
+        }
+      },
+      {
+        "id": "mana:poison-advanced-acido",
+        "stage": "advanced",
+        "requiredAffinities": ["poison"],
+        "requiredAffinityCount": 1,
+        "requiredMastery": {
+          "mana:poison": 200
+        },
+        "action": {
+          "id": "mana:poison-advanced-acido",
+          "name": "Ácido",
+          "kind": "magic",
+          "target": "enemy",
+          "intervalMs": 1400,
+          "accuracy": 1,
+          "cost": {
+            "resource": "mana",
+            "amount": 1000
+          },
+          "properties": ["energy", "mana", "elemental", "mastery:mana:poison"],
+          "damage": {
+            "amount": 500,
+            "channel": "magical",
+            "element": "poison",
+            "properties": ["elemental"],
+            "origin": {
+              "kind": "ability",
+              "id": "mana:poison-advanced-acido"
+            }
+          },
+          "effects": [
+            {
+              "id": "core:corrosion",
+              "category": "debuff",
+              "potency": 5,
+              "counter": 3
+            }
+          ]
+        }
+      },
+      {
+        "id": "mana:air-intermediate-vapor",
+        "stage": "intermediate",
+        "requiredAffinities": ["air"],
+        "requiredAffinityCount": 1,
+        "requiredMastery": {
+          "mana:air": 100
+        },
+        "action": {
+          "id": "mana:air-intermediate-vapor",
+          "name": "Vapor",
+          "kind": "magic",
+          "target": "enemy",
+          "intervalMs": 1400,
+          "accuracy": 1,
+          "cost": {
+            "resource": "mana",
+            "amount": 500
+          },
+          "properties": ["energy", "mana", "elemental", "mastery:mana:air"],
+          "damage": {
+            "amount": 250,
+            "channel": "magical",
+            "element": "air",
+            "properties": ["elemental"],
+            "origin": {
+              "kind": "ability",
+              "id": "mana:air-intermediate-vapor"
+            }
+          },
+          "effects": [
+            {
+              "id": "core:confusion",
+              "category": "debuff",
+              "potency": 2,
+              "counter": 3
+            }
+          ]
+        }
+      },
+      {
+        "id": "mana:air-advanced-som",
+        "stage": "advanced",
+        "requiredAffinities": ["air"],
+        "requiredAffinityCount": 1,
+        "requiredMastery": {
+          "mana:air": 200
+        },
+        "action": {
+          "id": "mana:air-advanced-som",
+          "name": "Som",
+          "kind": "magic",
+          "target": "enemy",
+          "intervalMs": 1400,
+          "accuracy": 1,
+          "cost": {
+            "resource": "mana",
+            "amount": 1000
+          },
+          "properties": ["energy", "mana", "elemental", "mastery:mana:air"],
+          "damage": {
+            "amount": 500,
+            "channel": "magical",
+            "element": "air",
+            "properties": ["elemental"],
+            "origin": {
+              "kind": "ability",
+              "id": "mana:air-advanced-som"
+            }
+          },
+          "effects": [
+            {
+              "id": "core:stun",
+              "category": "debuff",
+              "potency": 1,
+              "counter": 3
+            }
+          ]
+        }
+      },
+      {
+        "id": "mana:shadow-intermediate-neutralizacao",
+        "stage": "intermediate",
+        "requiredAffinities": ["shadow"],
+        "requiredAffinityCount": 1,
+        "requiredMastery": {
+          "mana:shadow": 100
+        },
+        "action": {
+          "id": "mana:shadow-intermediate-neutralizacao",
+          "name": "Neutralização",
+          "kind": "magic",
+          "target": "enemy",
+          "intervalMs": 1400,
+          "accuracy": 1,
+          "cost": {
+            "resource": "mana",
+            "amount": 500
+          },
+          "properties": ["energy", "mana", "elemental", "mastery:mana:shadow"],
+          "damage": {
+            "amount": 250,
+            "channel": "magical",
+            "element": "shadow",
+            "properties": ["elemental"],
+            "origin": {
+              "kind": "ability",
+              "id": "mana:shadow-intermediate-neutralizacao"
+            }
+          },
+          "effects": [
+            {
+              "id": "core:silence",
+              "category": "debuff",
+              "potency": 2,
+              "counter": 3
+            }
+          ]
+        }
+      },
+      {
+        "id": "mana:shadow-advanced-escuridao-solida",
+        "stage": "advanced",
+        "requiredAffinities": ["shadow"],
+        "requiredAffinityCount": 1,
+        "requiredMastery": {
+          "mana:shadow": 200
+        },
+        "action": {
+          "id": "mana:shadow-advanced-escuridao-solida",
+          "name": "Escuridão Sólida",
+          "kind": "magic",
+          "target": "enemy",
+          "intervalMs": 1400,
+          "accuracy": 1,
+          "cost": {
+            "resource": "mana",
+            "amount": 1000
+          },
+          "properties": ["energy", "mana", "elemental", "mastery:mana:shadow"],
+          "damage": {
+            "amount": 500,
+            "channel": "magical",
+            "element": "shadow",
+            "properties": ["elemental"],
+            "origin": {
+              "kind": "ability",
+              "id": "mana:shadow-advanced-escuridao-solida"
+            }
+          },
+          "effects": [
+            {
+              "id": "core:fragmentation",
+              "category": "debuff",
+              "potency": 4,
+              "counter": 3
+            }
+          ]
+        }
+      },
+      {
+        "id": "mana:light-intermediate-raio",
+        "stage": "intermediate",
+        "requiredAffinities": ["light"],
+        "requiredAffinityCount": 1,
+        "requiredMastery": {
+          "mana:light": 100
+        },
+        "action": {
+          "id": "mana:light-intermediate-raio",
+          "name": "Raio",
+          "kind": "magic",
+          "target": "enemy",
+          "intervalMs": 1400,
+          "accuracy": 1,
+          "cost": {
+            "resource": "mana",
+            "amount": 500
+          },
+          "properties": ["energy", "mana", "elemental", "mastery:mana:light"],
+          "damage": {
+            "amount": 250,
+            "channel": "magical",
+            "element": "light",
+            "properties": ["elemental"],
+            "origin": {
+              "kind": "ability",
+              "id": "mana:light-intermediate-raio"
+            }
+          }
+        }
+      },
+      {
+        "id": "mana:light-advanced-aurora",
+        "stage": "advanced",
+        "requiredAffinities": ["light"],
+        "requiredAffinityCount": 1,
+        "requiredMastery": {
+          "mana:light": 200
+        },
+        "action": {
+          "id": "mana:light-advanced-aurora",
+          "name": "Aurora",
+          "kind": "magic",
+          "target": "enemy",
+          "intervalMs": 1400,
+          "accuracy": 1,
+          "cost": {
+            "resource": "mana",
+            "amount": 1000
+          },
+          "properties": ["energy", "mana", "elemental", "mastery:mana:light"],
+          "damage": {
+            "amount": 500,
+            "channel": "magical",
+            "element": "light",
+            "properties": ["elemental"],
+            "origin": {
+              "kind": "ability",
+              "id": "mana:light-advanced-aurora"
+            }
+          },
+          "effects": [
+            {
+              "id": "core:fragile",
+              "category": "debuff",
+              "potency": 3,
+              "counter": 3
+            }
+          ]
+        }
+      },
+      {
+        "id": "mana:earth-intermediate-metal",
+        "stage": "intermediate",
+        "requiredAffinities": ["earth"],
+        "requiredAffinityCount": 1,
+        "requiredMastery": {
+          "mana:earth": 100
+        },
+        "action": {
+          "id": "mana:earth-intermediate-metal",
+          "name": "Metal",
+          "kind": "magic",
+          "target": "enemy",
+          "intervalMs": 1400,
+          "accuracy": 1,
+          "cost": {
+            "resource": "mana",
+            "amount": 500
+          },
+          "properties": ["energy", "mana", "elemental", "mastery:mana:earth"],
+          "damage": {
+            "amount": 250,
+            "channel": "magical",
+            "element": "earth",
+            "properties": ["elemental"],
+            "origin": {
+              "kind": "ability",
+              "id": "mana:earth-intermediate-metal"
+            }
+          },
+          "effects": [
+            {
+              "id": "core:fragmentation",
+              "category": "debuff",
+              "potency": 4,
+              "counter": 3
+            }
+          ]
+        }
+      },
+      {
+        "id": "mana:earth-advanced-planta",
+        "stage": "advanced",
+        "requiredAffinities": ["earth"],
+        "requiredAffinityCount": 1,
+        "requiredMastery": {
+          "mana:earth": 200
+        },
+        "action": {
+          "id": "mana:earth-advanced-planta",
+          "name": "Planta",
+          "kind": "magic",
+          "target": "enemy",
+          "intervalMs": 1400,
+          "accuracy": 1,
+          "cost": {
+            "resource": "mana",
+            "amount": 1000
+          },
+          "properties": ["energy", "mana", "elemental", "mastery:mana:earth"],
+          "damage": {
+            "amount": 500,
+            "channel": "magical",
+            "element": "earth",
+            "properties": ["elemental"],
+            "origin": {
+              "kind": "ability",
+              "id": "mana:earth-advanced-planta"
+            }
+          }
+        }
+      },
+      {
+        "id": "mana:fire-awakened",
+        "stage": "awakened",
+        "requiredAffinities": ["fire"],
+        "requiredMastery": {
+          "mana:fire": 300
+        },
+        "action": {
+          "id": "mana:fire-awakened",
+          "name": "Plasma",
+          "kind": "magic",
+          "target": "enemy",
+          "intervalMs": 1400,
+          "accuracy": 1,
+          "cost": {
+            "resource": "mana",
+            "amount": 1500
+          },
+          "properties": ["energy", "mana", "elemental", "mastery:mana:fire"],
+          "damage": {
+            "amount": 750,
+            "channel": "magical",
+            "element": "fire",
+            "properties": ["elemental"],
+            "origin": {
+              "kind": "ability",
+              "id": "mana:fire-awakened"
+            }
+          },
+          "effects": [
+            {
+              "id": "core:burn",
+              "category": "debuff",
+              "potency": 7,
+              "counter": 5
+            }
+          ]
+        }
+      },
+      {
+        "id": "mana:water-awakened",
+        "stage": "awakened",
+        "requiredAffinities": ["water"],
+        "requiredMastery": {
+          "mana:water": 300
+        },
+        "action": {
+          "id": "mana:water-awakened",
+          "name": "Zero Absoluto",
+          "kind": "magic",
+          "target": "enemy",
+          "intervalMs": 1400,
+          "accuracy": 1,
+          "cost": {
+            "resource": "mana",
+            "amount": 1500
+          },
+          "properties": ["energy", "mana", "elemental", "mastery:mana:water"],
+          "damage": {
+            "amount": 750,
+            "channel": "magical",
+            "element": "water",
+            "properties": ["elemental"],
+            "origin": {
+              "kind": "ability",
+              "id": "mana:water-awakened"
+            }
+          },
+          "effects": [
+            {
+              "id": "core:freezing",
+              "category": "debuff",
+              "potency": 7,
+              "counter": 5
+            }
+          ]
+        }
+      },
+      {
+        "id": "mana:earth-awakened",
+        "stage": "awakened",
+        "requiredAffinities": ["earth"],
+        "requiredMastery": {
+          "mana:earth": 300
+        },
+        "action": {
+          "id": "mana:earth-awakened",
+          "name": "Matéria",
+          "kind": "magic",
+          "target": "enemy",
+          "intervalMs": 1400,
+          "accuracy": 1,
+          "cost": {
+            "resource": "mana",
+            "amount": 1500
+          },
+          "properties": ["energy", "mana", "elemental", "mastery:mana:earth"],
+          "damage": {
+            "amount": 750,
+            "channel": "magical",
+            "element": "earth",
+            "properties": ["elemental"],
+            "origin": {
+              "kind": "ability",
+              "id": "mana:earth-awakened"
+            }
+          },
+          "effects": [
+            {
+              "id": "core:fragmentation",
+              "category": "debuff",
+              "potency": 7,
+              "counter": 5
+            }
+          ]
+        }
+      },
+      {
+        "id": "mana:air-awakened",
+        "stage": "awakened",
+        "requiredAffinities": ["air"],
+        "requiredMastery": {
+          "mana:air": 300
+        },
+        "action": {
+          "id": "mana:air-awakened",
+          "name": "Vetor",
+          "kind": "magic",
+          "target": "enemy",
+          "intervalMs": 1400,
+          "accuracy": 1,
+          "cost": {
+            "resource": "mana",
+            "amount": 1500
+          },
+          "properties": ["energy", "mana", "elemental", "mastery:mana:air"],
+          "damage": {
+            "amount": 750,
+            "channel": "magical",
+            "element": "air",
+            "properties": ["elemental"],
+            "origin": {
+              "kind": "ability",
+              "id": "mana:air-awakened"
+            }
+          },
+          "effects": [
+            {
+              "id": "core:rupture",
+              "category": "debuff",
+              "potency": 7,
+              "counter": 5
+            }
+          ]
+        }
+      },
+      {
+        "id": "mana:light-awakened",
+        "stage": "awakened",
+        "requiredAffinities": ["light"],
+        "requiredMastery": {
+          "mana:light": 300
+        },
+        "action": {
+          "id": "mana:light-awakened",
+          "name": "Energia",
+          "kind": "magic",
+          "target": "enemy",
+          "intervalMs": 1400,
+          "accuracy": 1,
+          "cost": {
+            "resource": "mana",
+            "amount": 1500
+          },
+          "properties": ["energy", "mana", "elemental", "mastery:mana:light"],
+          "damage": {
+            "amount": 750,
+            "channel": "magical",
+            "element": "light",
+            "properties": ["elemental"],
+            "origin": {
+              "kind": "ability",
+              "id": "mana:light-awakened"
+            }
+          },
+          "effects": [
+            {
+              "id": "core:electrified",
+              "category": "debuff",
+              "potency": 7,
+              "counter": 5
+            }
+          ]
+        }
+      },
+      {
+        "id": "mana:shadow-awakened",
+        "stage": "awakened",
+        "requiredAffinities": ["shadow"],
+        "requiredMastery": {
+          "mana:shadow": 300
+        },
+        "action": {
+          "id": "mana:shadow-awakened",
+          "name": "Gravidade",
+          "kind": "magic",
+          "target": "enemy",
+          "intervalMs": 1400,
+          "accuracy": 1,
+          "cost": {
+            "resource": "mana",
+            "amount": 1500
+          },
+          "properties": ["energy", "mana", "elemental", "mastery:mana:shadow"],
+          "damage": {
+            "amount": 750,
+            "channel": "magical",
+            "element": "shadow",
+            "properties": ["elemental"],
+            "origin": {
+              "kind": "ability",
+              "id": "mana:shadow-awakened"
+            }
+          },
+          "effects": [
+            {
+              "id": "core:terror",
+              "category": "debuff",
+              "potency": 7,
+              "counter": 5
+            }
+          ]
+        }
+      },
+      {
+        "id": "mana:poison-awakened",
+        "stage": "awakened",
+        "requiredAffinities": ["poison"],
+        "requiredMastery": {
+          "mana:poison": 300
+        },
+        "action": {
+          "id": "mana:poison-awakened",
+          "name": "Julgamento",
+          "kind": "magic",
+          "target": "enemy",
+          "intervalMs": 1400,
+          "accuracy": 1,
+          "cost": {
+            "resource": "mana",
+            "amount": 1500
+          },
+          "properties": ["energy", "mana", "elemental", "mastery:mana:poison"],
+          "damage": {
+            "amount": 750,
+            "channel": "magical",
+            "element": "poison",
+            "properties": ["elemental"],
+            "origin": {
+              "kind": "ability",
+              "id": "mana:poison-awakened"
+            }
+          },
+          "effects": [
+            {
+              "id": "core:poison",
+              "category": "debuff",
+              "potency": 7,
+              "counter": 5
+            }
+          ]
+        }
+      }
+    ]
   },
   {
     "id": "energy:aura",
@@ -212,6 +2161,29 @@
     "description": "Energia do Eu, originada em Kho; cultivo interno que fortalece sobretudo resistência, força e velocidade.",
     "origin": "Kho",
     "resources": ["aura", "chi", "ego", "superego"],
+    "combatRewards": [
+      {
+        "formula": "fixed",
+        "outcome": "dead",
+        "opponentEnergyPath": { "comparison": "not_equals", "value": "aura" },
+        "attributeId": "energy:chi",
+        "amount": 100
+      },
+      {
+        "formula": "opponent_energy_power_fraction",
+        "outcome": "dead",
+        "opponentEnergyPath": { "comparison": "equals", "value": "aura" },
+        "attributeId": "energy:chi",
+        "fraction": 0.2
+      },
+      {
+        "formula": "opponent_energy_power_fraction",
+        "outcome": "banished",
+        "opponentEnergyPath": { "comparison": "equals", "value": "aura" },
+        "attributeId": "energy:chi",
+        "fraction": 0.1
+      }
+    ],
     "progression": [
       {
         "stage": "cultivo de chi",
@@ -231,7 +2203,458 @@
       }
     ],
     "source": "Notion: Sistemas originais do RP, Energias e Sem Afinidade (2026-11-08)",
-    "adaptationNotes": "Reinos de cultivo têm nomes e regras detalhadas em documentos adicionais; não presumir progressão universal."
+    "adaptationNotes": "Chi cresce por sessões offline de meditação à taxa canônica de 10 por hora; cada 1.000 Chi concede 1% de Força, Resistência e Velocidade. Os cinco reinos liberam percepção, redução de dano, materialização e Fortalecimento Controlado. Um estilo de Ego habilita técnica automática; Superego requer três feitos registrados em combate e 50.000 Chi.",
+    "realms": [
+      {
+        "id": "aura:iniciado",
+        "name": "Iniciado",
+        "minimumChi": 0,
+        "benefits": {
+          "physicalBonusPer1000": 1
+        }
+      },
+      {
+        "id": "aura:devoto",
+        "name": "Devoto",
+        "minimumChi": 15000,
+        "benefits": {
+          "physicalBonusPer1000": 1,
+          "auraCollectionMultiplier": 2,
+          "auraSense": true
+        }
+      },
+      {
+        "id": "aura:sage",
+        "name": "Sábio",
+        "minimumChi": 30000,
+        "benefits": {
+          "physicalBonusPer1000": 1,
+          "physicalDamageReduction": 0.2,
+          "auraDensityMultiplier": 10,
+          "materialization": true
+        }
+      },
+      {
+        "id": "aura:iluminado",
+        "name": "Iluminado",
+        "minimumChi": 50000,
+        "benefits": {
+          "physicalBonusPer1000": 1,
+          "physicalDamageReduction": 0.2,
+          "auraDensityMultiplier": 10,
+          "controlledStrengtheningMultiplier": 2,
+          "superegoEligible": true
+        }
+      },
+      {
+        "id": "aura:igual-aos-ceus",
+        "name": "Igual aos Céus",
+        "minimumChi": 100000,
+        "benefits": {
+          "physicalBonusPer1000": 1,
+          "physicalDamageReduction": 0.2,
+          "auraDensityMultiplier": 100,
+          "controlledStrengtheningMultiplier": 2,
+          "sixthSense": true,
+          "externalChiStoragePerMinute": 10
+        }
+      }
+    ],
+    "techniques": [
+      {
+        "id": "aura:controlled-strengthening",
+        "stage": "realm",
+        "requiredRealm": "aura:iniciado",
+        "action": {
+          "id": "aura:controlled-strengthening",
+          "name": "Fortalecimento Controlado",
+          "kind": "support",
+          "target": "self",
+          "intervalMs": 1400,
+          "accuracy": 1,
+          "cost": {
+            "resource": "aura",
+            "amount": 1000
+          },
+          "properties": ["energy", "aura", "aura-controlled-strengthening"],
+          "effects": [
+            {
+              "id": "core:aura-concentration",
+              "category": "buff",
+              "potency": 1,
+              "counter": 1
+            }
+          ]
+        }
+      },
+      {
+        "id": "aura:materialize",
+        "stage": "realm",
+        "requiredRealm": "aura:sage",
+        "action": {
+          "id": "aura:materialize",
+          "name": "Materializar Aura",
+          "kind": "attack",
+          "target": "enemy",
+          "intervalMs": 1400,
+          "accuracy": 1,
+          "cost": {
+            "resource": "aura",
+            "amount": 500
+          },
+          "properties": ["energy", "aura", "aura-materialization"],
+          "damage": {
+            "amount": 300,
+            "channel": "physical",
+            "properties": ["aura", "pseudophysical"],
+            "origin": {
+              "kind": "ability",
+              "id": "aura:materialize"
+            }
+          }
+        }
+      },
+      {
+        "id": "aura:ego-emitter",
+        "stage": "ego",
+        "requiredEgoStyle": "emitter",
+        "action": {
+          "id": "aura:ego-emitter",
+          "name": "Ego Emissor",
+          "kind": "magic",
+          "target": "enemy",
+          "intervalMs": 1400,
+          "accuracy": 1,
+          "cost": {
+            "resource": "aura",
+            "amount": 100
+          },
+          "properties": ["energy", "aura", "aura-ego", "mastery:aura:ego"],
+          "damage": {
+            "amount": 100,
+            "channel": "magical",
+            "element": "aura",
+            "properties": ["aura", "ego"],
+            "origin": {
+              "kind": "ability",
+              "id": "aura:ego-emitter"
+            }
+          },
+          "effects": [
+            {
+              "id": "core:tremor",
+              "category": "debuff",
+              "potency": 1,
+              "counter": 2
+            }
+          ]
+        }
+      },
+      {
+        "id": "aura:superego-emitter",
+        "stage": "ego",
+        "requiredEgoStyle": "emitter",
+        "requiresSuperego": true,
+        "action": {
+          "id": "aura:superego-emitter",
+          "name": "Superego Emissor",
+          "kind": "magic",
+          "target": "enemy",
+          "intervalMs": 1400,
+          "accuracy": 1,
+          "cost": {
+            "resource": "aura",
+            "amount": 100
+          },
+          "properties": ["energy", "aura", "aura-ego", "mastery:aura:ego"],
+          "damage": {
+            "amount": 200,
+            "channel": "magical",
+            "element": "aura",
+            "properties": ["aura", "ego"],
+            "origin": {
+              "kind": "ability",
+              "id": "aura:superego-emitter"
+            }
+          },
+          "effects": [
+            {
+              "id": "core:tremor",
+              "category": "debuff",
+              "potency": 2,
+              "counter": 2
+            }
+          ]
+        }
+      },
+      {
+        "id": "aura:ego-defensive",
+        "stage": "ego",
+        "requiredEgoStyle": "defensive",
+        "action": {
+          "id": "aura:ego-defensive",
+          "name": "Ego Defensivo",
+          "kind": "support",
+          "target": "self",
+          "intervalMs": 1400,
+          "accuracy": 1,
+          "cost": {
+            "resource": "aura",
+            "amount": 100
+          },
+          "properties": ["energy", "aura", "aura-ego", "mastery:aura:ego"],
+          "effects": [
+            {
+              "id": "core:shield",
+              "category": "buff",
+              "potency": 2,
+              "counter": 2
+            }
+          ]
+        }
+      },
+      {
+        "id": "aura:superego-defensive",
+        "stage": "ego",
+        "requiredEgoStyle": "defensive",
+        "requiresSuperego": true,
+        "action": {
+          "id": "aura:superego-defensive",
+          "name": "Superego Defensivo",
+          "kind": "support",
+          "target": "self",
+          "intervalMs": 1400,
+          "accuracy": 1,
+          "cost": {
+            "resource": "aura",
+            "amount": 100
+          },
+          "properties": ["energy", "aura", "aura-ego", "mastery:aura:ego"],
+          "effects": [
+            {
+              "id": "core:shield",
+              "category": "buff",
+              "potency": 4,
+              "counter": 2
+            }
+          ]
+        }
+      },
+      {
+        "id": "aura:ego-offensive",
+        "stage": "ego",
+        "requiredEgoStyle": "offensive",
+        "action": {
+          "id": "aura:ego-offensive",
+          "name": "Ego Ofensivo",
+          "kind": "attack",
+          "target": "enemy",
+          "intervalMs": 1400,
+          "accuracy": 1,
+          "cost": {
+            "resource": "aura",
+            "amount": 100
+          },
+          "properties": ["energy", "aura", "aura-ego", "mastery:aura:ego"],
+          "damage": {
+            "amount": 160,
+            "channel": "physical",
+            "element": "aura",
+            "properties": ["aura", "ego"],
+            "origin": {
+              "kind": "ability",
+              "id": "aura:ego-offensive"
+            }
+          }
+        }
+      },
+      {
+        "id": "aura:superego-offensive",
+        "stage": "ego",
+        "requiredEgoStyle": "offensive",
+        "requiresSuperego": true,
+        "action": {
+          "id": "aura:superego-offensive",
+          "name": "Superego Ofensivo",
+          "kind": "attack",
+          "target": "enemy",
+          "intervalMs": 1400,
+          "accuracy": 1,
+          "cost": {
+            "resource": "aura",
+            "amount": 100
+          },
+          "properties": ["energy", "aura", "aura-ego", "mastery:aura:ego"],
+          "damage": {
+            "amount": 320,
+            "channel": "physical",
+            "element": "aura",
+            "properties": ["aura", "ego"],
+            "origin": {
+              "kind": "ability",
+              "id": "aura:superego-offensive"
+            }
+          }
+        }
+      },
+      {
+        "id": "aura:ego-controller",
+        "stage": "ego",
+        "requiredEgoStyle": "controller",
+        "action": {
+          "id": "aura:ego-controller",
+          "name": "Ego Controlador",
+          "kind": "magic",
+          "target": "enemy",
+          "intervalMs": 1400,
+          "accuracy": 1,
+          "cost": {
+            "resource": "aura",
+            "amount": 100
+          },
+          "properties": ["energy", "aura", "aura-ego", "mastery:aura:ego"],
+          "damage": {
+            "amount": 90,
+            "channel": "magical",
+            "element": "aura",
+            "properties": ["aura", "ego"],
+            "origin": {
+              "kind": "ability",
+              "id": "aura:ego-controller"
+            }
+          },
+          "effects": [
+            {
+              "id": "core:rooted",
+              "category": "debuff",
+              "potency": 1,
+              "counter": 2
+            }
+          ]
+        }
+      },
+      {
+        "id": "aura:superego-controller",
+        "stage": "ego",
+        "requiredEgoStyle": "controller",
+        "requiresSuperego": true,
+        "action": {
+          "id": "aura:superego-controller",
+          "name": "Superego Controlador",
+          "kind": "magic",
+          "target": "enemy",
+          "intervalMs": 1400,
+          "accuracy": 1,
+          "cost": {
+            "resource": "aura",
+            "amount": 100
+          },
+          "properties": ["energy", "aura", "aura-ego", "mastery:aura:ego"],
+          "damage": {
+            "amount": 180,
+            "channel": "magical",
+            "element": "aura",
+            "properties": ["aura", "ego"],
+            "origin": {
+              "kind": "ability",
+              "id": "aura:superego-controller"
+            }
+          },
+          "effects": [
+            {
+              "id": "core:rooted",
+              "category": "debuff",
+              "potency": 2,
+              "counter": 2
+            }
+          ]
+        }
+      },
+      {
+        "id": "aura:ego-utility",
+        "stage": "ego",
+        "requiredEgoStyle": "utility",
+        "action": {
+          "id": "aura:ego-utility",
+          "name": "Ego Utilitário",
+          "kind": "move",
+          "target": "enemy",
+          "intervalMs": 1400,
+          "accuracy": 1,
+          "cost": {
+            "resource": "aura",
+            "amount": 100
+          },
+          "properties": ["energy", "aura", "aura-ego", "mastery:aura:ego"],
+          "movement": {
+            "kind": "advance",
+            "distance": 3
+          }
+        }
+      },
+      {
+        "id": "aura:superego-utility",
+        "stage": "ego",
+        "requiredEgoStyle": "utility",
+        "requiresSuperego": true,
+        "action": {
+          "id": "aura:superego-utility",
+          "name": "Superego Utilitário",
+          "kind": "move",
+          "target": "enemy",
+          "intervalMs": 1400,
+          "accuracy": 1,
+          "cost": {
+            "resource": "aura",
+            "amount": 100
+          },
+          "properties": ["energy", "aura", "aura-ego", "mastery:aura:ego"],
+          "movement": {
+            "kind": "advance",
+            "distance": 3
+          }
+        }
+      },
+      {
+        "id": "aura:ego-pacifist",
+        "stage": "ego",
+        "requiredEgoStyle": "pacifist",
+        "action": {
+          "id": "aura:ego-pacifist",
+          "name": "Ego Pacifista",
+          "kind": "heal",
+          "target": "lowest_ally_hp",
+          "intervalMs": 1400,
+          "accuracy": 1,
+          "cost": {
+            "resource": "aura",
+            "amount": 100
+          },
+          "properties": ["energy", "aura", "aura-ego", "mastery:aura:ego"],
+          "healing": 120
+        }
+      },
+      {
+        "id": "aura:superego-pacifist",
+        "stage": "ego",
+        "requiredEgoStyle": "pacifist",
+        "requiresSuperego": true,
+        "action": {
+          "id": "aura:superego-pacifist",
+          "name": "Superego Pacifista",
+          "kind": "heal",
+          "target": "lowest_ally_hp",
+          "intervalMs": 1400,
+          "accuracy": 1,
+          "cost": {
+            "resource": "aura",
+            "amount": 100
+          },
+          "properties": ["energy", "aura", "aura-ego", "mastery:aura:ego"],
+          "healing": 240
+        }
+      }
+    ]
   },
   {
     "id": "energy:unaffiliated",
@@ -246,17 +2669,59 @@
         "damageReduction": 0.2,
         "physicalAttributeBonus": 40,
         "trainingGainMultiplier": 2,
+        "requirementMultiplier": 0.5,
         "forbiddenAttributes": ["energy:chi", "energy:mana", "energy:spirit"],
-        "canon": "RP values; idle adaptation applies to combat and training services."
+        "combatTags": ["base:invisible", "energy:unaffiliated-invisible"],
+        "combatActionRules": {
+          "forbiddenProperties": ["mana", "aura", "chi", "spirit"],
+          "forbiddenResources": ["mana", "aura", "chi", "spirit"],
+          "exemptProperties": ["physical-weapon", "mechanical-weapon", "passive-weapon"]
+        },
+        "regionAccessBypassTags": ["mystical-barrier"],
+        "canon": "RP values; idle adaptation applies to combat and training services.",
+        "energySense": {
+          "detectsEnergyUsers": true,
+          "perceivesEthereal": true,
+          "visuallyReveals": false
+        }
       },
       {
         "stage": "celestial-restriction",
         "damageReduction": 0.4,
+        "traversalCapabilities": ["air-jump", "wall-walking"],
         "physicalAttributeBonus": 150,
         "trainingGainMultiplier": 2,
+        "requirementMultiplier": 0.5,
         "directEnergyEffectMultiplier": 0.2,
         "forbiddenAttributes": ["energy:chi", "energy:mana", "energy:spirit"],
-        "canon": "RP values; physical body reduces direct Mana/Aura effects by 80%."
+        "combatActionRules": {
+          "forbiddenProperties": ["mana", "aura", "chi", "spirit"],
+          "forbiddenResources": ["mana", "aura", "chi", "spirit"],
+          "exemptProperties": ["physical-weapon", "mechanical-weapon", "passive-weapon"]
+        },
+        "combatTags": [
+          "base:invisible",
+          "energy:unaffiliated-invisible",
+          "energy:unaffiliated-chosen-by-death",
+          "energy:unaffiliated-premonition"
+        ],
+        "regionAccessBypassTags": ["mystical-barrier"],
+        "canon": "RP values; physical body reduces direct Mana/Aura effects by 80%.",
+        "requiredLevel": 100,
+        "energySense": {
+          "detectsEnergyUsers": true,
+          "perceivesEthereal": true,
+          "visuallyReveals": true
+        },
+        "statusImmunities": [
+          "core:confusion",
+          "core:illusion-dot",
+          "core:illusion-cc",
+          "core:mental-control",
+          "core:terror",
+          "core:charm"
+        ],
+        "vitalityDrain": true
       },
       {
         "stage": "traits",
@@ -271,6 +2736,6 @@
       }
     ],
     "source": "Notion: Sistemas originais do RP, Energias e Sem Afinidade (2026-11-08)",
-    "adaptationNotes": "Ao selecionar Sem Afinidade, o jogo inicia na forma Incompleta e aplica seus valores canônicos a combate e treino. A forma Restrição Celestial permanece registrada sem gatilho aleatório; seu desbloqueio por eventos de jogo ainda precisa ser declarado em conteúdo."
+    "adaptationNotes": "Restrição Celestial é evolução alcançável por um personagem Sem Afinidade ao atingir nível 100 e reivindicar o desbloqueio na ficha. O requisito inicial substitui a rolagem narrativa por progressão offline e permanece configurável."
   }
 ]

@@ -40,6 +40,29 @@ describe('character progression', () => {
     expect(next.events.map((event) => event.type)).toEqual(['experience.gained']);
   });
 
+  it('keeps earning experience after a racial lock without raising levels or attributes', () => {
+    const character = {
+      ...createTestState().character!,
+      extensions: { attributePoints: 16, progressionLocked: true },
+    };
+    const experience = awardExperience(character, 250, { experiencePerLevel: 100 });
+
+    expect(experience.character.level).toBe(1);
+    expect(experience.character.experience).toEqual({ current: 250, total: 250 });
+    expect(experience.character.extensions.attributePoints).toBe(16);
+    expect(experience.events.map((event) => event.type)).toEqual(['experience.gained']);
+    expect(() => spendAttributePoint(experience.character, 'physical:strength')).toThrow(
+      'Character level and attributes are locked.',
+    );
+    expect(
+      applyTrainingEffect(
+        experience.character,
+        { attributeId: 'physical:strength', amount: 5 },
+        'locked-training',
+      ),
+    ).toEqual({ character: experience.character, events: [] });
+  });
+
   it('accepts zero experience without emitting a level event', () => {
     const character = createTestState().character!;
     const next = awardExperience(character, 0, { experiencePerLevel: 100 });

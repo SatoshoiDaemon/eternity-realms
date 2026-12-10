@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { loadOfficialContent } from '../content/registry';
 import { createTestState } from '../test/fixtures';
+import { createRacialTalent } from './racial-talents';
 import { craftRecipe } from './crafting';
 
 const content = loadOfficialContent();
@@ -8,6 +9,7 @@ const content = loadOfficialContent();
 describe('crafting progression', () => {
   it('consumes recipe inputs, creates usable equipment, and advances its profession', () => {
     const state = createTestState();
+    state.character!.raceId = 'demon';
     state.character!.inventory['material-iron'] = 4;
     state.character!.skills['forging-skill'] = { level: 3, experience: 0, extensions: {} };
     const crafted = craftRecipe(state, content, 'forge:iron-weapon', 'craft-1', 123);
@@ -18,6 +20,60 @@ describe('crafting progression', () => {
     expect(crafted.events.map((event) => event.type)).toContain('item.crafted');
     expect(crafted.events.map((event) => event.type)).toContain('item.acquired');
     expect(craftRecipe(crafted, content, 'forge:iron-weapon', 'craft-1', 456)).toEqual(crafted);
+  });
+
+  it('applies the declared Human profession yield bonus to crafted results', () => {
+    const state = createTestState();
+    state.character!.inventory['material-iron'] = 4;
+    state.character!.skills['forging-skill'] = { level: 3, experience: 0, extensions: {} };
+
+    const crafted = craftRecipe(state, content, 'forge:iron-weapon', 'human-craft', 123);
+
+    expect(crafted.character?.inventory['gear:iron-weapon']).toBe(3);
+    expect(crafted.events).toContainEqual(
+      expect.objectContaining({ type: 'item.crafted', quantity: 3 }),
+    );
+    expect(crafted.events).toContainEqual(
+      expect.objectContaining({ type: 'item.acquired', quantity: 3 }),
+    );
+  });
+
+  it('applies authored talent and Prodigy skill experience to profession crafting', () => {
+    const state = createTestState();
+    state.character!.level = 20;
+    state.character!.prodigy = { archetype: 'intellectual', unlockedAtLevel: 20 };
+    state.character!.inventory['material-iron'] = 4;
+    state.character!.skills['forging-skill'] = { level: 3, experience: 0, extensions: {} };
+    const human = content.races.get('human')!;
+    state.character = createRacialTalent(state.character!, human, content, {
+      slotId: 'human:talent:level-1',
+      name: 'Memória de Forja',
+      description: 'Aprende técnicas de forja com facilidade.',
+      effect: { type: 'skill_experience_multiplier', skillId: 'forging-skill', multiplier: 2 },
+    });
+
+    const crafted = craftRecipe(state, content, 'forge:iron-weapon', 'talented-craft', 123);
+
+    expect(crafted.character?.inventory['gear:iron-weapon']).toBe(3);
+    expect(crafted.character?.skills['forging-skill']?.experience).toBe(60);
+  });
+
+  it('rejects unsafe racial craft yields before consuming materials', () => {
+    const state = createTestState();
+    state.character!.inventory['material-iron'] = 4;
+    state.character!.skills['forging-skill'] = { level: 3, experience: 0, extensions: {} };
+    const human = content.races.get('human')!;
+    const races = new Map(content.races).set('human', {
+      ...human,
+      activityBonuses: human.activityBonuses!.map((bonus) =>
+        bonus.skillId === 'forging-skill' ? { ...bonus, yieldMultiplier: Number.MAX_VALUE } : bonus,
+      ),
+    });
+
+    expect(() =>
+      craftRecipe(state, { ...content, races }, 'forge:iron-weapon', 'unsafe-human-craft', 123),
+    ).toThrow('Craft output is invalid for gear:iron-weapon.');
+    expect(state.character!.inventory['material-iron']).toBe(4);
   });
 
   it('rejects missing materials and locked profession recipes before mutating the save', () => {
@@ -37,6 +93,46 @@ describe('crafting progression', () => {
     expect(() => craftRecipe(prepared, content, 'forge:mithril-weapon', 'craft-3', 123)).toThrow(
       'Recipe requires forging-skill level 6.',
     );
+  });
+
+  it('applies Sem Afinidade numeric skill requirement reductions to forge recipes', () => {
+    const recipe = content.recipes.get('forge:iron-weapon')!;
+    const recipes = new Map(content.recipes).set('test:intuitive-forging', {
+      ...recipe,
+      id: 'test:intuitive-forging',
+      requiredLevel: undefined,
+      requiredSkillLevel: 6,
+    });
+    const gatedContent = { ...content, recipes };
+    const base = createTestState();
+    const incomplete = {
+      ...base,
+      character: {
+        ...base.character!,
+        inventory: { 'material-iron': 4 },
+        skills: { 'forging-skill': { level: 3, experience: 0, extensions: {} } },
+        energy: {
+          affinity: 'unaffiliated' as const,
+          unaffiliatedStage: 'incomplete' as const,
+          reserves: {},
+        },
+      },
+    };
+    const ordinary = {
+      ...incomplete,
+      character: {
+        ...incomplete.character!,
+        energy: { affinity: 'mana' as const, reserves: {} },
+      },
+    };
+
+    expect(
+      craftRecipe(incomplete, gatedContent, 'test:intuitive-forging', 'intuitive-craft', 123)
+        .character?.inventory['gear:iron-weapon'],
+    ).toBe(3);
+    expect(() =>
+      craftRecipe(ordinary, gatedContent, 'test:intuitive-forging', 'ordinary-craft', 123),
+    ).toThrow('Recipe requires forging-skill level 6.');
   });
 
   it('validates operation identity, time, character, recipe and character-level gates', () => {

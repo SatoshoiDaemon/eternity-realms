@@ -514,6 +514,66 @@ h3 {
   background: color-mix(in srgb, var(--color-surface-soft) 90%, transparent);
 }
 
+.combat-status-panel {
+  display: grid;
+  gap: 0.7rem;
+  padding: 0.85rem;
+  border: 1px solid color-mix(in srgb, var(--color-teal) 32%, var(--color-border));
+  border-radius: var(--radius-medium);
+  background: color-mix(in srgb, var(--color-surface) 78%, transparent);
+}
+
+.combat-status-panel h4,
+.combat-status-actor h5,
+.combat-status-panel p {
+  margin: 0;
+}
+
+.combat-status-panel h4 {
+  color: var(--color-teal);
+}
+
+.combat-status-actors {
+  display: grid;
+  gap: 0.75rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+}
+
+.combat-status-actor {
+  display: grid;
+  align-content: start;
+  gap: 0.55rem;
+  min-width: 0;
+}
+
+.combat-status-form,
+.combat-status-panel > p {
+  color: var(--color-muted);
+}
+
+.combat-status-list {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.combat-status-list li {
+  display: grid;
+  gap: 0.25rem;
+  padding: 0.55rem 0.65rem;
+  border-left: 2px solid var(--color-teal);
+  border-radius: 0 var(--radius-small) var(--radius-small) 0;
+  background: color-mix(in srgb, var(--color-surface-soft) 78%, transparent);
+}
+
+.combat-status-list li span,
+.combat-status-list li small {
+  color: var(--color-muted);
+  overflow-wrap: anywhere;
+}
+
 .active-session {
   border-left: 3px solid var(--color-teal);
   animation: panel-glow 2.8s ease-in-out infinite alternate;
@@ -1173,6 +1233,156 @@ summary {
   font-size: clamp(1.7rem, 7vw, 2.6rem);
 }
 
+.race-picker {
+  display: grid;
+  width: 100%;
+  gap: 0.7rem;
+  margin-block: 0.75rem;
+}
+
+.race-picker .section-heading {
+  margin: 0;
+}
+
+.race-picker .section-heading h2,
+.selected-race-summary h3 {
+  margin: 0;
+}
+
+.race-choice-grid {
+  display: grid;
+  width: 100%;
+  max-height: 18rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  gap: 0.5rem;
+  overflow: auto;
+  padding: 0.15rem;
+}
+
+.race-choice-button {
+  display: grid;
+  min-width: 0;
+  min-height: 4.5rem;
+  align-content: start;
+  gap: 0.3rem;
+  padding: 0.65rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.75rem;
+  color: var(--color-text);
+  background: var(--color-surface-raised);
+  text-align: left;
+}
+
+.race-choice-button[aria-pressed='true'] {
+  border-color: var(--color-accent);
+  background: color-mix(in srgb, var(--color-accent) 18%, var(--color-surface-raised));
+  box-shadow: 0 0 0 1px var(--color-accent);
+}
+
+.race-choice-button span {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--color-muted);
+  font-size: 0.78rem;
+  line-height: 1.35;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.selected-race-summary {
+  display: grid;
+  gap: 0.4rem;
+  padding: 0.8rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.8rem;
+  background: color-mix(in srgb, var(--color-surface-raised) 72%, transparent);
+}
+
+.selected-race-summary p {
+  margin: 0;
+  color: var(--color-muted);
+  line-height: 1.45;
+}
+
+.authored-racial-actions {
+  display: grid;
+  gap: 0.65rem;
+  padding: 0.8rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.8rem;
+  background: color-mix(in srgb, var(--color-surface) 82%, var(--color-accent) 18%);
+}
+
+.authored-racial-actions .section-heading h2 {
+  margin: 0;
+}
+
+.authored-action-fields {
+  display: grid;
+  min-width: 0;
+  gap: 0.55rem;
+  margin: 0;
+  padding: 0.75rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.7rem;
+  background: color-mix(in srgb, var(--color-surface-raised) 85%, transparent);
+}
+
+.authored-action-fields legend {
+  padding: 0 0.25rem;
+  color: var(--color-accent);
+  font-weight: 700;
+}
+
+.authored-action-fields p {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 0.82rem;
+}
+
+.authored-action-fields > label {
+  display: grid;
+  gap: 0.35rem;
+  color: var(--color-muted);
+  font-size: 0.8rem;
+}
+
+.authored-action-fields input,
+.authored-action-fields textarea {
+  width: 100%;
+  min-height: 2.5rem;
+  padding: 0.6rem 0.7rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.6rem;
+  color: var(--color-text);
+  background: var(--color-surface);
+  font: inherit;
+}
+
+.authored-action-summary h4 {
+  margin: 0 0 0.25rem;
+  color: var(--color-text);
+}
+
+.authored-action-summary dl {
+  display: grid;
+  gap: 0.2rem 0.7rem;
+  margin: 0.5rem 0 0;
+  color: var(--color-muted);
+  font-size: 0.8rem;
+}
+
+.authored-action-summary dl > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem 0.4rem;
+}
+
+.authored-action-summary dd {
+  margin: 0;
+  color: var(--color-text);
+}
+
 .home-grid,
 .character-detail-grid,
 .skill-grid {
@@ -1375,6 +1585,337 @@ summary {
 
 .energy-choice-group .category-chip:disabled {
   opacity: 0.45;
+}
+
+.aura-ego-composer {
+  display: grid;
+  gap: 0.65rem;
+  margin: 0.8rem 0;
+  padding: 0.75rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.8rem;
+  background: color-mix(in srgb, var(--color-surface) 82%, var(--color-accent) 18%);
+}
+
+.mana-progression {
+  display: grid;
+  gap: 1rem;
+  margin-top: 1rem;
+}
+
+.mana-progression > section {
+  min-width: 0;
+}
+
+.mana-progression h3 {
+  margin: 0 0 0.65rem;
+  font-size: 1rem;
+}
+
+.mana-progress-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: 0.6rem;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.mana-progress-list li {
+  display: grid;
+  gap: 0.3rem;
+  min-width: 0;
+  padding: 0.7rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-small);
+  background: var(--color-surface-raised);
+}
+
+.mana-progress-list li > .mana-unlock-state {
+  color: var(--color-accent);
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.mana-progress-list li[data-state='available'] > .mana-unlock-state {
+  color: var(--color-green);
+}
+
+.mana-progress-list li > small {
+  color: var(--color-muted);
+  overflow-wrap: anywhere;
+}
+
+.mana-technique-list {
+  max-height: 24rem;
+  overflow: auto;
+  padding-right: 0.25rem;
+}
+
+.aura-ego-composer > p,
+.aura-ego-effects > p {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 0.82rem;
+}
+
+.aura-ego-composer > label,
+.aura-ego-effect > label {
+  display: grid;
+  gap: 0.3rem;
+  color: var(--color-muted);
+  font-size: 0.78rem;
+}
+
+.aura-ego-composer input,
+.aura-ego-composer textarea {
+  width: 100%;
+  min-height: 2.5rem;
+  padding: 0.55rem 0.65rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.6rem;
+  color: var(--color-text);
+  background: var(--color-surface);
+  font: inherit;
+}
+
+.aura-ego-composer textarea {
+  resize: vertical;
+}
+
+.aura-ego-effects {
+  display: grid;
+  gap: 0.6rem;
+  padding-top: 0.65rem;
+  border-top: 1px solid var(--color-border);
+}
+
+.aura-ego-effect {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(9rem, 2fr) repeat(2, minmax(5rem, 0.8fr)) auto;
+  gap: 0.5rem;
+  align-items: end;
+}
+
+.aura-ego-status-picker {
+  width: 100%;
+  text-align: left;
+}
+
+.aura-ego-status-menu {
+  z-index: 2;
+  grid-column: 1 / -1;
+  display: grid;
+  gap: 0.45rem;
+  padding: 0.6rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.65rem;
+  background: var(--color-surface);
+  box-shadow: 0 0.5rem 1.4rem color-mix(in srgb, var(--color-text) 22%, transparent);
+}
+
+.aura-ego-status-menu > label {
+  display: grid;
+  gap: 0.3rem;
+  color: var(--color-muted);
+  font-size: 0.78rem;
+}
+
+.aura-ego-status-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr));
+  gap: 0.35rem;
+  max-height: 13rem;
+  overflow: auto;
+}
+
+.aura-ego-status-options button {
+  min-height: 2.35rem;
+  padding: 0.4rem 0.55rem;
+  border-color: var(--color-border);
+  color: var(--color-text);
+  background: var(--color-surface);
+  font-size: 0.78rem;
+}
+
+.aura-ego-status-options button[aria-selected='true'] {
+  border-color: var(--color-accent);
+  color: var(--color-accent-contrast);
+  background: var(--color-accent);
+}
+
+.aura-ego-status-options p {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 0.78rem;
+}
+
+@media (max-width: 560px) {
+  .aura-ego-effect {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .aura-ego-effect > label:first-child {
+    grid-column: 1 / -1;
+  }
+}
+
+.racial-trait-group {
+  margin-top: 0.85rem;
+  padding-top: 0.7rem;
+  border-top: 1px solid var(--color-border);
+}
+
+.racial-trait-group h3 {
+  margin: 0 0 0.35rem;
+  color: var(--color-accent);
+  font-size: 0.86rem;
+}
+
+.racial-trait-group ul {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0;
+  padding-left: 1.1rem;
+  color: var(--color-muted);
+  font-size: 0.82rem;
+}
+
+.racial-trait-group p {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 0.82rem;
+}
+
+.sacrificial-wish-panel {
+  padding-left: 0.75rem;
+  border-left: 2px solid color-mix(in srgb, var(--color-accent) 55%, transparent);
+}
+
+.wish-field {
+  display: grid;
+  gap: 0.45rem;
+  color: var(--color-text);
+  font-size: 0.82rem;
+}
+
+.wish-field small {
+  color: var(--color-muted);
+}
+
+.wish-option-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.sacrificial-wish-panel .energy-choice-group {
+  display: grid;
+  gap: 0.75rem;
+  padding: 0.75rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.7rem;
+  background: var(--color-surface);
+}
+
+.sacrificial-wish-panel .category-chip {
+  max-width: 100%;
+  text-align: left;
+}
+
+.wish-confirmation {
+  display: grid;
+  gap: 0.5rem;
+  padding-top: 0.65rem;
+  border-top: 1px solid var(--color-border);
+}
+
+.racial-action-priority-list {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0.45rem 0 0;
+  padding-left: 1.5rem;
+}
+
+.racial-action-priority-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.5rem 0.65rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-small);
+  color: var(--color-muted);
+  font-size: 0.82rem;
+}
+
+.racial-action-priority-list li strong {
+  color: var(--color-text);
+}
+
+.racial-action-priority-controls {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.racial-action-priority-controls span {
+  min-width: 5.8rem;
+  text-align: right;
+}
+
+.racial-action-priority-controls button {
+  min-width: 2rem;
+  min-height: 2rem;
+  padding: 0.2rem;
+}
+
+.racial-form-picker {
+  padding-top: 0.7rem;
+  border-top: 1px solid var(--color-border);
+}
+
+.energy-mastery-list,
+.energy-techniques {
+  margin-top: 0.65rem;
+  padding: 0.7rem 0.8rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-small, 0.7rem);
+  background: color-mix(in srgb, var(--color-surface) 72%, transparent);
+}
+
+.energy-mastery-list p {
+  margin: 0.2rem 0;
+  color: var(--color-muted);
+  font-size: 0.8rem;
+}
+
+.energy-techniques summary {
+  cursor: pointer;
+  color: var(--color-accent-contrast);
+  font-size: 0.85rem;
+}
+
+.energy-techniques ul {
+  display: grid;
+  gap: 0.55rem;
+  max-height: 18rem;
+  overflow: auto;
+  margin: 0.65rem 0 0;
+  padding-left: 1.15rem;
+}
+
+.energy-techniques li span,
+.energy-techniques li small {
+  display: block;
+}
+
+.energy-techniques li small {
+  color: var(--color-muted);
+  font-size: 0.75rem;
 }
 
 .activity-card {

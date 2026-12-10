@@ -12,6 +12,13 @@ const damageSchema = z.object({
   element: z.string().optional(),
   properties: z.array(z.string()),
   origin: originSchema,
+  attributeScaling: z
+    .object({
+      attribute: z.string().trim().min(1),
+      perPoint: z.number().finite(),
+      baseValue: z.number().finite(),
+    })
+    .optional(),
   modifiers: z
     .array(
       z.object({
@@ -37,6 +44,13 @@ export const CombatSummonSpecSchema = z
     name: z.string().trim().min(1),
     speciesId: z.string().trim().min(1),
     tags: z.array(z.string().trim().min(1)),
+    inheritActor: z
+      .object({
+        identity: z.boolean().optional(),
+        tags: z.boolean().optional(),
+        attributes: z.object({ multiplier: z.number().finite().nonnegative() }).optional(),
+      })
+      .optional(),
     attributes: z
       .object({
         vigor: z.number().finite(),
@@ -48,6 +62,8 @@ export const CombatSummonSpecSchema = z
       })
       .catchall(z.number().finite()),
     hp: combatBarsSchema,
+    massKg: z.number().finite().nonnegative().safe().optional(),
+    heightMeters: z.number().finite().positive().optional(),
     tenacity: z.object({
       current: z.number().int().nonnegative().safe(),
       maximum: z.number().int().nonnegative().safe(),
@@ -56,10 +72,22 @@ export const CombatSummonSpecSchema = z
     damage: damageSchema,
     intervalMs: z.number().int().positive().safe(),
     accuracy: z.number().finite().min(0).max(1),
+    maxUsesPerTarget: z.number().int().positive().safe().optional(),
     mitigation: z.object({
       physical: z.number().finite().min(0).max(1),
       magical: z.number().finite().min(0).max(1),
     }),
     positionOffset: z.object({ x: z.number().finite(), y: z.number().finite() }),
+  })
+  .passthrough();
+
+export const CombatMountSpecSchema = z
+  .object({
+    id: z.string().trim().min(1),
+    name: z.string().trim().min(1),
+    speciesId: z.string().trim().min(1),
+    tags: z.array(z.string().trim().min(1)),
+    riderTags: z.array(z.string().trim().min(1)),
+    speedMultiplier: z.number().finite().positive(),
   })
   .passthrough();

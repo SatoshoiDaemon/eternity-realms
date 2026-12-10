@@ -1,4 +1,5 @@
 import type { ContentCatalog } from '../content/registry';
+import { isEquipmentCompatibleWithRace } from '../content/equipment';
 import type { Character } from './types';
 
 export type EquipmentSlot =
@@ -8,6 +9,7 @@ export function forgeItem(
   character: Character,
   content: ContentCatalog,
   recipeId: string,
+  resultQuantityOverride?: number,
 ): Character {
   const recipe = content.recipes.get(recipeId);
   if (!recipe) {
@@ -17,6 +19,7 @@ export function forgeItem(
   if (!result) {
     throw new Error(`Forge recipe ${recipeId} has no result item.`);
   }
+  const resultQuantity = resultQuantityOverride ?? recipe.resultQuantity;
   const inventory = { ...character.inventory };
   for (const [itemId, quantity] of Object.entries(recipe.inputs)) {
     if ((inventory[itemId] ?? 0) < quantity) {
@@ -24,7 +27,10 @@ export function forgeItem(
     }
     inventory[itemId] = inventory[itemId]! - quantity;
   }
-  const quantity = (inventory[result.id] ?? 0) + recipe.resultQuantity;
+  if (!Number.isSafeInteger(resultQuantity) || resultQuantity <= 0) {
+    throw new Error(`Forge recipe ${recipeId} has an invalid result quantity.`);
+  }
+  const quantity = (inventory[result.id] ?? 0) + resultQuantity;
   if (!Number.isSafeInteger(quantity)) {
     throw new Error(`Inventory quantity exceeds the safe integer range for item: ${result.id}`);
   }
@@ -56,6 +62,9 @@ export function equipItem(
   const slot = requestedSlot ?? item.slot;
   if (slot !== item.slot) {
     throw new Error(`Item ${itemId} does not fit slot ${slot}.`);
+  }
+  if (!isEquipmentCompatibleWithRace(item, content.races.get(character.raceId))) {
+    throw new Error(`Race ${character.raceId} cannot equip item ${itemId}.`);
   }
   const primaryId = character.equipment.primary;
   if (
