@@ -9,6 +9,7 @@ const SessionSchema = z
   .object({
     id: z.string().min(1),
     activityId: z.string().min(1),
+    requestedDurationMs: z.number().int().positive().safe().optional(),
     durationMs: z.number().int().positive().safe(),
     status: z.enum(['queued', 'active', 'completed', 'cancelled']),
     createdAt: safeEpoch,
@@ -20,11 +21,60 @@ const SessionSchema = z
   })
   .passthrough();
 
+const physicalTalentAttribute = z.enum([
+  'physical:vigor',
+  'physical:resistance',
+  'physical:speed',
+  'physical:dexterity',
+  'physical:precision',
+  'physical:strength',
+]);
+const RacialTalentSchema = z.object({
+  id: z.string().min(1),
+  slotId: z.string().min(1),
+  name: z.string().trim().min(1),
+  description: z.string().trim().min(1),
+  effect: z.discriminatedUnion('type', [
+    z.object({
+      type: z.literal('attribute_bonus'),
+      attributeId: physicalTalentAttribute,
+      amount: z.number().int().positive().safe(),
+    }),
+    z.object({
+      type: z.literal('training_multiplier'),
+      attributeId: physicalTalentAttribute,
+      multiplier: z.number().finite().gt(1),
+    }),
+    z.object({
+      type: z.literal('skill_experience_multiplier'),
+      skillId: z.string().min(1),
+      multiplier: z.number().finite().gt(1),
+    }),
+    z.object({
+      type: z.literal('combat_action'),
+      action: z.object({
+        kind: z.enum(['attack', 'magic', 'heal']),
+        target: z.enum(['enemy', 'lowest_enemy_hp', 'ally', 'lowest_ally_hp', 'self']),
+        amount: z.number().int().positive().safe(),
+        status: z
+          .object({
+            id: z.string().min(1),
+            category: z.string().min(1),
+            potency: z.number().int().nonnegative().safe(),
+            counter: z.number().int().nonnegative().safe(),
+          })
+          .optional(),
+      }),
+    }),
+  ]),
+});
+
 const CharacterSaveSchema = z
   .object({
     id: z.string().min(1),
     name: z.string().min(1),
     level: z.number().int().positive().safe(),
+    racialTalents: z.array(RacialTalentSchema).optional(),
     experience: z.object({
       current: z.number().int().nonnegative().safe(),
       total: z.number().int().nonnegative().safe(),
@@ -48,6 +98,7 @@ const GameStateSaveSchema = z
     processedEventIds: z.array(z.string()),
     missionClaims: z.array(z.string()).default([]),
     combatRecords: z.array(z.unknown()).default([]),
+    enemyBanishments: z.record(z.string(), safeEpoch).default({}),
   })
   .passthrough();
 

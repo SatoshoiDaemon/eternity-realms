@@ -5,29 +5,32 @@
     "name": "Apexia",
     "description": "Polo tecnológico mundial de máquinas, transportes, veículos e portais. A Hextech utiliza cristais descobertos pelo clã Ferros e aperfeiçoados por cientistas locais. Dross, antiga Subferia, conquistou independência após conflitos e ainda realiza ataques frequentes.",
     "source": "Notion: Eternity Realms — Universo e lore, Geografia — nove localidades do mundo (2026-11-08)",
-    "adaptationNotes": "Os nomes de pontos de exploração são conteúdo novo do jogo e não alteram o mapa canônico. Progressão de acesso por nível e nomes de atividades são adaptação jogável v1.0, não geografia canônica.",
+    "adaptationNotes": "Os nomes de pontos de exploração são conteúdo novo do jogo e não alteram o mapa canônico. O Solar do Clã Ferros é uma residência de jogo derivada da localidade Clã Ferros. Progressão de acesso por nível e nomes de atividades são adaptação jogável v1.0, não geografia canônica.",
     "terrain": ["urban", "industrial", "riverbank"],
     "climate": ["temperate", "urban-smog"],
-    "localities": ["Clã Ferros", "Distrito Hextech", "Portais de Apexia"],
+    "localities": ["Clã Ferros", "Solar do Clã Ferros", "Distrito Hextech", "Portais de Apexia"],
     "materials": ["material-iron", "material-gold", "material-dilthio", "iron-ore"],
     "enemies": [
       "core:p4-apexia-1",
       "core:p4-apexia-2",
       "core:p4-apexia-3",
       "core:p4-apexia-4",
-      "core:p4-boss-apexia"
+      "core:p4-boss-apexia",
+      "core:p4-kitsune-sora"
     ],
     "expeditionIds": [
       "core:p4-apexia-quest-1",
       "core:p4-apexia-quest-2",
       "core:p4-apexia-dungeon-3",
-      "core:p4-apexia-raid-4"
+      "core:p4-apexia-raid-4",
+      "core:p4-apexia-residence-1"
     ],
     "activityIds": [
       "expedition:apexia:quest:1",
       "expedition:apexia:quest:2",
       "expedition:apexia:dungeon:3",
-      "expedition:apexia:raid:4"
+      "expedition:apexia:raid:4",
+      "expedition:apexia:residence:1"
     ],
     "unlockRequirements": {
       "level": 1
@@ -52,12 +55,16 @@
       "core:p4-boss-dross"
     ],
     "expeditionIds": [
+      "core:lost-foundry",
+      "core:ashen-raid",
       "core:p4-dross-quest-1",
       "core:p4-dross-quest-2",
       "core:p4-dross-dungeon-3",
       "core:p4-dross-raid-4"
     ],
     "activityIds": [
+      "lost-foundry",
+      "ashen-raid",
       "expedition:dross:quest:1",
       "expedition:dross:quest:2",
       "expedition:dross:dungeon:3",
@@ -240,7 +247,8 @@
       "expedition:caelum:quest:1",
       "expedition:caelum:quest:2",
       "expedition:caelum:dungeon:3",
-      "expedition:caelum:raid:4"
+      "expedition:caelum:raid:4",
+      "read-celestial-inscriptions"
     ],
     "unlockRequirements": {
       "level": 15,
@@ -288,7 +296,7 @@
     "name": "Xochitlan",
     "description": "Reino isolado por seres místicos que impedem entrada e saída. A sociedade é organizada em castas, com os Yun Tal no topo. Manipulação elemental influencia poder, mas a casta de nascimento é imutável.",
     "source": "Notion: Eternity Realms — Universo e lore, Geografia — nove localidades do mundo (2026-11-08)",
-    "adaptationNotes": "Acesso regional usa a barreira mística documentada; os nomes de locais são conteúdo novo do jogo. Progressão de acesso por nível e nomes de atividades são adaptação jogável v1.0, não geografia canônica.",
+    "adaptationNotes": "Acesso regional usa a barreira mística documentada; Sem Afinidade pode atravessá-la a partir do nível regional exigido. Os nomes de locais são conteúdo novo do jogo. Progressão por nível e nomes de atividades são adaptação jogável v1.0, não geografia canônica.",
     "terrain": ["enclosed-valley", "temple", "elemental-garden"],
     "climate": ["varied", "mystical-barrier"],
     "localities": ["Terraço Yun Tal", "Jardins Elementais", "Barreira Mística"],

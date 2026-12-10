@@ -1183,5 +1183,45 @@
     "description": "A recompensa de combate é calculada por encontros e loot; o resultado base não concede itens duplicados.",
     "experience": 0,
     "items": []
+  },
+  {
+    "id": "reward:read-celestial-inscriptions",
+    "kind": "reward",
+    "name": "Recompensa: inscrições celestiais",
+    "description": "Conhecimento e fragmentos coletados ao interpretar registros celestiais.",
+    "experience": 45,
+    "items": []
+  },
+  {
+    "id": "reward:read-draconic-inscriptions",
+    "kind": "reward",
+    "name": "Recompensa: inscrições dracônicas",
+    "description": "Conhecimento e fragmentos obtidos ao estudar e recitar inscrições dracônicas.",
+    "experience": 45,
+    "items": []
+  },
+  {
+    "id": "reward:recite-demonic-seals",
+    "kind": "reward",
+    "name": "Recompensa: selos demoníacos",
+    "description": "Conhecimento e fragmentos obtidos ao interpretar e recitar selos demoníacos.",
+    "experience": 45,
+    "items": []
+  },
+  {
+    "id": "reward:yordle-bandobosque-forage",
+    "kind": "reward",
+    "name": "Coleta de comida roxa",
+    "description": "Recolhe alimento mágico no Bandobosque por meio de portal Yordle.",
+    "experience": 0,
+    "items": [{ "itemId": "yordle-purple-food", "quantity": 1 }]
+  },
+  {
+    "id": "reward:doll-rest",
+    "kind": "reward",
+    "name": "Repouso reparador",
+    "description": "Pausa de três horas para zerar o desgaste de combate do Boneco.",
+    "experience": 0,
+    "items": []
   }
 ]

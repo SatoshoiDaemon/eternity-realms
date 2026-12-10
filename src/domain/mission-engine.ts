@@ -82,7 +82,11 @@ function availabilityError(
   }
   if (
     mission.regionId &&
-    !getUnlockedRegionIds(character, content.regions).includes(mission.regionId)
+    !getUnlockedRegionIds(
+      character,
+      content.regions,
+      content.energies.get('energy:unaffiliated'),
+    ).includes(mission.regionId)
   ) {
     return `Region ${content.regions.get(mission.regionId)?.name ?? mission.regionId} is locked.`;
   }

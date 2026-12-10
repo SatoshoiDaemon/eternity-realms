@@ -1,6 +1,7 @@
 import type { Character, DomainEvent } from './types';
 import type { LootDrop } from '../combat/loot';
 import { getEnergyAttributeAccessError } from './energy-rules';
+import { isCharacterProgressionLocked } from './sacrificial-wishes';
 
 export interface ProgressionRules {
   experiencePerLevel: number;
@@ -11,6 +12,23 @@ export interface ProgressionRules {
 export interface CharacterUpdate {
   character: Character;
   events: DomainEvent[];
+}
+
+function trainableEnergyReserve(
+  character: Character,
+  key: string,
+  amount: number,
+): Character['energy']['reserves'] {
+  if (key === 'chi' && character.energy.affinity === 'aura') {
+    return { ...character.energy.reserves, aura: (character.energy.reserves.aura ?? 0) + amount };
+  }
+  if (key === 'mana' && character.energy.affinity === 'mana') {
+    return {
+      ...character.energy.reserves,
+      mana: (character.energy.reserves.mana ?? 0) + amount * 10,
+    };
+  }
+  return character.energy.reserves;
 }
 
 function validatePositiveSafeInteger(value: number, message: string): void {
@@ -62,7 +80,8 @@ export function awardExperience(
   let level = character.level;
   let currentExperience = character.experience.current + amount;
   let levelsGained = 0;
-  while (currentExperience >= rules.experiencePerLevel && level < maxLevel) {
+  const progressionLocked = isCharacterProgressionLocked(character);
+  while (!progressionLocked && currentExperience >= rules.experiencePerLevel && level < maxLevel) {
     currentExperience -= rules.experiencePerLevel;
     level += 1;
     levelsGained += 1;
@@ -82,7 +101,7 @@ export function awardExperience(
   ) {
     throw new Error('Unspent attribute points must be a non-negative safe integer.');
   }
-  const pointsGained = levelsGained * attributePointsPerLevel;
+  const pointsGained = progressionLocked ? 0 : levelsGained * attributePointsPerLevel;
   const attributePoints = existingPointValue + pointsGained;
   if (!Number.isSafeInteger(attributePoints)) {
     throw new Error('Unspent attribute points exceed the safe integer range.');
@@ -108,6 +127,9 @@ export function awardExperience(
 }
 
 export function spendAttributePoint(character: Character, attributeId: string): Character {
+  if (isCharacterProgressionLocked(character)) {
+    throw new Error('Character level and attributes are locked.');
+  }
   const separator = attributeId.indexOf(':');
   const group = separator >= 0 ? attributeId.slice(0, separator) : '';
   const key = separator >= 0 ? attributeId.slice(separator + 1) : '';
@@ -144,6 +166,10 @@ export function spendAttributePoint(character: Character, attributeId: string): 
     }
     return {
       ...character,
+      energy: {
+        ...character.energy,
+        reserves: trainableEnergyReserve(character, key, 1),
+      },
       attributes: {
         ...character.attributes,
         energetic: { ...character.attributes.energetic, [key]: current + 1 },
@@ -160,6 +186,7 @@ export function applyTrainingEffect(
   eventPrefix: string,
 ): CharacterUpdate {
   if (!trainingEffect) return { character, events: [] };
+  if (isCharacterProgressionLocked(character)) return { character, events: [] };
   if (!Number.isSafeInteger(trainingEffect.amount) || trainingEffect.amount <= 0) {
     throw new Error('Training amount must be a positive safe integer.');
   }
@@ -204,6 +231,10 @@ export function applyTrainingEffect(
     return {
       character: {
         ...character,
+        energy: {
+          ...character.energy,
+          reserves: trainableEnergyReserve(character, key, trainingEffect.amount),
+        },
         attributes: {
           ...character.attributes,
           energetic: { ...character.attributes.energetic, [key]: total },

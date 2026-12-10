@@ -10,11 +10,37 @@ import type { ContentCatalog } from '../content/registry';
 import type { Character, DomainEvent, ExpeditionCombatRecord, GameState, Session } from './types';
 import { createCharacterCombatActor } from '../combat/player-actor';
 import { simulateExpedition } from '../combat/expedition';
-import type { CombatAction } from '../combat/types';
+import {
+  accrueAuraExternalStorage,
+  getAuraBenefits,
+  getEnergyCombatRewards,
+  recordAuraCombat,
+} from './energy-progression';
+import { getProdigyBenefits } from './prodigies';
+import { getRacialTalentBonuses } from './racial-talents';
+import { reconcileRacialNeeds, satisfyRacialNeed } from './racial-needs';
+import {
+  getRacialRestCombatConfiguration,
+  reconcileRacialRest,
+  recordRacialRestCombats,
+  satisfyRacialRest,
+} from './racial-rest';
+import { getRacialConsciousnessShutdown, restoreRacialConsciousness } from './racial-consciousness';
+import { isCharacterProgressionLocked, reconcileSacrificialWishes } from './sacrificial-wishes';
+import { loadControlledCombatants } from './controlled-entities';
+import type { CombatAction, CombatStatusDefinition } from '../combat/types';
 import { compileConstruction } from '../nodes/graph';
 import { constructionPriority, unlockNodes } from '../nodes/library';
 import { getActivityAccessError, getUnlockedRegionIds } from './activity-access';
+import {
+  consumeRacialTeleportDestinationMask,
+  getActiveRacialTeleportMasks,
+} from './racial-teleport-masks';
 import { getUnaffiliatedEffects } from './unaffiliated';
+import {
+  clearPendingCombatStartEffects,
+  queueRacialMoralConsequences,
+} from './racial-moral-consequences';
 
 const MAX_PENDING_SESSIONS = 5;
 
@@ -95,6 +121,25 @@ function startQueuedSession(state: GameState, sessionId: string, startedAt: numb
       activityId: session.activityId,
     },
   ]);
+}
+
+function sessionDurationFields(
+  requestedDurationMs: number,
+  activity: NonNullable<ReturnType<ContentCatalog['activities']['get']>>,
+  character: Character,
+  content: ContentCatalog,
+): Pick<Session, 'durationMs' | 'requestedDurationMs'> {
+  const trainingSpeed = activity.trainingEffect
+    ? getProdigyBenefits(character, content.systems).trainingSpeedMultiplier
+    : 1;
+  const durationMs = Math.max(1, Math.floor(requestedDurationMs / trainingSpeed));
+  if (!Number.isSafeInteger(durationMs)) {
+    throw new Error('Effective session duration exceeds the safe integer range.');
+  }
+  return {
+    durationMs,
+    ...(durationMs !== requestedDurationMs ? { requestedDurationMs } : {}),
+  };
 }
 
 function cancelHeadSession(state: GameState, session: Session, now: number): GameState {
@@ -178,6 +223,7 @@ function activityTrainingEffect(
   activity: ReturnType<ContentCatalog['activities']['get']> & {},
   content: ContentCatalog,
 ) {
+  if (isCharacterProgressionLocked(character)) return undefined;
   const trainingEffect = activity.trainingEffect;
   if (!trainingEffect) return trainingEffect;
   const skill = activity.skillId ? content.skills.get(activity.skillId) : undefined;
@@ -197,12 +243,27 @@ function activityTrainingEffect(
     character,
     content.energies.get('energy:unaffiliated'),
   );
+  const prodigy = getProdigyBenefits(character, content.systems);
+  const racialTalentBenefits = getRacialTalentBonuses(character);
+  const aura = getAuraBenefits(character, content.energies.get('energy:aura'));
   const trainingMultiplier = trainingEffect.attributeId.startsWith('physical:')
     ? unaffiliated.trainingGainMultiplier
     : 1;
+  const auraTrainingMultiplier =
+    trainingEffect.attributeId === 'energy:chi' ? aura.auraCollectionMultiplier : 1;
   return {
     ...trainingEffect,
-    amount: Math.max(1, Math.floor(trainingEffect.amount * skillMultiplier * trainingMultiplier)),
+    amount: Math.max(
+      1,
+      Math.floor(
+        trainingEffect.amount *
+          skillMultiplier *
+          trainingMultiplier *
+          auraTrainingMultiplier *
+          prodigy.trainingGainMultiplier *
+          (racialTalentBenefits.trainingMultipliers[trainingEffect.attributeId] ?? 1),
+      ),
+    ),
   };
 }
 
@@ -259,7 +320,7 @@ export function enqueueSession(
     throw new Error(`Unknown activity: ${input.activityId}`);
   }
   const selectedActivity = content.activities.get(input.activityId)!;
-  const accessError = getActivityAccessError(state.character, selectedActivity, content);
+  const accessError = getActivityAccessError(state.character, selectedActivity, content, now);
   if (accessError) throw new Error(accessError);
   if (state.sessions.some((session) => session.id === input.id)) {
     throw new Error(`Session id already exists: ${input.id}`);
@@ -271,7 +332,7 @@ export function enqueueSession(
   const session: Session = {
     id: input.id,
     activityId: input.activityId,
-    durationMs: input.durationMs,
+    ...sessionDurationFields(input.durationMs, selectedActivity, state.character, content),
     status: 'queued',
     createdAt: now,
   };
@@ -291,13 +352,17 @@ export function editQueuedSession(
   sessionId: string,
   changes: { activityId?: string; durationMs?: number },
   content: ContentCatalog,
+  now = 0,
 ): GameState {
   const session = getSession(state, sessionId);
   if (session.status !== 'queued') {
     throw new Error('Only queued sessions can be edited.');
   }
   const activityId = changes.activityId ?? session.activityId;
-  const durationMs = changes.durationMs ?? session.durationMs;
+  const { requestedDurationMs: existingRequestedDurationMs, ...sessionWithoutRequestedDuration } =
+    session;
+  const requestedDurationMs =
+    changes.durationMs ?? existingRequestedDurationMs ?? session.durationMs;
   if (!content.activities.has(activityId)) {
     throw new Error(`Unknown activity: ${activityId}`);
   }
@@ -306,12 +371,18 @@ export function editQueuedSession(
     state.character,
     content.activities.get(activityId)!,
     content,
+    now,
   );
   if (accessError) throw new Error(accessError);
-  if (!Number.isSafeInteger(durationMs) || durationMs <= 0) {
+  if (!Number.isSafeInteger(requestedDurationMs) || requestedDurationMs <= 0) {
     throw new Error('Session duration must be a positive safe integer.');
   }
-  return updateSession(state, { ...session, activityId, durationMs });
+  const activity = content.activities.get(activityId)!;
+  return updateSession(state, {
+    ...sessionWithoutRequestedDuration,
+    activityId,
+    ...sessionDurationFields(requestedDurationMs, activity, state.character, content),
+  });
 }
 
 export function reorderQueuedSession(
@@ -355,17 +426,29 @@ export function reconcileSessions(
   if (!state.character) {
     return state;
   }
-  if (state.queue.length === 0) {
-    return setActivityState(state);
+  const race = content.races.get(state.character.raceId);
+  let reconciledCharacter = state.character;
+  if (race) {
+    reconciledCharacter = reconcileSacrificialWishes(reconciledCharacter, race, now);
+    reconciledCharacter = reconcileRacialNeeds(reconciledCharacter, race, now);
+    reconciledCharacter = reconcileRacialRest(reconciledCharacter, race, now);
   }
+  let next =
+    reconciledCharacter === state.character ? state : { ...state, character: reconciledCharacter };
+  const settleAuraStorage = (source: GameState, at: number): GameState => {
+    const character = source.character!;
+    const accrued = accrueAuraExternalStorage(character, content.energies.get('energy:aura'), at);
+    return accrued === character ? source : { ...source, character: accrued };
+  };
+  if (next.queue.length === 0) return setActivityState(settleAuraStorage(next, now));
 
-  let next = state;
   while (next.queue.length > 0) {
     const sessionId = next.queue[0];
     if (!sessionId) {
-      return setActivityState(next);
+      return setActivityState(settleAuraStorage(next, now));
     }
     let session = getSession(next, sessionId);
+    let startedDuringReconciliation = false;
     if (session.status === 'completed' || session.status === 'cancelled') {
       next = { ...next, queue: next.queue.slice(1) };
       continue;
@@ -373,6 +456,7 @@ export function reconcileSessions(
     if (session.status === 'queued') {
       next = startQueuedSession(next, session.id, now);
       session = getSession(next, session.id);
+      startedDuringReconciliation = true;
     }
     if (session.status !== 'active' || session.startedAt === undefined) {
       throw new Error(`Invalid queued session state: ${session.id}`);
@@ -381,7 +465,14 @@ export function reconcileSessions(
     if (!activity) {
       throw new Error(`Unknown activity: ${session.activityId}`);
     }
-    if (getActivityAccessError(next.character!, activity, content)) {
+    if (
+      getActivityAccessError(
+        next.character!,
+        activity,
+        content,
+        startedDuringReconciliation ? session.startedAt : now,
+      )
+    ) {
       next = cancelHeadSession(next, session, now);
       continue;
     }
@@ -422,9 +513,10 @@ export function reconcileSessions(
       if (session.elapsedMs !== elapsedMs || session.lastObservedAt !== lastObservedAt) {
         next = updateSession(next, { ...session, elapsedMs, lastObservedAt });
       }
-      return setActivityState(next);
+      return setActivityState(settleAuraStorage(next, now));
     }
 
+    next = settleAuraStorage(next, completedAt);
     const character = next.character!;
     const withItems = grantItems(
       character,
@@ -437,51 +529,161 @@ export function reconcileSessions(
     if (activity.expeditionId && !expedition) {
       throw new Error(`Unknown expedition: ${activity.expeditionId}`);
     }
-    const simulation = expedition
+    const expeditionAtActivity =
+      expedition && activity.regionId
+        ? {
+            ...expedition,
+            environment: { ...expedition.environment, regionId: activity.regionId },
+          }
+        : expedition;
+    const simulation = expeditionAtActivity
       ? simulateExpedition({
           sessionId: session.id,
           player: createExpeditionPlayerActor(character, content),
-          expedition,
+          expedition: expeditionAtActivity,
           enemies: [...content.enemies.values()],
           lootTables: [...content.lootTables.values()],
           durationMs: session.durationMs,
           seed: seedFromSessionId(session.id),
+          controlledEntities: loadControlledCombatants(character.extensions.controlledEntities),
           tagRegistry: [...content.enemyTags.values()],
+          statusRegistry: [...content.effects.values()] as unknown as CombatStatusDefinition[],
+          worldTimeStartMs: session.startedAt,
+          enemyBanishments: next.enemyBanishments,
+          racialCombatShutdown: content.races.get(character.raceId)?.racialMechanics
+            ?.combatShutdown,
+          racialRestPenalty: race ? getRacialRestCombatConfiguration(character, race) : undefined,
+          consciousnessShutdown: race?.racialMechanics?.consciousnessShutdown,
         })
       : undefined;
     const withLoot = simulation
       ? grantLootDrops(withItems.character, simulation.drops, new Set(next.processedEventIds))
       : { character: withItems.character, events: [] as DomainEvent[] };
-    const afterImplants = simulation?.nextPlayer.soulAnchorUsed
-      ? recordBrokenImplant(withLoot.character, 'implant-20')
+    const withCombatProgress = simulation
+      ? simulation.combats.reduce(recordAuraCombat, withLoot.character)
       : withLoot.character;
+    const afterImplants = simulation?.nextPlayer.soulAnchorUsed
+      ? recordBrokenImplant(withCombatProgress, 'implant-20')
+      : withCombatProgress;
+    const afterCombatStartEffectsConsumed = simulation?.combats.length
+      ? clearPendingCombatStartEffects(afterImplants)
+      : afterImplants;
     const withCombatVitals = simulation
       ? {
-          ...afterImplants,
-          energy: { ...withLoot.character.energy, reserves: { ...simulation.nextPlayer.energy } },
+          ...afterCombatStartEffectsConsumed,
+          energy: {
+            ...afterCombatStartEffectsConsumed.energy,
+            reserves: { ...simulation.nextPlayer.energy },
+            mastery: { ...simulation.nextPlayer.mastery },
+          },
           extensions: {
-            ...afterImplants.extensions,
-            combatHp: simulation.nextPlayer.hp.current,
+            ...afterCombatStartEffectsConsumed.extensions,
+            combatHp: simulation.racialConsciousnessShutdown ? 0 : simulation.nextPlayer.hp.current,
+            controlledEntities: simulation.controlledEntities,
+            persistentCombatEffects: simulation.nextPlayer.effects
+              .filter(
+                (effect) =>
+                  effect.persistent &&
+                  (effect.expiresAtWorldTime === undefined ||
+                    effect.expiresAtWorldTime > completedAt),
+              )
+              .map((effect) => structuredClone(effect)),
+            ...(simulation.racialCombatShutdown
+              ? {
+                  [simulation.racialCombatShutdown.extensionKey]:
+                    simulation.racialCombatShutdown.untilMs,
+                }
+              : {}),
+            ...(simulation.racialConsciousnessShutdown
+              ? { [simulation.racialConsciousnessShutdown.extensionKey]: true }
+              : {}),
           },
         }
       : withLoot.character;
+    const combatEnergyRewards = getEnergyCombatRewards(
+      withCombatVitals,
+      simulation?.combats ?? [],
+      content.energies.get(`energy:${withCombatVitals.energy.affinity ?? ''}`),
+    );
+    let afterCombatEnergyRewards = withCombatVitals;
+    const combatEnergyRewardEvents: DomainEvent[] = [];
+    for (const [index, reward] of combatEnergyRewards.entries()) {
+      const update = applyTrainingEffect(
+        afterCombatEnergyRewards,
+        reward,
+        `${session.id}:energy-combat-reward:${index}`,
+      );
+      afterCombatEnergyRewards = update.character;
+      combatEnergyRewardEvents.push(...update.events);
+    }
+    let afterDevouring = afterCombatEnergyRewards;
+    const devouringEvents: DomainEvent[] = [];
+    for (const [index, harvest] of (simulation?.harvestedAttributes ?? []).entries()) {
+      const update = applyTrainingEffect(
+        afterDevouring,
+        { attributeId: harvest.attributeId, amount: harvest.amount },
+        `${session.id}:devoured:${index}`,
+      );
+      afterDevouring = update.character;
+      devouringEvents.push(...update.events);
+    }
+    const devouringNeedsEvents: DomainEvent[] = [];
+    const devouringRace = content.races.get(afterDevouring.raceId);
+    for (const needId of simulation?.satisfiedRacialNeeds ?? []) {
+      // Registry validation binds each harvest need ID to the actor's race definition.
+      const need = devouringRace!.racialMechanics!.needs.find(
+        (candidate) => candidate.id === needId,
+      )!;
+      afterDevouring = satisfyRacialNeed(
+        afterDevouring,
+        devouringRace!,
+        needId,
+        need.itemId,
+        completedAt,
+      );
+      devouringNeedsEvents.push({
+        id: `${session.id}:racial.need.satisfied:${needId}`,
+        type: 'racial.need.satisfied',
+        occurredAt: completedAt,
+        needId,
+      });
+    }
     const characterWithUnlocks = simulation
-      ? unlockNodes(withCombatVitals, simulation.unlockedNodeIds)
-      : withCombatVitals;
+      ? unlockNodes(afterDevouring, simulation.unlockedNodeIds)
+      : afterDevouring;
     const trainingUpdate = applyTrainingEffect(
       characterWithUnlocks,
       activityTrainingEffect(characterWithUnlocks, activity, content),
       session.id,
     );
+    const postTrainingCharacter = accrueAuraExternalStorage(
+      trainingUpdate.character,
+      content.energies.get('energy:aura'),
+      completedAt,
+    );
+    const racialSkillExperienceMultiplier =
+      content.races
+        .get(postTrainingCharacter.raceId)
+        ?.activityBonuses?.find((bonus) => bonus.skillId === activity.skillId)
+        ?.skillExperienceMultiplier ?? 1;
+    const racialTalentSkillExperienceMultiplier =
+      getRacialTalentBonuses(postTrainingCharacter).skillExperienceMultipliers[
+        activity.skillId ?? ''
+      ] ?? 1;
     const skillUpdate = activity.skillId
       ? awardSkillExperience(
-          trainingUpdate.character,
+          postTrainingCharacter,
           activity.skillId,
-          activity.skillExperience ?? 0,
+          Math.floor(
+            (activity.skillExperience ?? 0) *
+              racialSkillExperienceMultiplier *
+              racialTalentSkillExperienceMultiplier *
+              getProdigyBenefits(postTrainingCharacter, content.systems).skillExperienceMultiplier,
+          ),
           content.skills.get(activity.skillId)?.experiencePerLevel ?? 100,
           session.id,
         )
-      : { character: trainingUpdate.character, events: [] as DomainEvent[] };
+      : { character: postTrainingCharacter, events: [] as DomainEvent[] };
     const withExperience = awardExperience(
       skillUpdate.character,
       reward.experience + (simulation?.experience ?? 0),
@@ -494,20 +696,101 @@ export function reconcileSessions(
       activity.fragmentReward ?? 0,
       session.id,
     );
+    const restRace = content.races.get(currencyUpdate.character.raceId);
+    const afterRacialRestCombats =
+      simulation && restRace
+        ? recordRacialRestCombats(currencyUpdate.character, restRace, simulation.racialRestCombats)
+        : currencyUpdate.character;
+    const restUpdate = restRace
+      ? satisfyRacialRest(
+          afterRacialRestCombats,
+          restRace,
+          activity.id,
+          session.durationMs,
+          completedAt,
+        )
+      : { character: afterRacialRestCombats, satisfied: false };
+    const characterAfterRacialRest = restUpdate.character;
+    const racialRestEvents: DomainEvent[] =
+      restUpdate.satisfied && restRace?.racialMechanics?.restNeed
+        ? [
+            {
+              id: `${session.id}:racial.rest.satisfied:${restRace.racialMechanics.restNeed.id}`,
+              type: 'racial.rest.satisfied',
+              occurredAt: completedAt,
+              needId: restRace.racialMechanics.restNeed.id,
+            },
+          ]
+        : [];
+    const destinationRegionId = activity.regionId;
+    const firstCombatTime = simulation?.combats[0]?.worldTimeStartMs ?? session.startedAt;
+    const travelRace = content.races.get(character.raceId);
+    const usesTeleportMask =
+      simulation?.combats.length && destinationRegionId && travelRace
+        ? getActiveRacialTeleportMasks(character, travelRace, firstCombatTime).includes(
+            destinationRegionId,
+          )
+        : false;
+    const characterAfterTeleport =
+      usesTeleportMask && destinationRegionId && travelRace
+        ? consumeRacialTeleportDestinationMask(
+            characterAfterRacialRest,
+            travelRace,
+            destinationRegionId,
+            firstCombatTime,
+          )
+        : characterAfterRacialRest;
     const previouslyUnlocked = new Set(
       Array.isArray(character.extensions.unlockedRegions)
         ? character.extensions.unlockedRegions.filter((id): id is string => typeof id === 'string')
         : [],
     );
-    const nowUnlocked = getUnlockedRegionIds(currencyUpdate.character, content.regions);
+    const nowUnlocked = getUnlockedRegionIds(
+      characterAfterTeleport,
+      content.regions,
+      content.energies.get('energy:unaffiliated'),
+    );
     const newRegions = nowUnlocked.filter((id) => !previouslyUnlocked.has(id));
+    const characterWithMorality = queueRacialMoralConsequences(
+      characterAfterTeleport,
+      activity,
+      content.races,
+    );
     const characterWithRegions = {
-      ...currencyUpdate.character,
+      ...characterWithMorality,
       extensions: {
-        ...currencyUpdate.character.extensions,
+        ...characterWithMorality.extensions,
         unlockedRegions: [...new Set([...previouslyUnlocked, ...nowUnlocked])],
       },
     };
+    const consciousnessRecoveryRace = content.races.get(characterWithRegions.raceId);
+    const consciousnessRecovery = consciousnessRecoveryRace
+      ? getRacialConsciousnessShutdown(characterWithRegions, consciousnessRecoveryRace)
+      : undefined;
+    const consciousnessRestCompleted =
+      consciousnessRecovery !== undefined &&
+      activity.id === consciousnessRecovery.recoveryActivityId &&
+      session.durationMs >= consciousnessRecovery.recoveryDurationMs;
+    const characterAfterConsciousnessRecovery =
+      consciousnessRestCompleted && consciousnessRecoveryRace
+        ? restoreRacialConsciousness(
+            characterWithRegions,
+            consciousnessRecoveryRace,
+            createExpeditionPlayerActor(characterWithRegions, content).hp.maximum,
+          )
+        : characterWithRegions;
+    const consciousnessRecoveryEvents: DomainEvent[] =
+      consciousnessRestCompleted && consciousnessRecoveryRace
+        ? [
+            {
+              id: `${session.id}:racial.consciousness.restored`,
+              type: 'racial.consciousness.restored',
+              occurredAt: completedAt,
+              raceId: consciousnessRecoveryRace.id,
+              activityId: activity.id,
+            },
+          ]
+        : [];
     const completedSession: Session = {
       ...session,
       status: 'completed',
@@ -542,9 +825,10 @@ export function reconcileSessions(
     next = updateSession(
       {
         ...next,
-        character: characterWithRegions,
+        character: characterAfterConsciousnessRecovery,
         queue: next.queue.slice(1),
         combatRecords,
+        enemyBanishments: simulation?.enemyBanishments ?? next.enemyBanishments ?? {},
       },
       completedSession,
     );
@@ -565,6 +849,11 @@ export function reconcileSessions(
       },
       ...eventTime(withItems.events, completedAt),
       ...eventTime(withLoot.events, completedAt),
+      ...eventTime(combatEnergyRewardEvents, completedAt),
+      ...eventTime(devouringEvents, completedAt),
+      ...devouringNeedsEvents,
+      ...racialRestEvents,
+      ...consciousnessRecoveryEvents,
       ...eventTime(skillUpdate.events, completedAt),
       ...eventTime(trainingUpdate.events, completedAt),
       ...eventTime(withExperience.events, completedAt),
@@ -589,6 +878,26 @@ export function reconcileSessions(
           enemyId,
           sessionId: session.id,
         })) ?? []),
+      ...(simulation?.combats.flatMap((combat) =>
+        combat.actors
+          .filter(
+            (actor) =>
+              actor.side === 'enemy' &&
+              actor.state === 'banished' &&
+              actor.banishedAt !== undefined &&
+              actor.banishedUntil !== undefined &&
+              actor.banishmentDestination !== undefined,
+          )
+          .map((actor, index) => ({
+            id: `${session.id}:enemy.banished:${combat.id}:${index + 1}`,
+            type: 'enemy.banished' as const,
+            occurredAt: actor.banishedAt!,
+            enemyId: actor.speciesId,
+            destination: actor.banishmentDestination!,
+            expiresAt: actor.banishedUntil!,
+            sessionId: session.id,
+          })),
+      ) ?? []),
       ...(expedition?.activityKind === 'quest'
         ? [
             {
@@ -633,7 +942,7 @@ export function reconcileSessions(
       next = startQueuedSession(next, nextId, completedAt);
     }
   }
-  return setActivityState(next);
+  return setActivityState(settleAuraStorage(next, now));
 }
 
 export function getSessionProgress(
